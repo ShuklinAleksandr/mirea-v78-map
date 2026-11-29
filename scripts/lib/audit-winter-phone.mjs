@@ -74,10 +74,21 @@ export async function checkWinterPhone(browser, engine, url) {
     await page.reload();
     await page.locator(".winter-snow").waitFor();
     await page.waitForFunction(panelSnow, true, deadline);
+    await page.locator("#settings-open").tap();
+    const animationSwitch = page.getByRole("switch", { name: "Анимации" });
+    assert.equal(await animationSwitch.isChecked(), true);
+    assert.equal(await page.locator("#winter-controls").isVisible(), true);
+    await page.getByText("Анимации", { exact: true }).tap();
+    await page.locator(".winter-snow").waitFor({ state: "detached" });
+    assert.equal(await animationSwitch.isChecked(), false);
+    assert.equal(await page.locator("#winter-controls").isVisible(), false);
+    await page.getByText("Анимации", { exact: true }).tap();
+    await page.locator("#settings-close").tap();
+    await page.waitForFunction(panelSnow, true, deadline);
     console.log(
       "PASS",
       engine,
-      "winter piles before motion permission, after reload and lift",
+      "winter piles before motion permission, after reload and lift, touch animation switch",
     );
   } finally {
     await page.close();

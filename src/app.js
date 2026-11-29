@@ -67,6 +67,7 @@ const state = {
   floor: null,
   previousFloorId: null,
   interiorReturnView: null,
+  floorProjection: "3d",
   building: null,
   mode: "overview",
   floorData: [],
@@ -491,7 +492,10 @@ function updateUI() {
       ? "Условные единицы · не измерительные данные"
       : "Масштаб источника: метры · высоты приблизительны";
 
-  mapView.update(currentMapView());
+  const mapMode = currentMapView();
+  const buildingActive = mapMode === "building";
+  if (!buildingActive) state.floorProjection = mapMode;
+  mapView.update(state.floorProjection, buildingActive);
 
   const touch = matchMedia("(pointer: coarse)").matches;
   $("#interaction-hint").textContent = touch
@@ -698,6 +702,8 @@ function saveView({ mainEntrance = false } = {}) {
   const floorId =
     state.floor?.id || (projection === "building" && state.previousFloorId);
   if (floorId) p.set("floor", floorId);
+  if (projection === "building" && state.floorProjection === "2d")
+    p.set("floorProjection", "2d");
   routes?.appendURL(p);
   if (state.selected?.id) p.set("room", state.selected.id);
   history.replaceState(
@@ -1164,6 +1170,8 @@ async function boot() {
       const previousFloor = restored.floorId || initial.get("floor");
       if (state.campus.floors.some(({ id }) => id === previousFloor))
         state.previousFloorId = previousFloor;
+      state.floorProjection =
+        initial.get("floorProjection") === "2d" ? "2d" : "3d";
       overview({ building: restored.building, perspective: true });
     }
     saveView({ mainEntrance });

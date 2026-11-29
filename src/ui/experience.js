@@ -484,15 +484,16 @@ export function bindExperience({
   const themeQuery = matchMedia("(prefers-color-scheme: dark)");
   const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
   // Earlier versions used a single opt-in for both matching and starting GPS.
-  const legacyAutoStart = readSaved("settings", { routeSnap: false }).routeSnap;
+  // They also stored the inverse animation preference as `motion`.
+  const legacy = readSaved("settings", { routeSnap: false, motion: false });
   const settings = readSaved("settings", {
     theme: "system",
     quality: "balanced",
     frameRate: "auto",
-    motion: motionQuery.matches,
+    animations: !legacy.motion,
     headingFollow: true,
     routeSnap: true,
-    routeAutoStart: legacyAutoStart,
+    routeAutoStart: legacy.routeSnap,
   });
   state.routeSnapEnabled = settings.routeSnap;
   state.routeAutoStart = settings.routeAutoStart;
@@ -525,25 +526,38 @@ export function bindExperience({
   let winterTheme;
   let winter;
   function applySettings() {
-    const reducedMotion = settings.motion || motionQuery.matches;
+    const { dataset } = document.documentElement;
+    const reducedMotion = !settings.animations || motionQuery.matches;
+    const motionChanged = dataset.reducedMotion !== String(reducedMotion);
     const dark =
       settings.theme === "dark" ||
       (settings.theme === "system" && themeQuery.matches);
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    $('meta[name="theme-color"]').content = dark ? "#111a28" : "#eef1f5";
-    document.documentElement.dataset.winter = String(winter);
-    document.documentElement.dataset.reducedMotion = String(reducedMotion);
-    if (winter) winterTheme ??= bindWinterTheme();
-    winterTheme?.setEnabled(winter && !reducedMotion, dark);
+    const theme = dark ? "dark" : "light";
+    const themeChanged =
+      dataset.theme !== theme || dataset.winter !== String(winter);
+    dataset.theme = theme;
+    dataset.winter = String(winter);
+    dataset.animations = String(settings.animations);
+    dataset.reducedMotion = String(reducedMotion);
+    const snowEnabled = winter && !reducedMotion;
+    if (snowEnabled) winterTheme ??= bindWinterTheme();
+    winterTheme?.setEnabled(snowEnabled, dark);
     scene.setReducedMotion(reducedMotion);
-    scene.setTheme(dark ? "dark" : "light", { winter });
+    if (themeChanged) {
+      $('meta[name="theme-color"]').content = dark ? "#111a28" : "#eef1f5";
+      scene.setTheme(theme, { winter });
+    }
     scene.setHeadingFollow?.(settings.headingFollow);
     writeSaved("settings", settings);
+    if (motionChanged)
+      document.dispatchEvent(
+        new CustomEvent("atlas:motion-change", { detail: { reducedMotion } }),
+      );
   }
   $("#theme-setting").value = settings.theme;
   $("#quality-setting").value = settings.quality;
   $("#frame-rate-setting").value = settings.frameRate;
-  $("#motion-setting").checked = settings.motion;
+  $("#motion-setting").checked = settings.animations;
   $("#heading-follow-setting").checked = settings.headingFollow;
   $("#route-snap-setting").checked = settings.routeSnap;
   $("#route-auto-start-setting").checked = settings.routeAutoStart;
@@ -562,7 +576,7 @@ export function bindExperience({
     writeSaved("settings", settings);
   };
   $("#motion-setting").onchange = (e) => {
-    settings.motion = e.target.checked;
+    settings.animations = e.target.checked;
     applySettings();
   };
   $("#heading-follow-setting").onchange = (e) => {

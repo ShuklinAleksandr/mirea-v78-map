@@ -125,7 +125,7 @@ export function bindWinterTheme() {
   let enabled = false,
     running = false,
     dark = false,
-    appActive = true;
+    appActive = document.documentElement.dataset.appActive !== "false";
   const modestHardware =
     navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
   let economy = false;
@@ -422,15 +422,20 @@ export function bindWinterTheme() {
 
   return {
     setEnabled(value, darkTheme) {
+      const wasEnabled = enabled;
       enabled = value && Boolean(context);
       dark = darkTheme;
       controls.hidden = !enabled || !phone;
       permissionButton.hidden = !needsPermission || permitted;
-      if (!enabled) {
-        deposits.clear();
-        fallingSnow = [];
-      }
       synchronize();
+      if (wasEnabled && !enabled) {
+        deposits.clear();
+        flakes = [];
+        fallingSnow = [];
+        ledges = [];
+        width = height = ratio = 0;
+        canvas.width = canvas.height = 0;
+      }
     },
   };
 }

@@ -3,14 +3,13 @@ import { $ } from "./dom.js";
 export const mapViews = {
   "2d": "2D",
   "3d": "3D",
-  building: "Трёхмерное здание",
 };
 
 export function bindMapViewSwitch(onSelect) {
   const host = $("#map-view-switch");
   const trigger = $("#mode-toggle");
+  const buildingToggle = $("#building-view-toggle");
   const menu = $("#map-view-options");
-  const label = $("#map-view-label");
   const options = [...menu.querySelectorAll("[data-map-view]")];
   const reducedEffects = matchMedia(
     "(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
@@ -19,11 +18,10 @@ export function bindMapViewSwitch(onSelect) {
     !reducedEffects.matches &&
     document.documentElement.dataset.reducedMotion !== "true" &&
     document.documentElement.dataset.mapQuality !== "low";
-  let current;
+  let current = "3d";
   let gesture = null;
   let highlighted = null;
   let suppressClick = false;
-  let widthAnimation;
 
   function highlight(option, force = false) {
     const target =
@@ -71,6 +69,7 @@ export function bindMapViewSwitch(onSelect) {
     menu.style.removeProperty("--map-view-lens-y");
     menu.style.removeProperty("--map-view-lens-x");
   }
+  document.addEventListener("atlas:motion-change", resetLens);
 
   function followFinger(event, option) {
     if (!option || !useGlassMotion()) {
@@ -163,6 +162,14 @@ export function bindMapViewSwitch(onSelect) {
       else close(true);
     }
   });
+  buildingToggle.addEventListener("click", () => {
+    close();
+    onSelect(
+      buildingToggle.getAttribute("aria-pressed") === "true"
+        ? current
+        : "building",
+    );
+  });
 
   host.addEventListener("keydown", (event) => {
     const index = options.indexOf(document.activeElement);
@@ -196,35 +203,19 @@ export function bindMapViewSwitch(onSelect) {
   });
 
   return {
-    update(view) {
-      const changing = current != null && view !== current && useGlassMotion();
-      const from = changing ? trigger.offsetWidth : 0;
-      if (changing) widthAnimation?.cancel();
+    update(view, buildingActive) {
       current = view;
-      label.textContent = mapViews[view];
       trigger.dataset.mapViewSelected = view;
-      trigger.setAttribute("aria-label", `Вид карты: ${mapViews[view]}`);
+      trigger.setAttribute(
+        "aria-label",
+        `Вид карты 2D/3D (выбрано ${mapViews[view]})`,
+      );
+      buildingToggle.setAttribute("aria-pressed", String(buildingActive));
       for (const option of options)
         option.setAttribute(
           "aria-checked",
           String(option.dataset.mapView === view),
         );
-      if (changing && from && trigger.animate) {
-        const to = trigger.offsetWidth;
-        const timing = { duration: 230, easing: "cubic-bezier(.2,.8,.2,1)" };
-        if (from !== to)
-          widthAnimation = trigger.animate(
-            [{ width: `${from}px` }, { width: `${to}px` }],
-            timing,
-          );
-        label.animate(
-          [
-            { opacity: 0.48, transform: "translateY(2px)" },
-            { opacity: 1, transform: "none" },
-          ],
-          timing,
-        );
-      }
     },
   };
 }

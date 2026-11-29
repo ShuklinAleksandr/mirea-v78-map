@@ -17,6 +17,7 @@ export async function checkWinterSeason(browser, url) {
         lights: strand.backgroundImage.includes("radial-gradient"),
         animation: strand.animationName,
         courtyard: !!window.__atlas.scene.winterExterior,
+        reducedMotion: window.__atlas.scene.reducedMotion,
       };
     });
   }
@@ -55,7 +56,8 @@ export async function checkWinterSeason(browser, url) {
     await page.addInitScript(() => {
       localStorage.setItem(
         "atlas:next:atlas:settings",
-        JSON.stringify({ theme: "winter", quality: "low" }),
+        localStorage.getItem("atlas:next:atlas:settings") ??
+          JSON.stringify({ theme: "winter", quality: "low" }),
       );
     });
     await page.goto(url + "#campus=v-78&view=overview&projection=building");
@@ -67,6 +69,8 @@ export async function checkWinterSeason(browser, url) {
     );
     assert.equal(await id("theme-setting").inputValue(), "system");
     assert.equal(await id("quality-setting").inputValue(), "low");
+    const animationSwitch = id("motion-setting");
+    assert.equal(await animationSwitch.isChecked(), true);
     assert.equal(
       await page.evaluate(
         () =>
@@ -91,10 +95,55 @@ export async function checkWinterSeason(browser, url) {
         lights: true,
         animation: "none",
         courtyard: true,
+        reducedMotion: false,
       });
     }
+    await animationSwitch.focus();
+    await animationSwitch.press("Space");
+    await page.waitForFunction(() => !document.querySelector(".winter-snow"));
+    assert.equal(await animationSwitch.isChecked(), false);
+    const disabled = {
+      theme: "dark",
+      snow: false,
+      lights: false,
+      animation: "none",
+      courtyard: true,
+      reducedMotion: true,
+    };
+    assert.deepEqual(await appearance(), disabled);
+    assert.deepEqual(
+      await page.evaluate(() =>
+        [
+          ["#settings-dialog", null],
+          ["#mode-toggle", "::before"],
+          [".toggle-row .switch", "::after"],
+        ].map(([selector, pseudo]) => {
+          const style = getComputedStyle(
+            document.querySelector(selector),
+            pseudo,
+          );
+          return [style.animationName, style.transitionDuration];
+        }),
+      ),
+      [
+        ["none", "0s"],
+        ["none", "0s"],
+        ["none", "0s"],
+      ],
+    );
+
+    await page.reload();
+    await page.waitForFunction(() => !!window.__atlas?.scene.winterExterior);
+    await id("settings-open").click();
+    assert.equal(await animationSwitch.isChecked(), false);
+    assert.deepEqual(await appearance(), disabled);
+    await animationSwitch.press("Space");
+    await page.waitForFunction(() => !!document.querySelector(".winter-snow"));
+    assert.equal(await animationSwitch.isChecked(), true);
+    assert.equal((await appearance()).lights, true);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => !document.querySelector(".winter-snow"));
+    assert.equal(await animationSwitch.isChecked(), true);
     assert.equal((await appearance()).lights, true);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.waitForFunction(() => !!document.querySelector(".winter-snow"));
@@ -111,11 +160,12 @@ export async function checkWinterSeason(browser, url) {
       lights: false,
       animation: "none",
       courtyard: false,
+      reducedMotion: false,
     });
     console.log(
       "PASS",
       browser.browserType().name(),
-      "season boundaries in the open app, all three themes, old winter settings, static garland and reduced motion",
+      "season boundaries, theme migration, animation switch and persistence, reduced motion",
     );
   } finally {
     await page.close();

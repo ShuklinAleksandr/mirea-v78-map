@@ -233,7 +233,7 @@ export class AtlasScene {
     // Canvas and HTML labels are one gesture surface. Otherwise a finger on
     // a label never reaches OrbitControls and Safari may zoom the page.
     this.controls = new OrbitControls(this.camera, host);
-    this.controls.enableDamping = true;
+    this.controls.enableDamping = !this.reducedMotion;
     this.controls.dampingFactor = 0.09;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
     this.controls.minDistance = 3;
@@ -1445,13 +1445,21 @@ export class AtlasScene {
   }
 
   setReducedMotion(value) {
-    this.reducedMotion = Boolean(value);
+    const reducedMotion = Boolean(value);
+    if (this.reducedMotion === reducedMotion) return;
+    this.reducedMotion = reducedMotion;
+    if (this.controls) {
+      if (this.reducedMotion && this.controls.enableDamping)
+        this.touchRotation?.drainDamping();
+      this.controls.enableDamping = !this.reducedMotion;
+    }
     if (this.reducedMotion && this.transition) {
       this.moveCamera(this.transition.to, this.transition.toTarget, false);
       this.transition = null;
     }
     if (this.reducedMotion && this.routeLocationMotion)
       this.updateRouteLocationMotion(performance.now());
+    this.invalidate();
   }
   renderQuality() {
     this.displayPixelRatio = globalThis.devicePixelRatio;

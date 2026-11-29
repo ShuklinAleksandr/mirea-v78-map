@@ -1,7 +1,9 @@
 :root {
   --glass-edge: #ffffffbc;
-  --glass-glint: #ffffff91;
-  --glass-shadow: 0 10px 30px #243f6229, inset 0 1px #ffffffa8;
+  --glass-glint: #ffffff70;
+  --glass-shadow: 0 8px 26px #243f6226, inset 0 1px #ffffffa8;
+  --glass-panel-opacity: 70%;
+  --glass-control-opacity: 65%;
   --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
 }
 
@@ -9,12 +11,14 @@
   --glass-edge: #c0dbff34;
   --glass-glint: #b2d1ff21;
   --glass-shadow: 0 10px 32px #0005, inset 0 1px #d6e6ff22;
+  --glass-panel-opacity: 76%;
+  --glass-control-opacity: 72%;
 }
 
 /* Only the panels and instruments floating above the map use blur. */
 :is(.sidebar, #route-guidance-dock, dialog[open]) {
-  --glass-opacity: 89%;
-  --glass-blur: 14px;
+  --glass-opacity: var(--glass-panel-opacity);
+  --glass-blur: 12px;
   border-color: var(--glass-edge);
   background: var(--winter-rim, none), var(--paper);
   box-shadow: var(--glass-shadow);
@@ -34,8 +38,8 @@
   #clean-map-exit
 ),
 [data-interface="next"] #next-floor-open:not([hidden]) {
-  --glass-opacity: 78%;
-  --glass-blur: 9px;
+  --glass-opacity: var(--glass-control-opacity);
+  --glass-blur: 8px;
   border-color: var(--glass-edge);
   background: var(--paper);
   box-shadow: var(--glass-shadow);
@@ -62,15 +66,15 @@
   [data-interface="next"] #next-floor-open:not([hidden]) {
     -webkit-backdrop-filter: var(
       --glass-filter,
-      blur(var(--glass-blur)) saturate(1.25)
+      blur(var(--glass-blur)) saturate(1.35)
     );
     backdrop-filter: var(
       --glass-filter,
-      blur(var(--glass-blur)) saturate(1.25)
+      blur(var(--glass-blur)) saturate(1.35)
     );
     background:
       var(--winter-rim, none),
-      linear-gradient(158deg, var(--glass-glint), transparent 55%),
+      linear-gradient(158deg, var(--glass-glint), transparent 50%),
       color-mix(in srgb, var(--paper) var(--glass-opacity), transparent);
   }
 }
@@ -201,6 +205,8 @@ dialog[open] {
 
 [data-map-quality="low"] {
   --glass-filter: none;
+  --glass-panel-opacity: 100%;
+  --glass-control-opacity: 100%;
 }
 
 @media (prefers-reduced-transparency: reduce),

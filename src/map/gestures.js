@@ -542,6 +542,7 @@ export function bindMapTouchRotation(
   const window = element.ownerDocument?.defaultView;
   window?.addEventListener("blur", blur);
   const binding = {
+    drainDamping,
     refresh() {
       if (!disposed) reset();
     },

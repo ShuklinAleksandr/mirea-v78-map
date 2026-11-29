@@ -66,6 +66,10 @@
   --winter-rim: var(--season-lights);
 }
 
+[data-winter="true"][data-animations="false"] {
+  --season-lights: none;
+}
+
 /* Only the active panel carries the strand. Phones can reopen search over the route. */
 [data-winter="true"] [data-route-available="true"] .sidebar.minimized,
 [data-winter="true"] .sidebar:not(.minimized) ~ .route-guidance-dock {

@@ -11,6 +11,7 @@ const LINK_KEYS = new Set([
   "floor",
   "view",
   "projection",
+  "floorProjection",
   "room",
   "from",
   "to",

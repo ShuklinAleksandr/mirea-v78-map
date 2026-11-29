@@ -2,15 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { nativeLinkHash, nativeShareLink } from "../src/mobile.js";
 
-test("native links preserve unicode room ids, route endpoints and the selected passage", () => {
+test("native links preserve unicode room ids, route endpoints, the selected passage and floor projection", () => {
   const hash = nativeLinkHash(
-    "mireamap://map#campus=v-78&room=Г-207&from=a&to=b&routeOption=street",
+    "mireamap://map#campus=v-78&room=Г-207&from=a&to=b&routeOption=street&projection=building&floorProjection=2d",
   );
   const params = new URLSearchParams(hash.slice(1));
   assert.equal(params.get("room"), "Г-207");
   assert.equal(params.get("from"), "a");
   assert.equal(params.get("to"), "b");
   assert.equal(params.get("routeOption"), "street");
+  assert.equal(params.get("floorProjection"), "2d");
   assert.equal(nativeLinkHash(nativeShareLink(hash)), hash);
 });
 

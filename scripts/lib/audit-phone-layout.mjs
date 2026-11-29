@@ -196,6 +196,16 @@ export async function checkPhoneLayout(page, { width, height }) {
   );
   await tap("mode-toggle");
   await page.locator('[data-map-view="3d"]').tap();
+  await tap("building-view-toggle");
+  assert.equal(
+    await field("building-view-toggle").getAttribute("aria-pressed"),
+    "true",
+  );
+  await tap("building-view-toggle");
+  assert.equal(
+    await field("building-view-toggle").getAttribute("aria-pressed"),
+    "false",
+  );
   await tap("locate-open");
   await tap("fit");
   await tap("zoom-in");

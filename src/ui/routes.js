@@ -56,6 +56,8 @@ export function bindRoutes({
   getLiveFloorContext,
 }) {
   const nextInterface = isNextInterface();
+  const motionDisabled = () =>
+    document.documentElement.dataset.reducedMotion === "true";
   let from = null,
     to = null,
     route = null,
@@ -1237,12 +1239,14 @@ export function bindRoutes({
     if (next)
       next.hidden = !sample.atEnd || guideSection >= guide.sections.length - 1;
     const play = $("#route-preview-play");
-    if (play)
+    if (play) {
+      play.hidden = motionDisabled();
       play.textContent = previewing
         ? "Пауза"
         : sample.atEnd
           ? "Повторить участок"
           : "Показать";
+    }
     updateDockReadout();
     for (const button of $("#route-steps").children) {
       const current = Number(button.dataset.step) === stepIndex;
@@ -1319,7 +1323,12 @@ export function bindRoutes({
 
   function playPreview() {
     const section = guide.sections[guideSection];
-    if (!section || typeof requestAnimationFrame !== "function") return;
+    if (
+      !section ||
+      motionDisabled() ||
+      typeof requestAnimationFrame !== "function"
+    )
+      return;
     pausePreview(false);
     automatic = false;
     if (state.routeSnapEnabled) scene.refreshUserLocation?.();
@@ -1548,6 +1557,10 @@ export function bindRoutes({
       )
     )
       closeResults();
+  });
+  document.addEventListener("atlas:motion-change", (event) => {
+    if (previewing && event.detail.reducedMotion) pausePreview();
+    else if (route) updateProgressReadout();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {

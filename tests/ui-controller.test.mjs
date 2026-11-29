@@ -189,6 +189,9 @@ function harness(file, exports, saved = {}, options = {}) {
   let nextTimer = 0;
   const resizeObservers = [];
   const mutationObservers = [];
+  const motionQuery = Object.assign(new EventTarget(), {
+    matches: options.reducedMotion === true,
+  });
   let nextAnimationFrame = 0;
   let currentWorker;
   let clock = null;
@@ -231,10 +234,14 @@ function harness(file, exports, saved = {}, options = {}) {
     withRouteCheckpoints,
     getBundledMapPackage: async () => null,
     nativeShareLink: () => "",
-    matchMedia: (query) => ({
-      matches: options.touch === true && query === "(any-pointer: coarse)",
-      addEventListener() {},
-    }),
+    matchMedia: (query) =>
+      query === "(prefers-reduced-motion: reduce)"
+        ? motionQuery
+        : {
+            matches:
+              options.touch === true && query === "(any-pointer: coarse)",
+            addEventListener() {},
+          },
     localStorage: persistedStorage,
     document: Object.assign(new EventTarget(), {
       body: { dataset: {} },
@@ -249,6 +256,7 @@ function harness(file, exports, saved = {}, options = {}) {
     window: new EventTarget(),
     Worker,
     Event,
+    CustomEvent,
     URL,
     URLSearchParams,
     Date: class extends Date {
@@ -371,6 +379,10 @@ function harness(file, exports, saved = {}, options = {}) {
     document: sandbox.document,
     store,
     workerMessages,
+    setSystemReducedMotion(value) {
+      motionQuery.matches = value;
+      motionQuery.dispatchEvent(new Event("change"));
+    },
     setNow(value) {
       clock = value;
     },
@@ -1290,7 +1302,7 @@ test("malformed saved arrays/settings cannot prevent startup or favorite/history
     theme: "system",
     quality: "balanced",
     frameRate: "auto",
-    motion: false,
+    animations: true,
     headingFollow: true,
     routeSnap: true,
     routeAutoStart: false,
@@ -1315,6 +1327,47 @@ test("existing route preferences survive migration and auto-start can be changed
     const restored = experienceHarness(Object.fromEntries(h.store));
     assert.equal(restored.state.routeSnapEnabled, old);
     assert.equal(restored.state.routeAutoStart, !old);
+  }
+});
+
+test("animations are on by default and remember app and legacy choices independently of system motion", () => {
+  const key = variantStorageKey("atlas:settings");
+  const h = experienceHarness({}, undefined, { reducedMotion: true });
+  const setting = h.element("#motion-setting");
+  const { dataset } = h.document.documentElement;
+  assert.equal(setting.checked, true);
+  assert.equal(dataset.animations, "true");
+  assert.equal(dataset.reducedMotion, "true");
+  const changes = [];
+  h.document.addEventListener("atlas:motion-change", (event) => {
+    changes.push(event.detail.reducedMotion);
+  });
+  h.setSystemReducedMotion(false);
+  assert.equal(dataset.reducedMotion, "false");
+  assert.equal(JSON.parse(h.store.get(key)).animations, true);
+
+  setting.dispatch("change", { target: { checked: false } });
+  assert.equal(dataset.animations, "false");
+  assert.equal(dataset.reducedMotion, "true");
+  assert.deepEqual(changes, [false, true]);
+  const restored = experienceHarness(Object.fromEntries(h.store));
+  assert.equal(restored.element("#motion-setting").checked, false);
+  assert.equal(restored.document.documentElement.dataset.reducedMotion, "true");
+  restored.element("#motion-setting").dispatch("change", {
+    target: { checked: true },
+  });
+  assert.equal(
+    restored.document.documentElement.dataset.reducedMotion,
+    "false",
+  );
+  assert.equal(JSON.parse(restored.store.get(key)).animations, true);
+
+  for (const motion of [true, false]) {
+    const legacy = experienceHarness({ [key]: JSON.stringify({ motion }) });
+    const migrated = JSON.parse(legacy.store.get(key));
+    assert.equal(legacy.element("#motion-setting").checked, !motion);
+    assert.equal(migrated.animations, !motion);
+    assert.equal(Object.hasOwn(migrated, "motion"), false);
   }
 });
 
@@ -1515,6 +1568,43 @@ test("manual guidance slider and map interaction pause preview, while cancellati
   assert.equal(h.guidanceCalls.at(-1), null);
   assert.equal(h.previewProgressCalls.at(-1), null);
   assert.equal(h.getRoute(), null);
+});
+
+test("disabling animations cancels route playback and leaves manual route preview available", async () => {
+  const h = routeHarness();
+  h.result.segments[0].points = [
+    [0, 0],
+    [20, 0],
+  ];
+  h.result.steps[0].position = [0, 0];
+  const pending = h.build();
+  h.reply(h.result);
+  await pending;
+  const play = h.element("#route-preview-play");
+  play.dispatch("click");
+  assert.equal(h.animationFrames.size, 1);
+
+  function setReducedMotion(reducedMotion) {
+    h.document.documentElement.dataset.reducedMotion = String(reducedMotion);
+    h.document.dispatchEvent(
+      new CustomEvent("atlas:motion-change", { detail: { reducedMotion } }),
+    );
+  }
+  setReducedMotion(true);
+  assert.equal(play.hidden, true);
+  assert.equal(h.animationFrames.size, 0);
+  play.dispatch("click");
+  assert.equal(h.animationFrames.size, 0);
+  const slider = h.element("#route-progress-position");
+  slider.value = "500";
+  slider.dispatch("input");
+  assert.deepEqual(Array.from(h.guidanceCalls.at(-1).position), [10, 0]);
+
+  setReducedMotion(false);
+  assert.equal(play.hidden, false);
+  assert.equal(h.animationFrames.size, 0, "playback restarts on demand");
+  play.dispatch("click");
+  assert.equal(h.animationFrames.size, 1);
 });
 
 test("external overview, floor or place navigation pauses preview without returning to its section", async () => {
@@ -2908,7 +2998,7 @@ test("the single interface uses balanced quality and migrates legacy auto only o
       quality: "auto",
       theme: "dark",
       frameRate: "30",
-      motion: true,
+      animations: false,
       headingFollow: false,
     };
     const migrated = experienceHarness(
