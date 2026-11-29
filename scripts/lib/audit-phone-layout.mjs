@@ -189,13 +189,15 @@ export async function checkPhoneLayout(page, { width, height }) {
   await tap("settings-open");
   await tap("settings-close");
   await tap("mode-toggle");
-  await page.locator('[data-map-view="2d"]').tap();
   assert.equal(
     await field("mode-toggle").getAttribute("data-map-view-selected"),
     "2d",
   );
   await tap("mode-toggle");
-  await page.locator('[data-map-view="3d"]').tap();
+  assert.equal(
+    await field("mode-toggle").getAttribute("data-map-view-selected"),
+    "3d",
+  );
   await tap("building-view-toggle");
   assert.equal(
     await field("building-view-toggle").getAttribute("aria-pressed"),

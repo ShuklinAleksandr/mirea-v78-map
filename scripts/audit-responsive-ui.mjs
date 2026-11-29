@@ -76,23 +76,25 @@ async function checkGlass(page) {
   const quality = page.locator("#quality-setting");
   const originalQuality = await quality.inputValue();
   await quality.selectOption("balanced");
-  const read = () =>
-    page.evaluate(() => {
+  const read = (surfacePage = page) =>
+    surfacePage.evaluate(() => {
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
-      return [
-        ".sidebar",
-        "#settings-dialog",
-        "#settings-open",
-        "#mode-toggle",
-        "#building-view-toggle",
-      ].map((selector) => {
+      return Object.entries({
+        ".sidebar": "panel",
+        "#route-guidance-dock": "panel",
+        "#settings-dialog": "dialog",
+        "#settings-open": "control",
+        "#mode-toggle": "view",
+        "#building-view-toggle": "view",
+      }).map(([selector, surface]) => {
         const style = getComputedStyle(document.querySelector(selector));
         context.clearRect(0, 0, 1, 1);
         context.fillStyle = style.backgroundColor;
         context.fillRect(0, 0, 1, 1);
         return {
           selector,
+          surface,
           alpha: context.getImageData(0, 0, 1, 1).data[3] / 255,
           blur:
             style.backdropFilter ||
@@ -100,25 +102,46 @@ async function checkGlass(page) {
         };
       });
     });
-  for (const [value, panelAlpha, controlAlpha] of [
-    ["light", 0.7, 0.65],
-    ["dark", 0.76, 0.72],
+  for (const [value, panel, dialog, control, brightness] of [
+    ["light", 0.54, 0.62, 0.39, 1],
+    ["dark", 0.56, 0.64, 0.43, 0.86],
   ]) {
     await theme.selectOption(value);
-    for (const { selector, alpha, blur } of await read()) {
-      const panel = selector === ".sidebar" || selector === "#settings-dialog";
+    const opacity = { panel, dialog, control, view: control };
+    const radius = { panel: 7, dialog: 8, control: 5, view: 6 };
+    for (const { selector, surface, alpha, blur } of await read()) {
       assert.ok(
-        Math.abs(alpha - (panel ? panelAlpha : controlAlpha)) <= 1 / 255,
+        Math.abs(alpha - opacity[surface]) <= 1 / 255,
         `${selector} in ${value} theme has background opacity ${alpha}`,
       );
-      assert.match(blur, /blur\(/u, selector);
+      assert.ok(blur.includes(`blur(${radius[surface]}px)`), selector);
+      assert.ok(blur.includes(`brightness(${brightness})`), selector);
     }
   }
-  await quality.selectOption("low");
-  for (const { selector, alpha, blur } of await read()) {
-    assert.equal(alpha, 1, selector);
-    assert.equal(blur, "none", selector);
+  async function checkOpaque(surfacePage) {
+    for (const { selector, alpha, blur } of await read(surfacePage)) {
+      assert.equal(alpha, 1, selector);
+      assert.equal(blur, "none", selector);
+    }
   }
+  // Start the document with the preference set so Firefox applies the CSS.
+  const contrastPage = await page.context().browser().newPage({
+    contrast: "more",
+    reducedMotion: "reduce",
+    viewport: page.viewportSize(),
+  });
+  try {
+    await contrastPage.goto(page.url());
+    await contrastPage.waitForFunction(
+      () => window.__atlas?.state.floorData.length,
+    );
+    await contrastPage.locator("#settings-open").click();
+    await checkOpaque(contrastPage);
+  } finally {
+    await contrastPage.close();
+  }
+  await quality.selectOption("low");
+  await checkOpaque(page);
   await quality.selectOption(originalQuality);
 }
 
@@ -164,50 +187,45 @@ async function checkChangingWindow(page, url) {
   };
   await resize(720, 720);
   await checkAccessibility(page, "map");
-  const viewTrigger = button("mode-toggle");
-  const viewMenu = button("map-view-options");
-  const viewOption = (name) => viewMenu.getByRole("menuitemradio", { name });
+  const viewTrigger = page.getByRole("switch", { name: "Вид карты 2D/3D" });
   const building = page.getByRole("button", { name: "Трёхмерное здание" });
-  assert.equal(await viewTrigger.innerText(), "2D/3D");
+  assert.equal(await viewTrigger.getAttribute("aria-haspopup"), null);
+  assert.equal(await button("map-view-options").count(), 0);
   assert.equal(await building.innerText(), "");
   assert.equal(await building.locator("svg").count(), 1);
   assert.equal(await building.getAttribute("aria-pressed"), "false");
-  await viewTrigger.focus();
-  await page.keyboard.press("ArrowDown");
-  await viewMenu.waitFor();
-  await checkAccessibility(page, "map view options");
-  assert.deepEqual(
-    await viewMenu.getByRole("menuitemradio").allTextContents(),
-    ["2D", "3D"],
+  async function assertProjection(view) {
+    assert.equal(
+      await viewTrigger.getAttribute("data-map-view-selected"),
+      view,
+    );
+    assert.equal(
+      await viewTrigger.getAttribute("aria-checked"),
+      String(view === "3d"),
+    );
+    assert.equal(
+      await page.evaluate(() => window.__atlas.scene.plan),
+      view === "2d",
+    );
+  }
+  await assertProjection("3d");
+  await viewTrigger.press("Space");
+  await assertProjection("2d");
+  await viewTrigger.press("Enter");
+  await assertProjection("3d");
+  await viewTrigger.click();
+  await assertProjection("2d");
+  assert.equal(
+    await viewTrigger.evaluate(
+      (element) => getComputedStyle(element, "::before").transitionDuration,
+    ),
+    "0s",
   );
-  assert.equal(await viewOption("3D").getAttribute("aria-checked"), "true");
-  await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("Enter");
-  assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "2d");
   const floorBeforeExterior = await page.evaluate(
     () => window.__atlas.state.floor.id,
   );
-  const triggerBox = await viewTrigger.boundingBox();
-  const x = triggerBox.x + triggerBox.width / 2;
-  const y = triggerBox.y + triggerBox.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + 10);
-  await viewMenu.waitFor();
-  const projectionBox = await viewOption("3D").boundingBox();
-  await page.mouse.move(
-    projectionBox.x + projectionBox.width / 2,
-    projectionBox.y + projectionBox.height / 2,
-  );
-  await page.mouse.up();
-  assert.equal(await viewMenu.isVisible(), false);
-  assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "3d");
-  await viewTrigger.click();
-  await viewOption("2D").click();
-  await building.focus();
-  await page.keyboard.press("Enter");
+  await building.press("Enter");
   await page.waitForFunction(showsExteriorModel);
-  assert.equal(await viewMenu.isVisible(), false);
   assert.equal(await building.getAttribute("aria-pressed"), "true");
   assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "2d");
   await page.reload();
@@ -271,21 +289,12 @@ async function checkChangingWindow(page, url) {
   );
   await button("settings-close").click();
   await viewTrigger.click();
-  await viewOption("3D").click();
-  assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "3d");
+  await assertProjection("3d");
   assert.equal(await building.getAttribute("aria-pressed"), "false");
   assert.equal(
     await page.evaluate(() => window.__atlas.state.floor.id),
     floorBeforeExterior,
   );
-  await viewTrigger.click();
-  assert.equal(
-    await page.evaluate(() =>
-      window.dispatchEvent(new Event("atlas:back", { cancelable: true })),
-    ),
-    false,
-  );
-  assert.equal(await viewMenu.isVisible(), false);
   await button("desktop-help-open").click();
   await checkAccessibility(page, "map controls help");
   await button("desktop-help-close").click();
@@ -438,7 +447,6 @@ async function checkCutouts(browser, url) {
       }
       if (width === 390) {
         const trigger = page.locator("#mode-toggle");
-        const menu = page.locator("#map-view-options");
         const building = page.locator("#building-view-toggle");
         const center = ({ x, y, width, height }) => ({
           x: x + width / 2,
@@ -448,59 +456,53 @@ async function checkCutouts(browser, url) {
         const next = center(await building.boundingBox());
         assert.ok(next.x > start.x);
         assert.ok(Math.abs(next.y - start.y) < 1);
-        const touch = (type, point) =>
-          cdp.send("Input.dispatchTouchEvent", {
-            type,
-            touchPoints: point ? [point] : [],
+        const initialTransform = await trigger.evaluate((button) => {
+          button.addEventListener("transitionrun", (event) => {
+            if (
+              event.propertyName === "transform" &&
+              event.pseudoElement === "::before"
+            )
+              button.dataset.auditSlide = "true";
           });
-        await touch("touchStart", start);
-        await touch("touchMove", { x: start.x, y: start.y + 12 });
-        await menu.waitFor();
-        const initialHighlight = await menu.evaluate((element) =>
-          element.style.getPropertyValue("--map-view-highlight-y"),
-        );
-        const target = center(
-          await menu.getByRole("menuitemradio", { name: "2D" }).boundingBox(),
-        );
-        const middle = center(
-          await menu.locator('[data-map-view="3d"]').boundingBox(),
-        );
-        await touch("touchMove", { x: middle.x - 20, y: middle.y - 7 });
-        await page.waitForFunction(
-          () =>
-            document.querySelector("#map-view-switch").dataset.dragging ===
-            "true",
-        );
-        const lensY = await menu.evaluate((element) =>
-          element.style.getPropertyValue("--map-view-lens-y"),
-        );
-        await touch("touchMove", { x: middle.x + 20, y: middle.y + 7 });
-        await page.waitForFunction(
-          (previous) =>
-            document
-              .querySelector("#map-view-options")
-              .style.getPropertyValue("--map-view-lens-y") !== previous,
-          lensY,
-        );
-        await touch("touchMove", target);
-        await page.waitForFunction(
-          (initial) =>
-            document
-              .querySelector("#map-view-options")
-              .style.getPropertyValue("--map-view-highlight-y") !== initial,
-          initialHighlight,
-        );
-        await touch("touchEnd");
+          return getComputedStyle(button, "::before").transform;
+        });
+        assert.equal(await trigger.getAttribute("aria-checked"), "true");
+        await trigger.tap();
+        await page.waitForFunction((initial) => {
+          const button = document.querySelector("#mode-toggle");
+          return (
+            button.dataset.auditSlide === "true" &&
+            getComputedStyle(button, "::before").transform !== initial
+          );
+        }, initialTransform);
+        assert.equal(await trigger.getAttribute("aria-checked"), "false");
         assert.equal(
           await trigger.getAttribute("data-map-view-selected"),
           "2d",
         );
-        assert.equal(await menu.isVisible(), false);
+        await page.locator("#settings-open").tap();
+        await page.getByText("Анимации", { exact: true }).tap();
+        await page.locator("#settings-close").tap();
+        assert.equal(
+          await trigger.evaluate(
+            (button) => getComputedStyle(button, "::before").transitionDuration,
+          ),
+          "0s",
+        );
         await trigger.tap();
-        await menu.getByRole("menuitemradio", { name: "3D" }).tap();
+        assert.equal(await trigger.getAttribute("aria-checked"), "true");
+        assert.equal(
+          await trigger.evaluate(
+            (button) => getComputedStyle(button, "::before").transform,
+          ),
+          initialTransform,
+        );
+        assert.equal(
+          await trigger.getAttribute("data-map-view-selected"),
+          "3d",
+        );
         await building.tap();
         await page.waitForFunction(showsExteriorModel);
-        assert.equal(await menu.isVisible(), false);
         assert.equal(await building.getAttribute("aria-pressed"), "true");
         assert.equal(
           await page.evaluate(() => window.__atlas.routes.getRoute()?.ok),

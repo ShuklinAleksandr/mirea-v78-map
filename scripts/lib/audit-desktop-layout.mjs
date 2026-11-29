@@ -67,10 +67,8 @@ export async function checkDesktopLayout(page, { width, height }) {
   const projection = await mode.getAttribute("data-map-view-selected");
   const other = projection === "2d" ? "3d" : "2d";
   await activate(mode);
-  await activate(page.locator(`[data-map-view="${other}"]`));
   assert.equal(await mode.getAttribute("data-map-view-selected"), other);
   await activate(mode);
-  await activate(page.locator(`[data-map-view="${projection}"]`));
   assert.equal(await mode.getAttribute("data-map-view-selected"), projection);
 }
 

@@ -1,5 +1,4 @@
 import { icon } from "./icons.js";
-import { mapViews } from "./map-view-switch.js";
 import { APP_VERSION } from "../version.js";
 export const layout = `
 <header class="topbar">
@@ -49,17 +48,7 @@ export const layout = `
 <nav class="map-top" aria-label="Режим карты">
   <div class="breadcrumb" id="breadcrumb">Вернадского, 78 <span>/</span> Общий вид</div>
   <div class="map-view-controls">
-    <div id="map-view-switch" class="map-view-switch">
-      <button id="mode-toggle" type="button" aria-label="Вид карты 2D/3D (выбрано 3D)" aria-haspopup="menu" aria-expanded="false" aria-controls="map-view-options" data-map-view-selected="3d"><span>2D/3D</span>${icon("down", 17)}</button>
-      <div id="map-view-options" class="map-view-options" role="menu" aria-label="Вид карты" hidden>
-        ${Object.entries(mapViews)
-          .map(
-            ([id, label]) =>
-              `<button type="button" role="menuitemradio" aria-checked="${id === "3d"}" tabindex="-1" data-map-view="${id}"><span>${label}</span>${icon("check", 16)}</button>`,
-          )
-          .join("")}
-      </div>
-    </div>
+    <button id="mode-toggle" type="button" role="switch" aria-label="Вид карты 2D/3D" aria-checked="true" data-map-view-selected="3d"><span aria-hidden="true">2D</span><span aria-hidden="true">3D</span></button>
     <button id="building-view-toggle" type="button" title="Трёхмерное здание" aria-label="Трёхмерное здание" aria-pressed="false">${icon("building")}</button>
   </div>
 </nav>

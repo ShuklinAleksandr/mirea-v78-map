@@ -1185,8 +1185,7 @@ dialog {
   box-shadow: var(--shadow);
 }
 dialog::backdrop {
-  background: #0c1c354d;
-  backdrop-filter: blur(5px);
+  background: #0c1c3538;
 }
 .dialog-heading {
   padding: 20px 24px;

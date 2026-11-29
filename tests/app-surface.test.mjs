@@ -58,18 +58,13 @@ test("Android keeps GPS and compass but has no production Wi-Fi scanner or scan 
   }
 });
 
-test("the single-floor projection menu and three-dimensional building button are separate controls", async () => {
+test("the single-floor projection switch and three-dimensional building button are separate controls", async () => {
   assert.doesNotMatch(layout, /nav-stack|nav-outside|nav-inside/u);
   assert.match(
     layout,
-    /id="mode-toggle"[^>]*aria-haspopup="menu"[^>]*><span>2D\/3D<\/span>/u,
+    /id="mode-toggle"[^>]*role="switch"[^>]*aria-label="Вид карты 2D\/3D"[^>]*aria-checked="true"[^>]*><span aria-hidden="true">2D<\/span><span aria-hidden="true">3D<\/span>/u,
   );
-  for (const [view, label] of [
-    ["2d", "2D"],
-    ["3d", "3D"],
-  ])
-    assert.ok(layout.includes(`data-map-view="${view}"><span>${label}</span>`));
-  assert.doesNotMatch(layout, /data-map-view="building"/u);
+  assert.doesNotMatch(layout, /map-view-options|data-map-view="building"/u);
   assert.match(
     layout,
     /id="building-view-toggle"[^>]*aria-label="Трёхмерное здание"[^>]*aria-pressed="false"><svg[^>]*aria-hidden="true"/u,

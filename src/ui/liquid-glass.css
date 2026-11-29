@@ -1,27 +1,42 @@
 :root {
-  --glass-edge: #ffffffbc;
-  --glass-glint: #ffffff70;
-  --glass-shadow: 0 8px 26px #243f6226, inset 0 1px #ffffffa8;
-  --glass-panel-opacity: 70%;
-  --glass-control-opacity: 65%;
+  --glass-edge: #ffffffc4;
+  --glass-glint: #ffffff48;
+  --glass-shadow:
+    0 8px 24px #243f6226, inset 0 1px #ffffffb8, inset 0 -1px #496b8a2b;
+  --glass-panel-opacity: 54%;
+  --glass-dialog-opacity: 62%;
+  --glass-control-opacity: 39%;
+  --glass-muted: #344459;
   --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
 }
 
 [data-theme="dark"] {
-  --glass-edge: #c0dbff34;
-  --glass-glint: #b2d1ff21;
-  --glass-shadow: 0 10px 32px #0005, inset 0 1px #d6e6ff22;
-  --glass-panel-opacity: 76%;
-  --glass-control-opacity: 72%;
+  --glass-edge: #c0dbff48;
+  --glass-glint: #c3dcff27;
+  --glass-shadow:
+    0 8px 24px #0005, inset 0 1px #d6e6ff34, inset 0 -1px #060e2142;
+  --glass-panel-opacity: 56%;
+  --glass-dialog-opacity: 64%;
+  --glass-control-opacity: 43%;
+  --glass-muted: #dce5f2;
+  --glass-backdrop-brightness: 0.86;
 }
 
 /* Only the panels and instruments floating above the map use blur. */
 :is(.sidebar, #route-guidance-dock, dialog[open]) {
-  --glass-opacity: var(--glass-panel-opacity);
-  --glass-blur: 12px;
   border-color: var(--glass-edge);
   background: var(--winter-rim, none), var(--paper);
   box-shadow: var(--glass-shadow);
+}
+
+:is(.sidebar, #route-guidance-dock) {
+  --glass-opacity: var(--glass-panel-opacity);
+  --glass-blur: 7px;
+}
+
+dialog[open] {
+  --glass-opacity: var(--glass-dialog-opacity);
+  --glass-blur: 8px;
 }
 
 :is(
@@ -39,7 +54,7 @@
 ),
 [data-interface="next"] #next-floor-open:not([hidden]) {
   --glass-opacity: var(--glass-control-opacity);
-  --glass-blur: 8px;
+  --glass-blur: 5px;
   border-color: var(--glass-edge);
   background: var(--paper);
   box-shadow: var(--glass-shadow);
@@ -64,17 +79,20 @@
     #clean-map-exit
   ),
   [data-interface="next"] #next-floor-open:not([hidden]) {
+    --muted: var(--glass-muted);
     -webkit-backdrop-filter: var(
       --glass-filter,
-      blur(var(--glass-blur)) saturate(1.35)
+      blur(var(--glass-blur)) saturate(1.16)
+        brightness(var(--glass-backdrop-brightness, 1))
     );
     backdrop-filter: var(
       --glass-filter,
-      blur(var(--glass-blur)) saturate(1.35)
+      blur(var(--glass-blur)) saturate(1.16)
+        brightness(var(--glass-backdrop-brightness, 1))
     );
     background:
       var(--winter-rim, none),
-      linear-gradient(158deg, var(--glass-glint), transparent 50%),
+      linear-gradient(158deg, var(--glass-glint), transparent 42%),
       color-mix(in srgb, var(--paper) var(--glass-opacity), transparent);
   }
 }
@@ -206,6 +224,7 @@ dialog[open] {
 [data-map-quality="low"] {
   --glass-filter: none;
   --glass-panel-opacity: 100%;
+  --glass-dialog-opacity: 100%;
   --glass-control-opacity: 100%;
 }
 
