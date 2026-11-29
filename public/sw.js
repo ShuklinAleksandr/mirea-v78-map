@@ -4,8 +4,19 @@ const scope = new URL(self.registration.scope);
 const cachePrefix = `mirea-v78-map:${scope.href}:`;
 const cacheName = `${cachePrefix}${offlineRelease.version}`;
 const shell = new URL("index.html", scope);
-const assets = new Set(
-  offlineRelease.assets.map((file) => new URL(file, scope).href),
+// A CDN edge may still serve the preceding index or map under its stable URL.
+// Download and verify each mutable asset at its release URL before activation.
+const assets = new Map(
+  offlineRelease.assets.map((file) => {
+    const url = new URL(file, scope);
+    const canonical = url.href;
+    const integrity = offlineRelease.integrity[file];
+    if (integrity) url.searchParams.set("revision", offlineRelease.version);
+    return [
+      canonical,
+      new Request(url.href, { cache: "reload", integrity: integrity || "" }),
+    ];
+  }),
 );
 
 self.addEventListener("install", (event) => {
@@ -13,9 +24,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(cacheName);
       try {
-        await cache.addAll(
-          [...assets].map((url) => new Request(url, { cache: "reload" })),
-        );
+        await cache.addAll([...assets.values()]);
       } catch (error) {
         await caches.delete(cacheName);
         throw error;
@@ -49,12 +58,13 @@ self.addEventListener("fetch", (event) => {
     url.origin === scope.origin &&
     (url.pathname === scope.pathname || url.pathname === shell.pathname);
   const asset = opensMap ? shell.href : url.href;
-  if (!assets.has(asset)) return;
+  const releaseRequest = assets.get(asset);
+  if (!releaseRequest) return;
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(asset, { cacheName });
-      return cached || fetch(request);
+      const cached = await caches.match(releaseRequest.url, { cacheName });
+      return cached || fetch(releaseRequest);
     })(),
   );
 });

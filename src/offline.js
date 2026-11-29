@@ -21,7 +21,10 @@ export async function prepareOfflineMap() {
       updateViaCache: "none",
     });
     function updateStatus() {
-      if (registration.active?.state === "activated") {
+      if (registration.waiting && registration.active) {
+        status.textContent =
+          "Обновление карты сохранено. Закройте вкладки с картой и откройте её снова.";
+      } else if (registration.active?.state === "activated") {
         status.textContent =
           "Карта Вернадского, 78 сохранена. Поиск, этажи и маршруты доступны без сети.";
       } else if (

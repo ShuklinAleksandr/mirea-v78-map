@@ -112,6 +112,9 @@ test("the offline release includes Vite's hashed workers and current campus data
   const { assets, version } = JSON.parse(release);
   assert.ok(assets.includes("data/routing.json"));
   assert.ok(assets.includes("index.html"));
+  const { integrity } = JSON.parse(release);
+  assert.match(integrity["index.html"], /^sha256-[A-Za-z0-9+/]{43}=$/);
+  assert.match(integrity["data/routing.json"], /^sha256-/);
   assert.ok(assets.some((file) => /^assets\/route-worker-.*\.js$/.test(file)));
   assert.ok(assets.some((file) => /^assets\/index-.*\.js$/.test(file)));
   assert.ok(!assets.includes("data/photos/archive.jpg"));
@@ -140,10 +143,10 @@ test("the offline release includes Vite's hashed workers and current campus data
   const request = (url, mode = "cors", method = "GET") =>
     dispatch("fetch", { request: { url, mode, method } });
   assert.deepEqual(await request(`${scope}?launch=1`, "navigate"), {
-    cached: `${scope}index.html`,
+    cached: `${scope}index.html?revision=${version}`,
   });
   assert.deepEqual(await request(`${scope}data/routing.json`), {
-    cached: `${scope}data/routing.json`,
+    cached: `${scope}data/routing.json?revision=${version}`,
   });
   assert.equal(request(`${scope}data/routing.json`, "cors", "POST"), undefined);
   assert.equal(request(`${scope}unrelated`, "navigate"), undefined);
