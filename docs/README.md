@@ -6,7 +6,12 @@
 
 - [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/)
 - [Запустить веб-версию локально](../README.md) или [собрать Android из `main`](MOBILE.md)
-- [Опубликованный Android APK выпуска v0.5.25 от 12 ноября](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.25)
+- [Скачать Android APK v0.5.26](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.26/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.26)
+
+## Обновление от 29 ноября 2026 года
+
+- [Сверка маршрутов с планами](ROUTE_PLAN_REVIEW_2026-11-29.md)
+- [Проверки 3D, зимнего оформления и офлайн-режима](WINTER_NAVIGATION_2026-11-29.md)
 
 ## Проверки от 20 ноября 2026 года
 

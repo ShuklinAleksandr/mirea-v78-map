@@ -2,7 +2,7 @@
 
 Приоритет проекта в ветке `main` — **Android и мобильный веб, включая Safari на iPhone**. В приложении оставлен единый интерфейс; переключателя и названий прежних вариантов нет. Старые ссылки `?interface=classic` и `?interface=next` открывают ту же карту.
 
-Тестовый выпуск **[v0.5.5](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.5)**, Android `versionCode=9`. [MIREA-V78.apk](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.5/MIREA-V78.apk) · [MIREA-V78-Web.zip](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.5/MIREA-V78-Web.zip). Проверки и сведения о сборке приведены в [отчёте от 9 ноября](FOCUSED_INPUT_2026-11-09.md).
+Текущий тестовый выпуск для Android 7.0 и новее — **v0.5.26**, `versionCode=19`. Карта и маршруты доступны без сети сразу после установки. Для перехода с опубликованного v0.5.25 нужна чистая установка из-за смены подписи. При удалении прежнего приложения Android сбрасывает его локальные настройки и избранное. [Скачать MIREA-V78.apk](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.26/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.26)
 
 Для передачи карты на iPhone достаточно [ссылки на сайт](https://shuklinaleksandr.github.io/mirea-v78-map/): открыть в Safari, при желании добавить на экран Домой. Для геопозиции и доступных датчиков нужны HTTPS и разрешение пользователя. Первое открытие веб-карты требует интернета; это не IPA и не TestFlight.
 
