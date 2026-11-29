@@ -1,4 +1,4 @@
-const offlineRelease = {"version":"795a20cc63ddf586683cd8fd","assets":["assets/index-CPcZOutg.css","assets/index-DrQHnnjR.js","assets/index-_bAmvb6-.js","assets/nearby-worker-DXeTZixO.js","assets/route-worker-DWiEbR59.js","assets/three-bTOEtXEg.js","assets/web-7taEaDPg.js","assets/web-BsYl06Hd.js","assets/web-DRdLeb6D.js","data/assumptions.json","data/campuses/v-78/v-78-floor0.json","data/campuses/v-78/v-78-floor1.json","data/campuses/v-78/v-78-floor2.json","data/campuses/v-78/v-78-floor3.json","data/campuses/v-78/v-78-floor4.json","data/exterior-context.json","data/exterior-hall.json","data/exterior-overrides.json","data/exterior-shells.json","data/exterior-special.json","data/facade-style.json","data/lidar/report.json","data/manifest.json","data/photo-index.json","data/plans/v-78/v-78-floor0.svg","data/plans/v-78/v-78-floor1.svg","data/plans/v-78/v-78-floor2.svg","data/plans/v-78/v-78-floor3.svg","data/plans/v-78/v-78-floor4.svg","data/routing/v-78.json","data/search-index.json","data/stair-assumptions.json","data/stair-layouts.json","index.html"]};
+const offlineRelease = {"version":"b8fdc9f18689b467ee1fc849","assets":["assets/index-CPcZOutg.css","assets/index-DBcVhXhW.js","assets/index-I-d-BB2Q.js","assets/nearby-worker-DXeTZixO.js","assets/route-worker-DWiEbR59.js","assets/three-bTOEtXEg.js","assets/web-By1EOdQ3.js","assets/web-C5RkXLpo.js","assets/web-C8dVrhR_.js","data/assumptions.json","data/campuses/v-78/v-78-floor0.json","data/campuses/v-78/v-78-floor1.json","data/campuses/v-78/v-78-floor2.json","data/campuses/v-78/v-78-floor3.json","data/campuses/v-78/v-78-floor4.json","data/exterior-context.json","data/exterior-hall.json","data/exterior-overrides.json","data/exterior-shells.json","data/exterior-special.json","data/facade-style.json","data/lidar/report.json","data/manifest.json","data/photo-index.json","data/plans/v-78/v-78-floor0.svg","data/plans/v-78/v-78-floor1.svg","data/plans/v-78/v-78-floor2.svg","data/plans/v-78/v-78-floor3.svg","data/plans/v-78/v-78-floor4.svg","data/routing/v-78.json","data/search-index.json","data/stair-assumptions.json","data/stair-layouts.json","index.html"],"integrity":{"data/assumptions.json":"sha256-WUDORTK12D5/y3yknl92YBPwQqvGr64jJ7P5VmOKByY=","data/campuses/v-78/v-78-floor0.json":"sha256-GWNgmz1S1o8tIMGZnLNBHNb6k1/pfOvV69EmRUxslLU=","data/campuses/v-78/v-78-floor1.json":"sha256-AGYu+vDUTmi6YV4OjLLTp3teikptDq+t6uAFK5CE2nw=","data/campuses/v-78/v-78-floor2.json":"sha256-cHS/baODOCcaRGW/xtue3pwOp14Drv8tBq1FfnGu1Cc=","data/campuses/v-78/v-78-floor3.json":"sha256-E2MsgBead9YxYlel2R3C3bDbMdATtZo4UFb72Dp6arM=","data/campuses/v-78/v-78-floor4.json":"sha256-fSEH4a8BdZvfxYdIduNSZz/Q4MIfj6jqMKLesvVzSFA=","data/exterior-context.json":"sha256-gUIDaPkqdhqHkRxGW/rvcIzNvriExm09/5Yk0QGpq94=","data/exterior-hall.json":"sha256-ieIAFgl1GXoZrHC+k4jx3t9moOpffdpthahcagJ+aDg=","data/exterior-overrides.json":"sha256-+vTjVBj8dGtXrx1RTA4A5Zf3LadjJXB/L1b/dmR3f+o=","data/exterior-shells.json":"sha256-sB+5jCo2lbMywEzhYMivK3ncxY4+gCSJruHuNsbixIc=","data/exterior-special.json":"sha256-s2j39yFon5iDXnRidatSgx9bx+UR74HruPFNfWTauBA=","data/facade-style.json":"sha256-a/lkbeW6VenSacpkEzhxHZdK//dG1zY3kG1YkL0VGE4=","data/lidar/report.json":"sha256-uPi1jVAHgWGAZFk0JbsEwPmC0uPleEtaB0SLoGejOMc=","data/manifest.json":"sha256-DoRh/NqzovGdhatyzCojCMRJBqGCwonwz28URRlFnAA=","data/photo-index.json":"sha256-vmpi8+XZaQvUOIhYqXnswVk0MTmxECyxwDCJbe1t6LY=","data/plans/v-78/v-78-floor0.svg":"sha256-bQaUuuGtLke5aJNBdJyS4e+DuRmWZ2xBIOl9ISSGe+w=","data/plans/v-78/v-78-floor1.svg":"sha256-C9Rq1I651NoTDnS099pRu43bLq3wM8NDlXjwpShsA7k=","data/plans/v-78/v-78-floor2.svg":"sha256-6OinoALkNw9iE7BB+tyS1yRN/DrPnu4S1vSceNOtuCg=","data/plans/v-78/v-78-floor3.svg":"sha256-dCcADMZeu3BQAmz6XmtiEcNG04I35s5n7WfXicPvn04=","data/plans/v-78/v-78-floor4.svg":"sha256-6pFp+fTIwuPNzHe3uP1LJp1EYXgnUwGiozvM5RH6xcs=","data/routing/v-78.json":"sha256-pvaNREguh4BqamLSyXF844ynopaedZMgADiYFQyAlYs=","data/search-index.json":"sha256-L0nDc4lyoidIMKNY17T/umv0awzPNg+Ip7Rt6SxxOhk=","data/stair-assumptions.json":"sha256-9DmSAkD1JFRNR0pMuSgiRP5TKfvpaGCAcjEy+hOHwqc=","data/stair-layouts.json":"sha256-pKmdzMsJr2UbsLZfP0muxuTnRdr/RLFEI5v8P45h/9I=","index.html":"sha256-OTov3BJyCJ5ahhTFJvI8RoRo0z5VWHr/AtiRImB5ZV4="}};
 
 // The production build supplies offlineRelease, including the actual worker
 // chunks, floor data and route graph from the same release as the app shell.
@@ -6,8 +6,19 @@ const scope = new URL(self.registration.scope);
 const cachePrefix = `mirea-v78-map:${scope.href}:`;
 const cacheName = `${cachePrefix}${offlineRelease.version}`;
 const shell = new URL("index.html", scope);
-const assets = new Set(
-  offlineRelease.assets.map((file) => new URL(file, scope).href),
+// A CDN edge may still serve the preceding index or map under its stable URL.
+// Download and verify each mutable asset at its release URL before activation.
+const assets = new Map(
+  offlineRelease.assets.map((file) => {
+    const url = new URL(file, scope);
+    const canonical = url.href;
+    const integrity = offlineRelease.integrity[file];
+    if (integrity) url.searchParams.set("revision", offlineRelease.version);
+    return [
+      canonical,
+      new Request(url.href, { cache: "reload", integrity: integrity || "" }),
+    ];
+  }),
 );
 
 self.addEventListener("install", (event) => {
@@ -15,9 +26,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(cacheName);
       try {
-        await cache.addAll(
-          [...assets].map((url) => new Request(url, { cache: "reload" })),
-        );
+        await cache.addAll([...assets.values()]);
       } catch (error) {
         await caches.delete(cacheName);
         throw error;
@@ -51,12 +60,13 @@ self.addEventListener("fetch", (event) => {
     url.origin === scope.origin &&
     (url.pathname === scope.pathname || url.pathname === shell.pathname);
   const asset = opensMap ? shell.href : url.href;
-  if (!assets.has(asset)) return;
+  const releaseRequest = assets.get(asset);
+  if (!releaseRequest) return;
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(asset, { cacheName });
-      return cached || fetch(request);
+      const cached = await caches.match(releaseRequest.url, { cacheName });
+      return cached || fetch(releaseRequest);
     })(),
   );
 });
