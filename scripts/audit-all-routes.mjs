@@ -1,3 +1,4 @@
+import { entranceChain } from "../src/data/plan-entrances.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -54,6 +55,8 @@ function verifyRoute(route) {
   const allowed = new Set([
     route.start.roomId,
     route.end.roomId,
+    ...entranceChain(graph, route.start.roomId),
+    ...entranceChain(graph, route.end.roomId),
     route.graphNodes[0].areaId,
     route.graphNodes.at(-1).areaId,
   ]);

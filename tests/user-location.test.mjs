@@ -1,3 +1,4 @@
+import { hasRouteEndpoint } from "../src/data/route-endpoint-availability.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -242,6 +243,7 @@ function harness({
     isGpsSignalInterruption,
     isTerminalGpsError,
     manualPlaceLocation,
+    hasRouteEndpoint,
     manualMapLocation,
     describeUserLocation,
     isCurrentUserLocation: (location) => isCurrentUserLocation(location, now()),
@@ -302,6 +304,9 @@ function harness({
       setOrigin(place) {
         origins.push(place);
       },
+      clearOrigin() {
+        origins.push(null);
+      },
       pauseGuidance() {},
     },
     closeRoom() {},
@@ -346,6 +351,22 @@ function harness({
     },
   };
 }
+
+test("Я здесь on an unindexed polygon keeps the position and releases a previous route origin", () => {
+  const h = harness();
+  h.controller.setPlace(room);
+  const surface = {
+    ...room,
+    id: "unindexed-area",
+    roomId: null,
+    kind: "unclassified",
+    center: [10, -25],
+  };
+  assert.equal(h.controller.setPlace(surface), true);
+  assert.deepEqual(h.origins, [room, null]);
+  assert.deepEqual(h.state.userLocation.point, surface.center);
+  assert.equal(h.state.userLocation.placeId, null);
+});
 
 test("manual place keeps its exact source identity and building's physical floor", () => {
   const location = manualPlaceLocation(room, floor, "v-78", 1000);

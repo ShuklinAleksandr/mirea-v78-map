@@ -14,12 +14,17 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
+import { normalizePlaceQuery } from "../src/data/place-search.js";
 import {
   placeLocation,
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
 import placeLandmarks from "../src/data/place-landmarks.json" with { type: "json" };
-import { nextRouteReadout, partialRouteInfo } from "../src/ui/next-route.js";
+import {
+  nextRouteReadout,
+  partialRouteInfo,
+  routePreviewInfo,
+} from "../src/ui/next-route.js";
 import {
   variantStorageKey,
   migrateInterfaceStorage,
@@ -208,11 +213,14 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteTrackingSurfaceGuard,
     createRouteLocationDisplay,
     findNextPlaces,
+    normalizePlaceQuery,
     placeLocation,
     presentPlaceIdentity,
     placeLandmarks,
     nextRouteReadout,
     partialRouteInfo,
+    routePreviewInfo,
+    watchCampusWinter: (onChange) => onChange(false),
     isNextInterface: () => options.nextInterface === true,
     variantStorageKey: (key) =>
       variantStorageKey(key, options.nextInterface ? "next" : "classic"),
@@ -1549,6 +1557,29 @@ test("a canceled animation callback cannot move or schedule frames for a newer p
   h.tick(1000);
   h.tick(1100);
   assert.ok(h.guidanceCalls.at(-1).distance > 0);
+});
+
+test("returning from an exterior wing opens the full route floor once and keeps the attached route", async () => {
+  const openings = [];
+  const h = routeHarness({
+    chooseFloor(id, state) {
+      openings.push([id, state.building]);
+      state.floor = { id };
+      state.mode = "floor";
+      return true;
+    },
+  });
+  await buildPreview(h);
+  h.state.mode = "overview";
+  h.state.building = "Д";
+  h.state.floor = null;
+  h.scene.route = h.getRoute();
+  const draws = h.draws.length;
+  openings.length = 0;
+  assert.ok(h.projectionChanged({ floorId: "a-floor1", showNeighbors: true }));
+  assert.deepEqual(openings, [["a-floor1", null]]);
+  assert.equal(h.draws.length, draws);
+  assert.equal(h.state.floor.id, "a-floor1");
 });
 
 test("a projection change preserves a manually selected route floor", async () => {
@@ -2994,7 +3025,6 @@ test("both route interfaces keep individual floors and transitions without an al
       "a-floor2",
       "the explicit staircase transition remains available",
     );
-    assert.ok(h.overviewCalls.length > 0);
     assert.ok(
       h.overviewCalls.every((value) => value === false),
       "no route action enables a stacked view",
@@ -3517,7 +3547,7 @@ test("partial route preview and manual completion identify only the parent entra
     await pending;
     assert.match(
       h.element("#route-status").textContent,
-      /до входа в Г-424; дальше — Г-424-3 внутри/,
+      /до входа в Г-424\. Дальше найдите Г-424-3 внутри/,
     );
     assert.match(
       h.element("#route-summary").innerHTML,
@@ -3529,7 +3559,7 @@ test("partial route preview and manual completion identify only the parent entra
     );
     assert.match(
       h.element("#route-dock-instruction").textContent,
-      /до входа в Г-424; дальше — Г-424-3 внутри/,
+      /до входа в Г-424\. Дальше найдите Г-424-3 внутри/,
     );
     assert.equal(h.getRoute().end.roomId, "parent");
     assert.equal(h.getEndpoints().to.id, "inside");

@@ -1,0 +1,42 @@
+// The data exporter checks every parent link against both room outlines, the
+// floor-plan opening and the original graph edge. Chains run inside → outside.
+export function entranceChain(graph, roomId) {
+  const chain = [];
+  let id = roomId;
+  while (graph.rooms[id]?.entranceVia && !chain.includes(id)) {
+    chain.push(id);
+    id = graph.rooms[id].entranceVia;
+  }
+  if (chain.length) chain.push(id);
+  return chain;
+}
+
+// Only the two endpoint chains can use an intermediate room. A route can
+// leave an origin suite or enter a destination suite, through its recorded
+// door in the correct direction. It cannot cut between public corridors.
+export function planEntranceAccess(graph, fromId, toId) {
+  const from = entranceChain(graph, fromId);
+  const to = entranceChain(graph, toId);
+  if (!from.length && !to.length) return null;
+  const parents = new Set([...from.slice(1), ...to.slice(1)]);
+  parents.delete(fromId);
+  parents.delete(toId);
+  const departing = new Set(
+    from.slice(0, -1).map((id) => graph.rooms[id].entranceEdge),
+  );
+  const arriving = new Set(
+    to.slice(0, -1).map((id) => graph.rooms[id].entranceEdge),
+  );
+  return {
+    parents,
+    allows(a, b, edge) {
+      if (a === b || (!parents.has(a) && !parents.has(b))) return true;
+      if (a === null) return b === to.at(-1);
+      if (b === null) return a === from.at(-1);
+      return (
+        (departing.has(edge.id) && graph.rooms[a]?.entranceVia === b) ||
+        (arriving.has(edge.id) && graph.rooms[b]?.entranceVia === a)
+      );
+    },
+  };
+}

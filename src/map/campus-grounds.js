@@ -19,9 +19,16 @@ function addSurface(group, name, polygons, elevation, palette, flatGeometry) {
   const geometry = mergeGeometries(pieces);
   pieces.forEach((g) => g.dispose());
   const [color, darkColor, winterLight, winterDark] = palette;
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  // These are overlapping cartographic surfaces, all below the architecture.
+  // Paint them low to high before solids, even on a 16-bit depth buffer.
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 1,
+    depthWrite: false,
+  });
   material.userData = { darkColor, winterLight, winterDark };
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = elevation;
   mesh.name = name;
   group.add(mesh);
 }
@@ -276,16 +283,17 @@ function trees({ add, branch }, sites, detail) {
           h * 0.49,
           width,
           i,
+          "summer",
         );
         add(
           "conifer",
-          0xd1e0e4,
+          [0xb8c5d1, 0xcbd7e0, 0xe3ebf0][k],
           x,
-          y + h * 0.12,
+          y + h * 0.025,
           z,
-          width * 0.57,
-          h * 0.29,
-          width * 0.57,
+          width,
+          h * 0.5,
+          width,
           i,
           "winter",
         );
@@ -483,7 +491,7 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
     "Газоны",
     surfaces.lawn,
     -0.23,
-    [0xa1b994, 0x536c59, 0xc3d4d9, 0x748b9e],
+    [0xa1b994, 0x536c59, 0xe0e9f0, 0xa7b8cb],
     flatGeometry,
   );
   addSurface(

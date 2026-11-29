@@ -1,3 +1,4 @@
+import { hasRouteEndpoint } from "./route-endpoint-availability.js";
 import { presentPlaceIdentity } from "./place-location.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
 import { getHallAdjacencyView } from "../map/hall-adjacency.js";
@@ -59,4 +60,16 @@ export function resolveSavedMapPlace(id, search, floors, preferredFloor) {
     };
   }
   return null;
+}
+
+// A shared map view may select any polygon. Only a routable place belongs in
+// the route fields, including source stair landings which are absent in search.
+export function resolveSavedRoutePlace(id, search, floors, preferredFloor) {
+  const place = resolveSavedMapPlace(id, search, floors, preferredFloor);
+  if (!place) return null;
+  const record = search?.find(
+    (item) => item.id === place.roomId || item.id === place.id,
+  );
+  const floor = floors?.find((item) => item.id === place.floorId);
+  return hasRouteEndpoint(place, record, floor) ? place : null;
 }

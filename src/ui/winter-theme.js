@@ -1,5 +1,36 @@
 const RESTING_ACCELERATION = 9.81;
 const between = (min, max) => min + Math.random() * (max - min);
+// The campus and its seasonal dates are in Moscow, even when opened remotely.
+const WINTER_START = Date.parse("2026-11-29T00:00:00+03:00");
+const WINTER_END = Date.parse("2027-03-01T00:00:00+03:00");
+
+export function isCampusWinter(now = Date.now()) {
+  return now >= WINTER_START && now < WINTER_END;
+}
+
+export function watchCampusWinter(onChange) {
+  let active;
+  let timer;
+  function check() {
+    clearTimeout(timer);
+    const now = Date.now();
+    const winter = isCampusWinter(now);
+    if (winter !== active) {
+      active = winter;
+      onChange(winter);
+    }
+    // A season exceeds the maximum signed 32-bit browser timer delay.
+    if (now < WINTER_END)
+      timer = setTimeout(
+        check,
+        Math.min((winter ? WINTER_END : WINTER_START) - now, 86_400_000),
+      );
+  }
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("atlas:app-state", check);
+  check();
+}
 
 function acceleration(value) {
   const axes = [value?.x, value?.y, value?.z];

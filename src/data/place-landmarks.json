@@ -6,7 +6,7 @@
     "policy": "Numbered landmarks within 25 source metres along eligible horizontal graph edges. No vertical edges or traversal of other named destinations; a landmark never assigns its building or floor to the facility.",
     "maxDistanceMeters": 25,
     "sha256": {
-      "public/data/routing/v-78.json": "a6f68d44482e87806a6a62d2c9717ce38ca7a2969e759320003898150c80958b",
+      "public/data/routing/v-78.json": "e430214bac5f1f53a97c67ba9bcbc0107143c9b23daa6f200b6e294f8c7d7b65",
       "public/data/search-index.json": "f620cc37b2373e6bb333ec898a6b12b138345c45e4a6ee10eefd3b36fa30eb74",
       "public/data/manifest.json": "2386176c4a2d616e986956a016c1b863af07aab93a5e17bfff5408c80e493871",
       "public/data/campuses/v-78/v-78-floor0.json": "1963609b3d52d68f2d20c1999cb3411cd6fa935fe97cebd5ebd126454c6c94b5",

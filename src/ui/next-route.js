@@ -3,30 +3,97 @@ export function partialRouteInfo(route) {
   const leg = route?.lastLeg;
   if (
     !route?.partial ||
-    !["inside-parent", "nearby-room"].includes(leg?.kind) ||
+    !["inside-parent", "nearby-room", "area-landmark"].includes(leg?.kind) ||
     leg.geometryAvailable !== false
   )
     return null;
   const via = leg.viaLabel || route.end?.label;
   const destination = route.requestedDestination?.label || leg.label;
   if (!via || !destination) return null;
+  if (leg.kind === "area-landmark")
+    return {
+      via,
+      destination,
+      summary:
+        via === destination
+          ? `Финиш у ориентира — двери одноимённого помещения «${via}».`
+          : `Финиш у ориентира «${via}».`,
+      instruction: `Конец нанесённого пути у ориентира «${via}».`,
+      note: landmarkNote(leg, destination),
+      completion: `Показанный путь до ориентира «${via}» завершён.`,
+    };
   if (leg.kind === "nearby-room")
     return {
       via,
       destination,
       nearby: true,
-      summary: `${route.start?.label || "Начало"} → ${destination}`,
+      summary: `До двери ${via}, рядом с ${destination}.`,
       instruction: `Рядом с ${destination}`,
-      note: "",
+      note: `Путь до собственной двери ${destination} пока не подтверждён.`,
       completion: `Рядом с ${destination}`,
     };
   return {
     via,
     destination,
-    summary: `Маршрут до входа в ${via}; дальше — ${destination} внутри.`,
+    summary: `Маршрут до входа в ${via}. Дальше найдите ${destination} внутри.`,
     instruction: leg.message,
     note: `Путь внутри ${via} пока не нанесён.`,
     completion: `Маршрут до ${via} завершён. Дальше найдите ${destination} внутри.`,
+  };
+}
+
+function landmarkNote(leg, label, origin = false) {
+  function locationText(building, level) {
+    return [
+      building && `корпус ${building}`,
+      Number.isFinite(level) && (level === -1 ? "цоколь" : `${level} этаж`),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
+  const layer = /floor(\d+)$/.exec(leg.viaFloorId || "")?.[1];
+  const via =
+    locationText(leg.viaBuilding, leg.viaPhysicalLevel) ||
+    (layer ? `исходный план ${layer}` : "");
+  const target = locationText(leg.targetBuilding, leg.targetPhysicalLevel);
+  const place =
+    !target && leg.scope === "plan-landmark"
+      ? `«${label}» (корпус не подписан)`
+      : target && target !== via
+        ? `«${label}» (${target})`
+        : `«${label}»`;
+  const gap =
+    (leg.scope === "same-floor" ||
+      (leg.scope === "plan-landmark" &&
+        leg.viaFloorId === leg.targetFloorId)) &&
+    Number.isFinite(leg.proximityMeters)
+      ? leg.proximityMeters < 1
+        ? " До контура помещения по прямой меньше метра."
+        : ` До контура помещения по прямой около ${Math.round(leg.proximityMeters)} м.`
+      : "";
+  const context = via ? `Ориентир — ${via}. ` : "";
+  return `${context}${origin ? `Участок от ${place} до старта` : `Участок от финиша до ${place}`} на плане не подтверждён.${gap}`;
+}
+
+/** Name the actual starting point even when the requested destination is exact. */
+export function routePreviewInfo(route) {
+  const end = partialRouteInfo(route);
+  const first = route?.firstLeg;
+  if (!route?.partial || !first || first.geometryAvailable !== false)
+    return end;
+  const via = first.viaLabel || route.start?.label;
+  const requested = route.requestedOrigin?.label || first.label;
+  if (!via || !requested) return end;
+  const start = `Старт у ${first.kind === "area-landmark" ? "ориентира" : "двери"} «${via}».`;
+  const startNote =
+    first.kind === "area-landmark"
+      ? landmarkNote(first, requested, true)
+      : `Путь от ${requested} до этой двери не нанесён.`;
+  return {
+    summary: end
+      ? `${start} ${end.summary}`
+      : `${start} Финиш — ${route.end.label}.`,
+    note: end ? `${startNote} ${end.note}` : startNote,
   };
 }
 
@@ -172,7 +239,7 @@ export function nextRouteReadout({
           : null,
     meta: guiding
       ? `${partial && !partial.nearby ? `До ${partial.via}` : to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
-      : `${route?.durationMinutes != null ? `≈ ${route.durationMinutes} мин · ` : ""}${route?.distanceMeters != null ? `≈ ${Math.round(route.distanceMeters)} м` : "Маршрут готов"}${partial && !partial.nearby ? ` · до ${partial.via}` : ""}`,
+      : `${route?.durationMinutes != null ? `≈ ${route.durationMinutes} мин · ` : ""}${route?.distanceMeters != null ? `≈ ${Math.round(route.distanceMeters)} м` : "Маршрут готов"}${partial ? ` · до ${partial.via}` : ""}`,
     note: guiding
       ? previewing
         ? `${partial ? `Демонстрация до ${partial.via}` : "Демонстрация"} · это не ваше движение`
@@ -185,7 +252,8 @@ export function nextRouteReadout({
           : locationHeld
             ? "Уточняем положение · показана последняя подтверждённая точка"
             : notes[status] || notes.waiting
-      : partial?.note || "Путь по карте · расстояние и время приблизительные",
+      : routePreviewInfo(route)?.note ||
+        "Путь по карте · расстояние и время приблизительные",
     nextLabel: !guiding
       ? "В путь"
       : finalStep

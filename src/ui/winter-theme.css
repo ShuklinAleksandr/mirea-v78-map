@@ -37,3 +37,52 @@
   min-height: 44px;
   text-align: left;
 }
+
+/* Paint the strand on the glass itself so it stays at the rim when the card scrolls. */
+[data-winter="true"] {
+  --light-amber: #fff2c7 1.2px, #d59a47 2.1px, #e9ae5c66 3px, transparent 6px;
+  --light-coral: #ffeadb 1.2px, #d48b79 2.1px, #e2a08b60 3px, transparent 6px;
+  --light-mint: #e6fff0 1.2px, #70aa99 2.1px, #8ec6ad60 3px, transparent 6px;
+  --rim-size: center top / min(204px, 68%) 13px no-repeat;
+  --season-lights:
+    radial-gradient(circle at 6% 2.8px, var(--light-amber)) var(--rim-size),
+    radial-gradient(circle at 20% 5.2px, var(--light-coral)) var(--rim-size),
+    radial-gradient(circle at 35% 6.5px, var(--light-mint)) var(--rim-size),
+    radial-gradient(circle at 50% 7px, var(--light-amber)) var(--rim-size),
+    radial-gradient(circle at 65% 6.5px, var(--light-coral)) var(--rim-size),
+    radial-gradient(circle at 80% 5.2px, var(--light-mint)) var(--rim-size),
+    radial-gradient(circle at 94% 2.8px, var(--light-amber)) var(--rim-size),
+    radial-gradient(
+        ellipse 51% 9px at 50% -2px,
+        transparent 86%,
+        #967a516b 94%,
+        transparent 100%
+      )
+      var(--rim-size);
+}
+
+[data-winter="true"] .sidebar,
+[data-winter="true"] .route-guidance-dock {
+  --winter-rim: var(--season-lights);
+}
+
+/* Only the active panel carries the strand. Phones can reopen search over the route. */
+[data-winter="true"] [data-route-available="true"] .sidebar.minimized,
+[data-winter="true"] .sidebar:not(.minimized) ~ .route-guidance-dock {
+  --winter-rim: none;
+}
+
+@media (width > 700px) and (height > 520px), (width > 1100px) {
+  [data-winter="true"] [data-route-available="true"] .sidebar {
+    --winter-rim: none;
+  }
+  [data-winter="true"] .sidebar:not(.minimized) ~ .route-guidance-dock {
+    --winter-rim: var(--season-lights);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-winter="true"] {
+    --season-lights: none;
+  }
+}

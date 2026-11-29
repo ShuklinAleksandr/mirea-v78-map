@@ -1,0 +1,3055 @@
+{
+  "sourceSha256": "6279e0c77ad3e70274aadc6622c64c17282a3e90e4cc5858c19975125c4f632b",
+  "rooms": {
+    "v-78--floor-0--201": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--203": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 16.7,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--204": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 21.8,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--207": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 8.4,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--208": {
+      "via": "v-78--floor-0--20p",
+      "edge": "v-78:edge:2650",
+      "opening": "v-78-floor0-door-84",
+      "scope": "same-floor",
+      "meters": 5.8,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--209": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 16.7,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--210": {
+      "via": "v-78--floor-0--206",
+      "edge": "v-78:edge:2531",
+      "opening": "v-78-floor0-door-97",
+      "scope": "same-floor",
+      "meters": 1.2,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--217": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 12.1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--218": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 27.7,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--219": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 15.9,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--220": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 15,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--222": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 37.5,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--223": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 39.5,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--224": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 37.6,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--228": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 41.4,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--229": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 10.5,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--230": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 6,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--231": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 3.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--233": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 14.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--234": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--235": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 13.2,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--236": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 21.3,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--238": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 22.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--239": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--241": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 4.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--243": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 9.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--244": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 32.6,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--246": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 22.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--248": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 25.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--250": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 32.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--251": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 53.3,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--252": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 7.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--253": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 20.3,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--1x3": {
+      "via": "v-78--floor-0--1x5",
+      "edge": "v-78:edge:2567",
+      "opening": "v-78-floor0-door-19",
+      "scope": "same-floor",
+      "meters": 2.7,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--1xb": {
+      "via": "v-78--floor-0--1x4",
+      "edge": "v-78:edge:2566",
+      "opening": "v-78-floor0-door-26",
+      "scope": "same-floor",
+      "meters": 2.8,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1xg": {
+      "via": "v-78--floor-0--1x4",
+      "edge": "v-78:edge:2566",
+      "opening": "v-78-floor0-door-26",
+      "scope": "same-floor",
+      "meters": 4.9,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--1xi": {
+      "via": "v-78--floor-0--1y2",
+      "edge": "v-78:edge:2600",
+      "opening": "v-78-floor0-door-25",
+      "scope": "same-floor",
+      "meters": 10.6,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1xj": {
+      "via": "v-78--floor-0--1y2",
+      "edge": "v-78:edge:2600",
+      "opening": "v-78-floor0-door-25",
+      "scope": "same-floor",
+      "meters": 28.2,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1xq": {
+      "via": "v-78--floor-0--1y2",
+      "edge": "v-78:edge:2600",
+      "opening": "v-78-floor0-door-25",
+      "scope": "same-floor",
+      "meters": 19.5,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1xs": {
+      "via": "v-78--floor-0--1x4",
+      "edge": "v-78:edge:2566",
+      "opening": "v-78-floor0-door-26",
+      "scope": "same-floor",
+      "meters": 3.8,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--1xu": {
+      "via": "v-78--floor-0--1y2",
+      "edge": "v-78:edge:2600",
+      "opening": "v-78-floor0-door-25",
+      "scope": "same-floor",
+      "meters": 6.2,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1y3": {
+      "via": "v-78--floor-0--1y2",
+      "edge": "v-78:edge:2600",
+      "opening": "v-78-floor0-door-25",
+      "scope": "same-floor",
+      "meters": 1.8,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1y7": {
+      "via": "v-78--floor-0--1x4",
+      "edge": "v-78:edge:2566",
+      "opening": "v-78-floor0-door-26",
+      "scope": "same-floor",
+      "meters": 7.1,
+      "building": "Б",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--1yb": {
+      "via": "v-78--floor-0--1yl",
+      "edge": "v-78:edge:2624",
+      "opening": "v-78-floor0-door-71",
+      "scope": "same-floor",
+      "meters": 2.4,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1ye": {
+      "via": "v-78--floor-0--1z0",
+      "edge": "v-78:edge:2618",
+      "opening": "v-78-floor0-door-77",
+      "scope": "same-floor",
+      "meters": 0.8,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--1yr": {
+      "via": "v-78--floor-0--1zc",
+      "edge": "v-78:edge:2640",
+      "opening": "v-78-floor0-door-40",
+      "scope": "same-floor",
+      "meters": 8.3,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1yx": {
+      "via": "v-78--floor-0--1zc",
+      "edge": "v-78:edge:2640",
+      "opening": "v-78-floor0-door-40",
+      "scope": "same-floor",
+      "meters": 0.6,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1z3": {
+      "via": "v-78--floor-0--1zc",
+      "edge": "v-78:edge:2640",
+      "opening": "v-78-floor0-door-40",
+      "scope": "same-floor",
+      "meters": 5.8,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1z6": {
+      "via": "v-78--floor-0--1zc",
+      "edge": "v-78:edge:2640",
+      "opening": "v-78-floor0-door-40",
+      "scope": "same-floor",
+      "meters": 0.6,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zb": {
+      "via": "v-78--floor-0--1zf",
+      "edge": "v-78:edge:2641",
+      "opening": "v-78-floor0-door-43",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zd": {
+      "via": "v-78--floor-0--1z9",
+      "edge": "v-78:edge:2610",
+      "opening": "v-78-floor0-door-66",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "В",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zl": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 9.1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zq": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 13.5,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zr": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 21.4,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zt": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 20.1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zu": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 8.3,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zv": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 24.9,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--1zx": {
+      "via": "v-78--floor-0--20p",
+      "edge": "v-78:edge:2650",
+      "opening": "v-78-floor0-door-84",
+      "scope": "same-floor",
+      "meters": 10.8,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20b": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 8.3,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20c": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 23.1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--20h": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 15.1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20k": {
+      "via": "v-78--floor-0--206",
+      "edge": "v-78:edge:2531",
+      "opening": "v-78-floor0-door-97",
+      "scope": "same-floor",
+      "meters": 1.7,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20l": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 28.3,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20n": {
+      "via": "v-78--floor-0--20p",
+      "edge": "v-78:edge:2650",
+      "opening": "v-78-floor0-door-84",
+      "scope": "same-floor",
+      "meters": 6.4,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20q": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 28,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20r": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 28,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20s": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 16.5,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20v": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 20.5,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--20y": {
+      "via": "v-78--floor-0--205",
+      "edge": "v-78:edge:2529",
+      "opening": "v-78-floor0-door-101",
+      "scope": "same-floor",
+      "meters": 1,
+      "building": "Г",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21a": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 26.8,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--21b": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 44.1,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21e": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 38.4,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21f": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 2.3,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--21g": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 43.4,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21h": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 8.6,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--21i": {
+      "via": "v-78--floor-0--226",
+      "edge": "v-78:edge:2545",
+      "opening": "v-78-floor0-door-114",
+      "scope": "same-floor",
+      "meters": 7.5,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21j": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 37.7,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21m": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 27,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21n": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 43.2,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21o": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 5.2,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--21q": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 2.5,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21r": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 44.8,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21s": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 43.5,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21t": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 44.3,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21u": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 6,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--21v": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 21,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--22a": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 2.2,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-0--22d": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 24.6,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--22e": {
+      "via": "v-78--floor-0--22h",
+      "edge": "v-78:edge:2663",
+      "opening": "v-78-floor0-door-116",
+      "scope": "same-floor",
+      "meters": 44.6,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--22f": {
+      "via": "v-78--floor-0--21w",
+      "edge": "v-78:edge:2660",
+      "opening": "v-78-floor0-door-115",
+      "scope": "same-floor",
+      "meters": 21.2,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "single-building-footprint"
+    },
+    "v-78--floor-0--22i": {
+      "via": "v-78--floor-0--22b",
+      "edge": "v-78:edge:2661",
+      "opening": "v-78-floor0-door-111",
+      "scope": "same-floor",
+      "meters": 43.4,
+      "building": "Д",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-0--22k": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 32.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22l": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 38.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22m": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22n": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 14.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22o": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 12.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22p": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22r": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 19.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22v": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 2.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22w": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 25.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--22y": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 13.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23a": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 40.3,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23b": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 27.2,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23d": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 12.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23f": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18.3,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23g": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 5.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23h": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18.2,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23l": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 6.2,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23m": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 4.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23o": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 34.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23p": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 13.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23q": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 28.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23r": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 41.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23t": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 45.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23u": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 23.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23v": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 45.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23x": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 24.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--23z": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 27.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24a": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 27.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24d": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 35.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24e": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 27.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24g": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 46,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24i": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 54.2,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24j": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 16.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24k": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 19.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24l": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24m": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 30.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24n": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 38.6,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24p": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 24.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24r": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 15.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24s": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 18.2,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24t": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 16.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24u": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 29.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24w": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 33.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24y": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 15.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-0--24z": {
+      "via": "v-78--floor-0--24v",
+      "edge": "v-78:edge:2677",
+      "opening": "v-78-floor0-door-136",
+      "scope": "plan-landmark",
+      "meters": 10.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--66v": {
+      "via": "v-78--floor-1--6aj",
+      "edge": "v-78:edge:8910",
+      "opening": "v-78-floor1-door-254",
+      "scope": "same-floor",
+      "meters": 3.5,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--67y": {
+      "via": "v-78--floor-1--678",
+      "edge": "v-78:edge:8865",
+      "opening": "v-78-floor1-door-230",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--668": {
+      "via": "v-78--floor-1--678",
+      "edge": "v-78:edge:8865",
+      "opening": "v-78-floor1-door-230",
+      "scope": "same-floor",
+      "meters": 1.2,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--66a": {
+      "via": "v-78--floor-1--676",
+      "edge": "v-78:edge:8769",
+      "opening": "v-78-floor1-door-228",
+      "scope": "same-floor",
+      "meters": 1.3,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--66l": {
+      "via": "v-78--floor-1--66h",
+      "edge": "v-78:edge:8858",
+      "opening": "v-78-floor1-door-238",
+      "scope": "same-floor",
+      "meters": 3,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--66m": {
+      "via": "v-78--floor-1--6ab",
+      "edge": "v-78:edge:8779",
+      "opening": "v-78-floor1-door-98",
+      "scope": "same-floor",
+      "meters": 0.9,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--66n": {
+      "via": "v-78--floor-1--65l",
+      "edge": "v-78:edge:8831",
+      "opening": "v-78-floor1-door-72",
+      "scope": "same-floor",
+      "meters": 3.7,
+      "building": "ИВЦ",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--677": {
+      "via": "v-78--floor-1--6av",
+      "edge": "v-78:edge:8783",
+      "opening": "v-78-floor1-door-223",
+      "scope": "same-floor",
+      "meters": 4.4,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--67h": {
+      "via": "v-78--floor-1--665",
+      "edge": "v-78:edge:8851",
+      "opening": "v-78-floor1-door-182",
+      "scope": "plan-landmark",
+      "meters": 4.5,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--67k": {
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8911",
+      "opening": "v-78-floor1-door-137",
+      "scope": "same-floor",
+      "meters": 29.6,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--67l": {
+      "via": "v-78--floor-1--678",
+      "edge": "v-78:edge:8865",
+      "opening": "v-78-floor1-door-230",
+      "scope": "same-floor",
+      "meters": 3.7,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--67p": {
+      "via": "v-78--floor-1--68l",
+      "edge": "v-78:edge:8878",
+      "opening": "v-78-floor1-door-218",
+      "scope": "same-floor",
+      "meters": 1.5,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--681": {
+      "via": "v-78--floor-1--65l",
+      "edge": "v-78:edge:8831",
+      "opening": "v-78-floor1-door-72",
+      "scope": "plan-landmark",
+      "meters": 5.4,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--682": {
+      "via": "v-78--floor-1--68e",
+      "edge": "v-78:edge:8899",
+      "opening": "v-78-floor1-door-186",
+      "scope": "same-floor",
+      "meters": 1.5,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--68b": {
+      "via": "v-78--floor-1--65l",
+      "edge": "v-78:edge:8831",
+      "opening": "v-78-floor1-door-72",
+      "scope": "same-floor",
+      "meters": 4.4,
+      "building": "ИВЦ",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--68i": {
+      "via": "v-78--floor-1--68q",
+      "edge": "v-78:edge:8905",
+      "opening": "v-78-floor1-door-89",
+      "scope": "same-floor",
+      "meters": 1.4,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--692": {
+      "via": "v-78--floor-1--68w",
+      "edge": "v-78:edge:8775",
+      "opening": "v-78-floor1-door-209",
+      "scope": "same-floor",
+      "meters": 1.9,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--69i": {
+      "via": "v-78--floor-1--66t",
+      "edge": "v-78:edge:8800",
+      "opening": "v-78-floor1-door-141",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--69j": {
+      "via": "v-78--floor-1--6ae",
+      "edge": "v-78:edge:8781",
+      "opening": "v-78-floor1-door-227",
+      "scope": "same-floor",
+      "meters": 2.5,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--69y": {
+      "via": "v-78--floor-1--6ay",
+      "edge": "v-78:edge:8927",
+      "opening": "v-78-floor1-door-93",
+      "scope": "same-floor",
+      "meters": 1.7,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6an": {
+      "via": "v-78--floor-1--66d",
+      "edge": "v-78:edge:8855",
+      "opening": "v-78-floor1-door-221",
+      "scope": "same-floor",
+      "meters": 5.1,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ap": {
+      "via": "v-78--floor-1--675",
+      "edge": "v-78:edge:8877",
+      "opening": "v-78-floor1-door-214",
+      "scope": "plan-landmark",
+      "meters": 3.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6b7": {
+      "via": "v-78--floor-1--696",
+      "edge": "v-78:edge:8922",
+      "opening": "v-78-floor1-door-165",
+      "scope": "same-floor",
+      "meters": 3.6,
+      "building": "А",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ba": {
+      "via": "v-78--floor-1--6bk",
+      "edge": "v-78:edge:8965",
+      "opening": "v-78-floor1-door-0",
+      "scope": "same-floor",
+      "meters": 3.7,
+      "building": "Б",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6bn": {
+      "via": "v-78--floor-1--6bk",
+      "edge": "v-78:edge:8965",
+      "opening": "v-78-floor1-door-0",
+      "scope": "same-floor",
+      "meters": 5.9,
+      "building": "Б",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6bz": {
+      "via": "v-78--floor-1--6c2",
+      "edge": "v-78:edge:8986",
+      "opening": "v-78-floor1-door-265",
+      "scope": "same-floor",
+      "meters": 2.3,
+      "building": "Б",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6c6": {
+      "via": "v-78--floor-1--6bu",
+      "edge": "v-78:edge:8970",
+      "opening": "v-78-floor1-door-285",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "Б",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6d3": {
+      "via": "v-78--floor-1--6cm",
+      "edge": "v-78:edge:9009",
+      "opening": "v-78-floor1-door-321",
+      "scope": "same-floor",
+      "meters": 7.5,
+      "building": "В",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6d4": {
+      "via": "v-78--floor-1--6cm",
+      "edge": "v-78:edge:9009",
+      "opening": "v-78-floor1-door-321",
+      "scope": "same-floor",
+      "meters": 4.5,
+      "building": "В",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6dm": {
+      "via": "v-78--floor-1--6e7",
+      "edge": "v-78:edge:9060",
+      "opening": "v-78-floor1-door-332",
+      "scope": "same-floor",
+      "meters": 1,
+      "building": "Г",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6e3": {
+      "via": "v-78--floor-1--6e7",
+      "edge": "v-78:edge:9060",
+      "opening": "v-78-floor1-door-332",
+      "scope": "same-floor",
+      "meters": 1.4,
+      "building": "Г",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ev": {
+      "via": "v-78--floor-1--6el",
+      "edge": "v-78:edge:9086",
+      "opening": "v-78-floor1-door-21",
+      "scope": "same-floor",
+      "meters": 4.1,
+      "building": "Г",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6f1": {
+      "via": "v-78--floor-1--6ej",
+      "edge": "v-78:edge:9061",
+      "opening": "v-78-floor1-door-338",
+      "scope": "same-floor",
+      "meters": 2.4,
+      "building": "Г",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6f4": {
+      "via": "v-78--floor-1--6ex",
+      "edge": "v-78:edge:9052",
+      "opening": "v-78-floor1-door-38",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "Г",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ff": {
+      "via": "v-78--floor-1--6g9",
+      "edge": "v-78:edge:9109",
+      "opening": "v-78-floor1-door-48",
+      "scope": "same-floor",
+      "meters": 0.6,
+      "building": "Д",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6g1": {
+      "via": "v-78--floor-1--6fd",
+      "edge": "v-78:edge:9098",
+      "opening": "v-78-floor1-door-40",
+      "scope": "same-floor",
+      "meters": 1,
+      "building": "Д",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gm": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 25.7,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gn": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 24.5,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6gp": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 33.8,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gr": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 38.4,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gt": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 36.7,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gu": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 48.8,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gy": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 49.4,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6gz": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 40.6,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6h1": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 55.9,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6h4": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 35.3,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6h6": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 48,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6h9": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 24.4,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ha": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 54.5,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hb": {
+      "via": "v-78--floor-1--6h3",
+      "edge": "v-78:edge:9141",
+      "opening": "v-78-floor1-door-398",
+      "scope": "same-floor",
+      "meters": 11.4,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hc": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 25.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6hg": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 58.7,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hk": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 53.6,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hl": {
+      "via": "v-78--floor-1--6h3",
+      "edge": "v-78:edge:9141",
+      "opening": "v-78-floor1-door-398",
+      "scope": "same-floor",
+      "meters": 20.7,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hn": {
+      "via": "v-78--floor-1--6h3",
+      "edge": "v-78:edge:9141",
+      "opening": "v-78-floor1-door-398",
+      "scope": "same-floor",
+      "meters": 42.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ho": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 53.8,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hp": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 54.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hq": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 49.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hs": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 51.3,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ht": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 28.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6hu": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 35.4,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hv": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 29.9,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hx": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 37.9,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hy": {
+      "via": "v-78--floor-1--6h3",
+      "edge": "v-78:edge:9141",
+      "opening": "v-78-floor1-door-398",
+      "scope": "same-floor",
+      "meters": 31.4,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6hz": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 30.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i0": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 27.2,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i3": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 41.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i4": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 46.2,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i5": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 49.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i6": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 48.1,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i7": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 40.7,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6i9": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 48,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ie": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 61.8,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ig": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 46,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ij": {
+      "via": "v-78--floor-1--6gs",
+      "edge": "v-78:edge:9136",
+      "opening": "v-78-floor1-door-393",
+      "scope": "same-floor",
+      "meters": 48.6,
+      "building": "И",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6io": {
+      "via": "v-78--floor-1--6je",
+      "edge": "v-78:edge:9160",
+      "opening": "v-78-floor1-door-51",
+      "scope": "plan-landmark",
+      "meters": 20,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6it": {
+      "via": "v-78--floor-1--675",
+      "edge": "v-78:edge:8877",
+      "opening": "v-78-floor1-door-214",
+      "scope": "plan-landmark",
+      "meters": 10.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6iu": {
+      "via": "v-78--floor-1--6je",
+      "edge": "v-78:edge:9160",
+      "opening": "v-78-floor1-door-51",
+      "scope": "plan-landmark",
+      "meters": 21.8,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6iv": {
+      "via": "v-78--floor-1--6j5",
+      "edge": "v-78:edge:9157",
+      "opening": "v-78-floor1-door-403",
+      "scope": "plan-landmark",
+      "meters": 16.6,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6j1": {
+      "via": "v-78--floor-1--6je",
+      "edge": "v-78:edge:9160",
+      "opening": "v-78-floor1-door-51",
+      "scope": "plan-landmark",
+      "meters": 22.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6j3": {
+      "via": "v-78--floor-1--6je",
+      "edge": "v-78:edge:9160",
+      "opening": "v-78-floor1-door-51",
+      "scope": "plan-landmark",
+      "meters": 22.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6j4": {
+      "via": "v-78--floor-1--6j5",
+      "edge": "v-78:edge:9157",
+      "opening": "v-78-floor1-door-403",
+      "scope": "plan-landmark",
+      "meters": 16.6,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6ja": {
+      "via": "v-78--floor-1--6j5",
+      "edge": "v-78:edge:9157",
+      "opening": "v-78-floor1-door-403",
+      "scope": "plan-landmark",
+      "meters": 16,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6jd": {
+      "via": "v-78--floor-1--675",
+      "edge": "v-78:edge:8877",
+      "opening": "v-78-floor1-door-214",
+      "scope": "plan-landmark",
+      "meters": 9.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6kc": {
+      "via": "v-78--floor-1--6je",
+      "edge": "v-78:edge:9160",
+      "opening": "v-78-floor1-door-51",
+      "scope": "plan-landmark",
+      "meters": 39.9,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6kn": {
+      "via": "v-78--floor-1--6ks",
+      "edge": "v-78:edge:9165",
+      "opening": "v-78-floor1-door-416",
+      "scope": "same-floor",
+      "meters": 2.6,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ko": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 13.1,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6kr": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 11.9,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6kt": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 7.9,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ky": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 9.1,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6l1": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 1.2,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6l6": {
+      "via": "v-78--floor-1--6kv",
+      "edge": "v-78:edge:9167",
+      "opening": "v-78-floor1-door-428",
+      "scope": "same-floor",
+      "meters": 0.9,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6l7": {
+      "via": "v-78--floor-1--6ks",
+      "edge": "v-78:edge:9165",
+      "opening": "v-78-floor1-door-416",
+      "scope": "same-floor",
+      "meters": 3.9,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6la": {
+      "via": "v-78--floor-1--6lk",
+      "edge": "v-78:edge:9187",
+      "opening": "v-78-floor1-door-424",
+      "scope": "same-floor",
+      "meters": 5.8,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6ld": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 3.2,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6le": {
+      "via": "v-78--floor-1--6l8",
+      "edge": "v-78:edge:9182",
+      "opening": "v-78-floor1-door-429",
+      "scope": "same-floor",
+      "meters": 17.3,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6lg": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 1.5,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6li": {
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9184",
+      "opening": "v-78-floor1-door-413",
+      "scope": "same-floor",
+      "meters": 1.2,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-1--6lm": {
+      "via": "v-78--floor-1--6lj",
+      "edge": "v-78:edge:9186",
+      "opening": "v-78-floor1-door-419",
+      "scope": "same-floor",
+      "meters": 1.3,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6ln": {
+      "via": "v-78--floor-1--6l8",
+      "edge": "v-78:edge:9182",
+      "opening": "v-78-floor1-door-429",
+      "scope": "same-floor",
+      "meters": 10.3,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6lq": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6lt": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 5.5,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6lu": {
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9184",
+      "opening": "v-78-floor1-door-413",
+      "scope": "same-floor",
+      "meters": 6.4,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6lv": {
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9184",
+      "opening": "v-78-floor1-door-413",
+      "scope": "plan-landmark",
+      "meters": 12.1,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-1--6ly": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 7.5,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6m3": {
+      "via": "v-78--floor-1--6lk",
+      "edge": "v-78:edge:9187",
+      "opening": "v-78-floor1-door-424",
+      "scope": "same-floor",
+      "meters": 5.1,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-1--6m4": {
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
+      "scope": "same-floor",
+      "meters": 16.6,
+      "building": "Е",
+      "physicalLevel": 1,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a0b": {
+      "via": "v-78--floor-2--9yk",
+      "edge": "v-78:edge:15312",
+      "opening": "v-78-floor2-door-91",
+      "scope": "same-floor",
+      "meters": 0.7,
+      "building": "А",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a2m": {
+      "via": "v-78--floor-2--a2r",
+      "edge": "v-78:edge:15470",
+      "opening": "v-78-floor2-door-188",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "В",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a2u": {
+      "via": "v-78--floor-2--a2r",
+      "edge": "v-78:edge:15470",
+      "opening": "v-78-floor2-door-188",
+      "scope": "same-floor",
+      "meters": 1.7,
+      "building": "В",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a3f": {
+      "via": "v-78--floor-2--a3y",
+      "edge": "v-78:edge:15553",
+      "opening": "v-78-floor2-door-265",
+      "scope": "same-floor",
+      "meters": 1.7,
+      "building": "Г",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a42": {
+      "via": "v-78--floor-2--a3q",
+      "edge": "v-78:edge:15546",
+      "opening": "v-78-floor2-door-232",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "Г",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a46": {
+      "via": "v-78--floor-2--a3y",
+      "edge": "v-78:edge:15553",
+      "opening": "v-78-floor2-door-265",
+      "scope": "same-floor",
+      "meters": 1.5,
+      "building": "Г",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a4a": {
+      "via": "v-78--floor-2--a50",
+      "edge": "v-78:edge:15569",
+      "opening": "v-78-floor2-door-216",
+      "scope": "same-floor",
+      "meters": 8.7,
+      "building": "Г",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a4d": {
+      "via": "v-78--floor-2--a3e",
+      "edge": "v-78:edge:15517",
+      "opening": "v-78-floor2-door-260",
+      "scope": "same-floor",
+      "meters": 8.5,
+      "building": "Г",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a4x": {
+      "via": "v-78--floor-2--a50",
+      "edge": "v-78:edge:15569",
+      "opening": "v-78-floor2-door-216",
+      "scope": "same-floor",
+      "meters": 1.5,
+      "building": "Г",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a5f": {
+      "via": "v-78--floor-2--a5m",
+      "edge": "v-78:edge:15592",
+      "opening": "v-78-floor2-door-301",
+      "scope": "plan-landmark",
+      "meters": 2.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-2--a5o": {
+      "via": "v-78--floor-2--a58",
+      "edge": "v-78:edge:15577",
+      "opening": "v-78-floor2-door-275",
+      "scope": "same-floor",
+      "meters": 11.3,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a5w": {
+      "via": "v-78--floor-2--a58",
+      "edge": "v-78:edge:15577",
+      "opening": "v-78-floor2-door-275",
+      "scope": "same-floor",
+      "meters": 2.3,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a5x": {
+      "via": "v-78--floor-2--a5g",
+      "edge": "v-78:edge:15586",
+      "opening": "v-78-floor2-door-295",
+      "scope": "same-floor",
+      "meters": 7.8,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a5y": {
+      "via": "v-78--floor-2--a58",
+      "edge": "v-78:edge:15577",
+      "opening": "v-78-floor2-door-275",
+      "scope": "same-floor",
+      "meters": 2.7,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a62": {
+      "via": "v-78--floor-2--a58",
+      "edge": "v-78:edge:15577",
+      "opening": "v-78-floor2-door-275",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a67": {
+      "via": "v-78--floor-2--a5m",
+      "edge": "v-78:edge:15592",
+      "opening": "v-78-floor2-door-301",
+      "scope": "plan-landmark",
+      "meters": 2.7,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-2--a6e": {
+      "via": "v-78--floor-2--a5g",
+      "edge": "v-78:edge:15586",
+      "opening": "v-78-floor2-door-295",
+      "scope": "same-floor",
+      "meters": 7.8,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a6i": {
+      "via": "v-78--floor-2--a58",
+      "edge": "v-78:edge:15577",
+      "opening": "v-78-floor2-door-275",
+      "scope": "same-floor",
+      "meters": 12.8,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a6p": {
+      "via": "v-78--floor-2--a69",
+      "edge": "v-78:edge:15609",
+      "opening": "v-78-floor2-door-271",
+      "scope": "same-floor",
+      "meters": 0.9,
+      "building": "Д",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a6s": {
+      "via": "v-78--floor-2--a73",
+      "edge": "v-78:edge:15631",
+      "opening": "v-78-floor2-door-323",
+      "scope": "same-floor",
+      "meters": 5,
+      "building": "И",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a7f": {
+      "via": "v-78--floor-2--a6r",
+      "edge": "v-78:edge:15618",
+      "opening": "v-78-floor2-door-330",
+      "scope": "same-floor",
+      "meters": 0.9,
+      "building": "И",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a7g": {
+      "via": "v-78--floor-2--a6r",
+      "edge": "v-78:edge:15618",
+      "opening": "v-78-floor2-door-330",
+      "scope": "same-floor",
+      "meters": 1,
+      "building": "И",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-2--a7w": {
+      "via": "v-78--floor-2--a7t",
+      "edge": "v-78:edge:15651",
+      "opening": "v-78-floor2-door-403",
+      "scope": "same-floor",
+      "meters": 3.3,
+      "building": "Е",
+      "physicalLevel": 2,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-2--a8o": {
+      "via": "v-78--floor-2--a7t",
+      "edge": "v-78:edge:15651",
+      "opening": "v-78-floor2-door-403",
+      "scope": "plan-landmark",
+      "meters": 10.6,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-2--a9c": {
+      "via": "v-78--floor-2--a7t",
+      "edge": "v-78:edge:15651",
+      "opening": "v-78-floor2-door-403",
+      "scope": "same-floor",
+      "meters": 0.7,
+      "building": "Е",
+      "physicalLevel": 2,
+      "buildingEvidence": "shared-plan-wall"
+    },
+    "v-78--floor-2--a9i": {
+      "via": "v-78--floor-2--a7t",
+      "edge": "v-78:edge:15651",
+      "opening": "v-78-floor2-door-403",
+      "scope": "plan-landmark",
+      "meters": 10.3,
+      "building": null,
+      "physicalLevel": null,
+      "buildingEvidence": "not-assigned"
+    },
+    "v-78--floor-2--aa3": {
+      "via": "v-78--floor-2--aa1",
+      "edge": "v-78:edge:15666",
+      "opening": "v-78-floor2-door-412",
+      "scope": "same-floor",
+      "meters": 2.7,
+      "building": "Е",
+      "physicalLevel": 2,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cq3": {
+      "via": "v-78--floor-3--cr6",
+      "edge": "v-78:edge:19635",
+      "opening": "v-78-floor3-door-47",
+      "scope": "same-floor",
+      "meters": 2.8,
+      "building": "А",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--crc": {
+      "via": "v-78--floor-3--crb",
+      "edge": "v-78:edge:19583",
+      "opening": "v-78-floor3-door-63",
+      "scope": "same-floor",
+      "meters": 6.1,
+      "building": "А",
+      "physicalLevel": 3,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--ct6": {
+      "via": "v-78--floor-3--csi",
+      "edge": "v-78:edge:19665",
+      "opening": "v-78-floor3-door-102",
+      "scope": "same-floor",
+      "meters": 1.3,
+      "building": "Б",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--ct9": {
+      "via": "v-78--floor-3--cti",
+      "edge": "v-78:edge:19703",
+      "opening": "v-78-floor3-door-120",
+      "scope": "same-floor",
+      "meters": 4.2,
+      "building": "В",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--ctm": {
+      "via": "v-78--floor-3--cto",
+      "edge": "v-78:edge:19711",
+      "opening": "v-78-floor3-door-149",
+      "scope": "same-floor",
+      "meters": 1.4,
+      "building": "В",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--ctu": {
+      "via": "v-78--floor-3--ctp",
+      "edge": "v-78:edge:19712",
+      "opening": "v-78-floor3-door-144",
+      "scope": "same-floor",
+      "meters": 5.6,
+      "building": "В",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cua": {
+      "via": "v-78--floor-3--cto",
+      "edge": "v-78:edge:19711",
+      "opening": "v-78-floor3-door-149",
+      "scope": "same-floor",
+      "meters": 4.1,
+      "building": "В",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cun": {
+      "via": "v-78--floor-3--cv4",
+      "edge": "v-78:edge:19752",
+      "opening": "v-78-floor3-door-190",
+      "scope": "same-floor",
+      "meters": 1.2,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cut": {
+      "via": "v-78--floor-3--cuw",
+      "edge": "v-78:edge:19748",
+      "opening": "v-78-floor3-door-203",
+      "scope": "same-floor",
+      "meters": 1.2,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cux": {
+      "via": "v-78--floor-3--cvi",
+      "edge": "v-78:edge:19768",
+      "opening": "v-78-floor3-door-158",
+      "scope": "same-floor",
+      "meters": 0.9,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cv0": {
+      "via": "v-78--floor-3--cvi",
+      "edge": "v-78:edge:19768",
+      "opening": "v-78-floor3-door-158",
+      "scope": "same-floor",
+      "meters": 8.5,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cv1": {
+      "via": "v-78--floor-3--cvi",
+      "edge": "v-78:edge:19768",
+      "opening": "v-78-floor3-door-158",
+      "scope": "same-floor",
+      "meters": 12.5,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cv2": {
+      "via": "v-78--floor-3--cul",
+      "edge": "v-78:edge:19733",
+      "opening": "v-78-floor3-door-181",
+      "scope": "same-floor",
+      "meters": 0.9,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cv5": {
+      "via": "v-78--floor-3--cva",
+      "edge": "v-78:edge:19739",
+      "opening": "v-78-floor3-door-159",
+      "scope": "same-floor",
+      "meters": 1.5,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cv6": {
+      "via": "v-78--floor-3--cvo",
+      "edge": "v-78:edge:19741",
+      "opening": "v-78-floor3-door-179",
+      "scope": "same-floor",
+      "meters": 16.4,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cvf": {
+      "via": "v-78--floor-3--cvi",
+      "edge": "v-78:edge:19768",
+      "opening": "v-78-floor3-door-158",
+      "scope": "same-floor",
+      "meters": 16.8,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cvh": {
+      "via": "v-78--floor-3--cw3",
+      "edge": "v-78:edge:19765",
+      "opening": "v-78-floor3-door-192",
+      "scope": "same-floor",
+      "meters": 1.4,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cvl": {
+      "via": "v-78--floor-3--cw0",
+      "edge": "v-78:edge:19772",
+      "opening": "v-78-floor3-door-162",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cvw": {
+      "via": "v-78--floor-3--cvo",
+      "edge": "v-78:edge:19741",
+      "opening": "v-78-floor3-door-179",
+      "scope": "same-floor",
+      "meters": 8.2,
+      "building": "Г",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cwf": {
+      "via": "v-78--floor-3--cx6",
+      "edge": "v-78:edge:19812",
+      "opening": "v-78-floor3-door-211",
+      "scope": "same-floor",
+      "meters": 1.9,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cwi": {
+      "via": "v-78--floor-3--cxb",
+      "edge": "v-78:edge:19814",
+      "opening": "v-78-floor3-door-219",
+      "scope": "same-floor",
+      "meters": 3.7,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cwn": {
+      "via": "v-78--floor-3--cxe",
+      "edge": "v-78:edge:19782",
+      "opening": "v-78-floor3-door-230",
+      "scope": "same-floor",
+      "meters": 2.2,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cwu": {
+      "via": "v-78--floor-3--cwc",
+      "edge": "v-78:edge:19785",
+      "opening": "v-78-floor3-door-225",
+      "scope": "same-floor",
+      "meters": 7.9,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cwv": {
+      "via": "v-78--floor-3--cxf",
+      "edge": "v-78:edge:19790",
+      "opening": "v-78-floor3-door-232",
+      "scope": "same-floor",
+      "meters": 6.1,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cww": {
+      "via": "v-78--floor-3--cx3",
+      "edge": "v-78:edge:19801",
+      "opening": "v-78-floor3-door-227",
+      "scope": "same-floor",
+      "meters": 9.4,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cwz": {
+      "via": "v-78--floor-3--cxf",
+      "edge": "v-78:edge:19790",
+      "opening": "v-78-floor3-door-232",
+      "scope": "same-floor",
+      "meters": 12.4,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-3--cxa": {
+      "via": "v-78--floor-3--cwc",
+      "edge": "v-78:edge:19785",
+      "opening": "v-78-floor3-door-225",
+      "scope": "same-floor",
+      "meters": 2.1,
+      "building": "Д",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dfw": {
+      "via": "v-78--floor-4--dfv",
+      "edge": "v-78:edge:20682",
+      "opening": "v-78-floor4-door-13",
+      "scope": "same-floor",
+      "meters": 3,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dg6": {
+      "via": "v-78--floor-4--dfz",
+      "edge": "v-78:edge:20684",
+      "opening": "v-78-floor4-door-37",
+      "scope": "same-floor",
+      "meters": 3.7,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dgj": {
+      "via": "v-78--floor-4--dgb",
+      "edge": "v-78:edge:20687",
+      "opening": "v-78-floor4-door-38",
+      "scope": "same-floor",
+      "meters": 3,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dgr": {
+      "via": "v-78--floor-4--dg4",
+      "edge": "v-78:edge:20695",
+      "opening": "v-78-floor4-door-0",
+      "scope": "same-floor",
+      "meters": 4.2,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dgv": {
+      "via": "v-78--floor-4--dg1",
+      "edge": "v-78:edge:20686",
+      "opening": "v-78-floor4-door-43",
+      "scope": "same-floor",
+      "meters": 1.6,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dgy": {
+      "via": "v-78--floor-4--dg4",
+      "edge": "v-78:edge:20695",
+      "opening": "v-78-floor4-door-0",
+      "scope": "same-floor",
+      "meters": 4.2,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dh3": {
+      "via": "v-78--floor-4--dfo",
+      "edge": "v-78:edge:20677",
+      "opening": "v-78-floor4-door-18",
+      "scope": "same-floor",
+      "meters": 6.4,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    },
+    "v-78--floor-4--dh4": {
+      "via": "v-78--floor-4--dfo",
+      "edge": "v-78:edge:20677",
+      "opening": "v-78-floor4-door-18",
+      "scope": "same-floor",
+      "meters": 1.1,
+      "building": "А",
+      "physicalLevel": 4,
+      "buildingEvidence": "catalogue"
+    }
+  }
+}

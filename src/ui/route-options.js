@@ -1,3 +1,4 @@
+import { routePreviewInfo } from "./next-route.js";
 import { escape } from "./dom.js";
 
 /** A choice is required only when two different, successfully computed paths
@@ -30,10 +31,10 @@ export function createRouteOptionPicker() {
         };
         cancelPending = () => finish(null);
         list.innerHTML = options
-          .map(
-            (option, index) =>
-              `<button type="button" class="route-choice" data-route-choice="${index}"><span><b>${escape(option.label)}</b><small>${escape(option.description)}</small></span><strong>${Number.isFinite(option.route.durationMinutes) ? `≈ ${option.route.durationMinutes} мин` : "Показать"}</strong></button>`,
-          )
+          .map((option, index) => {
+            const partial = routePreviewInfo(option.route);
+            return `<button type="button" class="route-choice" data-route-choice="${index}"><span><b>${escape(option.label)}</b><small>${escape(option.description)}${partial ? ` · ${escape(partial.summary)}` : ""}</small></span><strong>${Number.isFinite(option.route.durationMinutes) ? `≈ ${option.route.durationMinutes} мин` : "Показать"}</strong></button>`;
+          })
           .join("");
         for (const button of list.querySelectorAll("button"))
           button.onclick = () =>

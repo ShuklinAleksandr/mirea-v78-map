@@ -21,7 +21,7 @@ export const PLACE_CATEGORY_COLORS = {
 export const normalizePlaceQuery = (value) =>
   String(value || "")
     .toLocaleLowerCase("ru")
-    .replace(/[\s−–—._-]/g, "")
+    .replace(/[\s‐‑−–—._-]/g, "")
     .replace(
       /[abceghkmoptxy]/g,
       (letter) =>

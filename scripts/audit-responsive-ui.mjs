@@ -13,6 +13,9 @@ import {
   checkHingedRouteDock,
   checkPhoneLayout,
 } from "./lib/audit-phone-layout.mjs";
+import { checkTypedRoute } from "./lib/audit-typed-route.mjs";
+import { checkLandmarkPreviews } from "./lib/audit-route-landmarks.mjs";
+import { checkWinterSeason } from "./lib/audit-winter-season.mjs";
 import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import {
   checkGuidanceFlow,
@@ -170,7 +173,7 @@ async function checkChangingWindow(page, url) {
     }, frames);
   }
   await button("settings-open").click();
-  await button("theme-setting").selectOption("winter");
+  await button("theme-setting").selectOption("light");
   await page.waitForFunction(() => {
     const scene = window.__atlas?.scene;
     const winter = scene?.winterExterior?.group;
@@ -185,7 +188,10 @@ async function checkChangingWindow(page, url) {
     );
   });
   await button("theme-setting").selectOption("system");
-  await page.waitForFunction(() => !window.__atlas?.scene.winterExterior);
+  assert.equal(
+    await page.evaluate(() => Boolean(window.__atlas.scene.winterExterior)),
+    true,
+  );
   await button("settings-close").click();
   await viewTrigger.click();
   await viewOption("3D").click();
@@ -438,6 +444,9 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    await checkTypedRoute(browser, url);
+    await checkLandmarkPreviews(browser, url);
+    await checkWinterSeason(browser, url);
     if (engine !== "firefox") await checkWinterPhone(browser, engine, url);
     if (engine === "chromium") {
       await checkCutouts(browser, url);
@@ -500,6 +509,8 @@ async function run(engine, url) {
       try {
         page.setDefaultTimeout(12000);
         if (setup) await setup(page);
+        if (name === "resize, keyboard, links and accessibility")
+          await page.clock.setFixedTime(new Date("2026-12-01T12:00:00+03:00"));
         if (
           !setup &&
           check !== checkPhoneLayout &&

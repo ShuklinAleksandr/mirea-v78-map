@@ -81,12 +81,15 @@ test("exact routes, unrelated failures, access restrictions and invalid endpoint
     ["missing", children[2], {}],
     [{ id: main, campusId: "v-86" }, children[2], {}],
     [children[2], children[2], {}],
-    [children[2], main, {}],
   ])
     assert.deepEqual(
       findNavigationRoute(graph, from, to, options),
       findRoute(graph, from, to, options),
     );
+  const reverse = findNavigationRoute(graph, children[2], main);
+  assert.equal(reverse.ok, true);
+  assert.equal(reverse.firstLeg.geometryAvailable, false);
+  assert.notEqual(reverse.start.roomId, children[2]);
   assert.equal(entranceHint({ id: unrelated }), null);
 });
 
@@ -102,9 +105,11 @@ test("an explicitly blocked inner door cannot be replaced by a confirmed-parent 
     cost: 1,
   });
   const route = findNavigationRoute(data, main, children[2]);
-  assert.equal(route.ok, false);
-  assert.equal(route.partial, undefined);
-  assert.equal(route.code, "no-path");
+  assert.equal(route.ok, true);
+  assert.equal(route.lastLeg.kind, "area-landmark");
+  assert.equal(route.lastLeg.geometryAvailable, false);
+  assert.notEqual(route.end.roomId, children[2]);
+  assert.ok(!route.edges.some((edge) => edge.id === "blocked-inner-door"));
 });
 
 test("a valid current-position origin keeps its checked local connector when heading to the parent entrance", () => {

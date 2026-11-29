@@ -13,6 +13,7 @@ const records = (Array.isArray(source) ? source : source.rooms).filter(
 test("room numbers accept Latin letters and separators and put the exact room first", () => {
   assert.equal(findPlaces(records, { query: "g 103.1" })[0].label, "Г-103-1");
   assert.equal(findPlaces(records, { query: "Г—209" })[0].label, "Г-209");
+  assert.equal(findPlaces(records, { query: "Г‑213" })[0].label, "Г-213");
   assert.deepEqual(findPlaces(records), []);
 });
 

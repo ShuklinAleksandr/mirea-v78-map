@@ -1,3 +1,4 @@
+import { hasRouteEndpoint } from "../data/route-endpoint-availability.js";
 import { $ } from "./dom.js";
 import { Capacitor } from "@capacitor/core";
 import { bindGpsSurvey, gpsSurveyAvailable } from "./gps-survey.js";
@@ -791,10 +792,15 @@ export function bindLocation({
       const floor = state.floorData.find((f) => f.id === place.floorId);
       const location = manualPlaceLocation(place, floor, state.campus?.id);
       if (!location) return false;
+      const indexed = state.search?.find(
+        (item) => item.id === place.roomId || item.id === place.id,
+      );
+      if (!hasRouteEndpoint(place, indexed, floor)) location.placeId = null;
       assignManual(location);
       if (tracking.enabled) tracking.following = true;
       refresh();
       if (location.placeId) routes.setOrigin(place, { open: false });
+      else routes.clearOrigin();
       return true;
     },
   };

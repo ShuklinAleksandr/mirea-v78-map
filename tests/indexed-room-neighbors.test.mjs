@@ -270,8 +270,8 @@ test("nearby presentation keeps normal guidance and a short truthful final phras
   const info = partialRouteInfo(route);
   assert.equal(info.instruction, "Рядом с А-101-1");
   assert.equal(info.completion, "Рядом с А-101-1");
-  assert.equal(info.note, "");
-  assert.equal(info.summary, "Вход → А-101-1");
+  assert.match(info.note, /Путь до собственной двери А-101-1/);
+  assert.equal(info.summary, "До двери А-101, рядом с А-101-1.");
   const readout = nextRouteReadout({
     route,
     to: { label: "А-101-1" },

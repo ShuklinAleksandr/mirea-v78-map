@@ -277,15 +277,24 @@ test("a requested heading eases to the bearing and then lets the scene sleep", (
   assert.equal(h.pending.size, 0);
 });
 
-test("144 fps caps a faster refresh and still sleeps when the scene stops changing", (t) => {
-  const h = sceneHarness();
-  t.after(h.dispose);
-  h.view.setFrameRate(144);
-  for (let frame = 0; frame < 240; frame++) {
-    h.view.invalidate();
-    h.frame((frame * 1000) / 240);
-  }
-  assert.equal(h.counts.renders, 144);
-  assert.equal(JSON.parse(h.view.host.dataset.stats).frameRateLimit, 144);
-  assert.equal(h.pending.size, 0);
-});
+for (const [limit, refresh] of [
+  [120, 60],
+  [120, 120],
+  [120, 240],
+  [144, 240],
+]) {
+  test(`a ${limit} fps cap follows a ${refresh} Hz display and sleeps when idle`, (t) => {
+    const h = sceneHarness();
+    t.after(h.dispose);
+    h.view.setFrameRate(limit);
+    for (let frame = 0; frame < refresh; frame++) {
+      h.view.invalidate();
+      h.frame((frame * 1000) / refresh);
+    }
+    assert.equal(h.counts.renders, Math.min(limit, refresh));
+    assert.equal(JSON.parse(h.view.host.dataset.stats).frameRateLimit, limit);
+    // The final input can fall between two permitted draw times.
+    if (h.pending.size) h.frame(1000);
+    assert.equal(h.pending.size, 0);
+  });
+}

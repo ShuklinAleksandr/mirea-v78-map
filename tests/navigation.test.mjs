@@ -353,7 +353,12 @@ function harness({
     matchMedia: () => ({ matches: true }),
     renderFloors() {},
     mapView: { update() {} },
-    routes: { syncView() {}, changedCampus() {}, getRoute: () => null },
+    routes: {
+      syncView() {},
+      changedCampus() {},
+      getRoute: () => null,
+      pauseGuidance() {},
+    },
     readSaved: (_key, fallback) => fallback,
     experience: withExperience
       ? {
@@ -366,6 +371,7 @@ function harness({
         }
       : undefined,
     userPosition: {
+      pauseFollowing() {},
       cancelPicking() {
         context.scene.locationPicking = false;
       },
@@ -402,6 +408,7 @@ function harness({
     navigate: (id) => context.navigateRoom(roomFor(id)),
     navigatePlace: (room) => context.navigateRoom(room),
     dismiss: () => context.dismissRoom(),
+    selectMapView: (view) => context.selectMapView(view),
     choose: (id) => context.chooseFloor(`${id}-floor1`),
     chooseBuilding: (building) => context.chooseBuilding(building),
     overview: () => context.overview(),
@@ -1392,6 +1399,30 @@ test("Outside building to Inside retains focus and scale while showing the compl
     [],
     "pressing Inside again does not reset the user's view",
   );
+});
+
+test("the view menu restores the same floor and cutaway unless a different wing or visibility was chosen", () => {
+  const h = harness();
+  h.state.floorData[0].polygons.push({ id: "b-room", building: "b" });
+  h.state.building = "a";
+  h.choose("a");
+  h.selectMapView("building");
+  h.selectMapView("3d");
+  assert.equal(h.scene.lastFloorView.building, "a");
+  assert.equal(h.scene.lastFloorView.floor.id, "a-floor1");
+  assert.equal(h.scene.lastFloorView.neighborsOn, false);
+
+  h.selectMapView("building");
+  h.$("#neighbors").checked = true;
+  h.$("#neighbors").onchange();
+  h.selectMapView("2d");
+  assert.equal(h.scene.lastFloorView.neighborsOn, true);
+
+  h.selectMapView("building");
+  h.chooseBuilding("b");
+  h.selectMapView("3d");
+  assert.equal(h.scene.lastFloorView.building, "b");
+  assert.equal(h.scene.lastFloorView.neighborsOn, true);
 });
 
 test("an explicit neighbor choice remains usable and survives later Outside to Inside entries", () => {

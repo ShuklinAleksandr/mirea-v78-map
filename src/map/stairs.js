@@ -792,8 +792,7 @@ export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
 }
 
 /** Merge photo shapes with original graph transitions, preserving their endpoints. */
-export function getMapStairMarkers(floor) {
-  const cache = stairCacheFor(floor);
+export function getMapStairMarkers(floor, cache = stairCacheFor(floor)) {
   if (cache.markers) return cache.markers;
   const layouts = displayLayoutsForFloor(floor, cache);
   const photos = getPhotoStairMarkers(floor, layouts).map((marker) => ({
@@ -830,6 +829,23 @@ export function getMapStairMarkers(floor) {
   }
   for (const photo of photos) photo.sourceIds = [...new Set(photo.sourceIds)];
   return (cache.markers = immutableSnapshot([...photos, ...unmatched]));
+}
+
+/** Resolve the whole floor against one checked source snapshot per render. */
+export function mappedStairLayouts(floor) {
+  const cache = stairCacheFor(floor);
+  if (!cache.mapped) {
+    const layouts = displayLayoutsForFloor(floor, cache);
+    cache.mapped = Object.freeze(
+      getMapStairMarkers(floor, cache).map((marker) =>
+        Object.freeze({
+          marker,
+          layout: matchStairLayout(marker, floor, layouts),
+        }),
+      ),
+    );
+  }
+  return cache.mapped;
 }
 
 /** Confirmed display modules are searchable without rewriting the source index. */
@@ -995,7 +1011,8 @@ export function createStaircase(
 ) {
   const anchor = marker?.position || marker?.center;
   if (!finitePoint(anchor)) return new THREE.Group();
-  const registeredLayout = stairLayoutFor(marker, floor);
+  const { layout: registeredLayout = stairLayoutFor(marker, floor) } =
+    renderOptions;
   const incoming = !renderOptions.stack
     ? registeredLayout?.incomingDisplay
     : null;

@@ -6,7 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { variantStorageKey } from "./variant.js";
 import { bindInterfaceControls } from "./interface-controls.js";
-import { bindWinterTheme } from "./winter-theme.js";
+import { bindWinterTheme, watchCampusWinter } from "./winter-theme.js";
 import "./focused-input.css";
 import "./winter-theme.css";
 export const readSaved = (key, fallback) => {
@@ -496,11 +496,12 @@ export function bindExperience({
   });
   state.routeSnapEnabled = settings.routeSnap;
   state.routeAutoStart = settings.routeAutoStart;
-  if (!["system", "light", "dark", "winter"].includes(settings.theme))
+  // The old winter choice followed the system colour scheme.
+  if (!["system", "light", "dark"].includes(settings.theme))
     settings.theme = "system";
   if (!["auto", "low", "balanced", "high", "ultra"].includes(settings.quality))
     settings.quality = "balanced";
-  if (!["auto", "30", "60", "144"].includes(settings.frameRate))
+  if (!["auto", "30", "60", "120", "144"].includes(settings.frameRate))
     settings.frameRate = "auto";
   const migrateQualityDefault = readSaved("quality-default-version", 0) < 1;
   // The old startup saved "auto" even when nobody chose it. Reset that legacy
@@ -522,13 +523,14 @@ export function bindExperience({
     applyFrameRate();
   }
   let winterTheme;
+  let winter;
   function applySettings() {
-    const winter = settings.theme === "winter";
     const reducedMotion = settings.motion || motionQuery.matches;
     const dark =
       settings.theme === "dark" ||
-      ((settings.theme === "system" || winter) && themeQuery.matches);
+      (settings.theme === "system" && themeQuery.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    $('meta[name="theme-color"]').content = dark ? "#111a28" : "#eef1f5";
     document.documentElement.dataset.winter = String(winter);
     document.documentElement.dataset.reducedMotion = String(reducedMotion);
     if (winter) winterTheme ??= bindWinterTheme();
@@ -580,7 +582,10 @@ export function bindExperience({
   themeQuery.addEventListener("change", applySettings);
   motionQuery.addEventListener("change", applySettings);
   applyGraphics();
-  applySettings();
+  watchCampusWinter((active) => {
+    winter = active;
+    applySettings();
+  });
   if (migrateQualityDefault) writeSaved("quality-default-version", 1);
   $("#settings-open").onclick = () => $("#settings-dialog").showModal();
   $("#settings-close").onclick = () => $("#settings-dialog").close();

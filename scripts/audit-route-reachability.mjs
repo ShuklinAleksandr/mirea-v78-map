@@ -23,6 +23,9 @@ const sourceFingerprints = Object.fromEntries(
     ),
     ...[
       "routing.js",
+      "plan-entrances.js",
+      "route-landmark.js",
+      "route-landmarks.json",
       "route-simplification.js",
       "route-tracking-surface.js",
       "entrance-route.js",
@@ -132,6 +135,29 @@ for (const c of components)
       c.publicToOwner.get(other.owner).push(b);
     }
 for (const r of rooms) r.component = nodeComponent[nodeIndex.get(r.nodeId)];
+// Independent directed entrance chains on contracted source components.
+const byEdge = new Map(eligible.map((edge) => [edge.id, edge]));
+const plans = new Map(
+  rooms.map((room) => {
+    let inner = room;
+    const owners = [],
+      links = [];
+    while (inner.entranceVia) {
+      const edge = byEdge.get(inner.entranceEdge);
+      if (!edge) break;
+      const ends = [nodeIndex.get(edge.from), nodeIndex.get(edge.to)];
+      if (owner[ends[0]] !== inner.id) ends.reverse();
+      assert.deepEqual(
+        ends.map((n) => owner[n]),
+        [inner.id, inner.entranceVia],
+      );
+      links.push(ends.map((n) => nodeComponent[n]));
+      owners.push(inner.entranceVia);
+      inner = byRoom.get(inner.entranceVia);
+    }
+    return [room.id, { owners, links }];
+  }),
+);
 const exactCache = new Int8Array(rooms.length * rooms.length);
 const exactReach = (aId, bId) => {
   if (aId === bId) return false;
@@ -140,6 +166,10 @@ const exactReach = (aId, bId) => {
   if (!a || !b) return false;
   const key = a.index * rooms.length + b.index;
   if (exactCache[key]) return exactCache[key] === 1;
+  const startPlan = plans.get(aId),
+    targetPlan = plans.get(bId);
+  const allowed = [aId, bId, ...startPlan.owners, ...targetPlan.owners];
+  const extra = (id) => id !== null && id !== aId && id !== bId;
   let ok = a.component === b.component;
   const seen = new Set([a.component]),
     queue = [a.component];
@@ -147,17 +177,19 @@ const exactReach = (aId, bId) => {
     const c = components[queue[i]];
     const next =
       c.owner === null
-        ? [
-            ...(c.publicToOwner.get(a.id) || []),
-            ...(c.publicToOwner.get(b.id) || []),
-          ]
-        : [...c.neighbors].filter(
-            (n) =>
-              components[n].owner === null ||
-              components[n].owner === a.id ||
-              components[n].owner === b.id,
-          );
+        ? allowed.flatMap((id) => c.publicToOwner.get(id) || [])
+        : c.neighbors;
     for (const n of next) {
+      const ownerB = components[n].owner;
+      if (ownerB !== null && !allowed.includes(ownerB)) continue;
+      if (extra(c.owner) || extra(ownerB)) {
+        const legal =
+          (c.owner === null && ownerB === targetPlan.owners.at(-1)) ||
+          (ownerB === null && c.owner === startPlan.owners.at(-1)) ||
+          startPlan.links.some(([u, v]) => u === c.id && v === n) ||
+          targetPlan.links.some(([u, v]) => v === c.id && u === n);
+        if (!legal) continue;
+      }
       if (n === b.component) {
         ok = true;
         break;
@@ -257,7 +289,7 @@ const destinationResolve = (from, to) => {
       };
   return null;
 };
-const navigationResolve = (from, to) => {
+const knownResolve = (from, to) => {
   if (from === to) return null;
   const direct = destinationResolve(from, to);
   if (direct) return direct;
@@ -271,6 +303,42 @@ const navigationResolve = (from, to) => {
       return {
         ...route,
         kind: route.kind === "exact" ? "nearby-origin" : "both-" + route.kind,
+      };
+  }
+  return null;
+};
+const landmarks = read("src/data/route-landmarks.json").rooms;
+const navigationResolve = (from, to) => {
+  const known = knownResolve(from, to);
+  if (known || from === to) return known;
+  const start = landmarks[from]?.via,
+    end = landmarks[to]?.via;
+  for (const [a, b] of [
+    [null, end],
+    [start, null],
+    [start, end],
+  ]) {
+    if (!a && !b) continue;
+    const origin = a || from,
+      destination = b || to;
+    const route =
+      origin === destination
+        ? { from: origin, to: destination, zeroDoor: true }
+        : knownResolve(origin, destination);
+    if (
+      route &&
+      !route.zero &&
+      (!a || route.from === a) &&
+      (!b || route.to === b)
+    )
+      return {
+        ...route,
+        kind:
+          a && b
+            ? "both-landmark"
+            : a
+              ? "landmark-origin"
+              : "landmark-destination",
       };
   }
   return null;
@@ -390,7 +458,9 @@ for (const r of rooms) {
     : result.ok
       ? result.lastLeg?.kind === "inside-parent"
         ? "parent"
-        : "indexed-neighbor"
+        : result.lastLeg?.kind === "area-landmark"
+          ? "landmark"
+          : "indexed-neighbor"
       : "unreachable";
   const row = {
     ...r,
@@ -399,11 +469,12 @@ for (const r of rooms) {
     reachable: result.ok,
     actualDestination: result.end?.roomId || null,
     viaLabel: result.end?.label || null,
+    landmark: result.lastLeg?.kind === "area-landmark" ? result.lastLeg : null,
     transitions: result.transitions?.length ?? null,
     sourceFloors: result.segments
       ? [...new Set(result.segments.map((s) => s.floorId))]
       : [],
-    sourceFailure: result.ok
+    sourceFailure: exact.ok
       ? null
       : {
           code: exact.code,
@@ -459,7 +530,7 @@ for (const a of rooms) {
       perRoom[b.index].reachableIncoming++;
     }
     if (
-      nav?.zeroDoor ||
+      (nav?.zeroDoor && !nav.kind.includes("landmark")) ||
       (a.index * rooms.length + b.index) % 12647 === 0 ||
       ((a.label === "А-177.1" || a.label === "Г-424-4") &&
         ["И-205-а", "И-200", "А-177.1", "Г-424-4"].includes(b.label))
@@ -478,9 +549,14 @@ fs.writeFileSync(path.join(out, "expected-pairs.bin"), expectedPairs);
 const summarize = (rows) => ({
   total: rows.length,
   ...Object.fromEntries(
-    ["origin", "exact", "parent", "indexed-neighbor", "unreachable"].map(
-      (s) => [s, rows.filter((r) => r.status === s).length],
-    ),
+    [
+      "origin",
+      "exact",
+      "parent",
+      "indexed-neighbor",
+      "landmark",
+      "unreachable",
+    ].map((s) => [s, rows.filter((r) => r.status === s).length]),
   ),
 });
 const firstToFourth = [];
@@ -531,7 +607,7 @@ const summary = {
   },
   method: {
     allPairs:
-      "Exact undirected component reachability with only origin+target private areas enabled; current eligible directed edge count is 0. Fallback candidates independently validate shared wall and every candidate external eligible edge is a source door. Zero-door waypoints checked separately through atNeighborDoor; these are not physical links between indexed rooms. No path through other rooms is permitted.",
+      "Component reachability with public areas, origin and target, and directed source doorway chains for their reviewed inner entrances. Fallback candidates independently validate shared wall and every candidate external eligible edge is a source door. Zero-door waypoints checked separately through atNeighborDoor; these are not physical links between indexed rooms. Unrelated rooms remain excluded.",
     compressedComponents: components.length,
     publicComponents: components.filter((c) => c.owner === null).length,
     eligibleEdges: eligible.length,

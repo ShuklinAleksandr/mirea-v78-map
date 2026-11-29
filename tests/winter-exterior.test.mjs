@@ -117,6 +117,55 @@ test("low quality keeps the four walking students with simpler figures and a low
   assert.equal(modest.update(70), true);
 });
 
+test("both boots stay planted through the push and the snow leaves the loaded blade towards the curb", () => {
+  const { group, update } = createWinterExterior({ floor, detail: false });
+  const worker = group.getObjectByName("Студент с лопатой 1");
+  const limbs = worker.getObjectByName("Руки и ноги");
+  const shovel = worker.getObjectByName("Лопата");
+  const load = worker.getObjectByName("Снег в ковше");
+  const chips = group.getObjectByName("Снег, сброшенный лопатами");
+  const sample = (phase) => {
+    update((phase - 0.12) * 5550);
+    group.updateMatrixWorld(true);
+  };
+  function instancePosition(mesh, index) {
+    const matrix = new THREE.Matrix4();
+    mesh.getMatrixAt(index, matrix);
+    return mesh.localToWorld(new THREE.Vector3().setFromMatrixPosition(matrix));
+  }
+  sample(0.51);
+  const heels = [2, 5].map((i) => instancePosition(limbs, i));
+  const resting = shovel.position.clone();
+  assert.equal(load.visible, false);
+  for (const phase of [0.55, 0.6, 0.635, 0.7, 0.76]) {
+    sample(phase);
+    for (const [i, index] of [2, 5].entries())
+      assert.ok(heels[i].distanceTo(instancePosition(limbs, index)) < 0.001);
+    for (const [index, grip] of [
+      [8, [-0.14, 0.99, -0.99]],
+      [11, [0, 0.52, -0.52]],
+    ])
+      assert.ok(
+        shovel
+          .localToWorld(new THREE.Vector3(...grip))
+          .distanceTo(instancePosition(limbs, index)) < 0.001,
+      );
+    assert.equal(load.visible, true);
+    if (phase === 0.635) {
+      assert.ok(shovel.position.z - resting.z > 0.5);
+      assert.ok(shovel.position.y < 0.1);
+    }
+  }
+  sample(0.775);
+  assert.equal(load.visible, false);
+  assert.ok(chips.count >= 5);
+  const origin = load.getWorldPosition(new THREE.Vector3());
+  assert.ok(origin.distanceTo(instancePosition(chips, 0)) < 0.001);
+  sample(0.81);
+  const flying = instancePosition(chips, 0);
+  assert.ok(flying.y > origin.y && flying.x < origin.x - 0.2);
+});
+
 test("unrelated floors get no outdoor decoration", () => {
   for (const badFloor of [undefined, { ...floor, campusId: "s-20" }]) {
     const { group, update } = createWinterExterior({ floor: badFloor });

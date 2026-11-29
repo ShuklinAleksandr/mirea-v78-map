@@ -64,7 +64,7 @@ test("I routes offer two actual disjoint access choices, preserving the requeste
   }
 });
 
-test("unreachable origins, other destinations and routes within I never get pretend choices", () => {
+test("other destinations keep one path and an Е landmark retains two distinct approaches to И", () => {
   for (const [a, b] of [
     ["И-200", "И-205-а"],
     ["Главный вход", "Г-209"],
@@ -77,9 +77,26 @@ test("unreachable origins, other destinations and routes within I never get pret
     ([, room]) => room.building === "Е" && room.kind === "room",
   );
   assert.ok(e);
-  const missing = findIRouteOptions(graph, e[0], id("И-205-а"), { floors });
-  assert.equal(missing.ok, false);
-  assert.equal(missing.routeOptions, undefined);
+  const result = findIRouteOptions(graph, e[0], id("И-205-а"), { floors });
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    result.routeOptions.map((o) => o.id),
+    ["library", "street"],
+  );
+  for (const { id: option, route } of result.routeOptions) {
+    assert.equal(route.firstLeg.kind, "area-landmark");
+    assert.equal(route.requestedOrigin.roomId, e[0]);
+    assert.equal(route.end.roomId, id("И-205-а"));
+    assert.ok(route.graphNodes.some((n) => n.areaId === "v-78--floor-2--9y1"));
+    assert.equal(
+      route.edges.some((x) => x.id === LIBRARY_PASSAGE_EDGE_ID),
+      option === "library",
+    );
+    assert.equal(
+      route.graphNodes.some((n) => n.areaId === AI_OUTDOOR_PASSAGE.id),
+      option === "street",
+    );
+  }
 });
 
 test("blocking both existing entrances cannot return an invented I path or mutate the graph", () => {

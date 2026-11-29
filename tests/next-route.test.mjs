@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextRouteReadout } from "../src/ui/next-route.js";
+import {
+  nextRouteReadout,
+  partialRouteInfo,
+  routePreviewInfo,
+} from "../src/ui/next-route.js";
 import { createRouteTracker } from "../src/data/route-tracking.js";
 
 const route = {
@@ -314,4 +318,52 @@ test("a partial route identifies the parent entrance and never turns GPS arrival
   });
   assert.equal(manualOnly.contextAction, null);
   assert.equal(manualOnly.showRecenter, false);
+});
+
+test("landmark previews distinguish the mapped endpoints from the requested rooms", () => {
+  const partial = {
+    ...route,
+    partial: true,
+    start: { label: "Г-201" },
+    end: { label: "И-155" },
+    lastLeg: {
+      kind: "area-landmark",
+      label: "И-255",
+      viaLabel: "И-155",
+      viaBuilding: "И",
+      viaPhysicalLevel: 1,
+      targetBuilding: "И",
+      targetPhysicalLevel: 2,
+      proximityMeters: 9,
+      scope: "building-approach",
+      geometryAvailable: false,
+    },
+    firstLeg: {
+      kind: "area-landmark",
+      label: "Г-205",
+      viaLabel: "Г-201",
+      viaBuilding: "Г",
+      viaPhysicalLevel: 2,
+      targetBuilding: "Г",
+      targetPhysicalLevel: 2,
+      proximityMeters: 7.2,
+      scope: "same-floor",
+      geometryAvailable: false,
+    },
+    steps: [{ kind: "start" }, { kind: "manual-entry" }],
+  };
+  const both = routePreviewInfo(partial);
+  assert.match(
+    both.summary,
+    /Старт у ориентира «Г-201».*Финиш у ориентира «И-155»/,
+  );
+  assert.match(both.note, /Г-205.*7 м/);
+  assert.match(both.note, /корпус И, 1 этаж.*И-255.*корпус И, 2 этаж/);
+  assert.doesNotMatch(both.note, /9 м/);
+  assert.equal(view({ route: partial, guiding: false }).note, both.note);
+  assert.match(partialRouteInfo(partial).completion, /до ориентира «И-155»/);
+  const startOnly = routePreviewInfo({ ...partial, lastLeg: undefined });
+  assert.match(startOnly.summary, /Старт у ориентира «Г-201». Финиш — И-155/);
+  assert.match(startOnly.note, /от «Г-205» до старта/);
+  assert.equal(routePreviewInfo(route), null);
 });

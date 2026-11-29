@@ -116,16 +116,23 @@ export async function checkPhoneLayout(page, { width, height }) {
   await tap("settings-open");
   await assertFitsWidth("settings-dialog");
   await tap("location-options");
-  await tap("location-close");
+  await tap("location-map");
+  assert.equal(await field("location-crosshair").isVisible(), true);
 
   await tap("sheet-toggle");
-  await field("search").fill("Г-209");
+  await field("search").fill("Г-213");
   await setKeyboard(true);
   await assertFitsWidth("sheet-toggle");
   await page.locator("#results .place-result").first().tap();
   await setKeyboard(false);
   await field("room-card").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#room-card h2").innerText(), "Г-209");
+  assert.equal(await page.locator("#room-card h2").innerText(), "Г-213");
+  assert.equal(await field("location-crosshair").isVisible(), false);
+  assert.equal(await field("location-pick-banner").isVisible(), false);
+  assert.equal(
+    await page.evaluate(() => window.__atlas.scene.locationPicking),
+    false,
+  );
   await assertFitsWidth("sheet-content");
   await tap("room-favorite");
   await page.locator(".card-close").tap();

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Deterministic, stratified real-data route QA. Timings are desktop Node only. */
+import { entranceChain } from "../src/data/plan-entrances.js";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -100,7 +101,12 @@ function checkRoute(route, graph, fromId, toId) {
   assert.ok(Number.isFinite(route.horizontalDistanceMeters));
   assert.ok(Number.isFinite(route.durationMinutes));
   assert.equal(route.navigationMode, "manual");
-  const allowedRooms = new Set([fromId, toId]);
+  const allowedRooms = new Set([
+    fromId,
+    toId,
+    ...entranceChain(graph, fromId),
+    ...entranceChain(graph, toId),
+  ]);
   for (const node of route.graphNodes) {
     const room = graph.rooms[node.areaId];
     assert.ok(

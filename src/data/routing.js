@@ -1,6 +1,7 @@
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
+import { entranceChain, planEntranceAccess } from "./plan-entrances.js";
 import { simplifyWalkingSegment } from "./route-simplification.js";
 import {
   getStairOpeningBlockedEdges,
@@ -284,6 +285,43 @@ function turnsForSegment(segment) {
   return turns;
 }
 
+function endpointAnchors(graph, value, otherId) {
+  const id = roomKey(value),
+    room = graph.rooms[id];
+  if (value?.kind !== "plan-landmark-door")
+    return room ? [room] : stairEndpointCandidates(graph, value);
+  if (!room) return [];
+  const index = prepare(graph);
+  const edge = index.edgesById.get(value.doorEdgeId);
+  if (edge?.kind !== "door" || !edge.eligible || !edge.bidirectional) return [];
+  const ends = [index.nodes.get(edge.from), index.nodes.get(edge.to)];
+  const inside = ends.find((n) => n?.areaId === id);
+  const outside = ends.find((n) => n && n.areaId !== id);
+  const outerRoom = graph.rooms[outside?.areaId];
+  if (
+    !inside ||
+    !outside ||
+    inside.floorId !== outside.floorId ||
+    (outerRoom && !publicRoomKinds.has(outerRoom.kind))
+  )
+    return [];
+  // A traveller in a nested room approaches the same physical opening
+  // from its interior. Place the terminal across the opening so the last
+  // source edge is still the confirmed door, in its actual direction.
+  const otherArea = graph.rooms[otherId]?.originAreaId || otherId;
+  const interiorApproach = entranceChain(graph, otherArea)
+    .slice(1)
+    .includes(id);
+  return [
+    {
+      ...room,
+      nodeId: interiorApproach ? outside.id : inside.id,
+      doorEdgeId: edge.id,
+      interiorApproach,
+    },
+  ];
+}
+
 /**
  * Deterministic Dijkstra on validated, directed source edges.
  * Room arguments are search-index records or catalogue IDs. No nearest-node
@@ -329,19 +367,20 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
   }
   const fromId = roomKey(fromRoom);
   const toId = roomKey(toRoom);
-  const origins = graph.rooms[fromId]
-    ? [graph.rooms[fromId]]
-    : stairEndpointCandidates(graph, fromRoom);
-  const destinations = graph.rooms[toId]
-    ? [graph.rooms[toId]]
-    : stairEndpointCandidates(graph, toRoom);
+  const origins = endpointAnchors(graph, fromRoom, toId);
+  const destinations = endpointAnchors(graph, toRoom, fromId);
   if (!origins?.length || !destinations?.length)
     return failure(
       "endpoint-unavailable",
       "У выбранного объекта нет подтверждённой точки в графе проходов. Выберите другую аудиторию.",
     );
   if (
-    fromId === toId ||
+    (fromId === toId &&
+      !(
+        fromRoom?.doorEdgeId &&
+        toRoom?.doorEdgeId &&
+        fromRoom.doorEdgeId !== toRoom.doorEdgeId
+      )) ||
     origins.some((from) => destinations.some((to) => from.nodeId === to.nodeId))
   )
     return failure("same-place", "Начало и конец совпадают.");
@@ -392,12 +431,18 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   }
   const generation = ++index.generation;
   const heap = new MinHeap();
+  const entrances = planEntranceAccess(
+    graph,
+    from.originAreaId || fromId,
+    to.originAreaId || toId,
+  );
   if (
     canReachEndpoint(index, startIndexInGraph, targetIndex, [
       fromId,
       toId,
       from.originAreaId,
       to.originAreaId,
+      ...(entrances?.parents || []),
     ])
   )
     heap.push(startIndexInGraph, 0);
@@ -411,14 +456,41 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (current.id === targetIndex) break;
     for (const next of adjacency[current.id]) {
       if (hasClosures && blockedEdgeIds.has(next.edge.id)) continue;
-      // Only the endpoints' own rooms may act as private walking areas.
+      // Enter and leave a landmark through the indicated opening, including
+      // rooms with several doors. Other rooms never become transit areas.
+      if (
+        from.doorEdgeId &&
+        current.id === startIndexInGraph &&
+        next.edge.id !== from.doorEdgeId
+      )
+        continue;
+      if (
+        to.doorEdgeId &&
+        next.to === targetIndex &&
+        next.edge.id !== to.doorEdgeId
+      )
+        continue;
+      // Interior approaches belong only to the selected endpoint.
       const area = restrictedArea[next.to];
+      if (
+        ((from.doorEdgeId && !from.interiorApproach && area === fromId) ||
+          (to.doorEdgeId && !to.interiorApproach && area === toId)) &&
+        next.to !== targetIndex &&
+        next.to !== startIndexInGraph
+      )
+        continue;
       if (
         area != null &&
         area !== fromId &&
         area !== toId &&
         area !== from.originAreaId &&
-        area !== to.originAreaId
+        area !== to.originAreaId &&
+        !entrances?.parents.has(area)
+      )
+        continue;
+      if (
+        entrances &&
+        !entrances.allows(restrictedArea[current.id], area, next.edge)
       )
         continue;
       const cost =
@@ -477,12 +549,24 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     const a = graphNodes[i],
       b = graphNodes[i + 1];
     if (edges[i].kind !== "door") continue;
-    if (!startDoor && a.areaId === fromId && b.areaId !== fromId) {
-      startDoor = doorwayPoint(a, b, fromId);
+    if (
+      from.doorEdgeId
+        ? i === 0
+        : !startDoor && a.areaId === fromId && b.areaId !== fromId
+    ) {
+      startDoor =
+        a.areaId === fromId
+          ? doorwayPoint(a, b, fromId)
+          : doorwayPoint(b, a, fromId);
       startIndex = i + 1;
     }
-    if (b.areaId === toId && a.areaId !== toId) {
-      endDoor = doorwayPoint(b, a, toId);
+    if (
+      to.doorEdgeId
+        ? i === edges.length - 1
+        : b.areaId === toId && a.areaId !== toId
+    ) {
+      endDoor =
+        b.areaId === toId ? doorwayPoint(b, a, toId) : doorwayPoint(a, b, toId);
       endIndex = i;
     }
   }

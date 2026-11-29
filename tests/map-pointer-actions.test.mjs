@@ -1,4 +1,7 @@
-import test from "node:test";
+import test, { afterEach, beforeEach, mock } from "node:test";
+
+beforeEach(() => mock.timers.enable({ apis: ["setTimeout"] }));
+afterEach(() => mock.timers.reset());
 import assert from "node:assert/strict";
 import { bindMapTapActions } from "../src/map/pointer-actions.js";
 
@@ -55,6 +58,7 @@ test("a label tap captured by the map selects exactly once; keyboard activation 
   h.emit("pointerdown", { target: h.label });
   h.emit("pointerup"); // Pointer capture retargets release to the shared surface.
   h.emit("click", { target: h.label, detail: 1 });
+  mock.timers.tick(350);
   assert.equal(h.selections, 1);
   assert.equal(h.mapTaps, 0);
   h.emit("click", { target: h.label, detail: 0 });
@@ -78,6 +82,7 @@ test("a pinch across label and canvas never opens a room in either release order
     assert.equal(h.mapTaps, 0);
     h.emit("pointerdown", { target: h.label, id: 3 });
     h.emit("pointerup", { id: 3 });
+    mock.timers.tick(350);
     assert.equal(h.selections, 1, "the next deliberate tap works");
     h.binding.dispose();
   }
@@ -103,4 +108,33 @@ test("label drag, cancellation, lost capture and window blur never select a plac
     assert.equal(h.mapTaps, 0, ending);
     h.binding.dispose();
   }
+});
+
+test("two nearby touch taps on a label and its canvas never select or refocus", () => {
+  const h = harness();
+  h.emit("pointerdown", { target: h.label });
+  h.emit("pointerup");
+  mock.timers.tick(160);
+  h.emit("pointerdown", { id: 2, x: 107 });
+  h.emit("pointerup", { id: 2, x: 107 });
+  mock.timers.tick(350);
+  assert.equal(h.selections + h.mapTaps, 0);
+  h.emit("pointerdown", { target: h.label, id: 3 });
+  h.emit("pointerup", { id: 3 });
+  h.binding.reset();
+  mock.timers.tick(350);
+  assert.equal(h.selections + h.mapTaps, 0);
+  h.binding.dispose();
+});
+
+test("Safari's click pair without a second pointer event cancels the queued room focus", () => {
+  const h = harness();
+  h.emit("pointerdown", { target: h.label });
+  h.emit("pointerup");
+  mock.timers.tick(120);
+  h.emit("click", { target: h.label, detail: 2 });
+  h.emit("dblclick", { target: h.label, detail: 2 });
+  mock.timers.tick(350);
+  assert.equal(h.selections + h.mapTaps, 0);
+  h.binding.dispose();
 });

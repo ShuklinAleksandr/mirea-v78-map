@@ -30,6 +30,7 @@ export async function checkWinterPhone(browser, engine, url) {
   const phone = engine === "webkit" ? devices["iPhone 13"] : devices["Pixel 7"];
   const page = await browser.newPage({ ...phone, colorScheme: "dark" });
   try {
+    await page.clock.setFixedTime(new Date("2026-12-01T12:00:00+03:00"));
     await page.addInitScript(() => {
       window.motionPrompts = 0;
       Object.defineProperty(window, "DeviceMotionEvent", {
@@ -43,9 +44,6 @@ export async function checkWinterPhone(browser, engine, url) {
     });
     await page.goto(url + "#campus=v-78&view=overview&projection=building");
     await page.waitForFunction(() => window.__atlas?.state.mode === "overview");
-    await page.locator("#settings-open").tap();
-    await page.locator("#theme-setting").selectOption("winter");
-    await page.locator("#settings-close").tap();
     const deadline = { timeout: 3500 };
     await page.waitForFunction(panelSnow, true, deadline);
     assert.equal(await page.evaluate(() => window.motionPrompts), 0);

@@ -9,6 +9,8 @@
   --ink: #192433;
   --muted: #58687c;
   --green: #2768ee;
+  --on-accent: #fff;
+  --map-background: #eef1f5;
   --paper: #fff;
   --surface: #f2f5fa;
   --line: #e5eaf1;
@@ -21,7 +23,7 @@
     env(safe-area-inset-bottom, 0px)
   );
   color: var(--ink);
-  background: var(--surface);
+  background: var(--map-background);
 }
 body {
   margin: 0;
@@ -29,6 +31,9 @@ body {
 }
 * {
   box-sizing: border-box;
+  /* Keep scrolling and pinch zoom on panels, including nested scroll areas,
+     without Safari smart-zooming the page after two taps. */
+  touch-action: manipulation;
 }
 button,
 input,
@@ -39,8 +44,6 @@ summary {
 }
 button {
   cursor: pointer;
-  /* Repeated map controls must not trigger Safari's page double-tap zoom. */
-  touch-action: manipulation;
   color: inherit;
   border: 0;
   background: none;
@@ -159,11 +162,16 @@ summary:focus-visible {
   inset: 0;
   width: auto;
   height: auto;
-  background: var(--surface);
+  background: var(--map-background);
 }
 #viewport {
   position: absolute;
   inset: 0;
+}
+#viewport,
+#viewport * {
+  /* The map owns pan, rotation and pinch on both its canvas and its labels. */
+  touch-action: none;
 }
 #viewport > canvas {
   display: block;
@@ -963,7 +971,6 @@ summary:focus-visible {
 .room-card {
   position: relative;
   width: 100%;
-  background: var(--paper);
   padding: 8px 0 4px;
 }
 .card-close {
@@ -1045,7 +1052,7 @@ summary:focus-visible {
 }
 .room-actions button:last-child {
   background: var(--green);
-  color: white;
+  color: var(--on-accent);
 }
 .room-utilities {
   display: flex;
@@ -1380,6 +1387,8 @@ dialog::backdrop {
   --surface: #111c2d;
   --line: #2d3b50;
   --green: #77a5ff;
+  --on-accent: #101b2e;
+  --map-background: #111a28;
   --shadow: 0 12px 48px #0003;
   color-scheme: dark;
 }

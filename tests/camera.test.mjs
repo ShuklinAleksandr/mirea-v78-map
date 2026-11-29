@@ -1091,3 +1091,35 @@ test("building context samples a close view but ignores a broad campus frame", (
     );
   }
 });
+
+test("the moving exterior camera keeps depth precision at campus scale and near objects at entrance scale", () => {
+  const view = cameraHarness();
+  const bounds = new THREE.Box3(
+    new THREE.Vector3(-150, -0.3, -320),
+    new THREE.Vector3(150, 25, 320),
+  );
+  view.exteriorDepthBounds = bounds;
+  view.camera.far = 9000;
+  for (const position of [
+    [1100, 1200, 300],
+    [-1300, 75, 560],
+    [40, 4, 2],
+  ]) {
+    view.camera.position.set(...position);
+    view.camera.lookAt(0, 0, 0);
+    view.camera.updateMatrixWorld();
+    view.updateExteriorDepthRange();
+    const near = view.camera.near;
+    if (position[1] === 4) assert.equal(near, 0.2);
+    else {
+      assert.ok(near > 100);
+      const inCamera = bounds
+        .clone()
+        .applyMatrix4(view.camera.matrixWorldInverse);
+      assert.ok(-inCamera.max.z > near);
+    }
+  }
+  view.exteriorDepthBounds = null;
+  view.updateExteriorDepthRange();
+  assert.equal(view.camera.near, 0.2);
+});

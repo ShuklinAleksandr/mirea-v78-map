@@ -61,6 +61,39 @@ test("returning to E2 reuses only CPU contours while independently disposing and
   assert.equal(view.model.children.length, 0);
 });
 
+test("switching projections reattaches static meshes and frees replaced floors and transient highlights", () => {
+  const view = harness();
+  view.mapViews = new Map();
+  view.labelLayer.append = () => {};
+  view.setFloor(floors[2], "Е", { fit: false });
+  const floorMeshes = geometrySet(view);
+  const disposed = new Set();
+  for (const geometry of floorMeshes)
+    geometry.addEventListener("dispose", () => disposed.add(geometry));
+  const transient = new THREE.Mesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshBasicMaterial(),
+  );
+  let cleared = false;
+  transient.geometry.addEventListener("dispose", () => {
+    cleared = true;
+  });
+  view.model.add(transient);
+  view.plan = true;
+  view.setFloor(floors[2], "Е", { fit: false });
+  assert.ok(cleared);
+  assert.equal(disposed.size, 0);
+  view.plan = false;
+  view.setFloor(floors[2], "Е", { fit: false });
+  assert.deepEqual(geometrySet(view), floorMeshes);
+  view.setFloor(floors[1], "Е", { fit: false });
+  assert.equal(disposed.size, floorMeshes.size);
+  assert.equal(view.mapViews.size, 2);
+  view.discardMapViews();
+  view.clear();
+  assert.equal(view.mapViews.size, 0);
+});
+
 test("prepared-floor cache is bounded and separates scoped and complete route displays", () => {
   const view = harness();
   const scoped = view.prepareFloorDisplay(floors[2], "Е");

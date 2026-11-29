@@ -16,7 +16,7 @@
   --glass-opacity: 89%;
   --glass-blur: 14px;
   border-color: var(--glass-edge);
-  background: var(--paper);
+  background: var(--winter-rim, none), var(--paper);
   box-shadow: var(--glass-shadow);
 }
 
@@ -69,6 +69,7 @@
       blur(var(--glass-blur)) saturate(1.25)
     );
     background:
+      var(--winter-rim, none),
       linear-gradient(158deg, var(--glass-glint), transparent 55%),
       color-mix(in srgb, var(--paper) var(--glass-opacity), transparent);
   }
@@ -224,7 +225,7 @@ dialog[open] {
   [data-interface="next"] #next-floor-open:not([hidden]) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: var(--paper);
+    background: var(--winter-rim, none), var(--paper);
     border-color: var(--line);
   }
 }

@@ -16,7 +16,7 @@ def main():
     # The hall's visible mosaic facade is derived from the final display facade bands.
     scripts=['build-data.py','build-stair-layouts.py','build-exterior-special.py','build-exterior-shells.py',
         'build-exterior-hall.py','build-exterior-context.py','build-photo-details.py','check-data.py',
-        'check-stair-layouts.py','check-exterior-connections.py','build-routing.py']
+        'check-stair-layouts.py','check-exterior-connections.py','build-routing.py','build-route-landmarks.py']
     for name in scripts:
         command=[sys.executable,str(ROOT/'scripts'/name)]
         if name=='build-data.py' and args.from_archives:

@@ -113,16 +113,7 @@ test("all confirmed Г424 indexed siblings share a real parent doorway without f
 
 test("real unavailable letter indices use only existing shared-wall neighbouring doors", () => {
   const main = "v-78--floor-2--9yb";
-  for (const label of [
-    "А-101-В",
-    "Б-216-а",
-    "Г-322-б",
-    "Г-322-г",
-    "И-204-в",
-    "И-203-б",
-    "А-415-а",
-    "А-415-б",
-  ]) {
+  for (const label of ["Г-322-б", "Г-322-г", "И-204-в"]) {
     const target = id(label);
     assert.ok(target, label);
     assert.equal(findRoute(graph, main, target).ok, false);
@@ -138,6 +129,28 @@ test("real unavailable letter indices use only existing shared-wall neighbouring
   }
   assert.equal(fingerprint(graph), graphBefore);
   assert.equal(fingerprint(floors), floorsBefore);
+});
+
+test("plan-confirmed inner doors supersede nearby stops in both directions", () => {
+  const main = "v-78--floor-2--9yb";
+  for (const name of ["А-101-В", "Б-216-а", "И-203-б", "А-415-а", "А-415-б"]) {
+    const target = id(name);
+    const room = graph.rooms[target];
+    for (const [from, to] of [
+      [main, target],
+      [target, main],
+    ]) {
+      const route = findNavigationRoute(graph, from, to, options);
+      assert.equal(route.ok, true);
+      assert.equal(route.partial, undefined);
+      assert.ok(route.edges.some((edge) => edge.id === room.entranceEdge));
+      doorway(from === main ? route.nodes.at(-1) : route.nodes[0]);
+    }
+    const closed = findRoute(graph, main, target, {
+      blockedEdgeIds: [room.entranceEdge],
+    });
+    assert.equal(closed.ok, false);
+  }
 });
 
 test("А177.1 starts at the shared-wall neighbour's existing doorway for И200/205а/205б; the street and exact target remain intact", () => {
@@ -220,7 +233,14 @@ test("fallback at both ends keeps the confirmed Г424 destination relationship a
 
 test("missing geometry, a separated outline, wrong floor, no source door and existing restrictions never produce a guessed starting connector", () => {
   const target = id("И-205-а");
-  assert.equal(findNavigationRoute(graph, origin, target).ok, false);
+  const checkLandmark = (result) => {
+    assert.equal(result.ok, true);
+    assert.equal(result.firstLeg.kind, "area-landmark");
+    assert.equal(result.firstLeg.geometryAvailable, false);
+    assert.ok(!result.nodes.some((node) => node.areaId === origin));
+    doorway(result.nodes[0]);
+  };
+  checkLandmark(findNavigationRoute(graph, origin, target));
   for (const mutate of [
     (floor) => {
       const p = floor.polygons.find((item) => item.id === neighbor);
@@ -235,9 +255,8 @@ test("missing geometry, a separated outline, wrong floor, no source door and exi
   ]) {
     const floor = structuredClone(floors[1]);
     mutate(floor);
-    assert.equal(
-      findNavigationRoute(graph, origin, target, { floors: [floor] }).ok,
-      false,
+    checkLandmark(
+      findNavigationRoute(graph, origin, target, { floors: [floor] }),
     );
   }
   const noDoor = {
@@ -340,5 +359,25 @@ test("the actual route worker loads both indexed endpoint plans after no-path an
     globalThis.fetch = previousFetch;
     if (previousSelf === undefined) delete globalThis.self;
     else globalThis.self = previousSelf;
+  }
+});
+
+test("a landmark on an outer door also serves a trip into or out of its own nested room", () => {
+  const uncharted = "v-78--floor-0--1yb";
+  const inner = "v-78--floor-0--1yz";
+  const via = graph.rooms[inner].entranceVia;
+  const forward = findNavigationRoute(graph, uncharted, inner, options);
+  const reverse = findNavigationRoute(graph, inner, uncharted, options);
+  assert.equal(forward.firstLeg.kind, "area-landmark");
+  assert.equal(reverse.lastLeg.kind, "area-landmark");
+  assert.equal(forward.start.roomId, via);
+  assert.equal(reverse.end.roomId, via);
+  assert.deepEqual(forward.start.point, reverse.end.point);
+  assert.equal(forward.edges[0].id, reverse.edges.at(-1).id);
+  for (const route of [forward, reverse]) {
+    assert.ok(
+      route.edges.some((edge) => edge.id === graph.rooms[inner].entranceEdge),
+    );
+    assert.ok(!route.graphNodes.some((node) => node.areaId === uncharted));
   }
 });

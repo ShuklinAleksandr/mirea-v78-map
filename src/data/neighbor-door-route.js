@@ -3,6 +3,25 @@ import { getStairBlockedEdges } from "./stair-partition-routing.js";
 
 const publicKinds = new Set(["entrance", "circulation", "corridor", "hall"]);
 
+const indices = new WeakMap();
+function roomTopology(graph) {
+  if (indices.has(graph)) return indices.get(graph);
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  const edgesByArea = new Map();
+  for (const edge of graph.edges) {
+    for (const id of new Set([
+      nodes.get(edge.from)?.areaId,
+      nodes.get(edge.to)?.areaId,
+    ])) {
+      if (!graph.rooms[id]) continue;
+      if (!edgesByArea.has(id)) edgesByArea.set(id, []);
+      edgesByArea.get(id).push(edge);
+    }
+  }
+  const value = { nodes, edgesByArea };
+  indices.set(graph, value);
+  return value;
+}
 /** A shared neighbouring room can be both endpoints' waypoint. Show its
  * original public doorway, not a fabricated line through either room wall.
  * Only bidirectional source doors reachable inside that room are accepted.
@@ -10,7 +29,7 @@ const publicKinds = new Set(["entrance", "circulation", "corridor", "hall"]);
 export function atNeighborDoor(graph, roomId, options = {}) {
   const room = graph.rooms?.[roomId];
   if (!room || options.accessible || options.withoutStairs) return null;
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const { nodes, edgesByArea } = roomTopology(graph);
   const anchor = nodes.get(room.nodeId);
   if (!anchor || anchor.areaId !== roomId) return null;
   const blocked = new Set([
@@ -18,13 +37,9 @@ export function atNeighborDoor(graph, roomId, options = {}) {
     ...getStairBlockedEdges(graph),
     ...(options.blockedEdgeIds || []),
   ]);
-  const own = new Map(
-    graph.nodes
-      .filter((node) => node.areaId === roomId)
-      .map((node) => [node.id, []]),
-  );
+  const own = new Map([[anchor.id, []]]);
   const doors = [];
-  for (const edge of graph.edges) {
+  for (const edge of edgesByArea.get(roomId) || []) {
     if (
       !edge.eligible ||
       !edge.bidirectional ||
@@ -39,6 +54,8 @@ export function atNeighborDoor(graph, roomId, options = {}) {
       continue;
     const insideA = a.areaId === roomId,
       insideB = b.areaId === roomId;
+    if (insideA && !own.has(a.id)) own.set(a.id, []);
+    if (insideB && !own.has(b.id)) own.set(b.id, []);
     if (insideA && insideB) {
       own.get(a.id).push(b.id);
       own.get(b.id).push(a.id);
@@ -49,7 +66,8 @@ export function atNeighborDoor(graph, roomId, options = {}) {
       if (externalRoom && !publicKinds.has(externalRoom.kind)) continue;
       if (![...inside.position, ...outside.position].every(Number.isFinite))
         continue;
-      doors.push({ inside, outside, edge });
+      if (!options.doorEdgeId || edge.id === options.doorEdgeId)
+        doors.push({ inside, outside, edge });
     }
   }
   const visited = new Set([anchor.id]),

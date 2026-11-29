@@ -32,7 +32,11 @@ self.onmessage = async ({ data }) => {
     ).filter(Boolean);
     const options = { floors, walkingFloors };
     let result = findIRouteOptions(graph, data.from, data.to, options);
-    if (!result.ok && result.code === "no-path") {
+    if (
+      (!result.ok && result.code === "no-path") ||
+      result.firstLeg?.kind === "area-landmark" ||
+      result.lastLeg?.kind === "area-landmark"
+    ) {
       for (const endpoint of [data.to, data.from]) {
         const room = graph.rooms[endpoint?.roomId || endpoint?.id || endpoint];
         if (

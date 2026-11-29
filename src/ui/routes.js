@@ -16,10 +16,15 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../data/route-location-display.js";
 import { findNextPlaces } from "../data/next-place-search.js";
+import { normalizePlaceQuery } from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
 import { isNextInterface } from "./variant.js";
-import { nextRouteReadout, partialRouteInfo } from "./next-route.js";
+import {
+  nextRouteReadout,
+  partialRouteInfo,
+  routePreviewInfo,
+} from "./next-route.js";
 import { createRouteOptionPicker } from "./route-options.js";
 import {
   createRouteGuidance,
@@ -28,28 +33,9 @@ import {
   withRouteCheckpoints,
 } from "../map/route-guidance.js";
 
-const norm = (s) =>
-  String(s || "")
-    .toLowerCase()
-    .replace(/[\s−–—._-]/g, "")
-    .replace(
-      /[abcegkmoptxy]/g,
-      (c) =>
-        ({
-          a: "а",
-          b: "в",
-          c: "с",
-          e: "е",
-          g: "г",
-          k: "к",
-          m: "м",
-          o: "о",
-          p: "р",
-          t: "т",
-          x: "х",
-          y: "у",
-        })[c],
-    );
+const canChooseEndpoint = (record) =>
+  record.routingStatus !== "display-only-no-source-transition";
+
 export function bindRoutes({
   state,
   findSavedPlace = (id) => state.search.find((r) => r.id === id),
@@ -476,11 +462,9 @@ export function bindRoutes({
     const value = $("#route-" + key).value;
     const selected = key === "from" ? from : to;
     const query = selected?.label === value ? "" : value;
-    const q = norm(query);
+    const q = normalizePlaceQuery(query);
     const list = $("#route-results");
-    const destinations = state.search.filter(
-      (record) => record.routingStatus !== "display-only-no-source-transition",
-    );
+    const destinations = state.search.filter(canChooseEndpoint);
     const records = (
       nextInterface
         ? findNextPlaces(destinations, {
@@ -492,10 +476,14 @@ export function bindRoutes({
             manifest: state.manifest,
           })
         : destinations
-            .filter((r) => r.label && (!q || norm(r.label).includes(q)))
+            .filter(
+              (r) =>
+                r.label && (!q || normalizePlaceQuery(r.label).includes(q)),
+            )
             .sort(
               (a, b) =>
-                (norm(b.label) === q) - (norm(a.label) === q) ||
+                (normalizePlaceQuery(b.label) === q) -
+                  (normalizePlaceQuery(a.label) === q) ||
                 (b.campusId === state.campus?.id) -
                   (a.campusId === state.campus?.id) ||
                 a.label.localeCompare(b.label, "ru", { numeric: true }),
@@ -626,19 +614,28 @@ export function bindRoutes({
     if (experience.minimize) experience.minimize();
     else experience.expand(false);
   }
-  function viewFloor(id, focus = true, { keepCamera = false } = {}) {
+  function viewFloor(
+    id,
+    focus = true,
+    { keepCamera = false, showNeighbors } = {},
+  ) {
     if (!route) return false;
     pausePreview(false);
     scene.setRouteGuidance?.(null);
-    if (!keepCamera) scene.setRouteOverview?.(false);
     const previousBuilding = state.building;
     state.building = null;
-    if (chooseFloor(id, { fit: false, keepCamera }) === false) {
+    if (chooseFloor(id, { fit: false, keepCamera, showNeighbors }) === false) {
       state.building = previousBuilding;
       if (guiding) renderProgress();
       return false;
     }
-    scene.setRoute(route, { focus: focus && !keepCamera, padding: padding() });
+    // chooseFloor already draws an attached route on its new layer.
+    if (scene.route !== route)
+      scene.setRoute(route, {
+        focus: focus && !keepCamera,
+        padding: padding(),
+      });
+    else if (focus && !keepCamera) scene.focusRoute({ padding: padding() });
     renderFloors();
     const n = route.segments.find((s) => s.floorId === id)?.nodes[0];
     $("#focus-floor-status").innerHTML =
@@ -997,14 +994,14 @@ export function bindRoutes({
     if (meta)
       meta.textContent = guiding
         ? `${partial && !partial.nearby ? `До ${partial.via} · ` : ""}Шаг ${stepIndex + 1} из ${route.steps.length}${nextDistance}`
-        : `${route.durationMinutes != null ? `≈ ${route.durationMinutes} мин · ` : ""}${route.distanceMeters != null ? `≈ ${Math.round(route.distanceMeters)} м` : "Маршрут готов"}${partial && !partial.nearby ? ` · до ${partial.via}` : ""}`;
+        : `${route.durationMinutes != null ? `≈ ${route.durationMinutes} мин · ` : ""}${route.distanceMeters != null ? `≈ ${Math.round(route.distanceMeters)} м` : "Маршрут готов"}${partial ? ` · до ${partial.via}` : ""}`;
     const instruction = $("#route-dock-instruction");
     if (instruction)
       instruction.textContent = guiding
         ? liveProgress?.arrived && automatic
           ? partial?.instruction || `Вы пришли · ${to?.label || "назначение"}`
           : route.steps[stepIndex]?.text || "Следуйте по выделенному пути"
-        : partial?.summary ||
+        : routePreviewInfo(route)?.summary ||
           `${from?.label || "Начало"} → ${to?.label || "Назначение"}`;
     const note = $("#route-dock-note");
     const locationUnavailable =
@@ -1043,7 +1040,9 @@ export function bindRoutes({
       note.textContent = previewing
         ? `Демонстрация до ${partial.via} · это не ваше движение`
         : partial.nearby
-          ? ""
+          ? guiding
+            ? ""
+            : partial.note
           : guiding && automatic && liveProgress?.arrived
             ? `По GPS — у входа в ${partial.via}. ${partial.note}`
             : partial.note;
@@ -1096,7 +1095,11 @@ export function bindRoutes({
       if (meta) meta.textContent = view.meta;
       if (note)
         note.textContent =
-          guiding && !automatic && !previewing && viewportLayout() === "desktop"
+          guiding &&
+          !manualEntry &&
+          !automatic &&
+          !previewing &&
+          viewportLayout() === "desktop"
             ? "Просмотр маршрута · переключайте шаги кнопками"
             : view.note;
       if (previous) {
@@ -1364,9 +1367,26 @@ export function bindRoutes({
     previewFrame = requestAnimationFrame(frame);
   }
   async function build({ allowAutoStart = true, preferredOptionId } = {}) {
+    // “Done” on a phone and tabbing between fields leave typed text in place.
+    // A complete unique label identifies the same record as a tap on its suggestion.
+    for (const [key, selected] of [
+      ["from", from],
+      ["to", to],
+    ]) {
+      if (selected) continue;
+      const query = normalizePlaceQuery($("#route-" + key).value);
+      if (!query) continue;
+      const exact = state.search.filter(
+        (record) =>
+          canChooseEndpoint(record) &&
+          normalizePlaceQuery(record.label) === query,
+      );
+      if (exact.length === 1) setEndpoint(key, exact[0]);
+    }
     if (!from || !to) {
-      status("Выберите начало и конец из результатов поиска.", true);
       experience.expand(true);
+      focusEndpoint(from ? "to" : "from");
+      status("Выберите начало и конец из результатов поиска.", true);
       return;
     }
     if (
@@ -1432,13 +1452,13 @@ export function bindRoutes({
       $("#route-panel").dataset.complete = "true";
       $("#route-share").hidden =
         a.kind === "user-location" || b.kind === "user-location";
-      const partial = partialRouteInfo(result);
+      const partial = routePreviewInfo(result);
       const originFloorNote =
         a.snapToRoute && a.location.floorEvidence === "manual-view-selection"
           ? '<p class="route-estimate">Начало привязано к проходу на открытом плане. GPS не определяет этаж.</p>'
           : "";
       $("#route-summary").innerHTML =
-        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape(a.label)} → ${escape(partial?.nearby ? b.label : partial?.via || b.label)}${result.distanceMeters != null ? ` · ≈ ${Math.round(result.distanceMeters)} м` : ""}</small></div></div>${partial && !partial.nearby ? `<p class="route-estimate">${escape(partial.summary)} ${escape(partial.note)}</p>` : ""}${originFloorNote}<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p><div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
+        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape(result.start?.label || a.label)} → ${escape(result.end?.label || b.label)}${result.distanceMeters != null ? ` · ≈ ${Math.round(result.distanceMeters)} м` : ""}</small></div></div>${partial ? `<p class="route-estimate">${escape(partial.summary)} ${escape(partial.note)}</p>` : ""}${originFloorNote}<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p><div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
       if (result.routeOptionLabel) {
         const option = document.createElement(
           result.routeOptions?.length > 1 ? "button" : "p",
@@ -1464,7 +1484,12 @@ export function bindRoutes({
       minimizePanel();
       renderSteps();
       viewFloor(route.segments[0].floorId, !guide.sections.length);
-      if (allowAutoStart && state.routeAutoStart && guide.sections.length)
+      if (
+        allowAutoStart &&
+        state.routeAutoStart &&
+        !partial &&
+        guide.sections.length
+      )
         startGuidance();
       else if (guide.sections.length) applyGuidance({ animate: true });
       saveView();
@@ -1606,15 +1631,15 @@ export function bindRoutes({
     refreshCurrentOrigin: locationChanged,
     showFloor: viewFloor,
     syncView,
-    projectionChanged() {
-      if (route) {
-        pausePreview(false);
-        const floorId = state.floor?.id || route.segments[0].floorId;
-        if (guide.sections[guideSection]?.floorId === floorId) {
-          viewFloor(floorId, false);
-          applyGuidance({ animate: true, keepStep: true });
-        } else viewFloor(floorId);
-      }
+    projectionChanged({ floorId, showNeighbors } = {}) {
+      if (!route) return false;
+      floorId ||= state.floor?.id || route.segments[0].floorId;
+      const guidingHere = guide.sections[guideSection]?.floorId === floorId;
+      // Inter-wing routes need the entire source floor, including immediately
+      // after an exterior camera was focused on a particular building.
+      if (!viewFloor(floorId, !guidingHere, { showNeighbors })) return false;
+      if (guidingHere) applyGuidance({ animate: true, keepStep: true });
+      return true;
     },
     pauseGuidance: () => pausePreview(),
     setEndpoint: (key, room, { open = true } = {}) => {
@@ -1624,6 +1649,13 @@ export function bindRoutes({
         experience.expand(true);
         focusEndpoint(key === "from" ? "to" : "from");
       }
+    },
+    clearOrigin() {
+      if (!from && !pendingCurrentOrigin) return;
+      pendingCurrentOrigin = null;
+      from = null;
+      $("#route-from").value = "";
+      invalidate();
     },
     setOrigin: (room, { open = false } = {}) => {
       setEndpoint("from", room);

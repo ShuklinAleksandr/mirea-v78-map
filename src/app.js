@@ -1,4 +1,7 @@
-import { resolveSavedMapPlace } from "./data/saved-map-place.js";
+import {
+  resolveSavedMapPlace,
+  resolveSavedRoutePlace,
+} from "./data/saved-map-place.js";
 import { hasRouteEndpoint } from "./data/route-endpoint-availability.js";
 import { $, escape } from "./ui/dom.js";
 import { icon } from "./ui/icons.js";
@@ -63,6 +66,7 @@ const state = {
   campus: null,
   floor: null,
   previousFloorId: null,
+  interiorReturnView: null,
   building: null,
   mode: "overview",
   floorData: [],
@@ -163,7 +167,8 @@ if (scene) {
   });
   routes = bindRoutes({
     state,
-    findSavedPlace,
+    findSavedPlace: (id) =>
+      resolveSavedRoutePlace(id, state.search, state.floorData, state.floor),
     scene,
     loadCampus,
     chooseFloor,
@@ -550,6 +555,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.building = null;
     state.floor = null;
     state.previousFloorId = null;
+    state.interiorReturnView = null;
     state.floorContext = null;
     state.mode = "overview";
     $("#address").textContent = campus.address;
@@ -585,6 +591,7 @@ function defaultBuildingFloor(floors, building = state.building) {
 }
 function chooseBuilding(b) {
   cancelPendingNavigation();
+  if (state.building !== b) state.interiorReturnView = null;
   state.building = b;
   revealMap();
   if (state.mode === "overview") {
@@ -630,6 +637,7 @@ function chooseFloor(
     state.campus.floors.find((f) => f.id === id),
   );
   state.mode = "floor";
+  state.interiorReturnView = null;
   floorContextOwner = "selection";
   state.floorContext = state.building
     ? { floorId: floor.id, building: state.building, source: "selection" }
@@ -652,6 +660,14 @@ function overview({ building, perspective = false } = {}) {
   if (!state.campus) return;
   revealMap();
   busy(false);
+  state.interiorReturnView =
+    perspective && state.floor
+      ? {
+          floorId: state.floor.id,
+          building: state.building,
+          neighborsOn: Boolean(scene.neighborsOn),
+        }
+      : null;
   if (state.floor) state.previousFloorId = state.floor.id;
   state.mode = "overview";
   state.building = building ?? null;
@@ -661,7 +677,7 @@ function overview({ building, perspective = false } = {}) {
   if (perspective) {
     userPosition?.pauseFollowing();
     routes?.pauseGuidance();
-    scene.setProjection(false);
+    scene.setProjection(false, { rebuild: false });
   }
   scene.setOverview(building);
   updateUI();
@@ -798,6 +814,7 @@ function openStairTarget(target, { keepCamera = false } = {}) {
 }
 function selectRoom(room, focus = true) {
   if (!room || !state.floor || !state.campus || state.mode !== "floor") return;
+  if (scene.locationPicking) userPosition?.cancelPicking();
   room = presentPlaceIdentity(
     presentStairIdentity(
       resolveRoom(getHallAdjacencyView(state.floor), room) || room,
@@ -1013,8 +1030,17 @@ $("#street-view").onclick = () => {
   saveView();
 };
 $("#aerial-view").onclick = () => scene.fit();
-function openInterior() {
+function openInterior({ returning = false } = {}) {
   if (state.mode === "floor" && state.floor) return true;
+  const previous = returning && state.interiorReturnView;
+  if (previous) {
+    // Changing a camera view does not change the selected floor or visibility.
+    state.building = previous.building;
+    return chooseFloor(previous.floorId, {
+      preserveViewport: true,
+      showNeighbors: state.neighborsPreference ?? previous.neighborsOn,
+    });
+  }
   const fs = availableFloors();
   const f =
     fs.find((floor) => floor.id === state.previousFloorId) ||
@@ -1038,9 +1064,22 @@ function selectMapView(view) {
       overview({ building: floorContextBuilding(), perspective: true });
     return;
   }
-  if (!openInterior()) return;
-  scene.setProjection(view === "2d");
-  routes?.projectionChanged();
+  const entering = state.mode === "overview";
+  const route = routes?.getRoute();
+  scene.setProjection(view === "2d", { rebuild: !route && !entering });
+  if (route) {
+    if (
+      !routes.projectionChanged({
+        floorId: state.floor?.id || state.previousFloorId,
+        showNeighbors: entering
+          ? (state.neighborsPreference ??
+            state.interiorReturnView?.neighborsOn ??
+            true)
+          : undefined,
+      })
+    )
+      return;
+  } else if (entering && !openInterior({ returning: true })) return;
   updateUI();
   saveView();
 }

@@ -15,6 +15,8 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
+from lib.plan_entrances import apply_plan_entrances
+
 ROOT = Path(__file__).resolve().parents[1]
 TOLERANCE = 0.003  # rounding of source-plan coordinates, not a doorway width
 
@@ -221,7 +223,7 @@ def build(campus):
         "schemaVersion": 1, "campusId": cid, "units": campus["units"],
         "status": "source-graph" if nodes else "unavailable",
         "source": {
-            "file": str(original_path.relative_to(ROOT)),
+            "file": original_path.relative_to(ROOT).as_posix(),
             "sha256": sha256(original_path.read_bytes()).hexdigest(),
             "url": original.get("source_url"),
             "physicallySurveyed": False,
@@ -241,6 +243,8 @@ def build(campus):
         "floors": {fid: {"level": f["level"], "buildingLevels": f["buildingLevels"]} for fid, f in floors.items()},
         "nodes": nodes, "edges": edges, "rooms": rooms, "stats": stats,
     }
+    if cid == "v-78":
+        apply_plan_entrances(result, floors, ROOT / "scripts/v78-plan-entrances.json")
     write(ROOT / f"public/data/routing/{cid}.json", result)
     return stats
 

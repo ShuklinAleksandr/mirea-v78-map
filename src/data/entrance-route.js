@@ -1,3 +1,4 @@
+import { routeLandmark, labelLandmark } from "./route-landmark.js";
 import { findRoute } from "./routing.js";
 import { entranceHint } from "./entrance-hints.js";
 import { indexedRoomNeighbors } from "./indexed-room-neighbors.js";
@@ -98,7 +99,8 @@ function findParentNavigationRoute(graph, from, to, options, exact) {
  */
 function findDestinationNavigationRoute(graph, from, to, options) {
   const exact = findRoute(graph, from, to, options);
-  if (exact.ok || exact.code !== "no-path") return exact;
+  if (exact.ok || exact.code !== "no-path" || to?.kind === "plan-landmark-door")
+    return exact;
   const parentRoute = findParentNavigationRoute(
     graph,
     from,
@@ -159,9 +161,14 @@ function findDestinationNavigationRoute(graph, from, to, options) {
  * room whose own exit is missing. Do not draw a connector from that room,
  * rename the real start door, or infer a passage through the shared wall.
  */
-export function findNavigationRoute(graph, from, to, options = {}) {
+function findKnownRoute(graph, from, to, options) {
   const exact = findDestinationNavigationRoute(graph, from, to, options);
-  if (exact.ok || exact.code !== "no-path" || graph.campusId !== "v-78")
+  if (
+    exact.ok ||
+    exact.code !== "no-path" ||
+    from?.kind === "plan-landmark-door" ||
+    graph.campusId !== "v-78"
+  )
     return exact;
   const originId = roomKey(from);
   const origin = graph.rooms[originId];
@@ -237,4 +244,45 @@ export function findNavigationRoute(graph, from, to, options = {}) {
     };
   }
   return exact;
+}
+
+export function findNavigationRoute(graph, from, to, options = {}) {
+  const known = findKnownRoute(graph, from, to, options);
+  if (known.ok || known.code !== "no-path" || graph.campusId !== "v-78")
+    return known;
+  const fromId = roomKey(from),
+    toId = roomKey(to);
+  const start = routeLandmark(graph, fromId),
+    end = routeLandmark(graph, toId);
+  if (!start && !end) return known;
+  // First preserve a known origin, then a known destination. Only fall back
+  // at both ends when neither can connect to the other confirmed doorway.
+  for (const [a, b] of [
+    [null, end],
+    [start, null],
+    [start, end],
+  ]) {
+    if (!a && !b) continue;
+    const origin = a
+      ? { kind: "plan-landmark-door", roomId: a.via, doorEdgeId: a.edge }
+      : from;
+    const destination = b
+      ? { kind: "plan-landmark-door", roomId: b.via, doorEdgeId: b.edge }
+      : to;
+    let result = findKnownRoute(graph, origin, destination, options);
+    if (
+      result.code === "same-place" &&
+      roomKey(origin) === roomKey(destination)
+    )
+      result =
+        atNeighborDoor(graph, roomKey(origin), {
+          ...options,
+          doorEdgeId: a?.edge || b?.edge,
+        }) || result;
+    if (!result.ok) continue;
+    if (a) result = labelLandmark(result, graph, fromId, a, true);
+    if (b && result) result = labelLandmark(result, graph, toId, b, false);
+    if (result) return result;
+  }
+  return known;
 }

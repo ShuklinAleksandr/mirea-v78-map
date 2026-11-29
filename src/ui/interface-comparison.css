@@ -84,7 +84,7 @@
   order: -1;
   flex: 2;
   background: var(--green);
-  color: white;
+  color: var(--on-accent);
   font-weight: 650;
 }
 .entrance-hint {

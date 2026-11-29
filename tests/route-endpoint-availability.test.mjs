@@ -1,4 +1,7 @@
-import { resolveSavedMapPlace } from "../src/data/saved-map-place.js";
+import {
+  resolveSavedMapPlace,
+  resolveSavedRoutePlace,
+} from "../src/data/saved-map-place.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,6 +36,8 @@ test("map cards and the routing graph agree about every selectable V-78 anchor",
   }
   assert.ok(endpoints.some((p) => p.id === "v-78-floor2-area-24"));
   assert.equal(available.has("v-78-floor2-area-24"), false);
+  assert.equal(available.size, 1216);
+  assert.equal(endpoints.length - available.size, 630);
   assert.ok(available.has("photo-stair:v78-Д-scan-v-78-floor2"));
   assert.ok(
     available.has("v-78--floor-3--cv1"),
@@ -76,5 +81,20 @@ test("favorites and share links can reopen an unnamed map surface, catalogue roo
   assert.equal(
     resolveSavedMapPlace("removed-object", search, floors, floors[0]),
     null,
+  );
+});
+
+test("a saved view can show an unanchored plan surface without restoring it as a route endpoint", () => {
+  const floors = [0, 1, 2, 3, 4].map((i) =>
+    read(`../public/data/campuses/v-78/v-78-floor${i}.json`),
+  );
+  const search = read("../public/data/search-index.json");
+  const area = "v-78-floor0-area-2";
+  assert.equal(resolveSavedMapPlace(area, search, floors, floors[0]).id, area);
+  assert.equal(resolveSavedRoutePlace(area, search, floors, floors[0]), null);
+  const landing = "photo-stair:v78-Г-2-ЛК2";
+  assert.equal(
+    resolveSavedRoutePlace(landing, search, floors, floors[2]).id,
+    landing,
   );
 });

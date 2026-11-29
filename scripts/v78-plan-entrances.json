@@ -1,0 +1,655 @@
+{
+  "sourceSha256": "6279e0c77ad3e70274aadc6622c64c17282a3e90e4cc5858c19975125c4f632b",
+  "hall": "v-78--floor-3--css",
+  "entrances": [
+    {
+      "room": "v-78--floor-0--1x1",
+      "via": "v-78--floor-0--1y6",
+      "edge": "v-78:edge:2564",
+      "opening": "v-78-floor0-door-9"
+    },
+    {
+      "room": "v-78--floor-0--1xr",
+      "via": "v-78--floor-0--1xd",
+      "edge": "v-78:edge:2581",
+      "opening": "v-78-floor0-door-34"
+    },
+    {
+      "room": "v-78--floor-0--1xz",
+      "via": "v-78--floor-0--1xe",
+      "edge": "v-78:edge:2584",
+      "opening": "v-78-floor0-door-8"
+    },
+    {
+      "room": "v-78--floor-0--1y0",
+      "via": "v-78--floor-0--1y6",
+      "edge": "v-78:edge:2599",
+      "opening": "v-78-floor0-door-0"
+    },
+    {
+      "room": "v-78--floor-0--1ya",
+      "via": "v-78--floor-0--1yk",
+      "edge": "v-78:edge:2603",
+      "opening": "v-78-floor0-door-63"
+    },
+    {
+      "room": "v-78--floor-0--1ym",
+      "via": "v-78--floor-0--1yk",
+      "edge": "v-78:edge:2619",
+      "opening": "v-78-floor0-door-61"
+    },
+    {
+      "room": "v-78--floor-0--1yz",
+      "via": "v-78--floor-0--1yl",
+      "edge": "v-78:edge:2623",
+      "opening": "v-78-floor0-door-59"
+    },
+    {
+      "room": "v-78--floor-0--1z2",
+      "via": "v-78--floor-0--1yk",
+      "edge": "v-78:edge:2621",
+      "opening": "v-78-floor0-door-46"
+    },
+    {
+      "room": "v-78--floor-0--1z4",
+      "via": "v-78--floor-0--1y9",
+      "edge": "v-78:edge:2602",
+      "opening": "v-78-floor0-door-54"
+    },
+    {
+      "room": "v-78--floor-0--1z5",
+      "via": "v-78--floor-0--1yd",
+      "edge": "v-78:edge:2607",
+      "opening": "v-78-floor0-door-60"
+    },
+    {
+      "room": "v-78--floor-0--1zn",
+      "via": "v-78--floor-0--1zp",
+      "edge": "v-78:edge:2646",
+      "opening": "v-78-floor0-door-96"
+    },
+    {
+      "room": "v-78--floor-0--20e",
+      "via": "v-78--floor-0--206",
+      "edge": "v-78:edge:2530",
+      "opening": "v-78-floor0-door-104"
+    },
+    {
+      "room": "v-78--floor-0--20j",
+      "via": "v-78--floor-0--200",
+      "edge": "v-78:edge:2527",
+      "opening": "v-78-floor0-door-88"
+    },
+    {
+      "room": "v-78--floor-1--65y",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8788",
+      "opening": "v-78-floor1-door-112"
+    },
+    {
+      "room": "v-78--floor-1--66w",
+      "via": "v-78--floor-1--660",
+      "edge": "v-78:edge:8802",
+      "opening": "v-78-floor1-door-171"
+    },
+    {
+      "room": "v-78--floor-1--66y",
+      "via": "v-78--floor-1--6ay",
+      "edge": "v-78:edge:8804",
+      "opening": "v-78-floor1-door-123"
+    },
+    {
+      "room": "v-78--floor-1--65o",
+      "via": "v-78--floor-1--67z",
+      "edge": "v-78:edge:8818",
+      "opening": "v-78-floor1-door-105"
+    },
+    {
+      "room": "v-78--floor-1--672",
+      "via": "v-78--floor-1--6av",
+      "edge": "v-78:edge:8874",
+      "opening": "v-78-floor1-door-154"
+    },
+    {
+      "room": "v-78--floor-1--673",
+      "via": "v-78--floor-1--68h",
+      "edge": "v-78:edge:8875",
+      "opening": "v-78-floor1-door-101"
+    },
+    {
+      "room": "v-78--floor-1--67d",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8882",
+      "opening": "v-78-floor1-door-213"
+    },
+    {
+      "room": "v-78--floor-1--67e",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8883",
+      "opening": "v-78-floor1-door-132"
+    },
+    {
+      "room": "v-78--floor-1--680",
+      "via": "v-78--floor-1--699",
+      "edge": "v-78:edge:8888",
+      "opening": "v-78-floor1-door-236"
+    },
+    {
+      "room": "v-78--floor-1--685",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8890",
+      "opening": "v-78-floor1-door-222"
+    },
+    {
+      "room": "v-78--floor-1--687",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8895",
+      "opening": "v-78-floor1-door-169"
+    },
+    {
+      "room": "v-78--floor-1--698",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8925",
+      "opening": "v-78-floor1-door-142"
+    },
+    {
+      "room": "v-78--floor-1--69c",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8928",
+      "opening": "v-78-floor1-door-198"
+    },
+    {
+      "room": "v-78--floor-1--69d",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8929",
+      "opening": "v-78-floor1-door-120"
+    },
+    {
+      "room": "v-78--floor-1--69h",
+      "via": "v-78--floor-1--6av",
+      "edge": "v-78:edge:8930",
+      "opening": "v-78-floor1-door-164"
+    },
+    {
+      "room": "v-78--floor-1--69r",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8936",
+      "opening": "v-78-floor1-door-200"
+    },
+    {
+      "room": "v-78--floor-1--69v",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8938",
+      "opening": "v-78-floor1-door-180"
+    },
+    {
+      "room": "v-78--floor-1--6a2",
+      "via": "v-78--floor-1--65q",
+      "edge": "v-78:edge:8762",
+      "opening": "v-78-floor1-door-131"
+    },
+    {
+      "room": "v-78--floor-1--6aq",
+      "via": "v-78--floor-1--696",
+      "edge": "v-78:edge:8923",
+      "opening": "v-78-floor1-door-177"
+    },
+    {
+      "room": "v-78--floor-1--6at",
+      "via": "v-78--floor-1--67u",
+      "edge": "v-78:edge:8815",
+      "opening": "v-78-floor1-door-196"
+    },
+    {
+      "room": "v-78--floor-1--6aw",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8950",
+      "opening": "v-78-floor1-door-237"
+    },
+    {
+      "room": "v-78--floor-1--6az",
+      "via": "v-78--floor-1--67r",
+      "edge": "v-78:edge:8811",
+      "opening": "v-78-floor1-door-251"
+    },
+    {
+      "room": "v-78--floor-1--6b4",
+      "via": "v-78--floor-1--66r",
+      "edge": "v-78:edge:8792",
+      "opening": "v-78-floor1-door-117"
+    },
+    {
+      "room": "v-78--floor-1--6bg",
+      "via": "v-78--floor-1--6by",
+      "edge": "v-78:edge:8962",
+      "opening": "v-78-floor1-door-283"
+    },
+    {
+      "room": "v-78--floor-1--6bh",
+      "via": "v-78--floor-1--6by",
+      "edge": "v-78:edge:8963",
+      "opening": "v-78-floor1-door-9"
+    },
+    {
+      "room": "v-78--floor-1--6bs",
+      "via": "v-78--floor-1--6ca",
+      "edge": "v-78:edge:8982",
+      "opening": "v-78-floor1-door-276"
+    },
+    {
+      "room": "v-78--floor-1--6cb",
+      "via": "v-78--floor-1--6by",
+      "edge": "v-78:edge:8984",
+      "opening": "v-78-floor1-door-267"
+    },
+    {
+      "room": "v-78--floor-1--6cf",
+      "via": "v-78--floor-1--6by",
+      "edge": "v-78:edge:8985",
+      "opening": "v-78-floor1-door-6"
+    },
+    {
+      "room": "v-78--floor-1--6ch",
+      "via": "v-78--floor-1--6de",
+      "edge": "v-78:edge:9000",
+      "opening": "v-78-floor1-door-303"
+    },
+    {
+      "room": "v-78--floor-1--6cn",
+      "via": "v-78--floor-1--6ci",
+      "edge": "v-78:edge:9001",
+      "opening": "v-78-floor1-door-297"
+    },
+    {
+      "room": "v-78--floor-1--6cp",
+      "via": "v-78--floor-1--6de",
+      "edge": "v-78:edge:9011",
+      "opening": "v-78-floor1-door-18"
+    },
+    {
+      "room": "v-78--floor-1--6dt",
+      "via": "v-78--floor-1--6eh",
+      "edge": "v-78:edge:9055",
+      "opening": "v-78-floor1-door-27"
+    },
+    {
+      "room": "v-78--floor-1--6dy",
+      "via": "v-78--floor-1--6es",
+      "edge": "v-78:edge:9064",
+      "opening": "v-78-floor1-door-24"
+    },
+    {
+      "room": "v-78--floor-1--6eb",
+      "via": "v-78--floor-1--6du",
+      "edge": "v-78:edge:9056",
+      "opening": "v-78-floor1-door-328"
+    },
+    {
+      "room": "v-78--floor-1--6ef",
+      "via": "v-78--floor-1--6eh",
+      "edge": "v-78:edge:9081",
+      "opening": "v-78-floor1-door-22"
+    },
+    {
+      "room": "v-78--floor-1--6ek",
+      "via": "v-78--floor-1--6es",
+      "edge": "v-78:edge:9085",
+      "opening": "v-78-floor1-door-25"
+    },
+    {
+      "room": "v-78--floor-1--6eo",
+      "via": "v-78--floor-1--6eh",
+      "edge": "v-78:edge:9083",
+      "opening": "v-78-floor1-door-342"
+    },
+    {
+      "room": "v-78--floor-1--6fk",
+      "via": "v-78--floor-1--6fi",
+      "edge": "v-78:edge:9115",
+      "opening": "v-78-floor1-door-373"
+    },
+    {
+      "room": "v-78--floor-1--6fm",
+      "via": "v-78--floor-1--6fs",
+      "edge": "v-78:edge:9117",
+      "opening": "v-78-floor1-door-43"
+    },
+    {
+      "room": "v-78--floor-1--6g2",
+      "via": "v-78--floor-1--6g3",
+      "edge": "v-78:edge:9130",
+      "opening": "v-78-floor1-door-46"
+    },
+    {
+      "room": "v-78--floor-2--9zi",
+      "via": "v-78--floor-2--a03",
+      "edge": "v-78:edge:15378",
+      "opening": "v-78-floor2-door-64"
+    },
+    {
+      "room": "v-78--floor-2--a0k",
+      "via": "v-78--floor-2--a1p",
+      "edge": "v-78:edge:15403",
+      "opening": "v-78-floor2-door-107"
+    },
+    {
+      "room": "v-78--floor-2--a14",
+      "via": "v-78--floor-2--a0m",
+      "edge": "v-78:edge:15408",
+      "opening": "v-78-floor2-door-129"
+    },
+    {
+      "room": "v-78--floor-2--a1a",
+      "via": "v-78--floor-2--a1p",
+      "edge": "v-78:edge:15446",
+      "opening": "v-78-floor2-door-141"
+    },
+    {
+      "room": "v-78--floor-2--a1c",
+      "via": "v-78--floor-2--a17",
+      "edge": "v-78:edge:15445",
+      "opening": "v-78-floor2-door-145"
+    },
+    {
+      "room": "v-78--floor-2--a1f",
+      "via": "v-78--floor-2--a1p",
+      "edge": "v-78:edge:15451",
+      "opening": "v-78-floor2-door-94"
+    },
+    {
+      "room": "v-78--floor-2--a1s",
+      "via": "v-78--floor-2--a0n",
+      "edge": "v-78:edge:15410",
+      "opening": "v-78-floor2-door-122"
+    },
+    {
+      "room": "v-78--floor-2--a1y",
+      "via": "v-78--floor-2--a2h",
+      "edge": "v-78:edge:15466",
+      "opening": "v-78-floor2-door-152"
+    },
+    {
+      "room": "v-78--floor-2--a2l",
+      "via": "v-78--floor-2--a32",
+      "edge": "v-78:edge:15499",
+      "opening": "v-78-floor2-door-173"
+    },
+    {
+      "room": "v-78--floor-2--a47",
+      "via": "v-78--floor-2--a4g",
+      "edge": "v-78:edge:15561",
+      "opening": "v-78-floor2-door-235"
+    },
+    {
+      "room": "v-78--floor-2--a4b",
+      "via": "v-78--floor-2--a3v",
+      "edge": "v-78:edge:15550",
+      "opening": "v-78-floor2-door-264"
+    },
+    {
+      "room": "v-78--floor-2--a4f",
+      "via": "v-78--floor-2--a3j",
+      "edge": "v-78:edge:15525",
+      "opening": "v-78-floor2-door-238"
+    },
+    {
+      "room": "v-78--floor-2--a4v",
+      "via": "v-78--floor-2--a4q",
+      "edge": "v-78:edge:15568",
+      "opening": "v-78-floor2-door-224"
+    },
+    {
+      "room": "v-78--floor-2--a4y",
+      "via": "v-78--floor-2--a3d",
+      "edge": "v-78:edge:15516",
+      "opening": "v-78-floor2-door-212"
+    },
+    {
+      "room": "v-78--floor-2--a4z",
+      "via": "v-78--floor-2--a3j",
+      "edge": "v-78:edge:15526",
+      "opening": "v-78-floor2-door-247"
+    },
+    {
+      "room": "v-78--floor-2--a5j",
+      "via": "v-78--floor-2--a6a",
+      "edge": "v-78:edge:15588",
+      "opening": "v-78-floor2-door-276"
+    },
+    {
+      "room": "v-78--floor-2--a5u",
+      "via": "v-78--floor-2--a60",
+      "edge": "v-78:edge:15598",
+      "opening": "v-78-floor2-door-300"
+    },
+    {
+      "room": "v-78--floor-2--a5v",
+      "via": "v-78--floor-2--a60",
+      "edge": "v-78:edge:15599",
+      "opening": "v-78-floor2-door-305"
+    },
+    {
+      "room": "v-78--floor-2--a61",
+      "via": "v-78--floor-2--a6a",
+      "edge": "v-78:edge:15602",
+      "opening": "v-78-floor2-door-278"
+    },
+    {
+      "room": "v-78--floor-2--a64",
+      "via": "v-78--floor-2--a6n",
+      "edge": "v-78:edge:15606",
+      "opening": "v-78-floor2-door-286"
+    },
+    {
+      "room": "v-78--floor-2--a6u",
+      "via": "v-78--floor-2--a7d",
+      "edge": "v-78:edge:15620",
+      "opening": "v-78-floor2-door-332"
+    },
+    {
+      "room": "v-78--floor-2--a6w",
+      "via": "v-78--floor-2--a70",
+      "edge": "v-78:edge:15622",
+      "opening": "v-78-floor2-door-347"
+    },
+    {
+      "room": "v-78--floor-3--csf",
+      "via": "v-78--floor-3--cs4",
+      "edge": "v-78:edge:19640",
+      "opening": "v-78-floor3-door-70"
+    },
+    {
+      "room": "v-78--floor-3--cu2",
+      "via": "v-78--floor-3--ctc",
+      "edge": "v-78:edge:19689",
+      "opening": "v-78-floor3-door-126"
+    },
+    {
+      "room": "v-78--floor-3--cuz",
+      "via": "v-78--floor-3--cw0",
+      "edge": "v-78:edge:19750",
+      "opening": "v-78-floor3-door-174"
+    },
+    {
+      "room": "v-78--floor-3--cv9",
+      "via": "v-78--floor-3--cw4",
+      "edge": "v-78:edge:19755",
+      "opening": "v-78-floor3-door-204"
+    },
+    {
+      "room": "v-78--floor-3--cvr",
+      "via": "v-78--floor-3--cw4",
+      "edge": "v-78:edge:19775",
+      "opening": "v-78-floor3-door-188"
+    },
+    {
+      "room": "v-78--floor-3--cw5",
+      "via": "v-78--floor-3--cw4",
+      "edge": "v-78:edge:19777",
+      "opening": "v-78-floor3-door-177"
+    },
+    {
+      "room": "v-78--floor-3--cw7",
+      "via": "v-78--floor-3--cxb",
+      "edge": "v-78:edge:19778",
+      "opening": "v-78-floor3-door-220"
+    },
+    {
+      "room": "v-78--floor-3--cxi",
+      "via": "v-78--floor-3--cwc",
+      "edge": "v-78:edge:19786",
+      "opening": "v-78-floor3-door-207"
+    },
+    {
+      "room": "v-78--floor-4--dgt",
+      "via": "v-78--floor-4--dg4",
+      "edge": "v-78:edge:20696",
+      "opening": "v-78-floor4-door-36"
+    },
+    {
+      "room": "v-78--floor-4--dgw",
+      "via": "v-78--floor-4--dg4",
+      "edge": "v-78:edge:20697",
+      "opening": "v-78-floor4-door-15"
+    },
+    {
+      "room": "v-78--floor-4--dgx",
+      "via": "v-78--floor-4--dgk",
+      "edge": "v-78:edge:20712",
+      "opening": "v-78-floor4-door-9"
+    },
+    {
+      "room": "v-78--floor-0--1yg",
+      "via": "v-78--floor-0--1z4",
+      "edge": "v-78:edge:2612",
+      "opening": "v-78-floor0-door-52"
+    },
+    {
+      "room": "v-78--floor-0--20z",
+      "via": "v-78--floor-0--20j",
+      "edge": "v-78:edge:2654",
+      "opening": "v-78-floor0-door-85"
+    },
+    {
+      "room": "v-78--floor-1--65m",
+      "via": "v-78--floor-1--65o",
+      "edge": "v-78:edge:8832",
+      "opening": "v-78-floor1-door-217"
+    },
+    {
+      "room": "v-78--floor-1--66k",
+      "via": "v-78--floor-1--687",
+      "edge": "v-78:edge:8861",
+      "opening": "v-78-floor1-door-96"
+    },
+    {
+      "room": "v-78--floor-1--68m",
+      "via": "v-78--floor-1--687",
+      "edge": "v-78:edge:8891",
+      "opening": "v-78-floor1-door-181"
+    },
+    {
+      "room": "v-78--floor-1--693",
+      "via": "v-78--floor-1--687",
+      "edge": "v-78:edge:8892",
+      "opening": "v-78-floor1-door-211"
+    },
+    {
+      "room": "v-78--floor-1--6ai",
+      "via": "v-78--floor-1--687",
+      "edge": "v-78:edge:8894",
+      "opening": "v-78-floor1-door-247"
+    },
+    {
+      "room": "v-78--floor-1--6ga",
+      "via": "v-78--floor-1--6fk",
+      "edge": "v-78:edge:9116",
+      "opening": "v-78-floor1-door-354"
+    },
+    {
+      "room": "v-78--floor-2--a0r",
+      "via": "v-78--floor-2--a1f",
+      "edge": "v-78:edge:15415",
+      "opening": "v-78-floor2-door-105"
+    },
+    {
+      "room": "v-78--floor-2--a7a",
+      "via": "v-78--floor-2--a6w",
+      "edge": "v-78:edge:15623",
+      "opening": "v-78-floor2-door-320"
+    },
+    {
+      "room": "v-78--floor-2--a7q",
+      "via": "v-78--floor-2--a6w",
+      "edge": "v-78:edge:15624",
+      "opening": "v-78-floor2-door-335"
+    },
+    {
+      "room": "v-78--floor-3--cte",
+      "via": "v-78--floor-3--cu2",
+      "edge": "v-78:edge:19692",
+      "opening": "v-78-floor3-door-138"
+    },
+    {
+      "room": "v-78--floor-3--ctq",
+      "via": "v-78--floor-3--cu2",
+      "edge": "v-78:edge:19713",
+      "opening": "v-78-floor3-door-145"
+    },
+    {
+      "room": "v-78--floor-0--20m",
+      "via": "v-78--floor-0--20z",
+      "edge": "v-78:edge:2655",
+      "opening": "v-78-floor0-door-107"
+    },
+    {
+      "room": "v-78--floor-2--a0h",
+      "via": "v-78--floor-2--a1r",
+      "edge": "v-78:edge:15397",
+      "opening": "v-78-floor2-door-109"
+    },
+    {
+      "room": "v-78--floor-1--6b3",
+      "via": "v-78--floor-1--6ak",
+      "edge": "v-78:edge:8951",
+      "opening": "v-78-floor1-door-199"
+    },
+    {
+      "room": "v-78--floor-1--6kq",
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9164",
+      "opening": "v-78-floor1-door-58"
+    },
+    {
+      "room": "v-78--floor-1--6kw",
+      "via": "v-78--floor-1--6l8",
+      "edge": "v-78:edge:9168",
+      "opening": "v-78-floor1-door-65"
+    },
+    {
+      "room": "v-78--floor-1--6l3",
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9175",
+      "opening": "v-78-floor1-door-410"
+    },
+    {
+      "room": "v-78--floor-1--6lr",
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9178",
+      "opening": "v-78-floor1-door-61"
+    },
+    {
+      "room": "v-78--floor-1--6lw",
+      "via": "v-78--floor-1--6l8",
+      "edge": "v-78:edge:9181",
+      "opening": "v-78-floor1-door-426"
+    },
+    {
+      "room": "v-78--floor-1--6lo",
+      "via": "v-78--floor-1--6l3",
+      "edge": "v-78:edge:9176",
+      "opening": "v-78-floor1-door-62"
+    }
+  ],
+  "sidewalk": "v-78--floor-2--9y1"
+}

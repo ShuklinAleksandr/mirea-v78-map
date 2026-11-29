@@ -1,4 +1,7 @@
-import test from "node:test";
+import test, { afterEach, beforeEach, mock } from "node:test";
+
+beforeEach(() => mock.timers.enable({ apis: ["setTimeout"] }));
+afterEach(() => mock.timers.reset());
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -279,6 +282,7 @@ test("a map tap reveals controls without interrupting following or a recenter an
       h.pointer("pointermove", 1, 172, 451);
       h.frame();
       h.pointer("pointerup", 1, 172, 451);
+      mock.timers.tick(350);
       assert.equal(h.picks, 1, "ordinary map tap still reaches the UI");
       assert.equal(following, true);
       assert.equal(h.view.transition, transition);
@@ -394,6 +398,7 @@ test("one interaction spans 1→2→1 contacts and ends only when the last finge
     h.pointer("pointerdown", 3, 150, 470);
     h.pointer("pointerup", 3, 150, 470);
     assert.deepEqual(events, ["start", "end"]);
+    mock.timers.tick(350);
     assert.equal(h.picks, 1);
   } finally {
     h.dispose();
@@ -1021,6 +1026,7 @@ test("1→2→1 contacts rebase continuously, and a later independent tap still 
     assert.equal(h.picks, 0);
     h.pointer("pointerdown", 3, 130, 465);
     h.pointer("pointerup", 3, 130, 465);
+    mock.timers.tick(350);
     assert.equal(h.picks, 1);
   } finally {
     h.dispose();
@@ -1200,8 +1206,10 @@ test("combined label/canvas touch stream never selects; later tap and keyboard a
       assert.equal(h.picks, 0);
       h.pointer("pointerdown", 3, 100, 450, { target: h.label });
       h.pointer("pointerup", 3, 100, 450);
+      mock.timers.tick(350);
       assert.equal(h.picks, 1);
       h.pointer("click", 3, 100, 450, { target: h.label, detail: 1 });
+      mock.timers.tick(350);
       assert.equal(h.picks, 1);
       h.pointer("click", 3, 100, 450, { target: h.label, detail: 0 });
       assert.equal(h.picks, 2, "keyboard activation remains a native click");
@@ -1216,6 +1224,7 @@ test("single taps work, but a returning drag, canceled touch or secondary mouse 
   try {
     h.pointer("pointerdown", 1, 170, 450);
     h.pointer("pointerup", 1, 172, 451);
+    mock.timers.tick(350);
     assert.equal(h.picks, 1);
     h.pointer("pointerdown", 2, 170, 450);
     h.pointer("pointermove", 2, 210, 450);
@@ -1229,6 +1238,7 @@ test("single taps work, but a returning drag, canceled touch or secondary mouse 
     const mouse = { pointerType: "mouse", button: 2 };
     h.pointer("pointerdown", 4, 170, 450, mouse);
     h.pointer("pointerup", 4, 170, 450, mouse);
+    mock.timers.tick(350);
     assert.equal(h.picks, 1);
   } finally {
     h.dispose();
@@ -1249,6 +1259,7 @@ test("a stationary two-finger touch never selects in either release order", () =
       assert.equal(h.picks, 0);
       h.pointer("pointerdown", 3, 120, 450, { target: h.label });
       h.pointer("pointerup", 3, 120, 450);
+      mock.timers.tick(350);
       assert.equal(h.picks, 1);
     } finally {
       h.dispose();
@@ -1265,6 +1276,7 @@ test("label microjitter does not move the map, but accumulated slow movement sti
     h.frame();
     h.pointer("pointerup", 1, 172, 451);
     assertStill(h, before);
+    mock.timers.tick(350);
     assert.equal(h.picks, 1);
     const anchor = worldAt(h, 170, 450);
     h.pointer("pointerdown", 2, 170, 450, { target: h.label });
@@ -1274,6 +1286,7 @@ test("label microjitter does not move the map, but accumulated slow movement sti
     }
     assertAnchor(h, anchor, 176, 450);
     h.pointer("pointerup", 2, 176, 450);
+    mock.timers.tick(350);
     assert.equal(h.picks, 1);
   } finally {
     h.dispose();
