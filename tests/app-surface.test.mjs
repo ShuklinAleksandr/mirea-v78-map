@@ -62,7 +62,7 @@ test("the single-floor projection switch and three-dimensional building button a
   assert.doesNotMatch(layout, /nav-stack|nav-outside|nav-inside/u);
   assert.match(
     layout,
-    /id="mode-toggle"[^>]*role="switch"[^>]*aria-label="Вид карты 2D\/3D"[^>]*aria-checked="true"[^>]*><span aria-hidden="true">2D<\/span><span aria-hidden="true">3D<\/span>/u,
+    /id="mode-toggle"[^>]*role="switch"[^>]*aria-label="Трёхмерный вид этажа"[^>]*aria-checked="true"[^>]*><span aria-hidden="true">3D<\/span><\/button>/u,
   );
   assert.doesNotMatch(layout, /map-view-options|data-map-view="building"/u);
   assert.match(
@@ -77,11 +77,14 @@ test("the single-floor projection switch and three-dimensional building button a
   );
 });
 
-test("campus return remains accessible while all interface choice controls are removed", () => {
+test("campus overview is available from search without a back arrow over the map", () => {
   const header = layout.split("</header>")[0];
   assert.doesNotMatch(header, /interface-badge|Классика|Новая/u);
-  assert.match(header, /id="campus-overview"[^>]*hidden/u);
-  assert.match(header, /Все корпуса/u);
+  assert.doesNotMatch(header, /campus-overview/u);
+  assert.match(
+    layout,
+    /id="explore-panel"[\s\S]*?id="campus-overview"[^>]*>Все корпуса<\/button>/u,
+  );
   assert.doesNotMatch(
     layout,
     /interface-classic|interface-next|interface-current|interface-choices|Классика|сборка для сравнения/u,

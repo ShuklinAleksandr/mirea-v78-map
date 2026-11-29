@@ -48,7 +48,6 @@ dialog[open] {
   .location-pick-banner,
   .desktop-map-help,
   #settings-open,
-  #campus-overview:not([hidden]),
   #route-open,
   #clean-map-exit
 ),
@@ -74,7 +73,6 @@ dialog[open] {
     .location-pick-banner,
     .desktop-map-help,
     #settings-open,
-    #campus-overview:not([hidden]),
     #route-open,
     #clean-map-exit
   ),
@@ -144,12 +142,7 @@ dialog[open] {
   }
 }
 
-:is(
-  #route-open,
-  #settings-open,
-  #clean-map-exit,
-  #campus-overview:not([hidden])
-),
+:is(#route-open, #settings-open, #clean-map-exit),
 [data-interface="next"] #next-floor-open:not([hidden]) {
   border-radius: 999px;
 }
@@ -159,7 +152,6 @@ dialog[open] {
   #route-open,
   #settings-open,
   #next-floor-open,
-  #campus-overview,
   .route-dock-controls button,
   .route-dock-secondary button,
   .room-actions button,
@@ -175,7 +167,6 @@ dialog[open] {
     #route-open,
     #settings-open,
     #next-floor-open,
-    #campus-overview,
     .route-dock-controls button,
     .route-dock-secondary button,
     .room-actions button,
@@ -190,7 +181,6 @@ dialog[open] {
       #route-open,
       #settings-open,
       #next-floor-open,
-      #campus-overview,
       .route-dock-controls button,
       .route-dock-secondary button,
       .room-actions button
@@ -203,8 +193,7 @@ dialog[open] {
       .map-tools button,
       #route-open,
       #settings-open,
-      #next-floor-open,
-      #campus-overview
+      #next-floor-open
     ):hover:not(:disabled) {
     filter: brightness(1.12);
   }
@@ -243,7 +232,6 @@ dialog[open] {
     .location-pick-banner,
     .desktop-map-help,
     #settings-open,
-    #campus-overview:not([hidden]),
     #route-open,
     #clean-map-exit
   ),

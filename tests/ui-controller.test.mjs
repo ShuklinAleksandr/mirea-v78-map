@@ -157,9 +157,7 @@ function harness(file, exports, saved = {}, options = {}) {
             bottom: height,
             height: 500,
           };
-        if (
-          [".map-top", "#campus-overview", "#settings-open"].includes(selector)
-        )
+        if ([".map-top", "#settings-open"].includes(selector))
           return {
             left: 16,
             right: width - 16,
@@ -277,7 +275,6 @@ function harness(file, exports, saved = {}, options = {}) {
         sandbox.innerHeight,
         mapRectangles({
           top: ".map-top",
-          back: "#campus-overview",
           settings: "#settings-open",
           floorPicker: "#next-floor-open",
           tools: ".map-tools",

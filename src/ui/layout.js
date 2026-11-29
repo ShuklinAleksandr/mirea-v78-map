@@ -4,7 +4,6 @@ export const layout = `
 <header class="topbar">
   <a href="#" class="brand" style="display: none;" aria-label="..."></a>
 
-<button type="button" id="campus-overview" title="Все корпуса" aria-label="Показать все корпуса кампуса" hidden>${icon("arrow", 18)}<span>Все корпуса</span></button>
 <button class="icon-button" id="settings-open" aria-label="Настройки">${icon("settings")}</button></header>
 <aside class="sidebar" aria-label="Поиск и навигация"><button class="sheet-handle" id="sheet-toggle" aria-controls="sheet-content" aria-label="Развернуть панель" aria-expanded="false"><span class="sheet-grip"></span><span class="sheet-finish-label" aria-hidden="true">Готово</span><span class="sheet-search-icon" aria-hidden="true">${icon("search")}</span><span class="sheet-collapsed-title">Аудитория или нужное место</span></button>
   <div class="desktop-sidebar-header"><button id="desktop-search" type="button" aria-label="Поиск по карте" aria-controls="sheet-content" aria-expanded="true" title="Поиск · Ctrl K / ⌘ K">${icon("search", 18)}<span>Поиск по карте</span></button><button id="desktop-collapse" class="icon-button" type="button" aria-label="Свернуть панель" title="Свернуть панель">${icon("close", 18)}</button></div>
@@ -14,6 +13,7 @@ export const layout = `
     <div id="explore-panel"><div class="search-wrap"><label class="search-box">${icon("search", 19)}<input id="search" type="search" autocomplete="off" enterkeyhint="search" placeholder="Аудитория или нужное место" aria-label="Поиск помещения" role="combobox" aria-autocomplete="list" aria-controls="search-options" aria-expanded="false"/><button type="button" id="search-clear" aria-label="Очистить поиск и категорию" hidden>${icon("close", 17)}</button></label><div id="results" class="search-results" hidden></div><p id="search-status" class="search-status" role="status"></p></div>
     <div id="place-categories" class="place-categories" role="group" aria-label="Полезные места"></div>
     <div id="saved-places"></div>
+    <button type="button" id="campus-overview" class="secondary-button" hidden>Все корпуса</button>
   </div>
 <section class="room-card" id="room-card" hidden aria-live="polite"></section>
 <section id="route-panel" hidden aria-label="Построить маршрут">
@@ -48,7 +48,7 @@ export const layout = `
 <nav class="map-top" aria-label="Режим карты">
   <div class="breadcrumb" id="breadcrumb">Вернадского, 78 <span>/</span> Общий вид</div>
   <div class="map-view-controls">
-    <button id="mode-toggle" type="button" role="switch" aria-label="Вид карты 2D/3D" aria-checked="true" data-map-view-selected="3d"><span aria-hidden="true">2D</span><span aria-hidden="true">3D</span></button>
+    <button id="mode-toggle" type="button" role="switch" aria-label="Трёхмерный вид этажа" title="Переключить на 2D" aria-checked="true" data-map-view-selected="3d"><span aria-hidden="true">3D</span></button>
     <button id="building-view-toggle" type="button" title="Трёхмерное здание" aria-label="Трёхмерное здание" aria-pressed="false">${icon("building")}</button>
   </div>
 </nav>

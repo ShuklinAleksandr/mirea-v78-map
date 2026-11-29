@@ -993,6 +993,7 @@ async function navigateRoom(r) {
     return false;
   const polygon = resolveRoom(state.floor, r);
   selectRoom(polygon || r, true);
+  state.searchSelectionLabel = r.label;
   $("#search").value = r.label;
   return true;
 }
@@ -1195,4 +1196,19 @@ async function boot() {
 }
 export function startApp() {
   if (scene) boot();
+}
+
+export function canReloadMap() {
+  const query = $("#search").value.trim();
+  return !(
+    routes?.getRoute() ||
+    state.locationTracking?.enabled ||
+    document.body.dataset.locationPicking === "true" ||
+    document.querySelector(
+      "dialog[open], #route-panel:not([hidden]), #search:focus",
+    ) ||
+    (query && query !== state.searchSelectionLabel) ||
+    $("#route-from").value.trim() ||
+    $("#route-to").value.trim()
+  );
 }

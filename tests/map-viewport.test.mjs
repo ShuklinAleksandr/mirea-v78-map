@@ -55,9 +55,8 @@ test("opening the search panel or location confirmation reserves its actual edge
 test("portrait uses one compact top row and reserves the floor button only at the right edge", () => {
   assert.deepEqual(
     measuredPortraitPadding(380, 844, {
-      back: rect(8, 8, 44, 44),
       settings: rect(328, 8, 44, 44),
-      top: rect(60, 8, 136, 44),
+      top: rect(8, 8, 94, 44),
       floorPicker: rect(308, 60, 64, 44),
       tools: rect(328, 295, 44, 194),
       sidebar: rect(8, 788, 364, 48),
@@ -69,9 +68,8 @@ test("portrait uses one compact top row and reserves the floor button only at th
 test("portrait preserves measured safe top and bottom while a longer picker cannot waste half the map width", () => {
   assert.deepEqual(
     measuredPortraitPadding(380, 844, {
-      back: rect(8, 52, 44, 44),
       settings: rect(328, 52, 44, 44),
-      top: rect(60, 52, 136, 44),
+      top: rect(8, 52, 94, 44),
       floorPicker: rect(120, 104, 252, 44),
       tools: rect(328, 295, 44, 194),
       sidebar: rect(8, 754, 364, 48),
@@ -86,7 +84,7 @@ test("portrait route framing clears the second toolbar row across phone sizes", 
     [390, 844],
   ]) {
     const padding = measuredPortraitPadding(width, height, {
-      top: rect(60, 8, 136, 44),
+      top: rect(8, 8, 94, 44),
       tools: rect(8, 60, 194, 44),
       floorPicker: rect(width - 72, 60, 64, 44),
       dock: rect(8, height - 208, width - 16, 200),
@@ -97,8 +95,7 @@ test("portrait route framing clears the second toolbar row across phone sizes", 
 
 test("a 512×300 route uses the free space between controls when the dock meets the toolbar row", () => {
   const padding = measuredPortraitPadding(512, 300, {
-    top: rect(60, 8, 136, 44),
-    back: rect(8, 8, 44, 44),
+    top: rect(8, 8, 94, 44),
     settings: rect(460, 8, 44, 44),
     tools: rect(8, 60, 194, 44),
     floorPicker: rect(440, 60, 64, 44),
@@ -110,7 +107,7 @@ test("a 512×300 route uses the free space between controls when the dock meets 
 test("portrait camera fits above the actual open card, route dock or point confirmation", () => {
   assert.deepEqual(
     measuredPortraitPadding(380, 844, {
-      top: rect(60, 8, 136, 44),
+      top: rect(8, 8, 94, 44),
       sidebar: rect(8, 500, 364, 336),
       dock: rect(8, 560, 364, 276),
       location: rect(12, 690, 356, 80),
@@ -145,7 +142,7 @@ test("portrait DOM measurement excludes CSS-hidden and hidden-attribute panels",
     getBoundingClientRect: () => box,
   });
   const elements = new Map([
-    [".map-top", element(rect(60, 52, 136, 44))],
+    [".map-top", element(rect(8, 52, 94, 44))],
     ["#settings-open", element(rect(328, 52, 44, 44))],
     ["#next-floor-open", element(rect(308, 104, 64, 44))],
     [".sidebar", element(rect(8, 700, 364, 136), { visibility: "hidden" })],

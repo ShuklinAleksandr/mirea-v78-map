@@ -3,6 +3,7 @@ import { $ } from "./dom.js";
 export function bindMapViewSwitch(onSelect) {
   const projectionToggle = $("#mode-toggle");
   const buildingToggle = $("#building-view-toggle");
+  const label = projectionToggle.querySelector("span");
   let current = "3d";
   let buildingActive = false;
 
@@ -15,7 +16,13 @@ export function bindMapViewSwitch(onSelect) {
 
   return {
     update(view, showBuilding) {
-      current = view;
+      if (view !== current) {
+        current = view;
+        label.textContent = view.toUpperCase();
+        projectionToggle.title =
+          view === "3d" ? "Переключить на 2D" : "Переключить на 3D";
+        projectionToggle.dataset.changed = "true";
+      }
       buildingActive = showBuilding;
       projectionToggle.dataset.mapViewSelected = view;
       projectionToggle.setAttribute("aria-checked", String(view === "3d"));

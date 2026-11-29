@@ -187,11 +187,7 @@ function harness({
               bottom: height,
               height: 220,
             };
-          if (
-            [".map-top", "#campus-overview", "#settings-open"].includes(
-              selector,
-            )
-          )
+          if ([".map-top", "#settings-open"].includes(selector))
             return {
               left: 16,
               right: width - 16,
@@ -306,7 +302,6 @@ function harness({
         height,
         rectangles({
           top: ".map-top",
-          back: "#campus-overview",
           settings: "#settings-open",
           floorPicker: "#next-floor-open",
           tools: ".map-tools",
@@ -1083,7 +1078,7 @@ test("actual floor selection reuses the same merged plan after leaving and retur
   assert.strictEqual(h.state.floor, first);
 });
 
-test("top All buildings returns to the whole campus without opening the sheet in either interface", () => {
+test("All buildings in search returns to the whole campus without opening the sheet in either interface", () => {
   for (const nextInterface of [false, true]) {
     const h = harness({ nextInterface, actualUI: true, withExperience: true });
     const button = h.$("#campus-overview");

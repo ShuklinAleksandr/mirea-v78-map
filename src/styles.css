@@ -2355,7 +2355,7 @@ dialog::backdrop {
   }
   .map-top {
     top: calc(8px + var(--safe-top));
-    left: calc(60px + var(--safe-left));
+    left: calc(8px + var(--safe-left));
     right: auto;
     justify-content: flex-start;
     gap: 4px;
@@ -2472,7 +2472,7 @@ dialog::backdrop {
   }
   .map-top {
     top: var(--landscape-top);
-    left: calc(var(--landscape-left) + 52px);
+    left: var(--landscape-left);
     right: auto;
     gap: 6px;
   }

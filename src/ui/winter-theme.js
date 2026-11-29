@@ -194,7 +194,7 @@ export function bindWinterTheme() {
         rect.top >= height ||
         rect.right <= 0 ||
         rect.left >= width ||
-        rect.width < 45 ||
+        rect.width < 44 ||
         rect.height <= 0 ||
         getComputedStyle(panel).visibility === "hidden"
       )

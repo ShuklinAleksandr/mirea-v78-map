@@ -1,5 +1,5 @@
 import "./styles.css";
-import { startApp } from "./app.js";
+import { canReloadMap, startApp } from "./app.js";
 import { initMobileShell } from "./mobile.js";
 import { prepareOfflineMap } from "./offline.js";
 import "./ui/liquid-glass.css";
@@ -7,4 +7,6 @@ import "./ui/liquid-glass.css";
 // from opening another shared view in this tab or navigating its history.
 window.addEventListener("hashchange", () => location.reload());
 initMobileShell().catch(console.warn).finally(startApp);
-window.addEventListener("load", prepareOfflineMap, { once: true });
+window.addEventListener("load", () => prepareOfflineMap(canReloadMap), {
+  once: true,
+});

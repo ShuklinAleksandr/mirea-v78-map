@@ -51,7 +51,7 @@ export function measuredPortraitPadding(width, height, rectangles) {
       ? rect
       : null;
   };
-  const firstRow = ["top", "back", "settings"].map(visible).filter(Boolean);
+  const firstRow = ["top", "settings"].map(visible).filter(Boolean);
   const tools = visible("tools");
   const floorPicker = visible("floorPicker");
   const toolsOnLeft = tools && tools.left < width / 2;
@@ -124,7 +124,6 @@ function visibleMapRectangles(selectors) {
 export function portraitMapPadding() {
   const rectangles = visibleMapRectangles({
     top: ".map-top",
-    back: "#campus-overview",
     settings: "#settings-open",
     floorPicker: "#next-floor-open",
     tools: ".map-tools",

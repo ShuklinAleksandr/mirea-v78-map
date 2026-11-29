@@ -115,7 +115,7 @@ export async function checkWinterSeason(browser, url) {
       await page.evaluate(() =>
         [
           ["#settings-dialog", null],
-          ["#mode-toggle", "::before"],
+          ["#mode-toggle > span", null],
           [".toggle-row .switch", "::after"],
         ].map(([selector, pseudo]) => {
           const style = getComputedStyle(

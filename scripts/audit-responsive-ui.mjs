@@ -187,7 +187,9 @@ async function checkChangingWindow(page, url) {
   };
   await resize(720, 720);
   await checkAccessibility(page, "map");
-  const viewTrigger = page.getByRole("switch", { name: "Вид карты 2D/3D" });
+  const viewTrigger = page.getByRole("switch", {
+    name: "Трёхмерный вид этажа",
+  });
   const building = page.getByRole("button", { name: "Трёхмерное здание" });
   assert.equal(await viewTrigger.getAttribute("aria-haspopup"), null);
   assert.equal(await button("map-view-options").count(), 0);
@@ -195,6 +197,7 @@ async function checkChangingWindow(page, url) {
   assert.equal(await building.locator("svg").count(), 1);
   assert.equal(await building.getAttribute("aria-pressed"), "false");
   async function assertProjection(view) {
+    assert.equal((await viewTrigger.innerText()).trim(), view.toUpperCase());
     assert.equal(
       await viewTrigger.getAttribute("data-map-view-selected"),
       view,
@@ -216,10 +219,10 @@ async function checkChangingWindow(page, url) {
   await viewTrigger.click();
   await assertProjection("2d");
   assert.equal(
-    await viewTrigger.evaluate(
-      (element) => getComputedStyle(element, "::before").transitionDuration,
-    ),
-    "0s",
+    await viewTrigger
+      .locator("span")
+      .evaluate((label) => getComputedStyle(label).animationName),
+    "none",
   );
   const floorBeforeExterior = await page.evaluate(
     () => window.__atlas.state.floor.id,
@@ -456,25 +459,22 @@ async function checkCutouts(browser, url) {
         const next = center(await building.boundingBox());
         assert.ok(next.x > start.x);
         assert.ok(Math.abs(next.y - start.y) < 1);
-        const initialTransform = await trigger.evaluate((button) => {
-          button.addEventListener("transitionrun", (event) => {
-            if (
-              event.propertyName === "transform" &&
-              event.pseudoElement === "::before"
-            )
-              button.dataset.auditSlide = "true";
+        assert.equal(await trigger.innerText(), "3D");
+        assert.ok((await trigger.boundingBox()).width <= 48);
+        assert.equal(await page.locator(".topbar #campus-overview").count(), 0);
+        await trigger.evaluate((button) => {
+          button.addEventListener("animationstart", (event) => {
+            button.dataset.auditAnimation = event.animationName;
           });
-          return getComputedStyle(button, "::before").transform;
         });
         assert.equal(await trigger.getAttribute("aria-checked"), "true");
         await trigger.tap();
-        await page.waitForFunction((initial) => {
-          const button = document.querySelector("#mode-toggle");
-          return (
-            button.dataset.auditSlide === "true" &&
-            getComputedStyle(button, "::before").transform !== initial
-          );
-        }, initialTransform);
+        await page.waitForFunction(
+          () =>
+            document.querySelector("#mode-toggle").dataset.auditAnimation ===
+            "mode-label-down",
+        );
+        assert.equal(await trigger.innerText(), "2D");
         assert.equal(await trigger.getAttribute("aria-checked"), "false");
         assert.equal(
           await trigger.getAttribute("data-map-view-selected"),
@@ -483,19 +483,14 @@ async function checkCutouts(browser, url) {
         await page.locator("#settings-open").tap();
         await page.getByText("Анимации", { exact: true }).tap();
         await page.locator("#settings-close").tap();
-        assert.equal(
-          await trigger.evaluate(
-            (button) => getComputedStyle(button, "::before").transitionDuration,
-          ),
-          "0s",
-        );
         await trigger.tap();
         assert.equal(await trigger.getAttribute("aria-checked"), "true");
+        assert.equal(await trigger.innerText(), "3D");
         assert.equal(
-          await trigger.evaluate(
-            (button) => getComputedStyle(button, "::before").transform,
-          ),
-          initialTransform,
+          await trigger
+            .locator("span")
+            .evaluate((label) => getComputedStyle(label).animationName),
+          "none",
         );
         assert.equal(
           await trigger.getAttribute("data-map-view-selected"),
