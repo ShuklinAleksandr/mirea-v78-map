@@ -13,6 +13,7 @@ import {
   checkHingedRouteDock,
   checkPhoneLayout,
 } from "./lib/audit-phone-layout.mjs";
+import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import {
   checkGuidanceFlow,
   prepareDeniedLocation,
@@ -151,9 +152,11 @@ async function checkChangingWindow(page, url) {
     const winter = scene?.winterExterior?.group;
     return (
       scene?.reducedMotion &&
-      winter?.getObjectByName("Сугробы по краям прохода")?.count > 0 &&
+      winter?.getObjectByName("Сугробы по краям прохода")?.geometry?.attributes
+        .position.count > 0 &&
       winter.children.filter(({ name }) => name.startsWith("Студент"))
-        .length === 3 &&
+        .length === 4 &&
+      scene.context.getObjectByName("Аллея между проходной и входом") &&
       !document.querySelector(".winter-snow")
     );
   });
@@ -293,7 +296,7 @@ async function checkCutouts(browser, url) {
       viewport: { width, height },
       hasTouch: true,
       isMobile: true,
-      reducedMotion: "reduce",
+      reducedMotion: width === 390 ? "no-preference" : "reduce",
     });
     try {
       const cdp = await page.context().newCDPSession(page);
@@ -348,6 +351,26 @@ async function checkCutouts(browser, url) {
             .getByRole("menuitemradio", { name: "Трёхмерное здание" })
             .boundingBox(),
         );
+        const middle = center(
+          await menu.locator('[data-map-view="3d"]').boundingBox(),
+        );
+        await touch("touchMove", { x: middle.x - 20, y: middle.y - 7 });
+        await page.waitForFunction(
+          () =>
+            document.querySelector("#map-view-switch").dataset.dragging ===
+            "true",
+        );
+        const lensY = await menu.evaluate((element) =>
+          element.style.getPropertyValue("--map-view-lens-y"),
+        );
+        await touch("touchMove", { x: middle.x + 20, y: middle.y + 7 });
+        await page.waitForFunction(
+          (previous) =>
+            document
+              .querySelector("#map-view-options")
+              .style.getPropertyValue("--map-view-lens-y") !== previous,
+          lensY,
+        );
         await touch("touchMove", target);
         await page.waitForFunction(
           (initial) =>
@@ -391,6 +414,7 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    if (engine !== "firefox") await checkWinterPhone(browser, engine, url);
     if (engine === "chromium") {
       await checkCutouts(browser, url);
       await checkHingedRouteDock(browser, url);

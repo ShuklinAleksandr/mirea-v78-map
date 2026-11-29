@@ -990,11 +990,8 @@ $(".brand").onclick = (e) => {
 };
 $("#fit").onclick = () =>
   scene.fit(
-    state.building
-      ? scene.boundsForBuilding(
-          state.building,
-          state.mode === "floor" ? state.floor : null,
-        )
+    state.building && (state.mode === "floor" || scene.plan)
+      ? scene.boundsForBuilding(state.building, state.floor)
       : null,
     false,
     roomPadding(),
@@ -1007,7 +1004,8 @@ $("#labels").onchange = () => {
 };
 $("#facades").onchange = () => {
   scene.facadesOn = $("#facades").checked;
-  if (state.mode === "overview") scene.setOverview();
+  if (state.mode === "overview")
+    scene.setOverview(state.building, { fit: false });
 };
 $("#street-view").onclick = () => {
   scene.streetView();
@@ -1102,7 +1100,14 @@ async function boot() {
       ? photos
       : photos.photos || photos.images;
     scene.setAssumptions(assumptions);
-    scene.setExterior(exterior, facadeStyle, hall, special, nearbyRoads);
+    scene.setExterior(
+      exterior,
+      facadeStyle,
+      hall,
+      special,
+      nearbyRoads,
+      data.campusGrounds,
+    );
     const restored = resolveInitialView(initial, manifest, {
       resumeMainEntrance,
     });

@@ -23,6 +23,31 @@ const polygon = (value) =>
   (value.holes == null ||
     (Array.isArray(value.holes) && value.holes.every(ring)));
 
+function validGrounds(data) {
+  const rows = (list, size) =>
+    Array.isArray(list) &&
+    list.every(
+      (row) =>
+        Array.isArray(row) && row.length === size && row.every(Number.isFinite),
+    );
+  if (!polygon(data?.gate) || !rows(data.trees, 3) || !rows(data.spaces, 4))
+    return false;
+  const gate = data.gate.points;
+  const heights = gate.map((p) => p[1]);
+  const middle = (Math.min(...heights) + Math.max(...heights)) / 2;
+  const front = gate.filter((p) => p[1] < middle);
+  return (
+    front.length >= 2 &&
+    front.some((p) => p[0] !== front[0][0]) &&
+    data.trees.every(([, , s]) => s > 0) &&
+    data.spaces.every(([, , , c]) => Number.isInteger(c) && c >= -1 && c < 7) &&
+    ["lawn", "streets", "parking", "paths"].every(
+      (k) =>
+        Array.isArray(data.surfaces?.[k]) && data.surfaces[k].every(polygon),
+    )
+  );
+}
+
 function validOptional(key, value) {
   if (key === "photos")
     return (
@@ -110,7 +135,13 @@ export async function loadBootstrapData(
           );
           if (!validOptional(key, value))
             throw new Error("Invalid optional asset");
-          return { key, value: key === "nearbyRoads" ? value.roads : value };
+          return key === "nearbyRoads"
+            ? {
+                key,
+                value: value.roads,
+                grounds: validGrounds(value.grounds) ? value.grounds : null,
+              }
+            : { key, value };
         } catch {
           return { key, value: fallback, unavailable: true };
         }
@@ -144,6 +175,7 @@ export async function loadBootstrapData(
         (room) => room.campusId === campus.id && floors.has(room.floorId),
       ),
       assumptions,
+      campusGrounds: extra.find((item) => item.key === "nearbyRoads")?.grounds,
       ...Object.fromEntries(extra.map(({ key, value }) => [key, value])),
       unavailable: extra
         .filter((item) => item.unavailable)

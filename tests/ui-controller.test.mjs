@@ -1784,21 +1784,16 @@ test("compact navigation stays on the map, advances floors only on explicit next
     h.element("#route-dock-instruction").textContent,
     "От входа к лестнице",
   );
-  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 1 из 4");
+  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 1 из 3");
   assert.equal(h.element("#route-dock-previous").hidden, true);
-  h.element("#route-dock-next").dispatch("click");
-  assert.equal(
-    h.element("#route-dock-instruction").textContent,
-    "Дойдите до выделенной стрелки",
-  );
-  assert.equal(h.stepSelections.at(-1).distance, 5);
-  assert.equal(h.stepSelections.at(-1).nextStepIndex, 1);
-  assert.equal(h.previewProgressCalls.at(-1), null);
   h.element("#route-dock-next").dispatch("click");
   assert.equal(
     h.element("#route-dock-instruction").textContent,
     "Поднимитесь на 2 этаж",
   );
+  assert.equal(h.stepSelections.at(-1).distance, 10);
+  assert.equal(h.stepSelections.at(-1).nextStepIndex, 1);
+  assert.equal(h.previewProgressCalls.at(-1), null);
   assert.equal(
     h.state.floor.id,
     "a-floor1",
@@ -1816,7 +1811,7 @@ test("compact navigation stays on the map, advances floors only on explicit next
   );
   h.element("#route-dock-previous").dispatch("click");
   assert.equal(h.state.floor.id, "a-floor1");
-  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 3 из 4");
+  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 2 из 3");
   h.element("#route-dock-next").dispatch("click");
   h.element("#route-dock-next").dispatch("click");
   assert.equal(h.getRoute(), null);

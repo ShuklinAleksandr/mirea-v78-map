@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from shapely.geometry import Point, Polygon, LineString, GeometryCollection
 from shapely.ops import unary_union, polygonize
 from shapely import make_valid
+from lib.campus_grounds import campus_grounds
 
 ROOT=Path(__file__).resolve().parents[1];DATA=ROOT/'public/data';SOURCE=ROOT/'source/maps'
 QUERY='https://api.openstreetmap.org/api/0.6/map?bbox=37.4745,55.6655,37.486,55.674'
@@ -103,6 +104,9 @@ def main():
         'buildings':buildings,'referenceBuildings':reference,'roads':roads,'surfaces':surfaces,'trees':trees,
         'excludedNeighbour':'Высотные башни 80А к1 относятся к ЖК Академ-Палас, а не кампусу. Не включены.',
         'limitations':['Высоты дополнительных строений условны: этажность OSM ×3,2 м.','Полнота и актуальность вспомогательных строений не проверены на местности.','Контекст не является маршрутизатором и не подтверждает доступность проходов.']}
+    gate = next(b for b in buildings if b['id'] == 'osm:way/1489132417')
+    lots = [geometry(relations[i]).intersection(context_extent) for i in ('5344991', '7639743')]
+    result['grounds'] = campus_grounds(campus_geom, plan, roads, gate, lots, parts, serial)
     (DATA/'exterior-context.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
     (ROOT/'analysis/maps-exterior-context-audit.json').write_text(json.dumps({'buildings':buildings,'referenceBuildings':reference,'counts':{'roads':len(roads),'surfaces':len(surfaces),'trees':len(trees)}},ensure_ascii=False,indent=2)+'\n')
     for b in buildings:print('NEW',b['id'],b['name'],b['height'],'overlap',b['sourceOverlapRatio'])

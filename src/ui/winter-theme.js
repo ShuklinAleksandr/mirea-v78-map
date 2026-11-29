@@ -1,4 +1,3 @@
-const FRAME_INTERVAL = 1000 / 30;
 const RESTING_ACCELERATION = 9.81;
 const between = (min, max) => min + Math.random() * (max - min);
 
@@ -86,14 +85,19 @@ export function bindWinterTheme() {
   );
   const MotionEvent = window.DeviceMotionEvent;
   const motionAvailable = phone && Boolean(MotionEvent);
+  if (phone && !motionAvailable)
+    controls.querySelector(".micro-note").textContent =
+      "Снег оседает сам. В этом браузере датчик движения недоступен.";
   const needsPermission =
     motionAvailable && typeof MotionEvent.requestPermission === "function";
   let permitted = motionAvailable && !needsPermission;
-  let motionReady = false;
   let enabled = false,
     running = false,
     dark = false,
     appActive = true;
+  const modestHardware =
+    navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
+  let economy = false;
   let width = 0,
     height = 0,
     ratio = 0,
@@ -105,12 +109,14 @@ export function bindWinterTheme() {
   const deposits = new Map();
 
   function flake(initial = false) {
+    const depth = Math.random() ** 1.5;
     return {
       x: between(0, width),
       y: initial ? between(0, height) : -5,
-      r: between(1.1, 2.5),
-      speed: between(22, 55),
-      sway: between(8, 19),
+      r: 0.75 + depth * 2.4,
+      speed: 15 + depth * 39,
+      sway: 6 + depth * 12,
+      depth,
       phase: between(0, Math.PI * 2),
     };
   }
@@ -118,13 +124,22 @@ export function bindWinterTheme() {
   function resize() {
     const nextWidth = canvas.clientWidth;
     const nextHeight = canvas.clientHeight;
+    const preset = document.documentElement.dataset.mapQuality;
+    const nextEconomy =
+      preset === "low" || ((!preset || preset === "auto") && modestHardware);
     const nextRatio = Math.min(
       window.devicePixelRatio || 1,
-      1.5,
+      nextEconomy ? 1 : 1.5,
       Math.sqrt(2_500_000 / (nextWidth * nextHeight)),
     );
-    if (width === nextWidth && height === nextHeight && ratio === nextRatio)
+    if (
+      width === nextWidth &&
+      height === nextHeight &&
+      ratio === nextRatio &&
+      economy === nextEconomy
+    )
       return;
+    economy = nextEconomy;
     width = nextWidth;
     height = nextHeight;
     ratio = nextRatio;
@@ -132,23 +147,24 @@ export function bindWinterTheme() {
     canvas.height = Math.round(height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     const count = Math.min(
-      58,
-      Math.max(17, Math.round((width * height) / 14500)),
+      economy ? 32 : 58,
+      Math.max(17, Math.round((width * height) / (economy ? 21500 : 14500))),
     );
     flakes = Array.from({ length: count }, () => flake(true));
     fallingSnow = [];
   }
 
   function getLedges() {
-    const hudHidden = document.body.dataset.mapHudHidden === "true";
-    return panels.flatMap((panel, index) => {
-      if (hudHidden && index !== 1) return [];
+    return panels.flatMap((panel) => {
       const rect = panel?.getBoundingClientRect();
       if (
         !rect ||
-        rect.top < 2 ||
+        rect.top < 0 ||
         rect.top >= height ||
+        rect.right <= 0 ||
+        rect.left >= width ||
         rect.width < 45 ||
+        rect.height <= 0 ||
         getComputedStyle(panel).visibility === "hidden"
       )
         return [];
@@ -168,7 +184,7 @@ export function bindWinterTheme() {
   function advanceDeposits(ledge, dt) {
     let deposit = deposits.get(ledge.panel);
     if (!deposit) {
-      deposit = { delay: between(0.6, 2.8), piles: [] };
+      deposit = { delay: between(0.25, 0.7), piles: [] };
       deposits.set(ledge.panel, deposit);
     }
     const limit = Math.min(7, Math.max(1, Math.round(ledge.length / 47)));
@@ -177,10 +193,10 @@ export function bindWinterTheme() {
       if (deposit.delay <= 0) {
         deposit.piles.push({
           position: Math.random(),
-          width: between(16, 48),
-          height: between(4, 11),
+          width: between(24, 48),
+          height: between(6, 10),
           peak: between(0.28, 0.72),
-          duration: between(2.5, 7.5),
+          duration: between(1.6, 3.2),
           age: 0,
         });
         deposit.delay = between(1.1, 3.7);
@@ -192,7 +208,7 @@ export function bindWinterTheme() {
   }
 
   function measurePile(ledge, pile) {
-    const progress = pile.age / pile.duration;
+    const progress = 1 - (1 - pile.age / pile.duration) ** 2;
     const span = Math.min(ledge.length, pile.width * (0.6 + 0.4 * progress));
     const x = ledge.x + (ledge.length - span) * pile.position;
     return { x, span, y: ledge.y, depth: pile.height * progress };
@@ -234,30 +250,57 @@ export function bindWinterTheme() {
 
   function paint(timestamp) {
     frame = requestAnimationFrame(paint);
-    if (lastFrame && timestamp - lastFrame < FRAME_INTERVAL - 1) return;
-    const dt = lastFrame ? Math.min(0.07, (timestamp - lastFrame) / 1000) : 0;
+    const interval = 1000 / (economy ? 20 : 30);
+    if (lastFrame && timestamp - lastFrame < interval - 1) return;
+    const elapsed = lastFrame ? (timestamp - lastFrame) / 1000 : 0;
+    const dt = Math.min(0.07, elapsed);
     lastFrame = timestamp;
     resize();
     if (!width || !height) return;
-    ledges = permitted && motionReady ? getLedges() : [];
+    ledges = phone ? getLedges() : [];
     context.clearRect(0, 0, width, height);
     context.lineWidth = 1;
     context.fillStyle = dark ? "#f3faffdf" : "#ffffffed";
     context.strokeStyle = dark ? "#d5eaff46" : "#789fbe82";
-    flakes = flakes.map((particle) => {
-      particle.x +=
-        Math.sin(timestamp * 0.0014 + particle.phase) * particle.sway * dt;
-      particle.y += particle.speed * dt;
-      if (particle.y > height + 5) return flake();
-      dot(particle.x, particle.y, particle.r);
-      return particle;
-    });
+    const breeze = Math.sin(timestamp * 0.00025) * 7 + 4;
+    for (let i = 0; i < flakes.length; i++) {
+      const p = flakes[i];
+      const oscillation = timestamp * 0.0014 + p.phase;
+      p.x += (breeze + Math.sin(oscillation) * p.sway) * dt;
+      p.y += p.speed * dt;
+      if (p.y > height + 5) {
+        flakes[i] = flake();
+        continue;
+      }
+      if (p.x < -4) p.x = width + 3;
+      if (p.x > width + 4) p.x = -3;
+      context.globalAlpha = 0.45 + p.depth * 0.52;
+      if (p.depth < 0.78) {
+        dot(p.x, p.y, p.r);
+        continue;
+      }
+      // A few close flakes tumble. Six spokes stay distinct at phone DPR.
+      const turn = oscillation * 0.6;
+      context.beginPath();
+      for (let arm = 0; arm < 3; arm++) {
+        const angle = turn + (arm * Math.PI) / 3;
+        const dx = Math.cos(angle) * p.r;
+        const dy = Math.sin(angle) * p.r * (0.8 + 0.2 * Math.cos(turn));
+        context.moveTo(p.x - dx, p.y - dy);
+        context.lineTo(p.x + dx, p.y + dy);
+      }
+      context.strokeStyle = dark ? "#eff8ff" : "#c4d7e2";
+      context.stroke();
+      context.strokeStyle = dark ? "#d5eaff46" : "#789fbe82";
+      dot(p.x, p.y, p.r * 0.36);
+    }
+    context.globalAlpha = 1;
 
     // Keep the text and controls on these panels clear of the ambient flakes.
     for (const { rect } of ledges)
       context.clearRect(rect.left, rect.top + 7, rect.width, rect.height);
     for (const ledge of ledges)
-      for (const pile of advanceDeposits(ledge, dt)) drawPile(ledge, pile);
+      for (const pile of advanceDeposits(ledge, elapsed)) drawPile(ledge, pile);
 
     for (const particle of fallingSnow) {
       particle.x += particle.vx * dt;
@@ -293,11 +336,6 @@ export function bindWinterTheme() {
 
   let detectLift = createUpwardJerkDetector(shedSnow);
   const motion = (event) => {
-    if (!motionReady)
-      motionReady = Boolean(
-        acceleration(event.acceleration) ||
-          acceleration(event.accelerationIncludingGravity),
-      );
     detectLift(
       event,
       performance.now(),
@@ -319,7 +357,6 @@ export function bindWinterTheme() {
       } else {
         cancelAnimationFrame(frame);
         canvas.remove();
-        motionReady = false;
         detectLift = createUpwardJerkDetector(shedSnow);
       }
     }
@@ -356,7 +393,7 @@ export function bindWinterTheme() {
     setEnabled(value, darkTheme) {
       enabled = value && Boolean(context);
       dark = darkTheme;
-      controls.hidden = !enabled || !motionAvailable;
+      controls.hidden = !enabled || !phone;
       permissionButton.hidden = !needsPermission || permitted;
       if (!enabled) {
         deposits.clear();

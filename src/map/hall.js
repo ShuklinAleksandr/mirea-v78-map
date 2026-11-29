@@ -158,16 +158,17 @@ function addBatch(
 
 // The official campus photographs show a pale stone band, relief lettering
 // and small roof flags. The dimensions here follow the existing render scale.
-function entranceFasciaTexture() {
+function entranceFasciaTexture(detail) {
   const canvas = globalThis.document?.createElement("canvas");
   if (!canvas) return null;
-  canvas.width = 1536;
-  canvas.height = 96;
+  canvas.width = detail ? 1536 : 768;
+  canvas.height = detail ? 96 : 48;
   const context = canvas.getContext("2d");
   if (!context) return null;
+  if (!detail) context.scale(0.5, 0.5);
   const stone = ["#9299a0", "#999fa5", "#949ca4", "#9ba3aa"];
   context.fillStyle = "#748089";
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillRect(0, 0, 1536, 96);
   for (let row = 0; row < 3; row++)
     for (let col = 0; col < 32; col++) {
       context.fillStyle =
@@ -188,7 +189,7 @@ function entranceFasciaTexture() {
   return texture;
 }
 
-function addEntranceFascia(group, hall, frontage, top, canopyBase) {
+function addEntranceFascia(group, hall, frontage, top, canopyBase, detail) {
   const overhang = hall.canopy?.overhang || 0;
   const normals = frontage.map(({ normal }) => normal);
   const offset = (point, before, after) => {
@@ -216,7 +217,7 @@ function addEntranceFascia(group, hall, frontage, top, canopyBase) {
     );
     strips.push(geometry);
   }
-  const map = entranceFasciaTexture();
+  const map = entranceFasciaTexture(detail);
   const material = wallMaterial(map ? 0xffffff : 0x979fa6, {
     map,
     side: THREE.DoubleSide,
@@ -308,12 +309,93 @@ function addEntranceFlags(group, hall, frontage, roofHeight, frames) {
   group.add(mesh);
 }
 
+// The reference taken from the avenue shows jointed roofing, short vent pipes
+// and one hood on the low roof. Keep their approximate placements inside its outline.
+function addRoofFittings(hall, metal, caps) {
+  const surface = hall.roofPolygons || [hall.lowPolygon];
+  const elevation = hall.roof?.height ?? hall.height;
+  const onRoof = (point) =>
+    surface.some(
+      (p) =>
+        pointInRing(point, p.points) &&
+        !p.holes?.some((ring) => pointInRing(point, ring)),
+    );
+  const vents = [
+    [30, 24],
+    [38, 16],
+    [44, 26],
+    [53, 19],
+    [56, 32],
+    [67, 21],
+    [74, 28],
+  ];
+  for (const [x, z] of vents) {
+    if (!onRoof([x, z])) continue;
+    metal.push(
+      new THREE.CylinderGeometry(0.095, 0.14, 0.52, 6)
+        .toNonIndexed()
+        .translate(x, elevation + 0.26, z),
+    );
+    caps.push(
+      new THREE.CylinderGeometry(0.19, 0.22, 0.095, 6)
+        .toNonIndexed()
+        .translate(x, elevation + 0.54, z),
+    );
+  }
+  const hood = [61, 31];
+  if (onRoof(hood)) {
+    caps.push(
+      new THREE.BoxGeometry(1.05, 0.66, 0.94)
+        .toNonIndexed()
+        .translate(hood[0], elevation + 0.33, hood[1]),
+    );
+    metal.push(
+      new THREE.CylinderGeometry(0.37, 0.95, 0.43, 4)
+        .toNonIndexed()
+        .rotateY(Math.PI / 4)
+        .translate(hood[0], elevation + 0.86, hood[1]),
+    );
+  }
+}
+
+function finishRoofSurface(mesh) {
+  const positions = mesh.geometry.getAttribute("position");
+  const uv = new Float32Array(positions.count * 2);
+  for (let i = 0; i < positions.count; i++) {
+    uv[i * 2] = positions.getX(i) / 5;
+    uv[i * 2 + 1] = positions.getZ(i) / 6;
+  }
+  mesh.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  // A small repeat texture keeps the membrane seams legible up close.
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const shade =
+        x % 16 === 0 || (y + (x >> 4) * 21) % 64 === 0
+          ? 224
+          : 246 + (((x * 13) ^ (y * 17)) % 9);
+      pixels.set([shade, shade, shade, 255], (y * size + x) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  mesh.material.map = map;
+}
+
 /**
  * The wide entrance pavilion is separate from the source interiors.
  * Remove hall.replaceShellOverrideIds from the generic exterior first.
  * Dimensions and decorative subdivisions are schematic; the source contour is retained.
  */
-export function createEntranceHall(hall, { photoDetail = true } = {}) {
+export function createEntranceHall(
+  hall,
+  { photoDetail = true, landmarks = photoDetail } = {},
+) {
   const group = new THREE.Group();
   group.name = "Главный вход — объём по плану, оформление по фото";
   if (!hall?.lowPolygon?.points?.length) return { group, pickables: [] };
@@ -409,7 +491,7 @@ export function createEntranceHall(hall, { photoDetail = true } = {}) {
     }
   }
 
-  if (photoDetail && hall.entranceFrontSegment && hall.frontage?.length > 1) {
+  if (landmarks && hall.entranceFrontSegment && hall.frontage?.length > 1) {
     const frontage = hall.frontage.slice(1).flatMap((b, i) => {
       const a = hall.frontage[i];
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -425,7 +507,8 @@ export function createEntranceHall(hall, { photoDetail = true } = {}) {
         : [];
     });
     if (frontage.length) {
-      addEntranceFascia(group, hall, frontage, top, canopyBase);
+      if (photoDetail) addRoofFittings(hall, frames, darkBands);
+      addEntranceFascia(group, hall, frontage, top, canopyBase, photoDetail);
       addEntranceFlags(group, hall, frontage, hall.roof?.height ?? top, frames);
     }
     const { a, b } = hall.entranceFrontSegment;
@@ -537,8 +620,11 @@ export function createEntranceHall(hall, { photoDetail = true } = {}) {
       { receiveShadow: false },
     ),
   ];
-  if (surfaces[1]) surfaces[1].userData.exteriorRole = "roof";
-  const mosaic = photoDetail ? createExteriorMosaic(hall) : null;
+  if (surfaces[1]) {
+    surfaces[1].userData.exteriorRole = "roof";
+    if (photoDetail) finishRoofSurface(surfaces[1]);
+  }
+  const mosaic = landmarks ? createExteriorMosaic(hall) : null;
   if (mosaic) group.add(mosaic);
   return { group, pickables: surfaces.filter(Boolean) };
 }

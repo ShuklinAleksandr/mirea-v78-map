@@ -1,0 +1,541 @@
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  ENTRANCE_WALK,
+  entranceWalkLength,
+  sampleEntranceWalk,
+} from "./entrance-walk.js";
+
+const UP = new THREE.Vector3(0, 1, 0);
+const CAR_COLORS = [
+  0xa34d42, 0x657a92, 0xe1dfd5, 0x425568, 0x4f737f, 0xa0abb4, 0x34578a,
+];
+
+function addSurface(group, name, polygons, elevation, palette, flatGeometry) {
+  const pieces = polygons
+    .map((p) => flatGeometry(p, elevation))
+    .filter(Boolean);
+  if (!pieces.length) return;
+  const geometry = mergeGeometries(pieces);
+  pieces.forEach((g) => g.dispose());
+  const [color, darkColor, winterLight, winterDark] = palette;
+  const material = new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  material.userData = { darkColor, winterLight, winterDark };
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  group.add(mesh);
+}
+
+// Store transform and colour per instance. Each primitive / season costs a
+// single draw call, including car windows, lamp globes and snow-laden boughs.
+function softShadowMaterial() {
+  const size = 32,
+    pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const dx = ((x + 0.5) * 2) / size - 1,
+        dy = ((y + 0.5) * 2) / size - 1;
+      const alpha = Math.max(0, 1 - dx * dx - dy * dy);
+      const i = (y * size + x) * 4;
+      pixels.set([255, 255, 255, Math.round(255 * alpha * alpha)], i);
+    }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const material = new THREE.MeshBasicMaterial({
+    map,
+    color: 0x283735,
+    transparent: true,
+    opacity: 0.33,
+    depthWrite: false,
+  });
+  material.userData.darkColor = 0x263545;
+  return material;
+}
+
+function makeBatches(group) {
+  const batches = new Map();
+  const pose = new THREE.Object3D();
+  const colors = new THREE.Color();
+  // Dark windows slope into a shorter roof, giving a readable car profile
+  // even when each vehicle covers only a few pixels.
+  function cabinGeometry() {
+    const g = new THREE.BoxGeometry();
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) > 0)
+        p.setXYZ(i, p.getX(i) * 0.86, p.getY(i), p.getZ(i) * 0.62);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  const shapes = {
+    box: () => new THREE.BoxGeometry(),
+    cabin: cabinGeometry,
+    shadow: () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    post: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 7),
+    crown: () => new THREE.IcosahedronGeometry(1, 0),
+    globe: () => new THREE.SphereGeometry(1, 8, 6),
+    conifer: () => new THREE.ConeGeometry(1, 1, 7),
+  };
+  function add(
+    shape,
+    color,
+    x,
+    y,
+    z,
+    sx,
+    sy,
+    sz,
+    angle = 0,
+    season = "always",
+  ) {
+    const key = shape + ":" + season;
+    let batch = batches.get(key);
+    if (!batch)
+      batches.set(key, (batch = { shape, season, matrices: [], colors: [] }));
+    pose.position.set(x, y, z);
+    pose.scale.set(sx, sy, sz);
+    if (typeof angle === "number") pose.rotation.set(0, angle, 0);
+    else pose.quaternion.copy(angle);
+    pose.updateMatrix();
+    batch.matrices.push(pose.matrix.clone());
+    batch.colors.push(color);
+  }
+  function branch(a, b, width, color) {
+    const delta = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const height = delta.length();
+    const rotation = new THREE.Quaternion().setFromUnitVectors(
+      UP,
+      delta.normalize(),
+    );
+    add(
+      "post",
+      color,
+      (a[0] + b[0]) / 2,
+      (a[1] + b[1]) / 2,
+      (a[2] + b[2]) / 2,
+      width,
+      height,
+      width,
+      rotation,
+    );
+  }
+  function finish() {
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      flatShading: true,
+      roughness: 0.93,
+    });
+    material.userData.darkColor = 0xc6d4e3;
+    for (const {
+      shape,
+      season,
+      matrices,
+      colors: swatches,
+    } of batches.values()) {
+      const mesh = new THREE.InstancedMesh(
+        shapes[shape](),
+        shape === "shadow" ? softShadowMaterial() : material,
+        matrices.length,
+      );
+      matrices.forEach((matrix, i) => {
+        mesh.setMatrixAt(i, matrix);
+        mesh.setColorAt(i, colors.setHex(swatches[i]));
+      });
+      mesh.computeBoundingSphere();
+      mesh.name = `Территория · ${shape} · ${season}`;
+      mesh.userData.groundsSeason = season;
+      group.add(mesh);
+    }
+  }
+  return { add, branch, finish };
+}
+
+function furniture({ add }, detail) {
+  const point = (distance, offset) => sampleEntranceWalk(distance, offset);
+  const half = ENTRANCE_WALK.width / 2;
+  // Continuous pale curbs, benches on stone supports, square bins and dark
+  // globe lamps match the university's head-on photo of the entrance alley.
+  for (const side of [-1, 1]) {
+    for (let start = 1; start < entranceWalkLength - 0.5; start += 2) {
+      const end = Math.min(entranceWalkLength, start + 2);
+      const a = point(start, side * half),
+        b = point(end, side * half);
+      add(
+        "box",
+        0xc7c8bd,
+        (a.x + b.x) / 2,
+        0.015,
+        (a.z + b.z) / 2,
+        0.19,
+        0.16,
+        Math.hypot(a.x - b.x, a.z - b.z),
+        Math.atan2(b.x - a.x, b.z - a.z),
+      );
+    }
+    for (let i = 0; i < 7; i++) {
+      const d = 6 + i * 7;
+      const bench = point(d, side * (half - 0.44));
+      add(
+        "shadow",
+        0xffffff,
+        bench.x,
+        -0.057,
+        bench.z,
+        1.4,
+        1,
+        3.8,
+        bench.heading,
+      );
+      for (const offset of [-1.12, 1.12]) {
+        const foot = point(d + offset, side * (half - 0.44));
+        add(
+          "box",
+          0xac927f,
+          foot.x,
+          0.21,
+          foot.z,
+          0.57,
+          0.5,
+          0.42,
+          bench.heading,
+        );
+      }
+      const slats = detail ? 4 : 1;
+      for (let s = 0; s < slats; s++) {
+        const seat = point(
+          d,
+          side * (half - 0.44) + (s - (slats - 1) / 2) * 0.135,
+        );
+        add(
+          "box",
+          s % 2 ? 0x805d46 : 0x9b775b,
+          seat.x,
+          0.49,
+          seat.z,
+          slats === 1 ? 0.51 : 0.115,
+          0.105,
+          2.94,
+          seat.heading,
+        );
+      }
+      if (i % 2 === 0) {
+        const bin = point(d + 2.5, side * (half - 0.36));
+        add("box", 0x9f8673, bin.x, 0.36, bin.z, 0.54, 0.78, 0.54, bin.heading);
+        add(
+          "box",
+          0x394449,
+          bin.x,
+          0.757,
+          bin.z,
+          0.39,
+          0.025,
+          0.39,
+          bin.heading,
+        );
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const lamp = point(5 + i * 11.65, side * (half + 0.28));
+      add("post", 0x52616a, lamp.x, 1.98, lamp.z, 0.15, 4.02, 0.15);
+      add("post", 0x414f56, lamp.x, 3.98, lamp.z, 0.31, 0.2, 0.31);
+      add("globe", 0xffdfa5, lamp.x, 4.26, lamp.z, 0.3, 0.31, 0.3);
+      add("globe", 0x5c6060, lamp.x, 4.43, lamp.z, 0.3, 0.145, 0.3);
+    }
+  }
+}
+
+function trees({ add, branch }, sites, detail) {
+  for (const [i, [x, z, s]] of sites.entries()) {
+    add(
+      "shadow",
+      0xffffff,
+      x + 0.52 * s,
+      -0.208,
+      z + 0.31 * s,
+      5.8 * s,
+      1,
+      5.2 * s,
+      i,
+    );
+    const h = (5.6 + ((i * 13) % 23) * 0.095) * s;
+    // Evergreen accents alternate with the deciduous canopy seen at the gate.
+    if (i >= 28 && i % 9 === 0) {
+      add("post", 0x695646, x, 0.6, z, 0.35, 1.6, 0.35);
+      for (let k = 0; k < 3; k++) {
+        const width = s * (2.15 - k * 0.47),
+          y = h * (0.33 + k * 0.19);
+        add(
+          "conifer",
+          0x53745f + k * 0x060602,
+          x,
+          y,
+          z,
+          width,
+          h * 0.49,
+          width,
+          i,
+        );
+        add(
+          "conifer",
+          0xd1e0e4,
+          x,
+          y + h * 0.12,
+          z,
+          width * 0.57,
+          h * 0.29,
+          width * 0.57,
+          i,
+          "winter",
+        );
+      }
+      continue;
+    }
+    const birch = i < 26 ? i % 3 !== 2 : i % 5 === 0;
+    const bark = birch ? 0xd5d2c3 : 0x716052;
+    add("post", bark, x, h * 0.26, z, 0.3 * s, h * 0.56, 0.31 * s);
+    if (birch && detail) {
+      for (let k = 0; k < 6; k++) {
+        const a = i + k * 1.65;
+        add(
+          "box",
+          0x6e7067,
+          x + Math.sin(a) * 0.14 * s,
+          h * (0.1 + k * 0.068),
+          z + Math.cos(a) * 0.14 * s,
+          0.14 * s,
+          0.075 * s,
+          0.04 * s,
+          a,
+        );
+      }
+    }
+    const count = detail ? 6 : 4;
+    for (let k = 0; k < count; k++) {
+      const a = i * 1.73 + k * 2.4,
+        rad = (1.32 + (k % 3) * 0.3) * s;
+      const tx = x + Math.cos(a) * rad,
+        tz = z + Math.sin(a) * rad,
+        top = h * (0.81 + (k % 3) * 0.063);
+      const fork = h * (0.31 + k * 0.047);
+      branch([x, fork, z], [tx, top, tz], s * 0.14, bark);
+      if (detail) {
+        const tip = [
+          tx + Math.cos(a + 0.84) * 0.83 * s,
+          top + 0.72 * s,
+          tz + Math.sin(a + 0.84) * 0.83 * s,
+        ];
+        branch(
+          [
+            x + (tx - x) * 0.68,
+            fork + (top - fork) * 0.68,
+            z + (tz - z) * 0.68,
+          ],
+          tip,
+          0.094 * s,
+          bark,
+        );
+        if (birch) {
+          const end = [
+            tip[0] + Math.cos(a) * 0.37 * s,
+            tip[1] - 0.81 * s,
+            tip[2] + Math.sin(a) * 0.37 * s,
+          ];
+          branch(tip, end, 0.053 * s, 0x786f62);
+          branch(
+            [tx, top, tz],
+            [
+              tx + Math.sin(a) * 0.71 * s,
+              top + 0.94 * s,
+              tz + Math.cos(a) * 0.71 * s,
+            ],
+            0.062 * s,
+            0x786f62,
+          );
+        }
+      }
+      const shades = [0x698b60, 0x82a16b, 0x5c845c, 0x91a96b, 0x739665];
+      add(
+        "crown",
+        shades[(i + k) % 5],
+        tx,
+        top,
+        tz,
+        1.65 * s,
+        1.82 * s,
+        1.56 * s,
+        a,
+        "summer",
+      );
+      if ((k + i) % 3 === 0)
+        add(
+          "crown",
+          0xd4e3e6,
+          tx,
+          top - 0.12 * s,
+          tz,
+          0.32 * s,
+          0.1 * s,
+          0.22 * s,
+          a,
+          "winter",
+        );
+    }
+  }
+}
+
+function parking({ add }, spaces, detail) {
+  for (const [x, z, angle, color] of spaces) {
+    const at = (u, v) => [
+      x + Math.cos(angle) * u + Math.sin(angle) * v,
+      z - Math.sin(angle) * u + Math.cos(angle) * v,
+    ];
+    const [px, pz] = at(-1.39, 0);
+    add("box", 0xd9d9c8, px, -0.079, pz, 0.11, 0.008, 4.5, angle);
+    if (color < 0) continue;
+    add("shadow", 0xffffff, x, -0.086, z, 3, 1, 5.45, angle);
+    const [cx, cz] = at(0, -0.16);
+    add("box", 0x343b41, x, 0.23, z, 1.63, 0.39, 3.52, angle);
+    add("box", CAR_COLORS[color], x, 0.54, z, 1.82, 0.5, 4.03, angle);
+    add("cabin", 0x506878, cx, 0.96, cz, 1.64, 0.49, 2.72, angle);
+    add("box", CAR_COLORS[color], cx, 1.22, cz, 1.42, 0.055, 1.67, angle);
+    if (detail) {
+      const axle = new THREE.Quaternion().setFromUnitVectors(
+        UP,
+        new THREE.Vector3(Math.cos(angle), 0, -Math.sin(angle)),
+      );
+      for (const side of [-1, 1]) {
+        for (const v of [-1.22, 1.22]) {
+          const [wx, wz] = at(side * 0.85, v);
+          add("post", 0x333b42, wx, 0.24, wz, 0.6, 0.17, 0.6, axle);
+        }
+        const [hx, hz] = at(side * 0.61, 1.99);
+        add("box", 0xe1dfca, hx, 0.56, hz, 0.36, 0.14, 0.09, angle);
+      }
+    }
+  }
+}
+
+function roadsidePavilion({ add }, gate) {
+  // Two long edges of the registered outline share the street's orientation.
+  const ring = gate.points;
+  const minZ = Math.min(...ring.map((p) => p[1])),
+    maxZ = Math.max(...ring.map((p) => p[1]));
+  const face = ring
+    .filter((p) => p[1] < minZ + (maxZ - minZ) / 2)
+    .sort((a, b) => a[0] - b[0]);
+  const a = face[0],
+    b = face.at(-1);
+  const yaw = Math.atan2(a[1] - b[1], b[0] - a[0]),
+    length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const cx = (a[0] + b[0]) / 2,
+    cz = (a[1] + b[1]) / 2;
+  const depth = Math.max(
+    ...ring.map(
+      (p) => (p[0] - cx) * Math.sin(yaw) + (p[1] - cz) * Math.cos(yaw),
+    ),
+  );
+  const part = (u, v, y, w, h, d, color) =>
+    add(
+      "box",
+      color,
+      cx + u * Math.cos(yaw) + v * Math.sin(yaw),
+      y,
+      cz - u * Math.sin(yaw) + v * Math.cos(yaw),
+      w,
+      h,
+      d,
+      yaw,
+    );
+  part(0, depth / 2, 0.17, length, 0.41, depth, 0xa9ada9);
+  part(0, depth / 2, 1.6, length - 0.18, 2.7, depth - 0.18, 0x577480);
+  part(0, depth / 2, 3.02, length + 0.35, 0.48, depth + 0.32, 0x71808a);
+  part(0, depth / 2, 3.31, length + 0.52, 0.16, depth + 0.55, 0xcbd2d1);
+  for (const v of [0, depth]) {
+    for (let i = 0; i <= 8; i++) {
+      const u = (i / 8 - 0.5) * (length - 0.3);
+      part(u, v, 1.56, i % 4 === 0 ? 0.37 : 0.15, 2.57, 0.18, 0xc5c7c0);
+    }
+    part(0, v, 2.49, length - 0.2, 0.1, 0.15, 0xc3c6c1);
+    for (const u of [-length * 0.23, length * 0.23]) {
+      part(u, v, 1.21, 1.6, 2.19, 0.23, 0x384d5c);
+      part(u, v, 1.2, 0.12, 2.13, 0.27, 0xabb7b8);
+    }
+  }
+}
+
+// The generator already clips paths and marks spaces. No polygon booleans,
+// textures, map tiles or separate model downloads during a scene transition.
+export function createCampusGrounds(data, { flatGeometry, detail = true }) {
+  if (
+    !data?.surfaces ||
+    !data?.gate?.points?.length ||
+    !Array.isArray(data.trees) ||
+    !Array.isArray(data.spaces)
+  )
+    return null;
+  const group = new THREE.Group();
+  group.name = "Территория кампуса В-78";
+  const { surfaces } = data;
+  addSurface(
+    group,
+    "Газоны",
+    surfaces.lawn,
+    -0.23,
+    [0xa1b994, 0x536c59, 0xc3d4d9, 0x748b9e],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Улица Коштоянца",
+    surfaces.streets,
+    -0.16,
+    [0x66707b, 0x485662, 0x6d7780, 0x4e5c69],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Парковка и проезды",
+    surfaces.parking,
+    -0.11,
+    [0x82898c, 0x4c5b68, 0x88959d, 0x596c7a],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Тротуары",
+    surfaces.paths,
+    -0.096,
+    [0xcbbda8, 0x8d8b83, 0xcccfcc, 0x95a6af],
+    flatGeometry,
+  );
+  const points = [];
+  for (const side of [-1, 1]) {
+    let dist = 0;
+    const line = ENTRANCE_WALK.centerline.map(([x, z], i) => {
+      if (i) {
+        const prev = ENTRANCE_WALK.centerline[i - 1];
+        dist += Math.hypot(x - prev[0], z - prev[1]);
+      }
+      const p = sampleEntranceWalk(dist, (side * ENTRANCE_WALK.width) / 2);
+      return [p.x, p.z];
+    });
+    points.push(...(side === 1 ? line.reverse() : line));
+  }
+  addSurface(
+    group,
+    "Аллея между проходной и входом",
+    [{ points }],
+    ENTRANCE_WALK.surfaceY,
+    [0xcdbca3, 0x95938a, 0xd0cbba, 0xa0a9a6],
+    flatGeometry,
+  );
+  const batches = makeBatches(group);
+  furniture(batches, detail);
+  trees(batches, data.trees, detail);
+  parking(batches, data.spaces, detail);
+  roadsidePavilion(batches, data.gate);
+  batches.finish();
+  return group;
+}

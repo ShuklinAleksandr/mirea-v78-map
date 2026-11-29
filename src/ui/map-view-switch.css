@@ -13,29 +13,42 @@
   width: max-content;
   max-width: calc(100vw - 120px - var(--safe-left) - var(--safe-right));
   color: var(--ink);
+  --lens-glint: #fffc;
+  --lens-rim: #ffffffc4;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   user-select: none;
+}
+
+[data-theme="dark"] .map-view-switch {
+  --lens-glint: #d3e8ff57;
+  --lens-rim: #cee4ff6e;
 }
 
 #mode-toggle,
 .map-view-options {
   background: var(--paper);
-  border: 1px solid color-mix(in srgb, var(--paper) 72%, var(--line));
+  border: 1px solid var(--glass-edge, var(--line));
   box-shadow:
-    inset 0 1px 0 #ffffff59,
-    0 6px 18px #152a4b20;
+    inset 0 1px 0 var(--lens-rim),
+    inset 0 -1px 0 #516a9126,
+    0 4px 15px #142b4920;
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   #mode-toggle,
   .map-view-options {
-    background: color-mix(in srgb, var(--paper) 86%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(145%);
-    backdrop-filter: blur(20px) saturate(145%);
+    background:
+      linear-gradient(155deg, var(--glass-glint), transparent 64%),
+      color-mix(in srgb, var(--paper) 81%, transparent);
+    -webkit-backdrop-filter: var(--glass-filter, blur(14px) saturate(1.45));
+    backdrop-filter: var(--glass-filter, blur(14px) saturate(1.45));
   }
 }
 
 .map-top #mode-toggle {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -45,17 +58,43 @@
   max-width: 100%;
   padding: 0 12px;
   border-radius: 24px;
+  overflow: hidden;
   font-size: 13px;
   font-weight: 700;
+  transition: scale 190ms var(--glass-easing);
+}
+
+#mode-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at var(--map-view-glint-x, 28%) 5%,
+    var(--lens-glint),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+#mode-toggle:is(:active, [aria-expanded="true"])::before {
+  opacity: 0.7;
+}
+
+#mode-toggle:active {
+  scale: 0.97;
 }
 
 #mode-toggle > span {
+  position: relative;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 #mode-toggle > svg {
+  position: relative;
   flex: none;
   transition: transform 160ms ease-out;
 }
@@ -72,13 +111,13 @@
   padding: 4px;
   border-radius: 20px;
   transform-origin: top left;
-  animation: map-view-open 155ms ease-out;
+  animation: map-view-open 185ms var(--glass-easing);
 }
 
 @keyframes map-view-open {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.99);
+    transform: translateY(-5px) scale(0.975);
   }
 }
 
@@ -89,15 +128,36 @@
   right: 4px;
   left: 4px;
   height: var(--map-view-highlight-height, 44px);
-  transform: translateY(var(--map-view-highlight-y, 4px));
-  border: 1px solid color-mix(in srgb, var(--green) 21%, transparent);
+  transform: translateY(
+    var(--map-view-lens-y, var(--map-view-highlight-y, 4px))
+  );
+  border: 1px solid color-mix(in srgb, var(--green) 28%, var(--glass-edge));
   border-radius: 15px;
-  background: color-mix(in srgb, var(--green) 11%, var(--paper));
-  box-shadow: inset 0 1px 0 #ffffff40;
+  background: var(--surface);
+  background:
+    radial-gradient(
+      ellipse at var(--map-view-lens-x, 25%) -20%,
+      var(--lens-glint),
+      transparent 65%
+    ),
+    linear-gradient(
+      165deg,
+      transparent 40%,
+      color-mix(in srgb, var(--green) 13%, transparent)
+    ),
+    color-mix(in srgb, var(--green) 13%, transparent);
+  box-shadow:
+    inset 0 1px 1px var(--lens-rim),
+    inset 0 -1px 2px #668ac338,
+    0 2px 5px #132e5114;
   pointer-events: none;
   transition:
     transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
     height 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.map-view-switch[data-dragging="true"] .map-view-options::before {
+  transition-duration: 65ms;
 }
 
 .map-top .map-view-options button {
@@ -129,6 +189,10 @@
   visibility: visible;
 }
 
+[data-map-quality="low"] :is(#mode-toggle, .map-view-options) {
+  background: var(--paper);
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   #mode-toggle,
   .map-view-options {
@@ -138,7 +202,13 @@
     backdrop-filter: none;
   }
   .map-view-options::before {
+    background: color-mix(in srgb, var(--green) 14%, var(--paper));
+    box-shadow: none;
     border-color: var(--ink);
+  }
+
+  #mode-toggle::before {
+    display: none;
   }
 }
 
@@ -155,6 +225,9 @@
   .map-view-options::before {
     background: transparent;
     border-color: Highlight;
+  }
+  #mode-toggle::before {
+    display: none;
   }
 }
 

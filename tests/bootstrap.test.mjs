@@ -77,13 +77,30 @@ test("stale catalog entries cannot expose removed campuses or missing floors", a
   assert.ok(data.unavailable.includes("exterior"));
 });
 
-test("the current optional packages pass validation and surroundings expose only roads", async () => {
+test("the current optional packages expose the mapped surfaces and road geometry", async () => {
   const data = await loadBootstrapData(async (url) =>
     read(url.replace("/data/", "").replace(/\.json$/, "")),
   );
   assert.deepEqual(data.unavailable, []);
   assert.ok(data.exterior.campuses["v-78"].shells.length);
   assert.deepEqual(data.nearbyRoads, read("exterior-context").roads);
+  assert.deepEqual(data.campusGrounds, read("exterior-context").grounds);
+});
+
+test("a damaged landscape layer leaves the independently valid roads and floor map available", async () => {
+  const data = await loadBootstrapData(async (url) => {
+    const value = read(url.replace("/data/", "").replace(/\.json$/, ""));
+    if (url.endsWith("exterior-context.json"))
+      value.grounds.gate.points = [
+        [10, 20],
+        [12, 20],
+        [13, 20],
+      ];
+    return value;
+  });
+  assert.equal(data.campusGrounds, null);
+  assert.ok(data.nearbyRoads.length);
+  assert.equal(data.manifest.campuses[0].id, "v-78");
 });
 
 test("a hung optional request reaches its deadline while essential maps still boot", async () => {

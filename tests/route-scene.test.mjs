@@ -434,14 +434,14 @@ test("manual steps activate the matching map arrows in both directions without m
   try {
     assert.deepEqual(
       guide.anchors.map(({ distance }) => distance),
-      [0, 12, 24, 36, 48, 58],
+      [0, 24, 48, 58],
     );
     assert.deepEqual(
       layer.arrows.map(({ stepIndex }) => stepIndex),
-      [1, 2, 3, 4],
+      [1, 2],
     );
     assert.ok(Math.abs(layer.arrows.at(-1).angle + Math.PI / 2) < 1e-8);
-    for (const index of [1, 2, 3, 4, 3, 2, 1]) {
+    for (const index of [1, 2, 1]) {
       select(index);
       assert.equal(layer.activeArrowMesh.count, 1);
       const matrix = new THREE.Matrix4();
@@ -457,7 +457,7 @@ test("manual steps activate the matching map arrows in both directions without m
         !layer.group.children.some(({ name }) => name === "Traveled route"),
       );
     }
-    select(5);
+    select(3);
     assert.equal(layer.activeArrowMesh.count, 0);
     assert.equal(
       layer.markers.find(({ userData }) => userData.routeMarker === "end")

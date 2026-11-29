@@ -3,7 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { getMainEntranceApproach } from "../src/data/navigation.js";
-import { pointInLocationPolygon } from "../src/location.js";
+import {
+  entranceWalkLength,
+  sampleEntranceWalk,
+} from "../src/map/entrance-walk.js";
 import { createWinterExterior } from "../src/map/winter-exterior.js";
 
 const floor = JSON.parse(
@@ -12,62 +15,106 @@ const floor = JSON.parse(
   ),
 );
 
-test("winter props hug the two edges of the verified entrance approach", () => {
-  const groundY = -0.2;
-  const { group } = createWinterExterior({ floor, groundY });
-  const approach = getMainEntranceApproach(floor);
-  assert.deepEqual(group.position.toArray(), [
-    approach.center[0],
-    groundY,
-    approach.center[1],
-  ]);
-  group.updateMatrixWorld(true);
-  const drifts = group.getObjectByName("Сугробы по краям прохода");
-  assert.equal(drifts.isInstancedMesh, true);
-  const pieces = group.children.filter(({ name }) =>
-    name.startsWith("Студент"),
-  );
-  assert.equal(pieces.length, 3);
-  for (const worker of pieces) {
-    const at = worker.getWorldPosition(new THREE.Vector3());
-    assert.ok(pointInLocationPolygon([at.x, at.z], approach));
+function trackCoordinates(x, z) {
+  let closest;
+  for (let d = 0; d <= entranceWalkLength; d += 0.12) {
+    const p = sampleEntranceWalk(d);
+    const offset = Math.hypot(x - p.x, z - p.z);
+    if (!closest || offset < closest.offset) closest = { distance: d, offset };
   }
+  return closest;
+}
 
-  const check = new THREE.Vector3();
-  const matrix = new THREE.Matrix4();
-  for (let i = 0; i < drifts.count; i++) {
-    drifts.getMatrixAt(i, matrix);
-    for (let j = 0; j < 20; j++) {
-      const angle = (j * Math.PI) / 10;
-      check
-        .set(Math.cos(angle), 0, Math.sin(angle))
-        .applyMatrix4(matrix)
-        .applyMatrix4(drifts.matrixWorld);
-      assert.ok(pointInLocationPolygon([check.x, check.z], approach));
-    }
+test("snowbanks border the whole sidewalk from the entrance doors to the roadside pavilion", () => {
+  const { group, bounds } = createWinterExterior({ floor });
+  const bank = group.getObjectByName("Сугробы по краям прохода");
+  const position = bank.geometry.getAttribute("position");
+  const normal = bank.geometry.getAttribute("normal");
+  const along = [[], []];
+  const point = new THREE.Vector3();
+  let crest = 0;
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i);
+    const { distance, offset } = trackCoordinates(point.x, point.z);
+    assert.ok(
+      offset > 3.2 && offset <= 6.2,
+      "the central walking lane remains clear",
+    );
+    assert.ok(normal.getY(i) > 0, "snow surfaces face the sky");
+    const side = Number(point.x > sampleEntranceWalk(distance).x);
+    along[side].push(distance);
+    crest = Math.max(crest, point.y);
   }
+  assert.ok(crest > 0.4);
+  for (const distances of along) {
+    assert.ok(Math.min(...distances) < 3);
+    assert.ok(Math.max(...distances) > entranceWalkLength - 3);
+  }
+  const approach = getMainEntranceApproach(floor);
+  assert.ok(bounds.max.z > Math.max(...approach.points.map((p) => p[1])) + 3);
+  assert.ok(group.getObjectByName("Следы лопат у кромки снега"));
 });
 
-test("the shovels move, toss snow, and settle when motion is reduced", () => {
+test("students walk the length of the sidewalk, work the shovels and settle with reduced motion", () => {
   const { group, update } = createWinterExterior({ floor });
   const workers = group.children.filter(({ name }) =>
     name.startsWith("Студент"),
   );
-  const poses = () =>
-    workers.map(
-      ({ children }) => children.find(({ isGroup }) => isGroup).rotation.x,
-    );
-  const resting = poses();
+  assert.equal(workers.length, 4);
+  const pose = () =>
+    workers.map((w) => [
+      w.position.x,
+      w.position.z,
+      w.children[0].rotation.x,
+      w.children[1].rotation.x,
+    ]);
+  const resting = pose();
   const chips = group.getObjectByName("Снег, сброшенный лопатами");
   assert.equal(chips.count, 0);
-  assert.equal(update(210), true);
-  assert.notDeepEqual(poses(), resting);
-  assert.ok(chips.count > 0);
-  assert.equal(update(211), false, "animation updates at 24 Hz");
-  assert.equal(update(900, true), true);
-  assert.deepEqual(poses(), resting);
+  const covered = workers.map(() => new Set());
+  let sawToss = false;
+  for (let ms = 0; ms <= 75000; ms += 375) {
+    update(ms);
+    if (chips.count > 0) sawToss = true;
+    workers.forEach((w, i) => {
+      const { distance, offset } = trackCoordinates(w.position.x, w.position.z);
+      assert.ok(offset > 3 && offset < 3.65);
+      covered[i].add(Math.floor(distance));
+    });
+  }
+  assert.ok(sawToss);
+  assert.ok(covered.every((distances) => distances.size > 11));
+  const walked = new Set(covered.flatMap((s) => [...s]));
+  for (let d = 2; d < entranceWalkLength - 2; d++)
+    assert.ok(walked.has(d), `walked metre ${d}`);
+  assert.notDeepEqual(pose(), resting);
+  assert.equal(update(75001), false, "animation updates at 24 Hz");
+  assert.equal(update(76000, true), true);
+  assert.deepEqual(pose(), resting);
   assert.equal(chips.count, 0);
-  assert.equal(update(950, true), false);
+  assert.equal(update(77000, true), false);
+});
+
+test("low quality keeps the four walking students with simpler figures and a lower animation budget", () => {
+  const modest = createWinterExterior({ floor, detail: false });
+  const full = createWinterExterior({ floor });
+  const vertices = (scene) => {
+    let count = 0;
+    scene.group.traverse((obj) => {
+      count += obj.geometry?.attributes.position.count || 0;
+    });
+    return count;
+  };
+  assert.ok(vertices(modest) < vertices(full));
+  assert.equal(
+    modest.group.children.filter((o) => o.name.startsWith("Студент")).length,
+    4,
+  );
+  modest.update(0);
+  full.update(0);
+  assert.equal(full.update(50), true);
+  assert.equal(modest.update(50), false);
+  assert.equal(modest.update(70), true);
 });
 
 test("unrelated floors get no outdoor decoration", () => {

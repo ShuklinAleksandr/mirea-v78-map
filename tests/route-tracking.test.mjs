@@ -85,10 +85,10 @@ test("GPS advances through the same interval checkpoints shown to manual guidanc
   const selected = new Set();
   for (let i = 0; i <= 30; i++)
     selected.add(observe(tracker, [2 * i, 0], i).nextStepIndex);
-  assert.deepEqual([...selected], [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual([...selected], [0, 1, 2]);
   assert.deepEqual(
     route.steps.map(({ position }) => position[0]),
-    [0, 12, 24, 36, 48, 60],
+    [0, 30, 60],
   );
 });
 

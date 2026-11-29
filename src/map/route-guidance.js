@@ -8,8 +8,8 @@ const isPoint = (point) =>
 const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const cameraSections = new WeakMap();
-const CHECKPOINT_MAX_GAP = 16;
-const CHECKPOINT_SPACING = 12;
+const CHECKPOINT_MAX_GAP = 32;
+const DIRECT_ROUTE_MIN_LENGTH_FOR_ARROW = 18;
 const CLOSE_INSTRUCTION_DISTANCE = 1;
 
 export function pointAlongRouteSection(section, requested) {
@@ -222,16 +222,19 @@ export function withRouteCheckpoints(route) {
       previous.genericWalk = false;
     }
     for (const [index, { step, distance }] of local.entries()) {
-      const previous = local[index - 1]?.distance;
+      const previous = local[index - 1]?.distance ?? distance;
       const gap = distance - previous;
-      const straightSection =
-        local.length === 2 && gap >= 8 && section.length - gap < 0.001;
-      const intervals =
-        gap > CHECKPOINT_MAX_GAP
-          ? Math.ceil(gap / CHECKPOINT_SPACING)
-          : straightSection
-            ? 2
-            : 1;
+      // Existing turns and portals already give the walker a target. A direct
+      // room-to-room route gets one direction cue once the doors are far apart.
+      const directRoute =
+        sections.length === 1 &&
+        local.length === 2 &&
+        gap >= DIRECT_ROUTE_MIN_LENGTH_FOR_ARROW &&
+        section.length - gap < 0.001;
+      const intervals = Math.max(
+        directRoute ? 2 : 1,
+        Math.ceil(gap / CHECKPOINT_MAX_GAP),
+      );
       for (let i = 1; i < intervals; i++)
         addStep(
           { kind: "checkpoint", text: "Дойдите до выделенной стрелки" },

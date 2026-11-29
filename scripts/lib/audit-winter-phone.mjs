@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { devices } from "playwright-core";
+
+// A resting pile forms a continuous white edge, wider than a passing flake.
+// Read the rendered canvas where both controls sit on the phone overview.
+function panelSnow(expected) {
+  const canvas = document.querySelector(".winter-snow");
+  if (!canvas?.clientWidth) return false;
+  const scale = canvas.width / canvas.clientWidth;
+  const covered = [".sidebar", "#mode-toggle"].map((selector) => {
+    const { left, right, top } = document
+      .querySelector(selector)
+      .getBoundingClientRect();
+    const x = Math.max(0, Math.ceil(left * scale));
+    const y = Math.max(0, Math.floor((top - 1) * scale));
+    const width = Math.min(canvas.width, Math.floor(right * scale)) - x;
+    if (width <= 0 || y >= canvas.height) return false;
+    const { data } = canvas.getContext("2d").getImageData(x, y, width, 1);
+    let run = 0;
+    for (let alpha = 3; alpha < data.length; alpha += 4) {
+      run = data[alpha] >= 160 ? run + 1 : 0;
+      if (run >= 9 * scale) return true;
+    }
+    return false;
+  });
+  return covered.every((value) => value === expected);
+}
+
+export async function checkWinterPhone(browser, engine, url) {
+  const phone = engine === "webkit" ? devices["iPhone 13"] : devices["Pixel 7"];
+  const page = await browser.newPage({ ...phone, colorScheme: "dark" });
+  try {
+    await page.addInitScript(() => {
+      window.motionPrompts = 0;
+      Object.defineProperty(window, "DeviceMotionEvent", {
+        configurable: true,
+        value: class extends Event {
+          static async requestPermission() {
+            return ++window.motionPrompts === 1 ? "denied" : "granted";
+          }
+        },
+      });
+    });
+    await page.goto(url + "#campus=v-78&view=overview&projection=building");
+    await page.waitForFunction(() => window.__atlas?.state.mode === "overview");
+    await page.locator("#settings-open").tap();
+    await page.locator("#theme-setting").selectOption("winter");
+    await page.locator("#settings-close").tap();
+    const deadline = { timeout: 3500 };
+    await page.waitForFunction(panelSnow, true, deadline);
+    assert.equal(await page.evaluate(() => window.motionPrompts), 0);
+
+    await page.locator("#settings-open").tap();
+    await page.locator("#winter-motion-enable").tap();
+    assert.match(
+      await page.locator("#winter-motion-status").innerText(),
+      /не предоставлен/,
+    );
+    await page.locator("#settings-close").tap();
+    await page.waitForFunction(panelSnow, true, deadline);
+
+    await page.locator("#settings-open").tap();
+    await page.locator("#winter-motion-enable").tap();
+    await page.locator("#settings-close").tap();
+    await page.evaluate(async () => {
+      for (const y of [0, 13, -8]) {
+        const event = new Event("devicemotion");
+        event.acceleration = { x: 0, y, z: 0 };
+        event.accelerationIncludingGravity = { x: 0, y: 9.81 + y, z: 0 };
+        window.dispatchEvent(event);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    });
+    await page.waitForFunction(panelSnow, false, deadline);
+    await page.waitForFunction(panelSnow, true, deadline);
+    await page.reload();
+    await page.locator(".winter-snow").waitFor();
+    await page.waitForFunction(panelSnow, true, deadline);
+    console.log(
+      "PASS",
+      engine,
+      "winter piles before motion permission, after reload and lift",
+    );
+  } finally {
+    await page.close();
+  }
+}

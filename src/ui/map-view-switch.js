@@ -12,10 +12,18 @@ export function bindMapViewSwitch(onSelect) {
   const menu = $("#map-view-options");
   const label = $("#map-view-label");
   const options = [...menu.querySelectorAll("[data-map-view]")];
-  let current = "3d";
+  const reducedEffects = matchMedia(
+    "(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
+  );
+  const useGlassMotion = () =>
+    !reducedEffects.matches &&
+    document.documentElement.dataset.reducedMotion !== "true" &&
+    document.documentElement.dataset.mapQuality !== "low";
+  let current;
   let gesture = null;
   let highlighted = null;
   let suppressClick = false;
+  let widthAnimation;
 
   function highlight(option, force = false) {
     const target =
@@ -42,6 +50,7 @@ export function bindMapViewSwitch(onSelect) {
     menu.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     highlighted = null;
+    resetLens();
     if (focus) trigger.focus({ preventScroll: true });
   }
 
@@ -57,9 +66,45 @@ export function bindMapViewSwitch(onSelect) {
     return options.includes(option) ? option : null;
   }
 
+  function resetLens() {
+    delete host.dataset.dragging;
+    menu.style.removeProperty("--map-view-lens-y");
+    menu.style.removeProperty("--map-view-lens-x");
+  }
+
+  function followFinger(event, option) {
+    if (!option || !useGlassMotion()) {
+      resetLens();
+      return;
+    }
+    // Keep the lens on the menu track while its highlight follows the contact.
+    const rect = option.getBoundingClientRect();
+    const first = options[0];
+    const last = options[options.length - 1];
+    const y = option.offsetTop + event.clientY - rect.top - rect.height / 2;
+    const x = Math.max(
+      0,
+      Math.min(1, (event.clientX - rect.left) / rect.width),
+    );
+    host.dataset.dragging = "true";
+    menu.style.setProperty("--map-view-lens-x", `${Math.round(x * 100)}%`);
+    menu.style.setProperty(
+      "--map-view-lens-y",
+      `${Math.round(Math.max(first.offsetTop, Math.min(last.offsetTop, y)))}px`,
+    );
+  }
+
   host.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || event.isPrimary === false) return;
-    event.target.closest("button")?.setPointerCapture(event.pointerId);
+    const button = event.target.closest("button");
+    button?.setPointerCapture(event.pointerId);
+    if (button === trigger && useGlassMotion()) {
+      const rect = trigger.getBoundingClientRect();
+      trigger.style.setProperty(
+        "--map-view-glint-x",
+        `${Math.round(((event.clientX - rect.left) / rect.width) * 100)}%`,
+      );
+    }
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
   host.addEventListener("pointermove", (event) => {
@@ -74,7 +119,9 @@ export function bindMapViewSwitch(onSelect) {
       gesture.dragging = true;
       open(false);
     }
-    highlight(optionAt(event));
+    const option = optionAt(event);
+    highlight(option);
+    followFinger(event, option);
   });
   host.addEventListener("pointerleave", () => {
     if (!gesture) highlight(null);
@@ -86,6 +133,7 @@ export function bindMapViewSwitch(onSelect) {
     if (gesture?.id !== event.pointerId) return;
     const dragging = gesture.dragging;
     gesture = null;
+    resetLens();
     if (!dragging) return;
     suppressClick = true;
     setTimeout(() => (suppressClick = false), 0);
@@ -102,6 +150,7 @@ export function bindMapViewSwitch(onSelect) {
   for (const type of ["pointercancel", "lostpointercapture"])
     host.addEventListener(type, () => {
       gesture = null;
+      resetLens();
       highlight(null);
     });
 
@@ -148,6 +197,9 @@ export function bindMapViewSwitch(onSelect) {
 
   return {
     update(view) {
+      const changing = current != null && view !== current && useGlassMotion();
+      const from = changing ? trigger.offsetWidth : 0;
+      if (changing) widthAnimation?.cancel();
       current = view;
       label.textContent = mapViews[view];
       trigger.dataset.mapViewSelected = view;
@@ -157,6 +209,22 @@ export function bindMapViewSwitch(onSelect) {
           "aria-checked",
           String(option.dataset.mapView === view),
         );
+      if (changing && from && trigger.animate) {
+        const to = trigger.offsetWidth;
+        const timing = { duration: 230, easing: "cubic-bezier(.2,.8,.2,1)" };
+        if (from !== to)
+          widthAnimation = trigger.animate(
+            [{ width: `${from}px` }, { width: `${to}px` }],
+            timing,
+          );
+        label.animate(
+          [
+            { opacity: 0.48, transform: "translateY(2px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          timing,
+        );
+      }
     },
   };
 }

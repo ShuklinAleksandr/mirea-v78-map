@@ -145,6 +145,27 @@ test("a turn at the destination door shares its step and keeps the corner in the
   );
 });
 
+test("short direct routes use the door markers and long corridors space their few arrows evenly", () => {
+  function distances(length) {
+    const floorId = "f1";
+    const points = [
+      [0, 0],
+      [length, 0],
+    ];
+    return withRouteCheckpoints({
+      segments: [{ floorId, points }],
+      steps: [
+        { kind: "start", floorId, position: points[0] },
+        { kind: "arrive", floorId, position: points[1] },
+      ],
+    }).steps.map(({ checkpoint }) => checkpoint.distance);
+  }
+  assert.deepEqual(distances(14), [0, 14]);
+  assert.deepEqual(distances(18), [0, 9, 18]);
+  assert.deepEqual(distances(64), [0, 32, 64]);
+  assert.deepEqual(distances(90), [0, 30, 60, 90]);
+});
+
 test("a stair boundary and separate visits to the same floor remain separate preview sections", () => {
   const route = {
     segments: [

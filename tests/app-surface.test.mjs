@@ -8,8 +8,13 @@ const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
 test("test interface has no Wi-Fi collection, clear-history action or source footer", () => {
   assert.doesNotMatch(
     layout,
-    /wifi-survey|Замеры Wi-Fi|clear-history|Очистить историю|map-sources|sidebar-footer|OpenStreetMap|pulse\.mirea/iu,
+    /wifi-survey|Замеры Wi-Fi|clear-history|Очистить историю|map-sources|sidebar-footer|pulse\.mirea/iu,
   );
+  const settings =
+    layout.match(/<dialog[^>]*id="settings-dialog"[\s\S]*?<\/dialog>/u)?.[0] ||
+    "";
+  assert.match(settings, /© OpenStreetMap contributors/u);
+  assert.doesNotMatch(layout.replace(settings, ""), /OpenStreetMap/iu);
   assert.match(layout, /id="search-clear"/u);
   assert.match(layout, /id="location-gps"/u);
   assert.match(layout, /id="location-map"/u);

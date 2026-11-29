@@ -2,8 +2,10 @@ import * as THREE from "three";
 import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
+import { createCampusGrounds } from "./campus-grounds.js";
 import { createExterior } from "./exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
+import { ENTRANCE_WALK } from "./entrance-walk.js";
 import { nearbyRoadPolygons } from "./nearby-roads.js";
 import { createEntranceHall, createIndoorHallDetails } from "./hall.js";
 import { createEntranceDetails } from "./entrance-details.js";
@@ -549,12 +551,20 @@ export class AtlasScene {
     this.wallHeight = a.wallHeight;
     this.assumptions = a;
   }
-  setExterior(data, style = {}, hall = null, special = null, roads = []) {
+  setExterior(
+    data,
+    style = {},
+    hall = null,
+    special = null,
+    roads = [],
+    grounds = null,
+  ) {
     this.specialExterior = special;
     this.entranceHall = hall;
     this.exteriorStyle = style;
     this.exteriorData = data.campuses;
     this.exteriorRoads = roads;
+    this.campusGrounds = grounds;
   }
   streetView() {
     this.setProjection(false);
@@ -1488,27 +1498,31 @@ export class AtlasScene {
     if (this.winterExterior) return;
     const floor = this.floors.find((item) => getMainEntranceApproach(item));
     if (!floor) return;
-    const exterior = createWinterExterior({ floor });
+    const exterior = createWinterExterior({
+      floor,
+      detail: this.qualityProfile?.detail !== false,
+    });
     if (!exterior.group.children.length) return;
     this.winterExterior = exterior;
     this.context.add(exterior.group);
   }
   updateWinterExterior(time) {
     if (!this.winterExterior) return false;
-    const { group, update } = this.winterExterior;
-    const center = group.position;
+    const { bounds, update } = this.winterExterior;
     let animated = false;
     if (
       !this.reducedMotion &&
-      this.camera.position.distanceToSquared(center) < 200 ** 2
+      bounds.distanceToPoint(this.camera.position) < 180
     ) {
-      const projection = (this.winterProjection ??= new THREE.Vector3())
-        .copy(center)
-        .project(this.camera);
-      animated =
-        Math.abs(projection.x) < 1.1 &&
-        Math.abs(projection.y) < 1.1 &&
-        Math.abs(projection.z) < 1;
+      const frustum = (this.winterFrustum ??= new THREE.Frustum());
+      const matrix = (this.winterProjection ??= new THREE.Matrix4());
+      frustum.setFromProjectionMatrix(
+        matrix.multiplyMatrices(
+          this.camera.projectionMatrix,
+          this.camera.matrixWorldInverse,
+        ),
+      );
+      animated = frustum.intersectsBox(bounds);
     }
     if (update(time, !animated)) this.dirty = true;
     return animated;
@@ -1518,6 +1532,10 @@ export class AtlasScene {
     const dark = this.theme === "dark";
     for (const group of [this.model, this.context]) {
       group?.traverse((object) => {
+        if (object.userData.groundsSeason === "winter")
+          object.visible = Boolean(this.winterTheme);
+        if (object.userData.groundsSeason === "summer")
+          object.visible = !this.winterTheme;
         const snowRoof =
           this.winterTheme &&
           this.mode === "overview" &&
@@ -1530,6 +1548,15 @@ export class AtlasScene {
           material.color.copy(this.materialColors.get(material));
           if (snowRoof) {
             material.color.setHex(dark ? 0x9aafcb : 0xe3eef7);
+          } else if (
+            this.winterTheme &&
+            material.userData.winterLight !== undefined
+          ) {
+            material.color.setHex(
+              dark
+                ? material.userData.winterDark
+                : material.userData.winterLight,
+            );
           } else if (dark && material.userData.darkColor !== undefined) {
             material.color.setHex(material.userData.darkColor);
           } else if (dark) {
@@ -2229,10 +2256,8 @@ export class AtlasScene {
           this.campus.id === this.entranceHall?.campusId
             ? this.entranceHall
             : null;
-        const photoDetail =
-          this.campus.id === "v-78" &&
-          this.facadesOn !== false &&
-          this.qualityProfile?.detail !== false;
+        const landmarks = this.campus.id === "v-78" && this.facadesOn !== false;
+        const photoDetail = landmarks && this.qualityProfile?.detail !== false;
         const exterior = createExterior(exteriorData, {
           photoDetail,
           style: this.exteriorStyle,
@@ -2245,7 +2270,7 @@ export class AtlasScene {
         staging.add(exterior.group);
         const pickables = [...exterior.pickables];
         if (hall) {
-          const entrance = createEntranceHall(hall, { photoDetail });
+          const entrance = createEntranceHall(hall, { photoDetail, landmarks });
           staging.add(entrance.group);
           pickables.push(...entrance.pickables);
         }
@@ -2317,6 +2342,13 @@ export class AtlasScene {
       }
     }
     this.addNearbyRoads(withOutdoorPassageRoads(roadShapes, passageFloor));
+    if (!this.plan && this.campus.id === "v-78" && this.campusGrounds) {
+      const grounds = createCampusGrounds(this.campusGrounds, {
+        flatGeometry,
+        detail: this.qualityProfile?.detail !== false,
+      });
+      if (grounds) this.context.add(grounds);
+    }
     for (const [b, p] of Object.entries(this.buildingCenters))
       this.addLabel(
         `Корпус ${b}`,
@@ -2326,7 +2358,25 @@ export class AtlasScene {
         () => this.callbacks.onBuilding?.(b),
         b,
       );
-    if (fit) this.fit(building ? this.boundsForBuilding(building) : null, true);
+    if (fit) {
+      if (
+        !this.plan &&
+        building === "А" &&
+        this.entranceHall?.campusId === this.campus.id &&
+        this.campus.id === "v-78"
+      ) {
+        // Approach from the avenue. Keep the courtyard, doors and roadside pavilion
+        // in the initial frame even on narrow screens; the full-campus fit is still available.
+        const [doorX, doorZ] = ENTRANCE_WALK.centerline[0];
+        const [gateX, gateZ] = ENTRANCE_WALK.centerline.at(-1);
+        this.fit([doorX - 13, doorZ - 6, gateX + 13, gateZ + 5], true, null, {
+          direction: [0.26, 0.91, 1.1],
+          verticalBounds: [0, 9],
+        });
+      } else {
+        this.fit(building ? this.boundsForBuilding(building) : null, true);
+      }
+    }
     this.refreshWinterExterior();
     this.applyTheme();
     this.refreshRoute();
@@ -2984,6 +3034,8 @@ export class AtlasScene {
   }
   allBounds() {
     const box = new THREE.Box3().setFromObject(this.model);
+    if (this.mode === "overview" && !this.plan && this.context)
+      box.expandByObject(this.context);
     return [box.min.x, box.min.z, box.max.x, box.max.z];
   }
   cameraHalfFovTangent() {
