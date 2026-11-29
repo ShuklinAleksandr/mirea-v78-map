@@ -5,6 +5,7 @@ import {
   getIndoorDisplayGeometry,
 } from "./indoor-overrides.js";
 import { subtractWallSpans, wallSpans } from "./wall-spans.js";
+import { createExteriorMosaic } from "./exterior-mosaic.js";
 
 const wallMaterial = (color, options = {}) =>
   new THREE.MeshStandardMaterial({
@@ -155,12 +156,164 @@ function addBatch(
   return mesh;
 }
 
+// The official campus photographs show a pale stone band, relief lettering
+// and small roof flags. The dimensions here follow the existing render scale.
+function entranceFasciaTexture() {
+  const canvas = globalThis.document?.createElement("canvas");
+  if (!canvas) return null;
+  canvas.width = 1536;
+  canvas.height = 96;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const stone = ["#9299a0", "#999fa5", "#949ca4", "#9ba3aa"];
+  context.fillStyle = "#748089";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  for (let row = 0; row < 3; row++)
+    for (let col = 0; col < 32; col++) {
+      context.fillStyle =
+        stone[(col * 7 + row * 3 + (col >> 2)) % stone.length];
+      context.fillRect(col * 48, row * 32, 47, 31);
+    }
+  context.font = "800 58px Arial, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  const title = "МИРЭА – РОССИЙСКИЙ ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ";
+  context.fillStyle = "#535757";
+  context.fillText(title, 771, 55, 1435);
+  context.fillStyle = "#f8df9b";
+  context.fillText(title, 768, 50, 1435);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function addEntranceFascia(group, hall, frontage, top, canopyBase) {
+  const overhang = hall.canopy?.overhang || 0;
+  const normals = frontage.map(({ normal }) => normal);
+  const offset = (point, before, after) => {
+    const nx = before[0] + after[0],
+      nz = before[1] + after[1];
+    const distance = (overhang + 0.04) / (nx * before[0] + nz * before[1]);
+    return [point[0] + nx * distance, point[1] + nz * distance];
+  };
+  const total = frontage.reduce((sum, { length }) => sum + length, 0);
+  const strips = [];
+  let distance = 0;
+  for (const [i, { a, b, length, normal }] of frontage.entries()) {
+    const left = offset(a, normals[i - 1] || normal, normal);
+    const right = offset(b, normal, normals[i + 1] || normal);
+    const geometry = quad(left, right, canopyBase - 0.26, top + 0.17, normal);
+    const u0 = distance / total;
+    distance += length;
+    const u1 = distance / total;
+    geometry.setAttribute(
+      "uv",
+      new THREE.Float32BufferAttribute(
+        [u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1],
+        2,
+      ),
+    );
+    strips.push(geometry);
+  }
+  const map = entranceFasciaTexture();
+  const material = wallMaterial(map ? 0xffffff : 0x979fa6, {
+    map,
+    side: THREE.DoubleSide,
+  });
+  material.userData.darkColor = map ? 0xe0e3e8 : 0x747e8b;
+  const geometry = mergeGeometries(strips);
+  strips.forEach((strip) => strip.dispose());
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = "Главный вход · каменная фасция и золотая вывеска";
+  mesh.userData = {
+    exteriorFeature: hall.id,
+    exteriorRole: "entrance-fascia",
+    approximate: true,
+  };
+  group.add(mesh);
+}
+
+function addEntranceFlags(group, hall, frontage, roofHeight, frames) {
+  const total = frontage.reduce((sum, { length }) => sum + length, 0);
+  const palette = [[0xbe2c36], [0xf4f3eb, 0x2255a1, 0xb72535], [0x245e9c]];
+  const positions = [],
+    colors = [];
+  for (const [fraction, flags] of [
+    [0.34, [0, 1, 2]],
+    [0.62, [0, 2]],
+  ]) {
+    for (const [i, flag] of flags.entries()) {
+      let distance = total * fraction + i * 0.9;
+      const segment = frontage.find(({ length }) => {
+        if (distance <= length) return true;
+        distance -= length;
+        return false;
+      });
+      if (!segment) continue;
+      const { a, b, normal, length } = segment;
+      const dx = (b[0] - a[0]) / length,
+        dz = (b[1] - a[1]) / length;
+      const x = a[0] + dx * distance - normal[0] * 0.46,
+        z = a[1] + dz * distance - normal[1] * 0.46;
+      const poleTop = roofHeight + 2.05 + i * 0.13;
+      const pole = new THREE.BoxGeometry(0.07, poleTop - roofHeight, 0.07)
+        .toNonIndexed()
+        .translate(x, (roofHeight + poleTop) / 2, z);
+      frames.push(pole);
+      for (const [stripe, color] of palette[flag].entries()) {
+        const stripes = palette[flag].length;
+        const tint = new THREE.Color(color);
+        const point = (u, v) => {
+          const wave = Math.sin(u * Math.PI * 2) * u * 0.3;
+          return [
+            x + dx * u * 1.26 + normal[0] * wave,
+            poleTop - 0.08 - (v * 0.85) / stripes - u * 0.2,
+            z + dz * u * 1.26 + normal[1] * wave,
+          ];
+        };
+        for (let j = 0; j < 4; j++) {
+          const left = j / 4,
+            right = (j + 1) / 4;
+          const a = point(left, stripe),
+            b = point(right, stripe),
+            c = point(right, stripe + 1),
+            d = point(left, stripe + 1);
+          positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+          for (let vertex = 0; vertex < 6; vertex++)
+            colors.push(tint.r, tint.g, tint.b);
+        }
+      }
+    }
+  }
+  if (!positions.length) return;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  const material = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    side: THREE.DoubleSide,
+  });
+  material.userData.darkColor = 0xe5e9f0;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = "Главный вход · группы флагов";
+  mesh.userData = {
+    exteriorFeature: hall.id,
+    exteriorRole: "entrance-flags",
+    approximate: true,
+  };
+  group.add(mesh);
+}
+
 /**
  * The wide entrance pavilion is separate from the source interiors.
  * Remove hall.replaceShellOverrideIds from the generic exterior first.
  * Dimensions and decorative subdivisions are schematic; the source contour is retained.
  */
-export function createEntranceHall(hall) {
+export function createEntranceHall(hall, { photoDetail = true } = {}) {
   const group = new THREE.Group();
   group.name = "Главный вход — объём по плану, оформление по фото";
   if (!hall?.lowPolygon?.points?.length) return { group, pickables: [] };
@@ -256,6 +409,48 @@ export function createEntranceHall(hall) {
     }
   }
 
+  if (photoDetail && hall.entranceFrontSegment && hall.frontage?.length > 1) {
+    const frontage = hall.frontage.slice(1).flatMap((b, i) => {
+      const a = hall.frontage[i];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return length > 0.01
+        ? [
+            {
+              a,
+              b,
+              length,
+              normal: normalAwayFromPolygon(a, b, hall.lowPolygon),
+            },
+          ]
+        : [];
+    });
+    if (frontage.length) {
+      addEntranceFascia(group, hall, frontage, top, canopyBase);
+      addEntranceFlags(group, hall, frontage, hall.roof?.height ?? top, frames);
+    }
+    const { a, b } = hall.entranceFrontSegment;
+    const normal = normalAwayFromPolygon(a, b, hall.lowPolygon);
+    const divisions = Math.max(
+      2,
+      Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.4),
+    );
+    const supportTop = canopyBase - 0.24;
+    for (let i = 0; i <= divisions; i++) {
+      const t = i / divisions;
+      const x = a[0] + (b[0] - a[0]) * t;
+      const z = a[1] + (b[1] - a[1]) * t;
+      const pier = new THREE.BoxGeometry(0.5, supportTop - base, 0.44)
+        .toNonIndexed()
+        .rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]))
+        .translate(
+          x + normal[0] * 0.25,
+          (supportTop + base) / 2,
+          z + normal[1] * 0.25,
+        );
+      walls.push(pier);
+    }
+  }
+
   if (canopyWalls.length) {
     const geometry = new THREE.ExtrudeGeometry(shape(canopy), {
       depth: canopyHeight,
@@ -342,6 +537,9 @@ export function createEntranceHall(hall) {
       { receiveShadow: false },
     ),
   ];
+  if (surfaces[1]) surfaces[1].userData.exteriorRole = "roof";
+  const mosaic = photoDetail ? createExteriorMosaic(hall) : null;
+  if (mosaic) group.add(mosaic);
   return { group, pickables: surfaces.filter(Boolean) };
 }
 

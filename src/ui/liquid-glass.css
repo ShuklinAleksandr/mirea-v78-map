@@ -1,0 +1,191 @@
+:root {
+  --glass-edge: #ffffffbc;
+  --glass-glint: #ffffff91;
+  --glass-shadow: 0 10px 30px #243f6229, inset 0 1px #ffffffa8;
+  --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
+}
+
+[data-theme="dark"] {
+  --glass-edge: #c0dbff34;
+  --glass-glint: #b2d1ff21;
+  --glass-shadow: 0 10px 32px #0005, inset 0 1px #d6e6ff22;
+}
+
+/* Only the panels and instruments floating above the map use blur. */
+:is(.sidebar, #route-guidance-dock, dialog[open]) {
+  --glass-opacity: 89%;
+  --glass-blur: 14px;
+  border-color: var(--glass-edge);
+  background: var(--paper);
+  box-shadow: var(--glass-shadow);
+}
+
+:is(
+  .breadcrumb,
+  .map-tools > button,
+  .zoom-tools,
+  .floor-rail,
+  .map-caption,
+  .location-pick-banner,
+  .desktop-map-help,
+  #settings-open,
+  #campus-overview:not([hidden]),
+  #route-open,
+  #clean-map-exit
+),
+[data-interface="next"] #next-floor-open:not([hidden]) {
+  --glass-opacity: 78%;
+  --glass-blur: 9px;
+  border-color: var(--glass-edge);
+  background: var(--paper);
+  box-shadow: var(--glass-shadow);
+}
+
+@supports (background: color-mix(in srgb, white, transparent)) and
+  ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(
+    .sidebar,
+    #route-guidance-dock,
+    dialog[open],
+    .breadcrumb,
+    .map-tools > button,
+    .zoom-tools,
+    .floor-rail,
+    .map-caption,
+    .location-pick-banner,
+    .desktop-map-help,
+    #settings-open,
+    #campus-overview:not([hidden]),
+    #route-open,
+    #clean-map-exit
+  ),
+  [data-interface="next"] #next-floor-open:not([hidden]) {
+    -webkit-backdrop-filter: var(
+      --glass-filter,
+      blur(var(--glass-blur)) saturate(1.25)
+    );
+    backdrop-filter: var(
+      --glass-filter,
+      blur(var(--glass-blur)) saturate(1.25)
+    );
+    background:
+      linear-gradient(158deg, var(--glass-glint), transparent 55%),
+      color-mix(in srgb, var(--paper) var(--glass-opacity), transparent);
+  }
+}
+
+:is(.sidebar, #route-guidance-dock, dialog[open]) {
+  border-radius: 24px;
+}
+
+:is(.search-box, .route-inputs) {
+  box-shadow: inset 0 1px 3px #3653710a;
+}
+
+:is(
+  #route-open,
+  #settings-open,
+  #clean-map-exit,
+  #campus-overview:not([hidden])
+),
+[data-interface="next"] #next-floor-open:not([hidden]) {
+  border-radius: 999px;
+}
+
+:is(
+  .map-tools button,
+  #route-open,
+  #settings-open,
+  #next-floor-open,
+  #campus-overview,
+  .route-dock-controls button,
+  .route-dock-secondary button,
+  .room-actions button,
+  .primary-button
+) {
+  transition:
+    scale 170ms var(--glass-easing),
+    filter 170ms var(--glass-easing);
+}
+
+:is(
+    .map-tools button,
+    #route-open,
+    #settings-open,
+    #next-floor-open,
+    #campus-overview,
+    .route-dock-controls button,
+    .route-dock-secondary button,
+    .room-actions button,
+    .primary-button
+  ):active:not(:disabled) {
+  scale: 0.96;
+}
+
+@media (hover: hover) {
+  :is(
+      .map-tools button,
+      #route-open,
+      #settings-open,
+      #next-floor-open,
+      #campus-overview,
+      .route-dock-controls button,
+      .route-dock-secondary button,
+      .room-actions button
+    ):hover:not(:disabled) {
+    filter: brightness(0.965);
+  }
+
+  [data-theme="dark"]
+    :is(
+      .map-tools button,
+      #route-open,
+      #settings-open,
+      #next-floor-open,
+      #campus-overview
+    ):hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+}
+
+dialog[open] {
+  animation: glass-dialog-in 210ms var(--glass-easing) both;
+}
+
+@keyframes glass-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+[data-map-quality="low"] {
+  --glass-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  :is(
+    .sidebar,
+    #route-guidance-dock,
+    dialog[open],
+    .breadcrumb,
+    .map-tools > button,
+    .zoom-tools,
+    .floor-rail,
+    .map-caption,
+    .location-pick-banner,
+    .desktop-map-help,
+    #settings-open,
+    #campus-overview:not([hidden]),
+    #route-open,
+    #clean-map-exit
+  ),
+  [data-interface="next"] #next-floor-open:not([hidden]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--paper);
+    border-color: var(--line);
+  }
+}

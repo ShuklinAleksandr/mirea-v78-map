@@ -64,11 +64,14 @@ export async function checkDesktopLayout(page, { width, height }) {
   );
   await activate(page.locator("#desktop-help-close"));
   const mode = page.locator("#mode-toggle");
-  const projection = await mode.getAttribute("aria-pressed");
+  const projection = await mode.getAttribute("data-map-view-selected");
+  const other = projection === "2d" ? "3d" : "2d";
   await activate(mode);
-  assert.notEqual(await mode.getAttribute("aria-pressed"), projection);
+  await activate(page.locator(`[data-map-view="${other}"]`));
+  assert.equal(await mode.getAttribute("data-map-view-selected"), other);
   await activate(mode);
-  assert.equal(await mode.getAttribute("aria-pressed"), projection);
+  await activate(page.locator(`[data-map-view="${projection}"]`));
+  assert.equal(await mode.getAttribute("data-map-view-selected"), projection);
 }
 
 // Native tab zoom exercises fractional layout viewports. Setting DPR or

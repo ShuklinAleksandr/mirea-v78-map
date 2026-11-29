@@ -352,6 +352,7 @@ function harness({
     },
     matchMedia: () => ({ matches: true }),
     renderFloors() {},
+    mapView: { update() {} },
     routes: { syncView() {}, changedCampus() {}, getRoute: () => null },
     readSaved: (_key, fallback) => fallback,
     experience: withExperience
@@ -1353,7 +1354,7 @@ test("Outside building to Inside retains focus and scale while showing the compl
   const original = JSON.stringify(source);
   h.chooseBuilding("a");
   h.calls.length = 0;
-  assert.equal(h.$("#nav-inside").onclick(), true);
+  assert.equal(h.$("#open-interior").onclick(), true);
   assert.equal(h.state.mode, "floor");
   assert.equal(
     h.state.building,
@@ -1385,7 +1386,7 @@ test("Outside building to Inside retains focus and scale while showing the compl
   assert.equal(h.$("#neighbors").checked, true);
   assert.deepEqual(h.calls, [["floor", source.id], ["keep-floor-viewport"]]);
   h.calls.length = 0;
-  assert.equal(h.$("#nav-inside").onclick(), true);
+  assert.equal(h.$("#open-interior").onclick(), true);
   assert.deepEqual(
     h.calls,
     [],
@@ -1396,7 +1397,7 @@ test("Outside building to Inside retains focus and scale while showing the compl
 test("an explicit neighbor choice remains usable and survives later Outside to Inside entries", () => {
   const h = harness();
   h.chooseBuilding("a");
-  h.$("#nav-inside").onclick();
+  h.$("#open-interior").onclick();
   h.$("#neighbors").checked = false;
   h.$("#neighbors").onchange();
   assert.equal(h.scene.lastFloorView.neighborsOn, false);
@@ -1426,7 +1427,7 @@ test("Inside never enables neighbors or changes the view when the requested plan
   h.state.floorData = [];
   h.scene.neighborsOn = false;
   h.$("#neighbors").checked = false;
-  assert.equal(h.$("#nav-inside").onclick(), false);
+  assert.equal(h.$("#open-interior").onclick(), false);
   assert.equal(h.state.mode, "overview");
   assert.equal(h.state.floor, null);
   assert.equal(h.scene.neighborsOn, false);

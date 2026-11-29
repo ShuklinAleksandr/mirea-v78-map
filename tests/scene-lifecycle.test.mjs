@@ -276,3 +276,16 @@ test("a requested heading eases to the bearing and then lets the scene sleep", (
   );
   assert.equal(h.pending.size, 0);
 });
+
+test("144 fps caps a faster refresh and still sleeps when the scene stops changing", (t) => {
+  const h = sceneHarness();
+  t.after(h.dispose);
+  h.view.setFrameRate(144);
+  for (let frame = 0; frame < 240; frame++) {
+    h.view.invalidate();
+    h.frame((frame * 1000) / 240);
+  }
+  assert.equal(h.counts.renders, 144);
+  assert.equal(JSON.parse(h.view.host.dataset.stats).frameRateLimit, 144);
+  assert.equal(h.pending.size, 0);
+});

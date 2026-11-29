@@ -138,6 +138,10 @@ test("detail scale hysteresis keeps room and stair names stable around zoom thre
     visible = detailLabelVisibleAtScale(visible, scale);
     assert.equal(visible, expected, `room scale ${scale}`);
   }
+  assert.equal(detailLabelVisibleAtScale(false, 0.265, "room-number"), true);
+  assert.equal(detailLabelVisibleAtScale(false, 0.296, "room-number"), false);
+  assert.equal(detailLabelVisibleAtScale(true, 0.296, "room-number"), true);
+  assert.equal(detailLabelVisibleAtScale(true, 0.31, "room-number"), false);
   assert.equal(detailLabelVisibleAtScale(undefined, 0.14, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.17, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.18, "stairs"), false);
@@ -325,4 +329,60 @@ test("A3 small stair keeps its actual anchor and hides instead of floating aroun
     object.geometry?.dispose();
     for (const material of [].concat(object.material || [])) material.dispose();
   });
+});
+
+test("numbered rooms reveal the visible center first, follow panning and expand on close zoom", () => {
+  const view = labelHarness(true, 1000, 600);
+  view.camera.zoom = (view.camera.top - view.camera.bottom) / (600 * 0.22);
+  view.camera.updateProjectionMatrix();
+  view.labelObstacles = [
+    {
+      classList: { contains: (value) => value === "sidebar" },
+      getBoundingClientRect: () => ({ x: 0, y: 40, width: 300, height: 560 }),
+    },
+  ];
+  const relative = (x, y) => {
+    const point = new THREE.Vector3(
+      (x * 2) / 1000 - 1,
+      1 - (y * 2) / 600,
+      0,
+    ).unproject(view.camera);
+    return [point.x, point.z];
+  };
+  const place = (id, x, y) => ({
+    ...badge("room", id, ...relative(x, y)),
+    roomNumber: true,
+  });
+  const core = place("Г-209", 660, 300);
+  const edge = place("Г-211.1", 950, 300);
+  const selected = place("Г-210", 900, 60);
+  const nonNumbered = badge("room", "Буфет", ...relative(900, 535));
+  view.roomLabels = [core, edge, selected, nonNumbered];
+  view.selectedId = selected.id;
+
+  view.updateLabels();
+  assert.equal(core.el.style.display, "block");
+  assert.equal(edge.el.style.display, "none");
+  assert.equal(selected.el.style.display, "block");
+  assert.equal(nonNumbered.el.style.display, "block");
+
+  view.camera.position.x += 44;
+  view.camera.updateMatrixWorld();
+  view.updateLabels();
+  assert.equal(
+    edge.el.style.display,
+    "block",
+    "the next wing enters focus as the map moves",
+  );
+
+  view.camera.zoom = (view.camera.top - view.camera.bottom) / (600 * 0.11);
+  view.camera.updateProjectionMatrix();
+  const closeEdge = place("Г-212", 955, 510);
+  view.roomLabels.push(closeEdge);
+  view.updateLabels();
+  assert.equal(
+    closeEdge.el.style.display,
+    "block",
+    "close zoom reveals room numbers outside the center",
+  );
 });

@@ -14,6 +14,7 @@ import "./ui/next-route.css";
 import { bindBuildingRooms } from "./ui/building-rooms.js";
 import "./ui/building-rooms.css";
 import { getJSON } from "./data/client.js";
+import { rememberNativeView } from "./mobile.js";
 import { loadBootstrapData } from "./data/bootstrap.js";
 import { mainEntranceFraming, resolveInitialView } from "./data/navigation.js";
 import { mergedFloorView } from "./data/floor-view.js";
@@ -28,6 +29,8 @@ import { bindRoutes } from "./ui/routes.js";
 import { bindLocation } from "./ui/location.js";
 import { bindCleanMap } from "./ui/clean-map.js";
 import { bindMapHud } from "./ui/map-hud.js";
+import { bindMapViewSwitch } from "./ui/map-view-switch.js";
+import "./ui/map-view-switch.css";
 import { bindDesktopNavigation } from "./ui/desktop.js";
 import { isCurrentUserLocation } from "./data/user-location.js";
 import { resolveRoom, geometryEvidence } from "./data/utils.js";
@@ -59,6 +62,7 @@ import {
 const state = {
   campus: null,
   floor: null,
+  previousFloorId: null,
   building: null,
   mode: "overview",
   floorData: [],
@@ -98,7 +102,7 @@ const searchUI = bindSearch({
       : userPosition?.locate(),
   getPosition: () => userPosition?.nearbyOrigin(),
 });
-let scene, experience, routes, userPosition, mapHud;
+let scene, experience, routes, userPosition, mapHud, mapView;
 try {
   scene = new AtlasScene($("#viewport"), {
     interfaceVariant: getInterfaceVariant(),
@@ -147,6 +151,7 @@ try {
 }
 if (scene) {
   bindCleanMap(scene, () => userPosition?.cancelPicking());
+  mapView = bindMapViewSwitch(selectMapView);
   experience = bindExperience({
     findSavedPlace,
     state,
@@ -438,11 +443,6 @@ function updateUI() {
     userPosition?.cancelPicking();
   const building = state.building ? `Корпус ${state.building}` : "Все корпуса";
   $(".map-shell").dataset.mode = state.mode;
-  for (const id of ["outside", "inside"])
-    $("#nav-" + id).classList.toggle(
-      "active",
-      state.mode === { outside: "overview", inside: "floor" }[id],
-    );
   $("#breadcrumb").innerHTML =
     `${escape(state.campus.title)} <span>/</span> ${escape(building)}${state.mode === "floor" ? ` <span>/</span> ${floorName(state.floor)}` : ""}`;
   $("#campus-overview").hidden = !state.building && state.mode !== "floor";
@@ -486,13 +486,7 @@ function updateUI() {
       ? "Условные единицы · не измерительные данные"
       : "Масштаб источника: метры · высоты приблизительны";
 
-  const modeToggle = $("#mode-toggle");
-  modeToggle.setAttribute("aria-pressed", scene.plan);
-  modeToggle.textContent = scene.plan ? "2D" : "3D";
-  modeToggle.setAttribute(
-    "aria-label",
-    scene.plan ? "2D, переключить на 3D" : "3D, переключить на 2D",
-  );
+  mapView.update(currentMapView());
 
   const touch = matchMedia("(pointer: coarse)").matches;
   $("#interaction-hint").textContent = touch
@@ -555,6 +549,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.search = withConfirmedStairSearch(state.search, floors);
     state.building = null;
     state.floor = null;
+    state.previousFloorId = null;
     state.floorContext = null;
     state.mode = "overview";
     $("#address").textContent = campus.address;
@@ -651,29 +646,42 @@ function chooseFloor(
   saveView();
   return true;
 }
-function overview() {
+function overview({ building, perspective = false } = {}) {
   cancelPendingNavigation();
   userPosition?.cancelPicking();
   if (!state.campus) return;
   revealMap();
   busy(false);
+  if (state.floor) state.previousFloorId = state.floor.id;
   state.mode = "overview";
-  state.building = null;
+  state.building = building ?? null;
   state.floor = null;
   state.floorContext = null;
   closeRoom();
-  scene.setOverview();
+  if (perspective) {
+    userPosition?.pauseFollowing();
+    routes?.pauseGuidance();
+    scene.setProjection(false);
+  }
+  scene.setOverview(building);
   updateUI();
   saveView();
 }
+function currentMapView() {
+  if (scene.plan) return "2d";
+  return state.mode === "overview" ? "building" : "3d";
+}
 function saveView({ mainEntrance = false } = {}) {
+  const projection = currentMapView();
   const p = new URLSearchParams({
     campus: state.campus.id,
     view: state.mode,
-    projection: scene.plan ? "2d" : "3d",
+    projection,
   });
   if (state.building) p.set("building", state.building);
-  if (state.floor) p.set("floor", state.floor.id);
+  const floorId =
+    state.floor?.id || (projection === "building" && state.previousFloorId);
+  if (floorId) p.set("floor", floorId);
   routes?.appendURL(p);
   if (state.selected?.id) p.set("room", state.selected.id);
   history.replaceState(
@@ -681,6 +689,8 @@ function saveView({ mainEntrance = false } = {}) {
     "",
     `#${p}`,
   );
+  // Android can suspend the WebView before a background callback runs.
+  rememberNativeView();
 }
 function closeRoom() {
   state.selected = null;
@@ -929,6 +939,7 @@ function selectRoom(room, focus = true) {
       const roomParams = new URLSearchParams(location.hash.slice(1));
       roomParams.delete("from");
       roomParams.delete("to");
+      roomParams.delete("routeOption");
       shareView(`#${roomParams}`, toast);
     };
     experience.expand(false);
@@ -994,12 +1005,6 @@ $("#labels").onchange = () => {
   scene.labelsOn = $("#labels").checked;
   scene.invalidate();
 };
-$("#mode-toggle").onclick = () => {
-  scene.setProjection(!scene.plan);
-  routes?.projectionChanged();
-  updateUI();
-  saveView();
-};
 $("#facades").onchange = () => {
   scene.facadesOn = $("#facades").checked;
   if (state.mode === "overview") scene.setOverview();
@@ -1014,9 +1019,10 @@ function openInterior() {
   if (state.mode === "floor" && state.floor) return true;
   const fs = availableFloors();
   const f =
+    fs.find((floor) => floor.id === state.previousFloorId) ||
     defaultBuildingFloor(fs) ||
-    fs.find((f) => floorPhysical(f) === 2) ||
-    fs.find((f) => f.level === 1) ||
+    fs.find((floor) => floorPhysical(floor) === 2) ||
+    fs.find((floor) => floor.level === 1) ||
     fs[0];
   if (!f) return false;
   return chooseFloor(f.id, {
@@ -1026,14 +1032,26 @@ function openInterior() {
     showNeighbors: state.neighborsPreference ?? true,
   });
 }
+function selectMapView(view) {
+  if (!state.campus || (state.mode === "floor" && currentMapView() === view))
+    return;
+  if (view === "building") {
+    if (state.mode !== "overview" || scene.plan)
+      overview({ building: floorContextBuilding(), perspective: true });
+    return;
+  }
+  if (!openInterior()) return;
+  scene.setProjection(view === "2d");
+  routes?.projectionChanged();
+  updateUI();
+  saveView();
+}
 $("#neighbors").onchange = () => {
   state.neighborsPreference = $("#neighbors").checked;
   scene.neighborsOn = state.neighborsPreference;
   if (state.mode === "floor")
     scene.setFloor(state.floor, state.building, { fit: false });
 };
-$("#nav-outside").onclick = overview;
-$("#nav-inside").onclick = openInterior;
 $("#open-interior").onclick = openInterior;
 new ResizeObserver(() => {
   if (state.selected && state.mode === "floor")
@@ -1090,13 +1108,20 @@ async function boot() {
     });
     if (!restored || !(await loadCampus(restored.campusId))) return;
     state.building = restored.building;
-    const mainEntrance = restoreInitialCamera(restored);
+    const showExterior = restored.projection === "building";
+    const mainEntrance = !showExterior && restoreInitialCamera(restored);
     updateUI();
     searchUI.renderCategories();
     experience.renderSaved();
     const initialRoom = findSavedPlace(initial.get("room"));
     await routes.restore(initial);
     if (initialRoom) await navigateRoom(initialRoom);
+    if (showExterior) {
+      const previousFloor = restored.floorId || initial.get("floor");
+      if (state.campus.floors.some(({ id }) => id === previousFloor))
+        state.previousFloorId = previousFloor;
+      overview({ building: restored.building, perspective: true });
+    }
     saveView({ mainEntrance });
     if (data.unavailable.length)
       toast(

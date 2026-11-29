@@ -8,10 +8,15 @@ export function createRouteOptionPicker() {
     cancel() {
       cancelPending?.();
     },
-    choose(result) {
+    choose(result, preferredOptionId) {
       cancelPending?.();
       const options = result.routeOptions?.filter((option) => option.route?.ok);
       if (!options || options.length < 2) return Promise.resolve(result);
+      const preferred = options.find(
+        (option) => option.id === preferredOptionId,
+      );
+      if (preferred)
+        return Promise.resolve({ ...preferred.route, routeOptions: options });
       const dialog = document.querySelector("#route-choice-dialog");
       const list = document.querySelector("#route-choice-list");
       return new Promise((resolve) => {

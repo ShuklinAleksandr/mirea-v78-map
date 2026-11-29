@@ -7,6 +7,7 @@ import {
   createRouteGuidance,
   sampleRouteGuidance,
   sampleRouteCamera,
+  withRouteCheckpoints,
 } from "../src/map/route-guidance.js";
 import { findRoute } from "../src/data/routing.js";
 
@@ -71,6 +72,24 @@ test("live progress replaces passed Start with the upcoming instruction after in
   assert.equal(result.stepIndex, 2);
   assert.ok(result.distanceToNextMeters < 7);
   assert.equal(JSON.stringify(route), original);
+});
+
+test("GPS advances through the same interval checkpoints shown to manual guidance", () => {
+  const route = withRouteCheckpoints(
+    fixture([
+      [0, 0],
+      [60, 0],
+    ]),
+  );
+  const tracker = createRouteTracker(route);
+  const selected = new Set();
+  for (let i = 0; i <= 30; i++)
+    selected.add(observe(tracker, [2 * i, 0], i).nextStepIndex);
+  assert.deepEqual([...selected], [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(
+    route.steps.map(({ position }) => position[0]),
+    [0, 12, 24, 36, 48, 60],
+  );
 });
 
 test("a display match needs two reliable fixes and clears when the route floor changes", () => {

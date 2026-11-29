@@ -85,7 +85,7 @@ test("adaptive profiles change only automatic quality and keep 2D unlit", () => 
   assert.equal(second.pixelRatio, 0.75);
   assert.equal(second.detail, false);
   assert.equal(second.autoFrameRate, 30);
-  for (const setting of ["low", "balanced", "high"])
+  for (const setting of ["low", "balanced", "high", "ultra"])
     assert.deepEqual(
       mapQuality(setting, device),
       mapQuality(setting, { ...device, adaptiveLevel: 2 }),
@@ -253,5 +253,31 @@ test("camera lead requires fresh compass evidence and does not change the locati
   assert.deepEqual(navigationLookAhead({ ...input, now: 500 }), [0, 0]);
   assert.ok(
     Math.hypot(...navigationLookAhead({ ...input, distance: 100 })) <= 5,
+  );
+});
+
+test("large desktop buffers stay bounded and Ultra keeps a higher resolution", () => {
+  const width = 3840;
+  const height = 2160;
+  const dpr = 2;
+  const desktop = { width, height, pixelRatio: dpr, cores: 8, memory: 8 };
+  const area = (profile) =>
+    Math.floor(width * profile.pixelRatio) *
+    Math.floor(height * profile.pixelRatio);
+  const balanced = area(mapQuality("balanced", desktop));
+  const high = area(mapQuality("high", desktop));
+  const ultra = area(mapQuality("ultra", desktop));
+  assert.ok(balanced <= 6_000_000);
+  assert.ok(high > balanced && high <= 9_000_000);
+  assert.ok(ultra > high && ultra <= 13_000_000);
+  assert.ok(
+    area(mapQuality("ultra", { ...desktop, touch: true })) <= 5_500_000,
+  );
+  const capped = mapQuality("ultra", { ...desktop, maxDimension: 4096 });
+  assert.ok(width * capped.pixelRatio <= 4096);
+  assert.equal(
+    mapQuality("balanced", { ...desktop, width: 1920, height: 1080 })
+      .pixelRatio,
+    1.5,
   );
 });

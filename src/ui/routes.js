@@ -25,6 +25,7 @@ import {
   createRouteGuidance,
   sampleRouteGuidance,
   guidanceAnchorForStep,
+  withRouteCheckpoints,
 } from "../map/route-guidance.js";
 
 const norm = (s) =>
@@ -368,6 +369,7 @@ export function bindRoutes({
     const sample = sampleRouteGuidance(guide, sectionIndex, distance);
     if (!sample) return;
     acceptedProgress = { ...sample, nextStepIndex };
+    scene.setRouteStepSelection?.(null);
     scene.setLiveRouteProgress?.(acceptedProgress);
   }
   function routeLocationMatch(location) {
@@ -729,7 +731,7 @@ export function bindRoutes({
     $("#route-steps").innerHTML = route.steps
       .map(
         (s, i) =>
-          `<button class="route-step ${i === stepIndex ? "active" : ""}" data-step="${i}"><span>${s.kind === "stairs" ? "↕" : i + 1}</span><span>${escape(s.text)}</span></button>`,
+          `<button type="button" class="route-step ${i === stepIndex ? "active" : ""}" data-step="${i}" aria-current="${i === stepIndex ? "step" : "false"}"><span>${s.kind === "stairs" ? "↕" : i + 1}</span><span>${escape(s.text)}</span></button>`,
       )
       .join("");
     for (const b of $("#route-steps").children)
@@ -1239,11 +1241,11 @@ export function bindRoutes({
           ? "Повторить участок"
           : "Показать";
     updateDockReadout();
-    for (const button of $("#route-steps").children)
-      button.classList.toggle(
-        "active",
-        Number(button.dataset.step) === stepIndex,
-      );
+    for (const button of $("#route-steps").children) {
+      const current = Number(button.dataset.step) === stepIndex;
+      button.classList.toggle("active", current);
+      button.setAttribute("aria-current", current ? "step" : "false");
+    }
   }
 
   function pausePreview(render = true) {
@@ -1287,6 +1289,8 @@ export function bindRoutes({
         }) === false
       )
         return null;
+      if (keepStep)
+        scene.setRouteStepSelection?.({ ...sample, nextStepIndex: stepIndex });
       updateProgressReadout();
       return sample;
     }
@@ -1295,10 +1299,17 @@ export function bindRoutes({
         padding: padding(),
         animate,
         keepCamera,
+        ...(route.hasCheckpoints && {
+          showMarker: guiding && (previewing || !keepStep),
+        }),
       }) === false
     )
       return null;
-    scene.setRoutePreviewProgress?.({ ...sample, nextStepIndex: stepIndex });
+    scene.setRouteStepSelection?.(null);
+    scene.setRoutePreviewProgress?.({
+      ...sample,
+      nextStepIndex: keepStep || !guiding ? stepIndex : undefined,
+    });
     updateProgressReadout();
     return sample;
   }
@@ -1352,7 +1363,7 @@ export function bindRoutes({
     };
     previewFrame = requestAnimationFrame(frame);
   }
-  async function build({ allowAutoStart = true } = {}) {
+  async function build({ allowAutoStart = true, preferredOptionId } = {}) {
     if (!from || !to) {
       status("Выберите начало и конец из результатов поиска.", true);
       experience.expand(true);
@@ -1401,7 +1412,7 @@ export function bindRoutes({
         experience.expand(true);
         return;
       }
-      result = await routeOptionPicker.choose(result);
+      result = await routeOptionPicker.choose(result, preferredOptionId);
       if (!result || id !== revision) {
         if (id === revision)
           status("Выберите вариант, когда будете готовы идти.");
@@ -1409,9 +1420,9 @@ export function bindRoutes({
       }
       if (state.loading !== campusRevision || state.campus.id !== a.campusId)
         return;
-      route = result;
-      guide = createRouteGuidance(result);
-      liveTracker = createRouteTracker(result);
+      route = withRouteCheckpoints(result);
+      guide = createRouteGuidance(route);
+      liveTracker = createRouteTracker(route);
       liveProgress = null;
       resetAcceptedProgress();
       automatic = false;
@@ -1627,11 +1638,22 @@ export function bindRoutes({
     clear: () => clear(),
     build,
     appendURL(params) {
-      if (from?.kind !== "user-location" && from?.id)
-        params.set("from", from.id);
-      else params.delete("from");
-      if (to?.kind !== "user-location" && to?.id) params.set("to", to.id);
-      else params.delete("to");
+      for (const [key, endpoint] of [
+        ["from", from],
+        ["to", to],
+      ]) {
+        if (endpoint?.kind !== "user-location" && endpoint?.id)
+          params.set(key, endpoint.id);
+        else params.delete(key);
+      }
+      if (
+        params.has("from") &&
+        params.has("to") &&
+        route?.routeOptions?.length > 1 &&
+        route.routeOptionId
+      )
+        params.set("routeOption", route.routeOptionId);
+      else params.delete("routeOption");
     },
     async restore(params) {
       const a = findSavedPlace(params.get("from")),
@@ -1642,7 +1664,11 @@ export function bindRoutes({
         $("#route-from").value = from?.label || "";
         $("#route-to").value = to?.label || "";
         panel(true);
-        if (a && b) await build({ allowAutoStart: false });
+        if (a && b)
+          await build({
+            allowAutoStart: false,
+            preferredOptionId: params.get("routeOption"),
+          });
         else candidates(b ? "from" : "to");
       }
     },

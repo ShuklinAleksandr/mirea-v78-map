@@ -58,7 +58,7 @@ export function roomLabelAnchor(center, polygon, triangles) {
   return anchor;
 }
 
-// CSS-sized badges need enough screen detail to identify their map feature.
+// CSS-sized labels need enough screen detail to identify their map feature.
 // Separate show/hide thresholds keep a settled zoom from flickering.
 export function detailLabelVisibleAtScale(
   previouslyVisible,
@@ -66,9 +66,36 @@ export function detailLabelVisibleAtScale(
   kind = "room",
 ) {
   if (!Number.isFinite(unitsPerPixel) || unitsPerPixel <= 0) return false;
-  const showBelow = kind === "stairs" ? 0.14 : 0.32;
-  const hideAbove = kind === "stairs" ? 0.18 : 0.4;
+  const [showBelow, hideAbove] =
+    kind === "stairs"
+      ? [0.14, 0.18]
+      : kind === "room-number"
+        ? [0.27, 0.31]
+        : [0.32, 0.4];
   return previouslyVisible === true
     ? unitsPerPixel < hideAbove
     : unitsPerPixel <= showBelow;
+}
+
+// The search sheet occupies the bottom of a phone or the left of a wider
+// window. Center the numbers in the part of the map the user can work with.
+export function roomNumberFocus(width, height, panel) {
+  let left = 0;
+  let bottom = height;
+  if (panel?.w >= width * 0.55 && panel.y >= height * 0.32) bottom = panel.y;
+  if (panel?.w < width * 0.55 && panel.x < width * 0.2)
+    left = Math.max(0, panel.x + panel.w);
+  return { x: (width + left) / 2, y: bottom / 2, w: width - left, h: bottom };
+}
+
+export function roomNumberInFocus(previouslyVisible, scale, x, y, focus) {
+  if (scale <= 0.12) return true;
+  // Reveal more of the map continuously with zoom, with a small buffer for
+  // labels already on screen so tiny pan changes do not switch them on/off.
+  const zoom = Math.min(1, (scale - 0.12) / 0.12);
+  const margin = previouslyVisible ? 12 : 0;
+  return (
+    Math.abs(x - focus.x) <= focus.w * (0.52 - 0.19 * zoom) + margin &&
+    Math.abs(y - focus.y) <= focus.h * (0.52 - 0.19 * zoom) + margin
+  );
 }

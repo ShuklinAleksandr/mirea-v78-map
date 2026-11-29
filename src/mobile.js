@@ -14,6 +14,7 @@ const LINK_KEYS = new Set([
   "room",
   "from",
   "to",
+  "routeOption",
 ]);
 
 /** Accept only our custom scheme and known view parameters, never a remote page. */
@@ -36,7 +37,8 @@ export function nativeShareLink(hash = location.hash) {
   return `mireamap://map${hash.startsWith("#") ? hash : `#${hash}`}`;
 }
 
-function rememberView() {
+export function rememberNativeView() {
+  if (!Capacitor.isNativePlatform()) return;
   try {
     localStorage.setItem(VIEW_KEY, location.hash);
   } catch {
@@ -85,7 +87,7 @@ export async function initMobileShell() {
   );
   nativeAttempt(() =>
     App.addListener("appStateChange", ({ isActive }) => {
-      if (!isActive) rememberView();
+      if (!isActive) rememberNativeView();
       document.documentElement.dataset.appActive = String(isActive);
       window.dispatchEvent(
         new CustomEvent("atlas:app-state", { detail: { isActive } }),
@@ -93,7 +95,7 @@ export async function initMobileShell() {
       if (isActive) window.dispatchEvent(new Event("resize"));
     }),
   );
-  window.addEventListener("pagehide", rememberView);
+  window.addEventListener("pagehide", rememberNativeView);
 
   const updateBars = () => {
     const dark = document.documentElement.dataset.theme === "dark";
@@ -135,7 +137,7 @@ export async function initMobileShell() {
           close.click();
           return;
         }
-        rememberView();
+        rememberNativeView();
         await nativeAttempt(() => App.minimizeApp());
       }),
     );

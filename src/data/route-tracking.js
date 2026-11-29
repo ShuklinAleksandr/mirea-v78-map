@@ -689,7 +689,9 @@ export function createRouteTracker(route) {
       (anchor) =>
         anchor.sectionIndex === state.sectionIndex &&
         (resumeBehind || anchor.stepIndex >= state.stepIndex) &&
-        !["start", "walk"].includes(route.steps[anchor.stepIndex]?.kind) &&
+        route.steps[anchor.stepIndex]?.kind !== "start" &&
+        (route.steps[anchor.stepIndex]?.kind !== "walk" ||
+          route.steps[anchor.stepIndex]?.environment) &&
         anchor.distance + 1.5 >= state.distance,
     );
     if (upcoming) state.stepIndex = upcoming.stepIndex;
@@ -707,7 +709,11 @@ export function createRouteTracker(route) {
         state.reason = null;
         state.distance = section.length;
         const arrival = guide.anchors.find(
-          (anchor) => route.steps[anchor.stepIndex]?.kind === "arrive",
+          (anchor) =>
+            anchor.sectionIndex === state.sectionIndex &&
+            ["arrive", "manual-entry"].includes(
+              route.steps[anchor.stepIndex]?.kind,
+            ),
         );
         if (arrival) state.stepIndex = arrival.stepIndex;
       }

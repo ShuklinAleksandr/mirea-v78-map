@@ -11,6 +11,11 @@ import {
   visibleRouteSegments,
 } from "../src/map/route.js";
 import { AtlasScene } from "../src/map/scene.js";
+import {
+  createRouteGuidance,
+  sampleRouteGuidance,
+  withRouteCheckpoints,
+} from "../src/map/route-guidance.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const route = {
@@ -388,6 +393,80 @@ test("direction arrows follow each actual source leg, including sharp corners", 
     [[1, 0]],
     "short paths keep a centered direction marker across source vertices",
   );
+});
+
+test("manual steps activate the matching map arrows in both directions without marking the GPS path as walked", () => {
+  const floorId = "f1";
+  const itinerary = withRouteCheckpoints({
+    segments: [
+      {
+        floorId,
+        points: [
+          [0, 0],
+          [48, 0],
+          [48, 10],
+        ],
+      },
+    ],
+    start: { floorId, point: [0, 0] },
+    end: { floorId, point: [48, 10] },
+    steps: [
+      { kind: "start", floorId, position: [0, 0] },
+      { kind: "walk", floorId, position: [0, 0] },
+      { kind: "turn", floorId, position: [48, 0] },
+      { kind: "arrive", floorId, position: [48, 10] },
+    ],
+  });
+  const guide = createRouteGuidance(itinerary);
+  const layer = createRouteLayer(itinerary, floorId);
+  const camera = new THREE.OrthographicCamera(-30, 30, 30, -30, 0.1, 200);
+  camera.position.set(24, 100, 5);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(24, 0, 5);
+  const select = (stepIndex) => {
+    const anchor = guide.anchors[stepIndex];
+    layer.setProgress(null, {
+      ...sampleRouteGuidance(guide, anchor.sectionIndex, anchor.distance),
+      nextStepIndex: stepIndex,
+    });
+    updateRouteCues([layer], camera, 390, 390);
+  };
+  try {
+    assert.deepEqual(
+      guide.anchors.map(({ distance }) => distance),
+      [0, 12, 24, 36, 48, 58],
+    );
+    assert.deepEqual(
+      layer.arrows.map(({ stepIndex }) => stepIndex),
+      [1, 2, 3, 4],
+    );
+    assert.ok(Math.abs(layer.arrows.at(-1).angle + Math.PI / 2) < 1e-8);
+    for (const index of [1, 2, 3, 4, 3, 2, 1]) {
+      select(index);
+      assert.equal(layer.activeArrowMesh.count, 1);
+      const matrix = new THREE.Matrix4();
+      layer.activeArrowMesh.getMatrixAt(0, matrix);
+      const { x, z } = new THREE.Vector3().setFromMatrixPosition(matrix);
+      const [expectedX, expectedZ] = itinerary.steps[index].position;
+      assert.ok(Math.hypot(x - expectedX, z - expectedZ) < 1e-5);
+      assert.equal(
+        layer.arrows.find(({ progress }) => progress === "next")?.stepIndex,
+        index,
+      );
+      assert.ok(
+        !layer.group.children.some(({ name }) => name === "Traveled route"),
+      );
+    }
+    select(5);
+    assert.equal(layer.activeArrowMesh.count, 0);
+    assert.equal(
+      layer.markers.find(({ userData }) => userData.routeMarker === "end")
+        .userData.routeProgress,
+      "next",
+    );
+  } finally {
+    disposeRouteLayer(layer);
+  }
 });
 
 test("mobile direction markers stay readable and spaced across zoom, rotation, and tilt", () => {

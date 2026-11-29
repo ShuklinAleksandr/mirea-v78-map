@@ -23,7 +23,10 @@ function dispose(group) {
       materials.add(material);
   });
   geometries.forEach((geometry) => geometry.dispose());
-  materials.forEach((material) => material.dispose());
+  materials.forEach((material) => {
+    material.map?.dispose();
+    material.dispose();
+  });
 }
 function renderedShells(campus, entranceHall = null) {
   const replaced = new Set([
@@ -412,6 +415,61 @@ test("shared entrance and canopy walls have one surface owner at each height", (
   } finally {
     dispose(exterior.group);
     dispose(entrance.group);
+  }
+});
+
+test("photo-informed entrance layers use a continuous local fascia texture and leave the lightweight roof available", (t) => {
+  const savedDocument = globalThis.document;
+  const drawnText = [];
+  const canvas = {
+    getContext: () => ({
+      fillRect() {},
+      fillText(text) {
+        drawnText.push(text);
+      },
+    }),
+  };
+  globalThis.document = { createElement: () => canvas };
+  t.after(() => {
+    if (savedDocument === undefined) delete globalThis.document;
+    else globalThis.document = savedDocument;
+  });
+
+  const detailed = createEntranceHall(hall);
+  const simple = createEntranceHall(hall, { photoDetail: false });
+  try {
+    const layer = (model, role) =>
+      model.group.children.find((mesh) => mesh.userData.exteriorRole === role);
+    const fascia = layer(detailed, "entrance-fascia");
+    const flags = layer(detailed, "entrance-flags");
+    assert.ok(fascia?.material.map?.isCanvasTexture);
+    assert.match(drawnText[0], /^МИРЭА/u);
+    assert.equal(canvas.width, 1536);
+    assert.equal(canvas.height, 96);
+    const uv = fascia.geometry.getAttribute("uv");
+    assert.equal(uv.getX(0), 0);
+    assert.equal(uv.getX(uv.count - 2), 1);
+    for (let i = 6; i < uv.count; i += 6)
+      assert.equal(uv.getX(i - 2), uv.getX(i));
+
+    const roof = layer(detailed, "roof");
+    assert.ok(roof && layer(simple, "roof"));
+    assert.ok(flags?.geometry.getAttribute("color"));
+    assert.equal(layer(simple, "entrance-fascia"), undefined);
+    assert.equal(layer(simple, "entrance-flags"), undefined);
+    const mosaic = layer(detailed, "mosaic");
+    assert.ok(mosaic?.material.vertexColors);
+    assert.equal(detailed.pickables.includes(mosaic), false);
+    assert.equal(layer(simple, "mosaic"), undefined);
+    const wall = (model) => model.group.getObjectByName("Вестибюль · стены");
+    assert.ok(
+      wall(detailed).geometry.getAttribute("position").count >
+        wall(simple).geometry.getAttribute("position").count,
+      "pale entrance piers share the existing wall draw call",
+    );
+  } finally {
+    dispose(detailed.group);
+    dispose(simple.group);
   }
 });
 

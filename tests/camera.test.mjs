@@ -67,7 +67,7 @@ test("an untouched automatic frame still refits when a desktop window narrows", 
     cameraHarness(),
     {
       host: { getBoundingClientRect: () => ({ width: 800, height: 720 }) },
-      renderer: { setSize() {} },
+      renderer: { setDrawingBufferSize() {} },
       viewportWidth: 1280,
       lastBounds: bounds,
       updateLocationPickPreview() {},
@@ -90,7 +90,7 @@ for (const plan of [false, true]) {
       cameraHarness(),
       {
         host: { getBoundingClientRect: () => ({ width: 390, height: 280 }) },
-        renderer: { setSize() {} },
+        renderer: { setDrawingBufferSize() {} },
         viewportWidth: 390,
         lastBounds: [-5, -5, 5, 5],
         updateLocationPickPreview() {},
@@ -116,7 +116,7 @@ for (const plan of [false, true]) {
       cameraHarness(),
       {
         host: { getBoundingClientRect: () => ({ width: 844, height: 390 }) },
-        renderer: { setSize() {} },
+        renderer: { setDrawingBufferSize() {} },
         viewportWidth: 390,
         lastBounds: [-5, -5, 5, 5],
         updateLocationPickPreview() {},

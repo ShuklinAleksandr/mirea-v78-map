@@ -8,6 +8,9 @@ const isPoint = (point) =>
 const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const cameraSections = new WeakMap();
+const CHECKPOINT_MAX_GAP = 16;
+const CHECKPOINT_SPACING = 12;
+const CLOSE_INSTRUCTION_DISTANCE = 1;
 
 export function pointAlongRouteSection(section, requested) {
   const value = clamp(
@@ -87,6 +90,7 @@ function nearestAnchor(section, point, minimum = 0) {
 
 export function createRouteGuidance(route) {
   const sections = [];
+  let nextTransitionIndex = 0;
   for (const [sourceSegmentIndex, segment] of (
     route?.segments || []
   ).entries()) {
@@ -103,24 +107,34 @@ export function createRouteGuidance(route) {
     const distances = [0];
     for (let i = 1; i < points.length; i++)
       distances.push(distances.at(-1) + distance(points[i - 1], points[i]));
-    const transition = (route.transitions || []).find(
-      (item) =>
+    const transitionIndex = (route.transitions || []).findIndex(
+      (item, index) =>
+        index >= nextTransitionIndex &&
         item.fromFloorId === segment.floorId &&
         isPoint(item.point) &&
         distance(item.point, points.at(-1)) < 0.001,
     );
+    if (transitionIndex >= 0) nextTransitionIndex = transitionIndex + 1;
     sections.push({
       floorId: segment.floorId,
       sourceSegmentIndex,
       points,
       distances,
       length: distances.at(-1),
-      transition: transition || null,
+      transition: route.transitions?.[transitionIndex] || null,
     });
   }
   const anchors = [];
   let cursor = 0;
   for (const [stepIndex, step] of (route?.steps || []).entries()) {
+    if (step.checkpoint) {
+      const { sectionIndex, distance } = step.checkpoint;
+      if (sections[sectionIndex]) {
+        cursor = sectionIndex;
+        anchors.push({ sectionIndex, distance, stepIndex });
+        continue;
+      }
+    }
     if (stepIndex && route.steps[stepIndex - 1].targetFloorId)
       cursor = Math.min(cursor + 1, Math.max(0, sections.length - 1));
     let best = null;
@@ -149,6 +163,84 @@ export function createRouteGuidance(route) {
     }
   }
   return { sections, anchors };
+}
+
+/** One ordered set of positions for the instruction controls, GPS and map. */
+export function withRouteCheckpoints(route) {
+  if (route?.hasCheckpoints || !route?.steps?.length) return route;
+  const { sections, anchors } = createRouteGuidance(route);
+  if (anchors.length !== route.steps.length) return route;
+
+  const bySection = sections.map(() => []);
+  for (const anchor of anchors) bySection[anchor.sectionIndex].push(anchor);
+  const steps = [];
+  for (const [sectionIndex, section] of sections.entries()) {
+    const addStep = (step, distance) => {
+      steps.push({
+        ...step,
+        floorId: section.floorId,
+        position: pointAlongRouteSection(section, distance).position,
+        checkpoint: { sectionIndex, distance },
+      });
+    };
+    const local = [];
+    for (const anchor of bySection[sectionIndex]) {
+      const step = route.steps[anchor.stepIndex];
+      const genericWalk = step.kind === "walk" && !step.environment;
+      const previous = local.at(-1);
+      const gap = anchor.distance - (previous?.distance ?? -Infinity);
+      const endpoint =
+        step.targetFloorId || ["arrive", "manual-entry"].includes(step.kind);
+      // A doorway or portal can sit less than a metre after a turn. Keep both
+      // instructions in one place while leaving the turn in the route line.
+      const closeTurn =
+        gap < CLOSE_INSTRUCTION_DISTANCE &&
+        previous?.step.kind === "turn" &&
+        (endpoint || step.environment === "indoor");
+      const closeDeparture =
+        gap < CLOSE_INSTRUCTION_DISTANCE &&
+        step.kind === "turn" &&
+        (previous?.genericWalk || previous?.step.kind === "start");
+      if (gap > 0.001 && !closeTurn && !closeDeparture) {
+        local.push({ step, distance: anchor.distance, genericWalk });
+        continue;
+      }
+      if (genericWalk) continue;
+      const useLater =
+        endpoint ||
+        previous.genericWalk ||
+        closeTurn ||
+        (step.kind === "turn" && previous.step.kind !== "start");
+      const text = [previous.step.text, step.text].filter(Boolean);
+      previous.step = {
+        ...previous.step,
+        ...step,
+        ...(useLater ? step : previous.step),
+        text: previous.genericWalk ? step.text : [...new Set(text)].join(". "),
+      };
+      if (useLater) previous.distance = anchor.distance;
+      previous.genericWalk = false;
+    }
+    for (const [index, { step, distance }] of local.entries()) {
+      const previous = local[index - 1]?.distance;
+      const gap = distance - previous;
+      const straightSection =
+        local.length === 2 && gap >= 8 && section.length - gap < 0.001;
+      const intervals =
+        gap > CHECKPOINT_MAX_GAP
+          ? Math.ceil(gap / CHECKPOINT_SPACING)
+          : straightSection
+            ? 2
+            : 1;
+      for (let i = 1; i < intervals; i++)
+        addStep(
+          { kind: "checkpoint", text: "Дойдите до выделенной стрелки" },
+          previous + (i * gap) / intervals,
+        );
+      addStep(step, distance);
+    }
+  }
+  return { ...route, steps, hasCheckpoints: true };
 }
 
 export function sampleRouteGuidance(

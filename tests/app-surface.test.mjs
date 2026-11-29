@@ -53,12 +53,21 @@ test("Android keeps GPS and compass but has no production Wi-Fi scanner or scan 
   }
 });
 
-test("the map exposes single-floor controls without an all-floors entry", async () => {
-  assert.doesNotMatch(layout, /nav-stack|Все этажи/iu);
-  assert.match(layout, /id="nav-inside"/u);
+test("one view selector exposes both single-floor projections and the three-dimensional building", async () => {
+  assert.doesNotMatch(layout, /nav-stack|nav-outside|nav-inside/u);
+  assert.match(layout, /id="mode-toggle"[^>]*aria-haspopup="menu"/u);
+  for (const [view, label] of [
+    ["2d", "2D"],
+    ["3d", "3D"],
+    ["building", "Трёхмерное здание"],
+  ])
+    assert.ok(layout.includes(`data-map-view="${view}"><span>${label}</span>`));
   assert.match(layout, /id="floor-rail"/u);
   const app = await read("src/app.js");
-  assert.doesNotMatch(app, /nav-stack|focusStackFloor|setBuildingOverview/u);
+  assert.match(
+    app,
+    /overview\(\{ building: floorContextBuilding\(\), perspective: true \}\)/u,
+  );
 });
 
 test("campus return remains accessible while all interface choice controls are removed", () => {
@@ -71,6 +80,4 @@ test("campus return remains accessible while all interface choice controls are r
     /interface-classic|interface-next|interface-current|interface-choices|Классика|сборка для сравнения/u,
   );
   assert.match(layout, /id="mode-toggle"/u);
-  assert.match(layout, /id="nav-outside"/u);
-  assert.match(layout, /id="nav-inside"/u);
 });

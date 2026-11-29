@@ -33,6 +33,7 @@ import {
   createRouteGuidance,
   sampleRouteGuidance,
   guidanceAnchorForStep,
+  withRouteCheckpoints,
 } from "../src/map/route-guidance.js";
 
 // Exercise production controller transitions with DOM/WebGL/Worker as boundaries.
@@ -219,6 +220,7 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteGuidance,
     sampleRouteGuidance,
     guidanceAnchorForStep,
+    withRouteCheckpoints,
     getBundledMapPackage: async () => null,
     nativeShareLink: () => "",
     matchMedia: (query) => ({
@@ -454,6 +456,7 @@ function routeHarness({
   const guidanceOptions = [];
   const routeProgressCalls = [];
   const previewProgressCalls = [];
+  const stepSelections = [];
   const sheetCalls = [];
   const navigationModes = [];
   const overviewCalls = [];
@@ -478,6 +481,9 @@ function routeHarness({
     },
     setRoutePreviewProgress(sample) {
       previewProgressCalls.push(sample);
+    },
+    setRouteStepSelection(sample) {
+      stepSelections.push(sample);
     },
   };
   const api = h.bindRoutes({
@@ -546,6 +552,7 @@ function routeHarness({
     guidanceOptions,
     routeProgressCalls,
     previewProgressCalls,
+    stepSelections,
     sheetCalls,
     navigationModes,
     overviewCalls,
@@ -586,7 +593,8 @@ test("a shared route restores mapped stairs in Д and Г in both directions, inc
     assert.ok(route.ok);
     h.reply(route);
     await pending;
-    assert.equal(h.getRoute(), route);
+    assert.equal(h.getRoute().segments, route.segments);
+    assert.ok(h.getRoute().hasCheckpoints);
     const restored = new URLSearchParams();
     h.appendURL(restored);
     assert.equal(restored.toString(), saved.toString());
@@ -865,9 +873,15 @@ test("desktop planning between rooms opens manual steps without requesting GPS",
   assert.equal(h.element("#route-dock-progress-bar").value, 0);
   h.element("#route-dock-next").dispatch("click");
   assert.match(h.element("#route-dock-meta").textContent, /шаг 2/);
+  assert.equal(h.previewProgressCalls.at(-1).distance, 10);
+  assert.equal(h.element("#route-dock-progress-bar").value, 50);
+  h.element("#route-dock-next").dispatch("click");
+  assert.match(h.element("#route-dock-meta").textContent, /шаг 3/);
   assert.equal(h.previewProgressCalls.at(-1).distance, 20);
   assert.equal(h.element("#route-dock-progress-bar").value, 100);
   assert.match(h.element("#route-dock-completed").textContent, /По шагам/);
+  h.element("#route-dock-previous").dispatch("click");
+  assert.equal(h.previewProgressCalls.at(-1).distance, 10);
   h.element("#route-dock-previous").dispatch("click");
   assert.match(h.element("#route-dock-meta").textContent, /шаг 1/);
   assert.equal(h.previewProgressCalls.at(-1).distance, 0);
@@ -968,7 +982,7 @@ test("explicit auto-start applies to a route build, while opening a shared route
   h.reply(h.result);
   await restored;
   assert.equal(calls, 0);
-  assert.equal(h.getRoute(), h.result);
+  assert.equal(h.getRoute().segments, h.result.segments);
   await buildPreview(h);
   assert.equal(calls, 1);
   assert.equal(h.element("#route-panel").dataset.guiding, "true");
@@ -1576,7 +1590,7 @@ test("an unavailable floor never receives a route marker or a false floor header
   assert.equal(h.showFloor("a-floor2"), false);
 });
 
-test("choosing steps at an identical anchor retains the explicitly selected instruction", async () => {
+test("co-located instructions share a step and next selects the next position", async () => {
   const h = routeHarness();
   h.result.steps = [
     { floorId: "a-floor1", position: [0, 0], text: "Начните у двери" },
@@ -1590,13 +1604,14 @@ test("choosing steps at an identical anchor retains the explicitly selected inst
   firstStep.onclick();
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Начните у двери",
+    "Начните у двери. Пройдите по коридору",
   );
   h.element("#route-dock-next").dispatch("click");
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Пройдите по коридору",
+    "Дойдите до выделенной стрелки",
   );
+  assert.equal(h.previewProgressCalls.at(-1).distance, 10);
 });
 
 test("dragging progress updates the paused state and finish action without replacing the slider", async () => {
@@ -1769,8 +1784,16 @@ test("compact navigation stays on the map, advances floors only on explicit next
     h.element("#route-dock-instruction").textContent,
     "От входа к лестнице",
   );
-  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 1 из 3");
+  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 1 из 4");
   assert.equal(h.element("#route-dock-previous").hidden, true);
+  h.element("#route-dock-next").dispatch("click");
+  assert.equal(
+    h.element("#route-dock-instruction").textContent,
+    "Дойдите до выделенной стрелки",
+  );
+  assert.equal(h.stepSelections.at(-1).distance, 5);
+  assert.equal(h.stepSelections.at(-1).nextStepIndex, 1);
+  assert.equal(h.previewProgressCalls.at(-1), null);
   h.element("#route-dock-next").dispatch("click");
   assert.equal(
     h.element("#route-dock-instruction").textContent,
@@ -1793,7 +1816,7 @@ test("compact navigation stays on the map, advances floors only on explicit next
   );
   h.element("#route-dock-previous").dispatch("click");
   assert.equal(h.state.floor.id, "a-floor1");
-  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 2 из 3");
+  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 3 из 4");
   h.element("#route-dock-next").dispatch("click");
   h.element("#route-dock-next").dispatch("click");
   assert.equal(h.getRoute(), null);
@@ -2098,24 +2121,24 @@ test("a step with an unavailable destination floor cannot claim arrival or disca
   assert.equal(h.guidanceCalls.filter(Boolean).at(-1).floorId, "a-floor1");
 });
 
-test("changing 2D/3D preserves an explicitly selected instruction at a shared anchor", async () => {
+test("changing 2D/3D preserves the selected map checkpoint and its instruction", async () => {
   const h = routeHarness();
   h.result.steps = [
     { floorId: "a-floor1", position: [0, 0], text: "Начните у двери" },
     { floorId: "a-floor1", position: [0, 0], text: "Далее по коридору" },
+    { floorId: "a-floor1", position: [20, 0], text: "Прибытие" },
   ];
   await buildPreview(h);
   h.element("#route-dock-next").dispatch("click");
-  assert.equal(
-    h.element("#route-dock-instruction").textContent,
-    "Начните у двери",
-  );
+  h.element("#route-dock-next").dispatch("click");
+  assert.equal(h.stepSelections.at(-1).distance, 10);
   h.projectionChanged();
+  assert.equal(h.stepSelections.at(-1).distance, 10);
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Начните у двери",
+    "Дойдите до выделенной стрелки",
   );
-  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 1 из 2");
+  assert.equal(h.element("#route-dock-meta").textContent, "Шаг 2 из 3");
 });
 
 test("the small current-origin button waits for one fix, then snapshots and builds without following later GPS", async () => {
@@ -2400,7 +2423,7 @@ test("ambiguous GPS holds dock and map progress, and step correction keeps keybo
   const progress = h.element("#route-dock-progress-bar");
   assert.ok(progress.value > 0);
   const confirmed = h.routeProgressCalls.at(-1);
-  assert.equal(confirmed.nextStepIndex, 2);
+  assert.equal(confirmed.nextStepIndex, 1);
   const percent = progress.value;
   const instruction = h.element("#route-dock-instruction").textContent;
   h.emitGps([6, 9], { accuracyMeters: 10, accuracyRadiusMap: 10 });
@@ -2417,10 +2440,14 @@ test("ambiguous GPS holds dock and map progress, and step correction keeps keybo
   h.document.activeElement = previous;
   h.element("#route-guidance-dock").contains = (node) => node === previous;
   let restored = false;
-  previous.focus = () => (restored = true);
+  h.element("#route-dock-next").focus = () => (restored = true);
   previous.dispatch("click");
   h.locationChanged();
-  assert.equal(h.element("#route-dock-instruction").textContent, "По коридору");
+  assert.equal(
+    h.element("#route-dock-instruction").textContent,
+    "Начните здесь",
+  );
+  assert.equal(h.stepSelections.at(-1).nextStepIndex, 0);
   assert.equal(restored, true);
   assert.equal(progress.value, percent);
   assert.equal(h.routeProgressCalls.at(-1), confirmed);
@@ -3511,6 +3538,7 @@ test("partial route preview and manual completion identify only the parent entra
     );
     assert.equal(h.getRoute().end.roomId, "parent");
     assert.equal(h.getEndpoints().to.id, "inside");
+    h.element("#route-dock-next").dispatch("click");
     h.element("#route-dock-next").dispatch("click");
     h.element("#route-dock-next").dispatch("click");
     assert.match(

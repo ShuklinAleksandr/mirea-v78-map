@@ -113,7 +113,10 @@ function shell({
   // In the real module graph variant.js migrates storage before mobile.js
   // reads VIEW_KEY. Run that same migration against this shell's storage.
   migrateInterfaceStorage(sandbox.localStorage);
-  const api = vm.runInNewContext(`${source}\n;({initMobileShell})`, sandbox);
+  const api = vm.runInNewContext(
+    `${source}\n;({initMobileShell, rememberNativeView})`,
+    sandbox,
+  );
   return {
     ...api,
     callbacks,
@@ -172,6 +175,23 @@ test("native shell restores migrated legacy views but preserves an existing cano
     );
     assert.equal(h.store.get("mirea:last-native-view:v1"), legacy);
   }
+});
+
+test("saving the current native map does not depend on a background callback", async () => {
+  const key = variantStorageKey("mirea:last-native-view:v1");
+  const view =
+    "#campus=v-78&floor=v-78-floor2&from=main&to=room&routeOption=inside";
+  const running = shell({ hash: view });
+  running.rememberNativeView();
+  assert.equal(running.store.get(key), view);
+
+  const relaunched = shell({ currentSaved: running.store.get(key) });
+  await relaunched.initMobileShell();
+  assert.equal(relaunched.location.hash, view);
+
+  const web = shell({ platform: "web", hash: view });
+  web.rememberNativeView();
+  assert.equal(web.store.get(key), undefined);
 });
 
 test("background saves navigation and foreground resumes map rendering and system theme", async () => {

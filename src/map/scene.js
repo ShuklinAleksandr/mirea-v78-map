@@ -3,11 +3,17 @@ import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
 import { createExterior } from "./exterior.js";
+import { createWinterExterior } from "./winter-exterior.js";
 import { nearbyRoadPolygons } from "./nearby-roads.js";
 import { createEntranceHall, createIndoorHallDetails } from "./hall.js";
 import { createEntranceDetails } from "./entrance-details.js";
 import { presentPlaceIdentity } from "../data/place-location.js";
-import { roomLabelAnchor, detailLabelVisibleAtScale } from "./room-labels.js";
+import {
+  roomLabelAnchor,
+  detailLabelVisibleAtScale,
+  roomNumberFocus,
+  roomNumberInFocus,
+} from "./room-labels.js";
 import { placeCategory, PLACE_CATEGORY_COLORS } from "../data/place-search.js";
 import { GPS_MAX_AGE_MS, pointInLocationPolygon } from "../location.js";
 import {
@@ -186,10 +192,7 @@ export class AtlasScene {
       cores: navigator.hardwareConcurrency,
       memory: navigator.deviceMemory,
     };
-    this.qualityProfile = mapQuality(this.quality, {
-      ...this.deviceQuality,
-      pixelRatio: devicePixelRatio,
-    });
+    this.qualityProfile = this.renderQuality();
     this.renderer = new THREE.WebGLRenderer({
       antialias: this.qualityProfile.detail,
       alpha: false,
@@ -314,6 +317,21 @@ export class AtlasScene {
     this.resizeObserver.observe(host);
     for (const element of this.labelObstacles)
       this.resizeObserver.observe(element);
+    // Moving the window between monitors can change pixel density without
+    // changing its CSS size, in which case ResizeObserver has nothing to report.
+    const watchPixelRatio = () => {
+      window
+        .matchMedia(`(resolution: ${devicePixelRatio}dppx)`)
+        .addEventListener(
+          "change",
+          () => {
+            watchPixelRatio();
+            this.resize();
+          },
+          { once: true },
+        );
+    };
+    watchPixelRatio();
     this.startRendering();
   }
   startRendering(options = {}) {
@@ -387,9 +405,18 @@ export class AtlasScene {
     const { width, height } = this.host.getBoundingClientRect();
     if (!width || !height) return;
     const previousWidth = this.viewportWidth;
+    const previousHeight = this.viewportHeight;
     this.viewportWidth = width;
+    this.viewportHeight = height;
+    this.qualityProfile = this.renderQuality();
+    const ratio = this.qualityProfile.pixelRatio;
+    if (
+      previousWidth !== width ||
+      previousHeight !== height ||
+      this.renderer.getPixelRatio() !== ratio
+    )
+      this.renderer.setDrawingBufferSize(width, height, ratio);
     const aspect = width / height;
-    this.renderer.setSize(width, height);
     this.perspectiveCamera.aspect = aspect;
     this.perspectiveCamera.updateProjectionMatrix();
     const half = (this.planCamera.top - this.planCamera.bottom) / 2;
@@ -1393,13 +1420,20 @@ export class AtlasScene {
     if (this.reducedMotion && this.routeLocationMotion)
       this.updateRouteLocationMotion(performance.now());
   }
-  applyProjectionStyle() {
-    this.qualityProfile = mapQuality(this.quality, {
+  renderQuality() {
+    this.displayPixelRatio = globalThis.devicePixelRatio;
+    return mapQuality(this.quality, {
       ...this.deviceQuality,
-      pixelRatio: devicePixelRatio,
+      pixelRatio: this.displayPixelRatio,
       plan: this.plan,
       adaptiveLevel: this.adaptiveQuality?.level ?? 0,
+      width: this.viewportWidth,
+      height: this.viewportHeight,
+      maxDimension: this.renderer?.capabilities?.maxTextureSize,
     });
+  }
+  applyProjectionStyle() {
+    this.qualityProfile = this.renderQuality();
     if (this.renderer.getPixelRatio() !== this.qualityProfile.pixelRatio)
       this.renderer.setPixelRatio(this.qualityProfile.pixelRatio);
     this.renderer.shadowMap.enabled = this.qualityProfile.shadows;
@@ -1437,17 +1471,66 @@ export class AtlasScene {
     this.invalidate(true);
     return this.qualityProfile;
   }
+  refreshWinterExterior() {
+    const enabled =
+      this.winterTheme &&
+      this.mode === "overview" &&
+      !this.plan &&
+      this.campus?.id === "v-78";
+    if (!enabled) {
+      if (this.winterExterior) {
+        this.winterExterior.group.removeFromParent();
+        cleanup(this.winterExterior.group);
+        this.winterExterior = null;
+      }
+      return;
+    }
+    if (this.winterExterior) return;
+    const floor = this.floors.find((item) => getMainEntranceApproach(item));
+    if (!floor) return;
+    const exterior = createWinterExterior({ floor });
+    if (!exterior.group.children.length) return;
+    this.winterExterior = exterior;
+    this.context.add(exterior.group);
+  }
+  updateWinterExterior(time) {
+    if (!this.winterExterior) return false;
+    const { group, update } = this.winterExterior;
+    const center = group.position;
+    let animated = false;
+    if (
+      !this.reducedMotion &&
+      this.camera.position.distanceToSquared(center) < 200 ** 2
+    ) {
+      const projection = (this.winterProjection ??= new THREE.Vector3())
+        .copy(center)
+        .project(this.camera);
+      animated =
+        Math.abs(projection.x) < 1.1 &&
+        Math.abs(projection.y) < 1.1 &&
+        Math.abs(projection.z) < 1;
+    }
+    if (update(time, !animated)) this.dirty = true;
+    return animated;
+  }
   applyTheme() {
     if (!this.materialColors) this.materialColors = new WeakMap();
     const dark = this.theme === "dark";
     for (const group of [this.model, this.context]) {
       group?.traverse((object) => {
+        const snowRoof =
+          this.winterTheme &&
+          this.mode === "overview" &&
+          (object.userData.exteriorRole === "roof" ||
+            object.userData.role === "roof");
         for (const material of [].concat(object.material || [])) {
           if (!material.color) continue;
           if (!this.materialColors.has(material))
             this.materialColors.set(material, material.color.clone());
           material.color.copy(this.materialColors.get(material));
-          if (dark && material.userData.darkColor !== undefined) {
+          if (snowRoof) {
+            material.color.setHex(dark ? 0x9aafcb : 0xe3eef7);
+          } else if (dark && material.userData.darkColor !== undefined) {
             material.color.setHex(material.userData.darkColor);
           } else if (dark) {
             const hsl = {};
@@ -1462,7 +1545,8 @@ export class AtlasScene {
       });
     }
   }
-  setTheme(theme = "light") {
+  setTheme(theme = "light", { winter = false } = {}) {
+    this.winterTheme = winter;
     this.theme = theme === "dark" ? "dark" : "light";
     const dark = this.theme === "dark";
     this.scene.background.set(dark ? 0x111a28 : 0xeef1f5);
@@ -1477,6 +1561,7 @@ export class AtlasScene {
       });
       return;
     }
+    this.refreshWinterExterior();
     this.applyTheme();
     this.refreshRoute();
     this.invalidate(true);
@@ -1486,6 +1571,7 @@ export class AtlasScene {
     const next = route?.ok === false ? null : route;
     if (this.route !== next) {
       this.liveRouteProgress = this.routePreviewProgress = null;
+      this.routeStepSelection = null;
       this.routeCameraFollowContext = null;
     }
     this.route = next;
@@ -1504,6 +1590,7 @@ export class AtlasScene {
     this.route = null;
     this.liveRouteProgress = null;
     this.routePreviewProgress = null;
+    this.routeStepSelection = null;
     this.refreshRoute();
     if (hadRoute && rebuild && this.floor)
       this.setFloor(this.floor, this.building, { fit: false });
@@ -1519,12 +1606,19 @@ export class AtlasScene {
     this.routePreviewProgress = sample || null;
     this.refreshRouteProgress();
   }
+  setRouteStepSelection(sample) {
+    if (!this.route && sample) return;
+    this.routeStepSelection = sample || null;
+    this.refreshRouteProgress();
+  }
   refreshRouteProgress() {
     const displayed = this.routePreviewProgress || this.liveRouteProgress;
     const layers = this.routeOverview ? this.routeLayers : [this.routeLayer];
     let changed = false;
     for (const layer of layers || [])
-      changed = Boolean(layer?.setProgress?.(displayed)) || changed;
+      changed =
+        Boolean(layer?.setProgress?.(displayed, this.routeStepSelection)) ||
+        changed;
     if (changed) this.invalidate();
   }
   setRouteGuidance(
@@ -1707,7 +1801,8 @@ export class AtlasScene {
     });
     const displayedProgress =
       this.routePreviewProgress || this.liveRouteProgress;
-    if (displayedProgress) this.routeLayer.setProgress(displayedProgress);
+    if (displayedProgress || this.routeStepSelection)
+      this.routeLayer.setProgress(displayedProgress, this.routeStepSelection);
     this.scene.add(this.routeLayer.group);
     for (const [index, label] of this.routeLayer.labels.entries()) {
       const element = this.addLabel(
@@ -2082,6 +2177,7 @@ export class AtlasScene {
     this.routeLayers = [];
     this.routeStages = [];
     this.navigationWalls = [];
+    this.winterExterior = null;
     cleanup(this.model);
     cleanup(this.context);
     cleanup(this.selection);
@@ -2133,11 +2229,12 @@ export class AtlasScene {
           this.campus.id === this.entranceHall?.campusId
             ? this.entranceHall
             : null;
+        const photoDetail =
+          this.campus.id === "v-78" &&
+          this.facadesOn !== false &&
+          this.qualityProfile?.detail !== false;
         const exterior = createExterior(exteriorData, {
-          photoDetail:
-            this.campus.id === "v-78" &&
-            this.facadesOn !== false &&
-            this.qualityProfile?.detail !== false,
+          photoDetail,
           style: this.exteriorStyle,
           hall,
           special:
@@ -2148,7 +2245,7 @@ export class AtlasScene {
         staging.add(exterior.group);
         const pickables = [...exterior.pickables];
         if (hall) {
-          const entrance = createEntranceHall(hall);
+          const entrance = createEntranceHall(hall, { photoDetail });
           staging.add(entrance.group);
           pickables.push(...entrance.pickables);
         }
@@ -2230,6 +2327,7 @@ export class AtlasScene {
         b,
       );
     if (fit) this.fit(building ? this.boundsForBuilding(building) : null, true);
+    this.refreshWinterExterior();
     this.applyTheme();
     this.refreshRoute();
     this.refreshUserLocation();
@@ -2432,6 +2530,7 @@ export class AtlasScene {
             () => this.callbacks.onRoom?.(displayPlace),
             p.id,
             anchor?.radius,
+            { roomNumber: p.kind === "room" && /\d/u.test(displayPlace.label) },
           );
       }
     }
@@ -3316,8 +3415,9 @@ export class AtlasScene {
   addLabel(text, p, y, kind, onclick, id, roomRadius, options = {}) {
     const interactive = options.interactive !== false;
     const el = document.createElement(interactive ? "button" : "span");
-    el.className = `map-label ${kind}`;
+    el.className = `map-label ${kind}${options.roomNumber ? " room-number" : ""}`;
     el.textContent = text;
+    if (options.roomNumber) el.title = text;
     if (interactive) {
       el.tabIndex = -1;
       el.onclick = onclick;
@@ -3332,6 +3432,7 @@ export class AtlasScene {
       kind,
       id,
       roomRadius,
+      roomNumber: options.roomNumber,
     });
     return el;
   }
@@ -3449,23 +3550,29 @@ export class AtlasScene {
     const hostRect = this.host.getBoundingClientRect();
     const hudHidden =
       globalThis.document?.body?.dataset?.mapHudHidden === "true";
-    const obstacles = Array.from(
-      this.labelObstacles ?? document.querySelectorAll(LABEL_OBSTACLES),
-      (el) =>
+    let sidebar;
+    const obstacles = [];
+    for (const el of this.labelObstacles ??
+      document.querySelectorAll(LABEL_OBSTACLES)) {
+      if (
         hudHidden &&
         !el.matches(
           ".route-guidance-dock,.location-pick-banner,#clean-map-exit",
         )
-          ? null
-          : el.getBoundingClientRect(),
-    )
-      .filter((rect) => rect && rect.width > 0 && rect.height > 0)
-      .map((rect) => ({
+      )
+        continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const obstacle = {
         x: rect.x - hostRect.x,
         y: rect.y - hostRect.y,
         w: rect.width,
         h: rect.height,
-      }));
+      };
+      if (el.classList?.contains("sidebar")) sidebar = obstacle;
+      obstacles.push(obstacle);
+    }
+    const numberFocus = roomNumberFocus(width, height, sidebar);
     const previous = this.labelOrder;
     if (
       previous?.source !== this.roomLabels ||
@@ -3509,23 +3616,7 @@ export class AtlasScene {
       const selected = label.id != null && label.id === this.selectedId;
       const roomLabel = Boolean(label.roomRadius);
       const detailLabel = label.kind === "room" || stairName;
-      if (detailLabel) {
-        const unitsPerPixel =
-          orthographicScale ??
-          cameraToLabel
-            .copy(label.position)
-            .sub(this.camera.position)
-            .dot(forward) * perspectiveScale;
-        label.detailVisible = detailLabelVisibleAtScale(
-          label.detailVisible,
-          unitsPerPixel,
-          label.kind,
-        );
-        if (!selected && !label.detailVisible) {
-          label.el.style.display = "none";
-          continue;
-        }
-      }
+      const compact = label.roomNumber && !selected;
       const showSelectedRoom =
         placeLabelsEnabled &&
         selected &&
@@ -3552,6 +3643,26 @@ export class AtlasScene {
         if (label.el.style.display !== "none") label.el.style.display = "none";
         continue;
       }
+      let unitsPerPixel;
+      if (detailLabel) {
+        unitsPerPixel =
+          orthographicScale ??
+          cameraToLabel
+            .copy(label.position)
+            .sub(this.camera.position)
+            .dot(forward) * perspectiveScale;
+        label.detailVisible = detailLabelVisibleAtScale(
+          label.detailVisible,
+          unitsPerPixel,
+          compact ? "room-number" : label.kind,
+        );
+        if (!selected && !label.detailVisible) {
+          if (label.el.style.display !== "none")
+            label.el.style.display = "none";
+          label.inRoomFocus = false;
+          continue;
+        }
+      }
       p.copy(label.position).project(this.camera);
       if (
         (roomLabel || stairName || stairAction) &&
@@ -3562,16 +3673,41 @@ export class AtlasScene {
       }
       let x = (p.x * 0.5 + 0.5) * width,
         y = (-p.y * 0.5 + 0.5) * height + (label.offsetY || 0);
+      if (compact) {
+        label.inRoomFocus = roomNumberInFocus(
+          label.inRoomFocus,
+          unitsPerPixel,
+          x,
+          y,
+          numberFocus,
+        );
+        if (!label.inRoomFocus) {
+          if (label.el.style.display !== "none")
+            label.el.style.display = "none";
+          continue;
+        }
+      }
       const levelLabel = String(label.id).startsWith("level-");
       // Reserve the tap area as well as the visible badge for floor buttons.
       const tappableFloor = stairAction || levelLabel;
-      const w =
-        Math.max(24, label.el.textContent.length * 7.5 + 16) +
-        (tappableFloor ? 4 : 0);
+      const w = compact
+        ? Math.min(112, Math.max(24, label.el.textContent.length * 7 + 8))
+        : Math.max(24, label.el.textContent.length * 7.5 + 16) +
+          (tappableFloor ? 4 : 0);
       const h = tappableFloor ? 40 : 24;
       const inset = h / 2 + 4;
-      const labelGapX = roomLabel ? 4 : routeLabel || stairName ? 6 : 16;
-      const labelGapY = roomLabel || routeLabel || stairName ? 4 : 10;
+      const labelGapX = compact
+        ? 7
+        : roomLabel
+          ? 4
+          : routeLabel || stairName
+            ? 6
+            : 16;
+      const labelGapY = compact
+        ? 6
+        : roomLabel || routeLabel || stairName
+          ? 4
+          : 10;
       const collides = (cx, cy) =>
         obstacles.some(
           (r) =>
@@ -3654,12 +3790,24 @@ export class AtlasScene {
       if (visible) {
         occupied.push({ x, y, w, h });
         if (countsTowardLimit) contextCount++;
-        label.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
-        label.el.classList.toggle("selected", selected);
+        if (label.screenX !== x || label.screenY !== y) {
+          label.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+          label.screenX = x;
+          label.screenY = y;
+        }
+        if (label.selected !== selected) {
+          label.el.classList.toggle("selected", selected);
+          label.selected = selected;
+        }
       }
     }
   }
   animate(time = performance.now()) {
+    if (
+      this.viewportWidth &&
+      this.displayPixelRatio !== globalThis.devicePixelRatio
+    )
+      this.resize();
     const measuredAt =
       this.adaptiveQuality && this.quality === "auto"
         ? performance.now()
@@ -3696,29 +3844,35 @@ export class AtlasScene {
       this.lastHover = time;
       this.mouseEvent = null;
     }
+    const mapChanged = this.dirty;
+    if (mapChanged) this.camera.updateMatrixWorld();
+    const winterMoving = this.updateWinterExterior(time);
     let rendered = false;
     if (this.dirty) {
       this.dirty = false;
-      this.camera.updateMatrixWorld();
-      this.updateRoute();
-      this.updateLabels();
-      this.updateUserLocationScale();
+      if (mapChanged) {
+        this.updateRoute();
+        this.updateLabels();
+        this.updateUserLocationScale();
+      }
       this.renderer.render(this.scene, this.camera);
       rendered = true;
       this.renderedFrames = (this.renderedFrames || 0) + 1;
-      this.callbacks.onFrame?.(
-        this.renderer.info,
-        this.camera,
-        this.controls.target,
-      );
-      this.host.dataset.stats = JSON.stringify(this.stats());
-      this.host.dataset.camera = JSON.stringify({
-        projection: this.plan ? "orthographic" : "perspective",
-        position: this.camera.position.toArray(),
-        target: this.controls.target.toArray(),
-        zoom: this.camera.zoom,
-        bounds: this.lastBounds,
-      });
+      if (mapChanged) {
+        this.callbacks.onFrame?.(
+          this.renderer.info,
+          this.camera,
+          this.controls.target,
+        );
+        this.host.dataset.stats = JSON.stringify(this.stats());
+        this.host.dataset.camera = JSON.stringify({
+          projection: this.plan ? "orthographic" : "perspective",
+          position: this.camera.position.toArray(),
+          target: this.controls.target.toArray(),
+          zoom: this.camera.zoom,
+          bounds: this.lastBounds,
+        });
+      }
     }
     // Momentum, compass easing and camera transitions may continue after the
     // event that woke the scene. A static frame doesn't keep the loop alive.
@@ -3730,7 +3884,9 @@ export class AtlasScene {
         time,
         cost: performance.now() - measuredAt,
         active: rendered && continuous,
-        frameRate: this.frameRateLimit,
+        // RAF follows the monitor refresh rate. A manual 144 fps limit on a
+        // 60 Hz display is not evidence that the renderer is falling behind.
+        frameRate: Math.min(60, this.frameRateLimit),
       });
       if (changed != null) {
         this.applyProjectionStyle();
@@ -3746,6 +3902,7 @@ export class AtlasScene {
         markerMoving ||
         headingMoved ||
         controlsMoved === true ||
+        winterMoving ||
         (!this.locationPicking && this.mouseEvent) ||
         this.dirty,
     );

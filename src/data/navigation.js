@@ -45,6 +45,10 @@ export function resolveInitialView(
     campuses.find((c) => c.id === "v-78") ||
     campuses[0];
   if (!campus) return null;
+  const requestedProjection = params.get("projection");
+  const projection = ["2d", "building"].includes(requestedProjection)
+    ? requestedProjection
+    : "3d";
   const hasTarget = ["room", "from", "to"].some((key) => params.has(key));
   const hasBuilding = (floor, building) =>
     !building ||
@@ -63,7 +67,7 @@ export function resolveInitialView(
         building: "А",
         floorId: entranceFloor.id,
         mode: "floor",
-        projection: params.get("projection") === "2d" ? "2d" : "3d",
+        projection,
         focusMainEntrance: !hasTarget,
       };
   }
@@ -101,7 +105,7 @@ export function resolveInitialView(
     building,
     floorId: floor?.id || null,
     mode: floor ? "floor" : "overview",
-    projection: params.get("projection") === "2d" ? "2d" : "3d",
+    projection,
     ...(resumeMainEntrance &&
     !hasTarget &&
     campus.id === "v-78" &&

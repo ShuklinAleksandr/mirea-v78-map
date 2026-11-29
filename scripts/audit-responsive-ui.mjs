@@ -67,6 +67,23 @@ async function checkAccessibility(page, stage) {
   assert.deepEqual(violations, [], stage + ": " + JSON.stringify(violations));
 }
 
+function showsExteriorModel() {
+  const atlas = window.__atlas;
+  if (
+    atlas?.state.mode !== "overview" ||
+    atlas.scene.plan ||
+    atlas.scene.buildingOverview ||
+    atlas.scene.routeOverview
+  )
+    return false;
+  let hasRoof = false;
+  atlas.scene.model.traverse((mesh) => {
+    if (mesh.userData.role === "roof" && !mesh.material?.transparent)
+      hasRoof = true;
+  });
+  return hasRoof;
+}
+
 async function checkChangingWindow(page, url) {
   const button = (id) => page.locator("#" + id);
   const resize = async (width, height) => {
@@ -92,6 +109,72 @@ async function checkChangingWindow(page, url) {
   };
   await resize(720, 720);
   await checkAccessibility(page, "map");
+  const viewTrigger = button("mode-toggle");
+  const viewMenu = button("map-view-options");
+  const viewOption = (name) => viewMenu.getByRole("menuitemradio", { name });
+  await viewTrigger.focus();
+  await page.keyboard.press("ArrowDown");
+  await viewMenu.waitFor();
+  await checkAccessibility(page, "map view options");
+  assert.equal(await viewOption("3D").getAttribute("aria-checked"), "true");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "2d");
+  const floorBeforeExterior = await page.evaluate(
+    () => window.__atlas.state.floor.id,
+  );
+  const triggerBox = await viewTrigger.boundingBox();
+  const x = triggerBox.x + triggerBox.width / 2;
+  const y = triggerBox.y + triggerBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 10);
+  await viewMenu.waitFor();
+  const buildingBox = await viewOption("Трёхмерное здание").boundingBox();
+  await page.mouse.move(
+    buildingBox.x + buildingBox.width / 2,
+    buildingBox.y + buildingBox.height / 2,
+  );
+  await page.mouse.up();
+  await page.waitForFunction(showsExteriorModel);
+  assert.equal(await viewMenu.isVisible(), false);
+  assert.equal(
+    await viewTrigger.getAttribute("data-map-view-selected"),
+    "building",
+  );
+  await page.reload();
+  await page.waitForFunction(showsExteriorModel);
+  await button("settings-open").click();
+  await button("theme-setting").selectOption("winter");
+  await page.waitForFunction(() => {
+    const scene = window.__atlas?.scene;
+    const winter = scene?.winterExterior?.group;
+    return (
+      scene?.reducedMotion &&
+      winter?.getObjectByName("Сугробы по краям прохода")?.count > 0 &&
+      winter.children.filter(({ name }) => name.startsWith("Студент"))
+        .length === 3 &&
+      !document.querySelector(".winter-snow")
+    );
+  });
+  await button("theme-setting").selectOption("system");
+  await page.waitForFunction(() => !window.__atlas?.scene.winterExterior);
+  await button("settings-close").click();
+  await viewTrigger.click();
+  await viewOption("3D").click();
+  assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "3d");
+  assert.equal(
+    await page.evaluate(() => window.__atlas.state.floor.id),
+    floorBeforeExterior,
+  );
+  await viewTrigger.click();
+  assert.equal(
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("atlas:back", { cancelable: true })),
+    ),
+    false,
+  );
+  assert.equal(await viewMenu.isVisible(), false);
   await button("desktop-help-open").click();
   await checkAccessibility(page, "map controls help");
   await button("desktop-help-close").click();
@@ -172,6 +255,30 @@ async function checkChangingWindow(page, url) {
     await page.evaluate(() => window.__atlas.routes.getRoute()),
     null,
   );
+
+  const optionsParams = new URLSearchParams({
+    campus: "v-78",
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-2--a7o",
+    routeOption: "unavailable",
+  });
+  await page.goto(url + "#" + optionsParams);
+  const optionDialog = button("route-choice-dialog");
+  await optionDialog.waitFor();
+  await checkAccessibility(page, "route choice");
+  await optionDialog.getByRole("button", { name: /по улице/i }).click();
+  const streetIsSelected = () =>
+    window.__atlas?.routes.getRoute()?.routeOptionId === "street";
+  await page.waitForFunction(streetIsSelected);
+  assert.equal(
+    new URLSearchParams(new URL(page.url()).hash.slice(1)).get("routeOption"),
+    "street",
+  );
+  await page.reload();
+  await page.waitForFunction(streetIsSelected);
+  assert.equal(await optionDialog.isVisible(), false);
+  await button("route-dock-close").click();
+  assert.equal(new URL(page.url()).hash.includes("routeOption="), false);
 }
 
 async function checkCutouts(browser, url) {
@@ -216,6 +323,56 @@ async function checkCutouts(browser, url) {
           id + " intersects screen cutout",
         );
         await button.tap({ trial: true, timeout: 5000 });
+      }
+      if (width === 390) {
+        const trigger = page.locator("#mode-toggle");
+        const menu = page.locator("#map-view-options");
+        const center = ({ x, y, width, height }) => ({
+          x: x + width / 2,
+          y: y + height / 2,
+        });
+        const start = center(await trigger.boundingBox());
+        const touch = (type, point) =>
+          cdp.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: point ? [point] : [],
+          });
+        await touch("touchStart", start);
+        await touch("touchMove", { x: start.x, y: start.y + 12 });
+        await menu.waitFor();
+        const initialHighlight = await menu.evaluate((element) =>
+          element.style.getPropertyValue("--map-view-highlight-y"),
+        );
+        const target = center(
+          await menu
+            .getByRole("menuitemradio", { name: "Трёхмерное здание" })
+            .boundingBox(),
+        );
+        await touch("touchMove", target);
+        await page.waitForFunction(
+          (initial) =>
+            document
+              .querySelector("#map-view-options")
+              .style.getPropertyValue("--map-view-highlight-y") !== initial,
+          initialHighlight,
+        );
+        await touch("touchEnd");
+        await page.waitForFunction(showsExteriorModel);
+        assert.equal(await menu.isVisible(), false);
+        assert.equal(
+          await page.evaluate(() => window.__atlas.routes.getRoute()?.ok),
+          true,
+        );
+        await page.locator("#route-dock-next").tap();
+        await page.waitForFunction(() => window.__atlas.state.mode === "floor");
+        assert.equal(
+          await trigger.getAttribute("data-map-view-selected"),
+          "3d",
+        );
+        assert.equal(
+          await page.evaluate(() => window.__atlas.routes.getRoute()?.ok),
+          true,
+        );
       }
       console.log("PASS chromium", width + "x" + height, "cutout", insets);
     } finally {

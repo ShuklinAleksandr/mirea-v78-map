@@ -374,6 +374,7 @@ export function createExterior(
     material(photoDetail ? 0x84979c : 0xb8c6b6),
     group,
   );
+  if (roof) roof.userData.exteriorRole = "roof";
   const underside = merged(
     undersideGeos,
     material(0xc5c8bf, { side: THREE.BackSide }),

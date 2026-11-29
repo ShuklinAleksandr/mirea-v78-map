@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { offlineMapPlugin } from "./scripts/lib/offline-map.mjs";
 import { releaseDataPlugin } from "./scripts/lib/release-data.mjs";
 
 export function normalizeBuildBase(value = "/") {
@@ -16,7 +17,7 @@ export function normalizeBuildBase(value = "/") {
 
 export default defineConfig({
   base: normalizeBuildBase(process.env.BUILD_BASE),
-  plugins: [releaseDataPlugin()],
+  plugins: [releaseDataPlugin(), offlineMapPlugin()],
   server: { host: "127.0.0.1", port: 5173, strictPort: false },
   preview: { host: "127.0.0.1", port: 4173, strictPort: false },
   build: {

@@ -6,6 +6,7 @@ import {
   sampleRouteGuidance,
   guidanceAnchorForStep,
   sampleRouteCamera,
+  withRouteCheckpoints,
 } from "../src/map/route-guidance.js";
 import { findRoute } from "../src/data/routing.js";
 
@@ -112,6 +113,36 @@ test("a step at a revisited junction stays after the previous turn on the same f
     position: points[0],
   });
   assert.equal(createRouteGuidance(route).anchors[1].distance, 16);
+});
+
+test("a turn at the destination door shares its step and keeps the corner in the walk", () => {
+  const floorId = "f1";
+  const points = [
+    [0, 0],
+    [20, 0],
+    [20, 0.25],
+  ];
+  const route = {
+    segments: [{ floorId, points }],
+    steps: [
+      { kind: "start", floorId, position: points[0], text: "Начните здесь" },
+      { kind: "walk", floorId, position: points[0], text: "Следуйте по пути" },
+      { kind: "turn", floorId, position: points[1], text: "Поверните направо" },
+      { kind: "arrive", floorId, position: points[2], text: "Вход в Г-103-1" },
+    ],
+  };
+  const prepared = withRouteCheckpoints(route);
+  assert.deepEqual(
+    prepared.steps.map(({ kind }) => kind),
+    ["start", "checkpoint", "arrive"],
+  );
+  assert.equal(prepared.steps.at(-1).text, "Поверните направо. Вход в Г-103-1");
+  assert.deepEqual(prepared.steps.at(-1).position, points[2]);
+  assert.equal(prepared.segments, route.segments);
+  assert.deepEqual(
+    sampleRouteGuidance(createRouteGuidance(prepared), 0, 20).position,
+    points[1],
+  );
 });
 
 test("a stair boundary and separate visits to the same floor remain separate preview sections", () => {

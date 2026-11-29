@@ -6,7 +6,9 @@ import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { variantStorageKey } from "./variant.js";
 import { bindInterfaceControls } from "./interface-controls.js";
+import { bindWinterTheme } from "./winter-theme.js";
 import "./focused-input.css";
+import "./winter-theme.css";
 export const readSaved = (key, fallback) => {
   try {
     const value = JSON.parse(
@@ -494,11 +496,11 @@ export function bindExperience({
   });
   state.routeSnapEnabled = settings.routeSnap;
   state.routeAutoStart = settings.routeAutoStart;
-  if (!["system", "light", "dark"].includes(settings.theme))
+  if (!["system", "light", "dark", "winter"].includes(settings.theme))
     settings.theme = "system";
-  if (!["auto", "low", "balanced", "high"].includes(settings.quality))
+  if (!["auto", "low", "balanced", "high", "ultra"].includes(settings.quality))
     settings.quality = "balanced";
-  if (!["auto", "30", "60"].includes(settings.frameRate))
+  if (!["auto", "30", "60", "144"].includes(settings.frameRate))
     settings.frameRate = "auto";
   const migrateQualityDefault = readSaved("quality-default-version", 0) < 1;
   // The old startup saved "auto" even when nobody chose it. Reset that legacy
@@ -515,17 +517,24 @@ export function bindExperience({
     );
   }
   function applyGraphics() {
+    document.documentElement.dataset.mapQuality = settings.quality;
     autoFrameRate = scene.setQuality(settings.quality)?.autoFrameRate ?? 60;
     applyFrameRate();
   }
+  let winterTheme;
   function applySettings() {
+    const winter = settings.theme === "winter";
+    const reducedMotion = settings.motion || motionQuery.matches;
     const dark =
       settings.theme === "dark" ||
-      (settings.theme === "system" && themeQuery.matches);
+      ((settings.theme === "system" || winter) && themeQuery.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    document.documentElement.dataset.reducedMotion = String(settings.motion);
-    scene.setTheme(dark ? "dark" : "light");
-    scene.setReducedMotion(settings.motion);
+    document.documentElement.dataset.winter = String(winter);
+    document.documentElement.dataset.reducedMotion = String(reducedMotion);
+    if (winter) winterTheme ??= bindWinterTheme();
+    winterTheme?.setEnabled(winter && !reducedMotion, dark);
+    scene.setReducedMotion(reducedMotion);
+    scene.setTheme(dark ? "dark" : "light", { winter });
     scene.setHeadingFollow?.(settings.headingFollow);
     writeSaved("settings", settings);
   }
@@ -569,6 +578,7 @@ export function bindExperience({
     writeSaved("settings", settings);
   };
   themeQuery.addEventListener("change", applySettings);
+  motionQuery.addEventListener("change", applySettings);
   applyGraphics();
   applySettings();
   if (migrateQualityDefault) writeSaved("quality-default-version", 1);

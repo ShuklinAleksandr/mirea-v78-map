@@ -145,13 +145,15 @@ export function routeArrowAnchors(points, spacing = 3) {
 }
 
 const ROUTE_ARROW_SIZE = 16;
+const ROUTE_ACTIVE_ARROW_SIZE = 22;
 const ROUTE_ARROW_SPACING = 44;
+const ROUTE_CHECKPOINT_SPACING = 26;
 const ROUTE_WAYPOINT_SPACING = 23;
 const ROUTE_ARROW_HEIGHT = 0.37;
 const ROUTE_WAYPOINT_HEIGHT = 0.38;
 const ROUTE_CUE_FLOOR_CLEARANCE = 0.18;
 
-function createRouteArrows(count, visibility, dark) {
+function createRouteArrows(count, visibility, dark, highlight = false) {
   const chevron = new THREE.Shape()
     .moveTo(-0.2, -0.19)
     .lineTo(-0.05, -0.19)
@@ -162,7 +164,10 @@ function createRouteArrows(count, visibility, dark) {
     .closePath();
   const shapes = [
     [new THREE.RingGeometry(0.39, 0.5, 24), 0xffffff],
-    [new THREE.CircleGeometry(0.39, 24), dark ? 0x234c94 : 0x174998],
+    [
+      new THREE.CircleGeometry(0.39, 24),
+      highlight ? 0xa34b08 : dark ? 0x234c94 : 0x174998,
+    ],
     [new THREE.ShapeGeometry(chevron).translate(0, 0, 0.01), 0xffffff],
   ];
   for (const [geometry, hex] of shapes) {
@@ -179,11 +184,11 @@ function createRouteArrows(count, visibility, dark) {
     ...visibility,
   });
   const mesh = new THREE.InstancedMesh(geometry, material, count);
-  mesh.name = "Route direction markers";
+  mesh.name = highlight ? "Selected route step" : "Route direction markers";
   mesh.count = 0;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
-  mesh.renderOrder = 10;
+  mesh.renderOrder = highlight ? 15 : 10;
   return mesh;
 }
 
@@ -270,17 +275,13 @@ export function createRouteLayer(
     const leg = {
       points: segment.points,
       distances: lineDistances(segment.points),
+      rounded: segment.roundedCorners > 0,
       stroke,
-      arrows: routeArrowAnchors(segment.points),
+      arrows: route?.hasCheckpoints ? [] : routeArrowAnchors(segment.points),
       traveledDistance: 0,
     };
     legs.set(segment.sourceSegmentIndex, leg);
-    arrows.push(...leg.arrows);
   }
-  const arrowMesh = arrows.length
-    ? createRouteArrows(arrows.length, visibility, dark)
-    : null;
-  if (arrowMesh) group.add(arrowMesh);
   for (const path of stairPaths) {
     for (const [color, linewidth, order] of [
       [dark ? 0x182a49 : 0xffffff, 11, 11],
@@ -368,36 +369,66 @@ export function createRouteLayer(
   }
   const guide = createRouteGuidance(route);
   const transitionCheckpoints = new Map();
-  let endCheckpoint;
+  const arrivalCheckpoints = new Map();
+  let startCheckpoint, endCheckpoint;
   for (const anchor of guide.anchors) {
     const step = route.steps[anchor.stepIndex];
-    if (step.kind !== "turn" && step.kind !== "arrive" && !step.targetFloorId)
-      continue;
     const section = guide.sections[anchor.sectionIndex];
     if (section.floorId !== floorId) continue;
     const leg = legs.get(section.sourceSegmentIndex);
-    if (!leg) continue;
-    const estimatedDistance =
-      (anchor.distance / section.length) * leg.distances.at(-1);
-    const projection = nearestRouteLinePosition(
-      leg.points,
-      step.position,
-      estimatedDistance,
-    );
-    if (!projection) continue;
+    const estimatedDistance = leg
+      ? (anchor.distance / section.length) * leg.distances.at(-1)
+      : 0;
+    const projection =
+      leg && (leg.rounded || !route.hasCheckpoints)
+        ? nearestRouteLinePosition(leg.points, step.position, estimatedDistance)
+        : null;
     const checkpoint = {
       sourceSegmentIndex: section.sourceSegmentIndex,
       stepIndex: anchor.stepIndex,
-      distance: projection.distance,
+      distance: projection?.distance ?? estimatedDistance,
     };
-    if (step.kind === "turn") {
-      if (!overlay) marker(projection.point, "turn", null, checkpoint);
-    } else if (step.kind === "arrive") endCheckpoint = checkpoint;
-    else if (section.transition)
+    if (step.kind === "arrive" || step.kind === "manual-entry")
+      endCheckpoint = checkpoint;
+    else if (step.targetFloorId && section.transition)
       transitionCheckpoints.set(section.transition, checkpoint);
+    else if (route.hasCheckpoints && step.kind === "start")
+      startCheckpoint = checkpoint;
+    else if (route.hasCheckpoints) {
+      const incoming = guide.sections[anchor.sectionIndex - 1]?.transition;
+      if (anchor.distance < 0.001 && incoming?.toFloorId === floorId) {
+        arrivalCheckpoints.set(incoming, checkpoint);
+      } else if (leg) {
+        const point =
+          projection?.point ||
+          routeLinePointAtDistance(leg.points, checkpoint.distance);
+        const length = leg.distances.at(-1);
+        const before = routeLinePointAtDistance(
+          leg.points,
+          Math.min(checkpoint.distance, Math.max(0, length - 0.15)),
+        );
+        const after = routeLinePointAtDistance(
+          leg.points,
+          checkpoint.distance + 0.15,
+        );
+        const angle = -Math.atan2(after[1] - before[1], after[0] - before[0]);
+        leg.arrows.push({ ...checkpoint, point, angle });
+      }
+    } else if (step.kind === "turn" && projection && !overlay)
+      marker(projection.point, "turn", null, checkpoint);
   }
-  if (route?.start?.floorId === floorId)
-    marker(route.start.point, "start", "Старт");
+  const sameEndpoints =
+    guide.sections.length === 1 &&
+    guide.sections[0].length < 0.001 &&
+    route?.start?.floorId === route?.end?.floorId &&
+    isPoint(route?.start?.point) &&
+    isPoint(route?.end?.point) &&
+    Math.hypot(
+      route.start.point[0] - route.end.point[0],
+      route.start.point[1] - route.end.point[1],
+    ) < 0.001;
+  if (route?.start?.floorId === floorId && !(sameEndpoints && endCheckpoint))
+    marker(route.start.point, "start", "Старт", startCheckpoint);
   if (route?.end?.floorId === floorId)
     marker(
       route.end.point,
@@ -414,9 +445,27 @@ export function createRouteLayer(
         transitionCheckpoints.get(transition),
       );
     if (transition.toFloorId === floorId)
-      marker(transition.targetPoint, "arrival", "Продолжение маршрута");
+      marker(
+        transition.targetPoint,
+        "arrival",
+        "Продолжение маршрута",
+        arrivalCheckpoints.get(transition),
+      );
   }
-  checkpoints.sort((a, b) => a.stepIndex - b.stepIndex);
+  for (const leg of legs.values()) arrows.push(...leg.arrows);
+  const candidates = [
+    ...checkpoints,
+    ...arrows.filter((arrow) => arrow.stepIndex != null),
+  ].sort((a, b) => a.stepIndex - b.stepIndex);
+  const arrowMesh = arrows.length
+    ? createRouteArrows(arrows.length, visibility, dark)
+    : null;
+  const activeArrowMesh =
+    arrows.length && route?.hasCheckpoints
+      ? createRouteArrows(1, visibility, dark, true)
+      : null;
+  if (arrowMesh) group.add(arrowMesh);
+  if (activeArrowMesh) group.add(activeArrowMesh);
 
   function paintLeg(leg, distance) {
     if (leg.traveledDistance === distance) return false;
@@ -451,7 +500,7 @@ export function createRouteLayer(
     return true;
   }
 
-  function setProgress(sample) {
+  function setProgress(sample, selection) {
     const sourceIndex = sample?.sourceSegmentIndex;
     const currentLeg = legs.get(sourceIndex);
     const projection =
@@ -474,18 +523,20 @@ export function createRouteLayer(
             : 0;
       changed = paintLeg(leg, distance) || changed;
     }
+    const selectedSource = selection?.sourceSegmentIndex ?? sourceIndex;
+    const selectedStep = selection?.nextStepIndex ?? sample?.nextStepIndex;
     const next =
-      checkpoints.find(
+      candidates.find(
         (point) =>
-          point.sourceSegmentIndex === sourceIndex &&
-          point.stepIndex === sample?.nextStepIndex,
+          point.sourceSegmentIndex === selectedSource &&
+          point.stepIndex === selectedStep,
       ) ||
-      checkpoints.find(
+      candidates.find(
         (point) =>
           point.sourceSegmentIndex === sourceIndex &&
           point.distance > currentDistance + 0.1,
       );
-    for (const checkpoint of checkpoints) {
+    for (const checkpoint of candidates) {
       const { object, ring, dot } = checkpoint;
       const status =
         checkpoint === next
@@ -495,6 +546,11 @@ export function createRouteLayer(
                 checkpoint.distance <= currentDistance)
             ? "passed"
             : "remaining";
+      if (!object) {
+        if (checkpoint.progress !== status) changed = true;
+        checkpoint.progress = status;
+        continue;
+      }
       if (object.userData.routeProgress === status) continue;
       object.userData.routeProgress = status;
       dot.material.color.setHex(
@@ -511,6 +567,7 @@ export function createRouteLayer(
     markers,
     arrows,
     arrowMesh,
+    activeArrowMesh,
     labels,
     paths,
     setProgress,
@@ -622,19 +679,25 @@ export function updateRouteCues(layers, camera, width, height) {
   const rotation = new THREE.Quaternion();
   const matrix = new THREE.Matrix4();
   const scale = new THREE.Vector3();
-  for (const { layer, facingCamera, toLocal } of placements) {
-    const { arrowMesh, arrows, group } = layer;
-    if (!arrowMesh) continue;
+  function placeArrows({ layer, facingCamera, toLocal }, active) {
+    const { arrowMesh, activeArrowMesh, arrows, group } = layer;
+    const mesh = active ? activeArrowMesh : arrowMesh;
+    if (!mesh) return;
+    const size = active ? ROUTE_ACTIVE_ARROW_SIZE : ROUTE_ARROW_SIZE;
+    const spacing = activeArrowMesh
+      ? ROUTE_CHECKPOINT_SPACING
+      : ROUTE_ARROW_SPACING;
     let count = 0;
     for (const arrow of arrows) {
-      if (arrow.passed) continue;
+      if ((arrow.progress === "next") !== active || (!active && arrow.passed))
+        continue;
       position.set(arrow.point[0], ROUTE_ARROW_HEIGHT, arrow.point[1]);
       worldPosition.copy(position).applyMatrix4(group.matrixWorld);
       project(worldPosition);
+      if (!inViewport(active ? 0 : size / 2)) continue;
       if (
-        !inViewport(ROUTE_ARROW_SIZE / 2) ||
-        near(waypoints, ROUTE_WAYPOINT_SPACING) ||
-        near(placed, ROUTE_ARROW_SPACING)
+        !active &&
+        (near(waypoints, ROUTE_WAYPOINT_SPACING) || near(placed, spacing))
       )
         continue;
       const units = unitsPerPixel(worldPosition);
@@ -646,25 +709,25 @@ export function updateRouteCues(layers, camera, width, height) {
         .project(camera);
       const dx = (direction.x - projected.x) * width;
       const dy = (direction.y - projected.y) * height;
-      if (Math.hypot(dx, dy) < 1) continue;
+      if (!active && Math.hypot(dx, dy) < 1) continue;
       rotation
         .setFromAxisAngle(axis, Math.atan2(dy, dx))
         .premultiply(facingCamera);
-      scale.setScalar(
-        floorClearScale(units, ROUTE_ARROW_SIZE / 2, toLocal) *
-          ROUTE_ARROW_SIZE,
-      );
-      arrowMesh.setMatrixAt(count++, matrix.compose(position, rotation, scale));
+      scale.setScalar(floorClearScale(units, size / 2, toLocal) * size);
+      mesh.setMatrixAt(count++, matrix.compose(position, rotation, scale));
       placed.push(screen.clone());
     }
-    arrowMesh.count = count;
-    if (count) arrowMesh.instanceMatrix.needsUpdate = true;
+    mesh.count = count;
+    if (count) mesh.instanceMatrix.needsUpdate = true;
   }
+  for (const placement of placements) placeArrows(placement, true);
+  for (const placement of placements) placeArrows(placement, false);
 }
 
 export function disposeRouteLayer(layer) {
   if (!layer) return;
   layer.arrowMesh?.dispose();
+  layer.activeArrowMesh?.dispose();
   layer.group.traverse((object) => {
     object.geometry?.dispose();
     for (const material of [].concat(object.material || [])) material.dispose();
