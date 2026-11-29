@@ -211,6 +211,14 @@ export class AtlasScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.94;
+    this.renderer.domElement.addEventListener("webglcontextlost", () => {
+      this.gpuContextLost = true;
+    });
+    this.renderer.domElement.addEventListener("webglcontextrestored", () => {
+      this.gpuContextLost = false;
+      // The renderer has new GPU buffers even when the camera has been idle.
+      this.invalidate(true);
+    });
     host.prepend(this.renderer.domElement);
     this.renderer.domElement.setAttribute(
       "aria-label",
@@ -3855,6 +3863,7 @@ export class AtlasScene {
     }
   }
   animate(time = performance.now()) {
+    if (this.gpuContextLost) return false;
     if (
       this.viewportWidth &&
       this.displayPixelRatio !== globalThis.devicePixelRatio

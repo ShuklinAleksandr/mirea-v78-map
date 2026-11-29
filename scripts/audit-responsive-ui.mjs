@@ -145,6 +145,30 @@ async function checkChangingWindow(page, url) {
   );
   await page.reload();
   await page.waitForFunction(showsExteriorModel);
+  if (page.context().browser().browserType().name() === "chromium") {
+    const frames = await page.evaluate(() => {
+      const { scene } = window.__atlas;
+      const gl = scene.renderer.getContext();
+      const extension = gl.getExtension("WEBGL_lose_context");
+      scene.renderer.domElement.addEventListener(
+        "webglcontextlost",
+        () => {
+          setTimeout(() => extension.restoreContext(), 150);
+        },
+        { once: true },
+      );
+      extension.loseContext();
+      return scene.renderedFrames;
+    });
+    await page.waitForFunction((before) => {
+      const { scene } = window.__atlas;
+      return (
+        !scene.renderer.getContext().isContextLost() &&
+        scene.renderedFrames > before &&
+        scene.renderer.info.memory.geometries > 0
+      );
+    }, frames);
+  }
   await button("settings-open").click();
   await button("theme-setting").selectOption("winter");
   await page.waitForFunction(() => {
