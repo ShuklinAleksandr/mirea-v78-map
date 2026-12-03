@@ -1352,6 +1352,10 @@ dialog::backdrop {
 }
 .settings-content {
   padding: 8px 24px 24px;
+  overflow-wrap: anywhere;
+}
+.settings-content p {
+  max-inline-size: 100%;
 }
 .settings-content > label:not(.toggle-row) {
   display: flex;
@@ -1364,6 +1368,7 @@ dialog::backdrop {
   border-bottom: 1px solid var(--line);
 }
 .settings-content select {
+  min-inline-size: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
