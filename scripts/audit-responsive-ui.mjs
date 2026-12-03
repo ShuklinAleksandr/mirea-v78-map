@@ -595,6 +595,11 @@ async function run(engine, url) {
           args: ["--enable-unsafe-swiftshader"],
         }
       : {}),
+    // Hosted Linux runners provide Mesa software rendering under Xvfb.
+    // Firefox may otherwise disable WebGL during its GPU capability probe.
+    ...(engine === "firefox" && process.platform === "linux"
+      ? { firefoxUserPrefs: { "webgl.force-enabled": true } }
+      : {}),
   });
   try {
     await checkCampusNavigation(browser, url);
