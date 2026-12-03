@@ -1,0 +1,49 @@
+.error-state.plan-fallback {
+  position: fixed;
+  z-index: 25;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(14px + var(--safe-top)) calc(12px + var(--safe-right))
+    calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+.plan-fallback h1 {
+  font-size: clamp(1.2rem, 5vw, 1.8rem);
+  margin-block: 0;
+  text-align: center;
+}
+.plan-fallback p {
+  margin: 0;
+  padding: 0;
+}
+.plan-fallback p:empty {
+  display: none;
+}
+#fallback-controls {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#fallback-controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+#fallback-controls select,
+#fallback-controls a {
+  min-height: 44px;
+  max-width: 100%;
+}
+#fallback-controls a {
+  display: inline-flex;
+  align-items: center;
+}
+#fallback-plan {
+  width: min(100%, 960px);
+  min-height: 100px;
+  object-fit: contain;
+  background: white;
+  border-radius: 8px;
+}

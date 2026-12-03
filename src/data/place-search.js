@@ -4,7 +4,11 @@ export const PLACE_CATEGORIES = [
     label: "Еда",
     terms: "столовая столовые кафе еда буфет буфеты поесть",
   },
-  { id: "toilet", label: "Туалеты", terms: "туалет туалеты санузел уборная" },
+  {
+    id: "toilet",
+    label: "Туалеты",
+    terms: "туалет туалеты санузел санузлы уборная уборные wc",
+  },
   { id: "cloakroom", label: "Гардероб", terms: "гардероб гардеробы одежда" },
   { id: "medical", label: "Медпункт", terms: "медпункт врач помощь" },
   { id: "entrance", label: "Входы", terms: "вход входы выход выходы" },
@@ -87,6 +91,18 @@ export function categoryForPlaceQuery(query) {
         return normalized === q || (q.length >= 3 && normalized.startsWith(q));
       }),
     )?.id || null
+  );
+}
+
+// A full facility name such as "Туалет Ж" still requests its map labels,
+// while the results themselves retain the qualifier supplied by the user.
+export function requestedMapCategory(query, category) {
+  return (
+    category ||
+    categoryForPlaceQuery(query) ||
+    (/^(?:туалет|уборная|санузел|wc)\s/iu.test(String(query || "").trim())
+      ? "toilet"
+      : null)
   );
 }
 

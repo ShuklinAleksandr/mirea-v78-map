@@ -109,5 +109,5 @@ export function switchInterface() {
 }
 export function initializeInterface() {
   document.documentElement.dataset.interface = "next";
-  document.title = "МИРЭА · Вернадского, 78";
+  document.title = "Карта кампусов РТУ МИРЭА";
 }

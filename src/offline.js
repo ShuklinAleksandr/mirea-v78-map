@@ -66,7 +66,7 @@ export async function prepareOfflineMap(canReloadMap) {
         active.addEventListener("statechange", updateStatus, { once: true });
       } else if (active?.state === "activated") {
         status.textContent =
-          "Карта Вернадского, 78 сохранена. Поиск, этажи и маршруты доступны без сети.";
+          "Карты кампусов сохранены. Поиск, этажи и маршруты доступны без сети.";
       } else if (
         !registration.installing &&
         !registration.waiting &&

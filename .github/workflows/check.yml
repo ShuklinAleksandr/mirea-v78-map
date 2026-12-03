@@ -29,3 +29,24 @@ jobs:
           python-version: '3.13'
       - run: npm ci
       - run: npm run check
+
+  responsive-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: xvfb-run -a npm run test:ui -- ${{ matrix.browser }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"

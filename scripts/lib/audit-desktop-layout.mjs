@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkControlLayout } from "./audit-control-layout.mjs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -35,6 +36,7 @@ export async function checkDesktopLayout(page, { width, height }) {
   assert.ok(bounds.panelLeft >= 0 && bounds.panelRight < bounds.helpLeft);
   assert.ok(bounds.helpBottom <= height + 1);
 
+  await checkControlLayout(page, "карта на большом экране");
   await activate(page.locator("#desktop-collapse"));
   assert.equal(await search.getAttribute("aria-expanded"), "false");
   assert.equal(
@@ -50,6 +52,7 @@ export async function checkDesktopLayout(page, { width, height }) {
     true,
   );
   await page.locator("#search").fill("Г-209");
+  await checkControlLayout(page, "результаты поиска");
   await activate(page.locator("#results button").first());
   await page.locator("#room-card").waitFor({ state: "visible" });
   assert.match(await page.locator("#room-card h2").innerText(), /Г-209/);
@@ -62,6 +65,7 @@ export async function checkDesktopLayout(page, { width, height }) {
       .evaluate((dialog) => dialog.open),
     true,
   );
+  await checkControlLayout(page, "справка");
   await activate(page.locator("#desktop-help-close"));
   const mode = page.locator("#mode-toggle");
   const projection = await mode.getAttribute("data-map-view-selected");

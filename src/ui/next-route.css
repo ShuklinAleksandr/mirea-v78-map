@@ -209,28 +209,6 @@
     z-index: 1;
     background: var(--paper);
   }
-  [data-interface] [data-route-available="true"] .map-tools {
-    top: calc(60px + var(--safe-top));
-    left: calc(8px + var(--safe-left));
-    right: auto;
-    width: max-content;
-    max-width: calc(100% - 88px - var(--safe-left) - var(--safe-right));
-    flex-direction: row;
-    gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  [data-route-available="true"] .map-tools > * {
-    flex-shrink: 0;
-  }
-  [data-route-available="true"] .zoom-tools {
-    flex-direction: row;
-  }
-  [data-route-available="true"] .zoom-tools button + button {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
-
   [data-interface="next"] [data-route-navigation="true"] .route-guidance-dock {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -493,5 +471,44 @@
   [data-interface] .route-dock-details svg,
   [data-interface] .route-dock-next svg {
     display: none;
+  }
+}
+
+/* In compact portrait layouts the second row leaves the location prompt,
+   place card and route button clear. The floor picker owns its right end. */
+@media (width < 520px),
+  (max-width: 700px) and (orientation: portrait),
+  (max-width: 700px) and (height > 520px) {
+  [data-interface] .map-tools {
+    top: calc(60px + var(--safe-top));
+    left: calc(8px + var(--safe-left));
+    right: auto;
+    width: max-content;
+    max-width: calc(100% - 88px - var(--safe-left) - var(--safe-right));
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .map-tools > * {
+    flex-shrink: 0;
+  }
+  .map-tools .zoom-tools {
+    flex-direction: row;
+  }
+  .map-tools .zoom-tools button + button {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  body:has(.sidebar.expanded)
+    :is(
+      .map-top,
+      .topbar,
+      #next-floor-open,
+      .map-tools,
+      .floor-rail,
+      .location-pick-banner
+    ) {
+    visibility: hidden;
   }
 }

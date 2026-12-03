@@ -38,8 +38,17 @@
   #mode-toggle,
   #building-view-toggle {
     background:
-      linear-gradient(155deg, var(--glass-glint), transparent 46%),
-      color-mix(in srgb, var(--paper) var(--glass-control-opacity), transparent);
+      linear-gradient(
+        155deg,
+        var(--glass-glint),
+        transparent 46%,
+        var(--glass-reflection)
+      ),
+      color-mix(
+        in srgb,
+        var(--glass-tint) var(--glass-control-opacity),
+        transparent
+      );
     -webkit-backdrop-filter: var(
       --glass-filter,
       blur(6px) saturate(1.2) brightness(var(--glass-backdrop-brightness, 1))

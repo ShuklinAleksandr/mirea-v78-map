@@ -124,6 +124,98 @@ test("room badges keep the same size at both zooms and skip overlapping neighbor
   }
 });
 
+test("bathroom labels appear on explicit lookup or selection in both projections", () => {
+  for (const plan of [true, false]) {
+    const camera = plan
+      ? new THREE.OrthographicCamera(-30, 30, 30, -30, 0.1, 1000)
+      : new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
+    camera.up.set(0, 0, -1);
+    camera.position.set(0, 60, plan ? 0 : 8);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const labels = ["room", "toilet", "toilet"].map((category, i) => ({
+      id: String(i),
+      kind: "room",
+      category,
+      roomRadius: 2,
+      position: new THREE.Vector3((i - 1) * 12, 0.13, 0),
+      el: {
+        textContent: category === "toilet" ? "Туалет" : "Г-209",
+        style: {},
+        classList: { toggle() {} },
+      },
+    }));
+    const view = Object.assign(Object.create(AtlasScene.prototype), {
+      mode: "floor",
+      plan,
+      camera,
+      labelsOn: true,
+      roomLabels: labels,
+      host: {
+        clientWidth: 480,
+        clientHeight: 480,
+        getBoundingClientRect: () => ({ x: 0, y: 0 }),
+      },
+      labelObstacles: [],
+      updateUserLocationOverlay: () => null,
+      invalidate() {},
+    });
+    const visible = () => {
+      view.updateLabels();
+      return labels
+        .filter((label) => label.el.style.display === "block")
+        .map(({ id }) => id);
+    };
+    assert.deepEqual(visible(), ["0"]);
+    view.setPlaceLabelCategory("toilet");
+    assert.deepEqual(visible(), ["0", "1", "2"]);
+    view.setPlaceLabelCategory(null);
+    view.selectedId = "1";
+    assert.deepEqual(visible(), ["0", "1"]);
+    view.labelsOn = false;
+    assert.deepEqual(visible(), []);
+  }
+});
+
+test("label measurements follow the actual font and selection without remeasuring camera movement", () => {
+  let reads = 0,
+    width = 40,
+    selectedStyle = false;
+  const label = {
+    id: "room",
+    el: {
+      isConnected: true,
+      style: {},
+      classList: {
+        toggle(_name, value) {
+          selectedStyle = value;
+        },
+      },
+      get offsetWidth() {
+        reads++;
+        return width + (selectedStyle ? 10 : 0);
+      },
+      offsetHeight: 24,
+    },
+  };
+  const view = Object.assign(Object.create(AtlasScene.prototype), {
+    labelMetricVersion: 0,
+    labelOrder: {},
+    roomLabels: [label],
+  });
+  view.measureLabelBoxes();
+  assert.equal(label.boxWidth, 40);
+  view.measureLabelBoxes();
+  assert.equal(reads, 1);
+  width = 80;
+  view.labelMetricVersion++;
+  view.measureLabelBoxes();
+  assert.equal(label.boxWidth, 80);
+  view.selectedId = "room";
+  view.labelOrder = {};
+  view.measureLabelBoxes();
+  assert.equal(label.boxWidth, 90);
+});
 test("detail scale hysteresis keeps room and stair names stable around zoom thresholds", () => {
   let visible;
   for (const [scale, expected] of [

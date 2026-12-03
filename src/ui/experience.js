@@ -50,7 +50,7 @@ export async function shareView(hash, toast) {
   const url = native
     ? nativeShareLink(hash)
     : `${location.origin}${location.pathname}${location.search || ""}${hash}`;
-  const title = "МИРЭА · Вернадского, 78";
+  const title = "Карта кампусов РТУ МИРЭА";
   try {
     if (native) {
       // The native plugin's url field supports http(s)/file, not our custom scheme.
@@ -108,12 +108,17 @@ export function bindExperience({
   const editingResults = () =>
     $(editingField === "search" ? "#results" : "#route-results");
   const searchSuggestions = [$("#place-categories"), $("#saved-places")];
+  const clearButtons = [
+    $("#search-clear"),
+    $("#route-from-clear"),
+    $("#route-to-clear"),
+  ];
   const staysInEditor = (target) =>
     target === editingInput ||
     target === handle ||
+    (editingField && target === $("#" + editingField + "-clear")) ||
     (editingField === "search" &&
-      (target === $("#search-clear") ||
-        searchSuggestions.some((section) => section.contains(target)))) ||
+      searchSuggestions.some((section) => section.contains(target))) ||
     editingResults().contains(target);
   function holdEditingPointer(event) {
     if (
@@ -423,7 +428,7 @@ export function bindExperience({
       if (editingInput === input) leaveEditingFocus(event);
     });
   }
-  for (const control of [handle, $("#search-clear")]) {
+  for (const control of [handle, ...clearButtons]) {
     control.addEventListener("focusout", leaveEditingFocus);
     control.addEventListener("mousedown", (event) => {
       if (
@@ -434,7 +439,8 @@ export function bindExperience({
         event.preventDefault();
     });
   }
-  $("#search-clear").addEventListener("pointerdown", holdEditingPointer);
+  for (const button of clearButtons)
+    button.addEventListener("pointerdown", holdEditingPointer);
   for (const results of [
     $("#results"),
     $("#route-results"),
@@ -611,7 +617,7 @@ export function bindExperience({
     .then((pkg) => {
       if (pkg)
         $("#offline-status").textContent =
-          `Карта Вернадского, 78 сохранена на устройстве · ${Math.round(pkg.bytes / 1024 / 1024)} МБ. Поиск и маршруты работают без сети. Данные обновляются вместе с приложением.`;
+          `Карты кампусов сохранены на устройстве · ${Math.round(pkg.bytes / 1024 / 1024)} МБ. Поиск и маршруты работают без сети. Данные обновляются вместе с приложением.`;
     })
     .catch(() => {});
   function renderSaved() {

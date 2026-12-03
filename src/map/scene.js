@@ -327,12 +327,26 @@ export class AtlasScene {
       this.mouseEvent = null;
       this.showHover(null);
     });
+    // Text scaling can change a badge's intrinsic width without resizing the map.
+    const fontProbe = document.createElement("span");
+    fontProbe.className = "map-label-font-probe";
+    fontProbe.textContent = "Г-213 Туалет Ж";
+    fontProbe.setAttribute("aria-hidden", "true");
+    host.append(fontProbe);
+    this.labelMetricVersion = 0;
+    document.fonts?.addEventListener("loadingdone", () => {
+      this.labelMetricVersion++;
+      this.invalidate();
+    });
     this.labelObstacles = [...document.querySelectorAll(LABEL_OBSTACLES)];
     this.resizeObserver = new ResizeObserver((entries) => {
+      if (entries.some(({ target }) => target === host || target === fontProbe))
+        this.labelMetricVersion++;
       if (entries.some(({ target }) => target === host)) this.resize();
       else this.invalidate();
     });
     this.resizeObserver.observe(host);
+    this.resizeObserver.observe(fontProbe);
     for (const element of this.labelObstacles)
       this.resizeObserver.observe(element);
     // Moving the window between monitors can change pixel density without
@@ -2737,7 +2751,10 @@ export class AtlasScene {
             () => this.callbacks.onRoom?.(displayPlace),
             p.id,
             anchor?.radius,
-            { roomNumber: p.kind === "room" && /\d/u.test(displayPlace.label) },
+            {
+              roomNumber: p.kind === "room" && /\d/u.test(displayPlace.label),
+              category: placeCategory(displayPlace),
+            },
           );
       }
     }
@@ -3657,6 +3674,7 @@ export class AtlasScene {
       id,
       roomRadius,
       roomNumber: options.roomNumber,
+      category: options.category,
     });
     return el;
   }
@@ -3755,6 +3773,41 @@ export class AtlasScene {
       label.onRoute = target.onRoute;
     }
   }
+  setPlaceLabelCategory(category) {
+    if (category === this.placeLabelCategory) return;
+    this.placeLabelCategory = category;
+    this.invalidate();
+  }
+  measureLabelBoxes() {
+    if (
+      this.measuredLabelOrder === this.labelOrder &&
+      this.measuredLabelVersion === this.labelMetricVersion
+    )
+      return;
+    this.measuredLabelOrder = this.labelOrder;
+    this.measuredLabelVersion = this.labelMetricVersion;
+    const pending = [];
+    for (const label of this.roomLabels) {
+      const selected = label.id != null && label.id === this.selectedId;
+      if (
+        !label.el.isConnected ||
+        (label.metricVersion === this.labelMetricVersion &&
+          label.selected === selected)
+      )
+        continue;
+      label.selected = selected;
+      label.el.classList.toggle("selected", selected);
+      label.el.style.display = "block";
+      pending.push(label);
+    }
+    // Batch style writes and reads. Placement restores display before paint.
+    // Pan/zoom reuses these dimensions, including the phone's enlarged font.
+    for (const label of pending) {
+      label.boxWidth = label.el.offsetWidth;
+      label.boxHeight = label.el.offsetHeight;
+      label.metricVersion = this.labelMetricVersion;
+    }
+  }
   updateLabels() {
     this.updateStairActions();
     const width = this.host.clientWidth,
@@ -3801,12 +3854,14 @@ export class AtlasScene {
     if (
       previous?.source !== this.roomLabels ||
       previous.count !== this.roomLabels.length ||
-      previous.selectedId !== this.selectedId
+      previous.selectedId !== this.selectedId ||
+      previous.category !== this.placeLabelCategory
     ) {
       this.labelOrder = {
         source: this.roomLabels,
         count: this.roomLabels.length,
         selectedId: this.selectedId,
+        category: this.placeLabelCategory,
         labels: [...this.roomLabels].sort(
           (a, b) =>
             Number(Boolean(b.activeFloor)) - Number(Boolean(a.activeFloor)) ||
@@ -3817,10 +3872,23 @@ export class AtlasScene {
             (b.id === this.selectedId) - (a.id === this.selectedId) ||
             (b.kind === "stairs") - (a.kind === "stairs") ||
             (b.kind === "stair-action") - (a.kind === "stair-action") ||
-            (b.kind === "building") - (a.kind === "building"),
+            (b.kind === "building") - (a.kind === "building") ||
+            Number(
+              Boolean(
+                this.placeLabelCategory &&
+                  b.category === this.placeLabelCategory,
+              ),
+            ) -
+              Number(
+                Boolean(
+                  this.placeLabelCategory &&
+                    a.category === this.placeLabelCategory,
+                ),
+              ),
         ),
       };
     }
+    this.measureLabelBoxes();
     let contextCount = 0;
     const p = new THREE.Vector3();
     const forward = this.camera.getWorldDirection(new THREE.Vector3());
@@ -3860,6 +3928,9 @@ export class AtlasScene {
         !selected &&
         label.kind !== "building";
       if (
+        (label.category === "toilet" &&
+          this.placeLabelCategory !== "toilet" &&
+          !selected) ||
         (!routeLabel && !showContext && !showSelectedRoom && !showStairName) ||
         (routeLabel && this.cleanMap && this.buildingOverview) ||
         (countsTowardLimit && contextCount >= contextLimit)
@@ -3914,11 +3985,13 @@ export class AtlasScene {
       const levelLabel = String(label.id).startsWith("level-");
       // Reserve the tap area as well as the visible badge for floor buttons.
       const tappableFloor = stairAction || levelLabel;
-      const w = compact
-        ? Math.min(112, Math.max(24, label.el.textContent.length * 7 + 8))
-        : Math.max(24, label.el.textContent.length * 7.5 + 16) +
-          (tappableFloor ? 4 : 0);
-      const h = tappableFloor ? 40 : 24;
+      const w =
+        (label.boxWidth ||
+          (compact
+            ? Math.min(112, Math.max(24, label.el.textContent.length * 7 + 8))
+            : Math.max(24, label.el.textContent.length * 7.5 + 16))) +
+        (tappableFloor ? 4 : 0);
+      const h = (label.boxHeight || 24) + (tappableFloor ? 16 : 0);
       const inset = h / 2 + 4;
       const labelGapX = compact
         ? 7

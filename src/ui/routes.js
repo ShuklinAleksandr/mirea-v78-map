@@ -1,3 +1,4 @@
+import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
 import { shareView } from "./experience.js";
@@ -16,7 +17,10 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../data/route-location-display.js";
 import { findNextPlaces } from "../data/next-place-search.js";
-import { normalizePlaceQuery } from "../data/place-search.js";
+import {
+  normalizePlaceQuery,
+  requestedMapCategory,
+} from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
 import { isNextInterface } from "./variant.js";
@@ -48,6 +52,7 @@ export function bindRoutes({
   saveView,
   updateUI,
   getUserOrigin,
+  getSearchLabelCategory,
   onLocate,
   onRefineLocation,
   onConfirmFloor,
@@ -122,13 +127,32 @@ export function bindRoutes({
     }
     $("#explore-panel").hidden = routeMode;
     $("#route-panel").hidden = !routeMode;
+    const supported = campusHasRoutes(state.campus?.id);
+    $("#route-use-entrance").hidden = !campusEntrance(
+      state.campus?.id,
+      state.search,
+    );
+    $("#route-build").disabled = !supported;
+    if (routeMode && !supported)
+      status(
+        "Для этой площадки доступны схемы этажей. Данные о проходах для маршрута отсутствуют.",
+      );
+    scene.setPlaceLabelCategory?.(
+      routeMode ? null : getSearchLabelCategory?.(),
+    );
     closeRoom();
   }
+  $("#route-use-entrance").onclick = () => {
+    const entrance = campusEntrance(state.campus?.id, state.search);
+    if (!entrance) return;
+    setEndpoint("from", entrance);
+    if (to) build();
+  };
   $("#route-back-search").onclick = () => experience.openSearch();
   $("#route-open").onclick = () => {
     panel(true);
     experience.expand(!route);
-    if (!route && (!from || !to)) {
+    if (campusHasRoutes(state.campus?.id) && !route && (!from || !to)) {
       const key = to ? "from" : "to";
       if (viewportLayout() === "desktop") focusEndpoint(key);
       else candidates(key);
@@ -165,6 +189,7 @@ export function bindRoutes({
     saveView();
   }
   function closeResults() {
+    if (!$("#route-panel").hidden) scene.setPlaceLabelCategory?.(null);
     $("#route-results").hidden = true;
     for (const key of ["from", "to"])
       $("#route-" + key).setAttribute("aria-expanded", "false");
@@ -232,27 +257,29 @@ export function bindRoutes({
       );
       return true;
     }
+    // Opening a destination card may reuse a known origin. Only the
+    // explicit "От меня" action should ask for new location or refinement.
+    if (quiet) return false;
     if (isCurrentUserLocation(state.userLocation)) {
       pendingCurrentOrigin = null;
       if (state.routeSnapEnabled && state.userLocation?.source === "gps") {
         status(result.message, true);
-        if (!quiet) toast(result.message);
+        toast(result.message);
       } else {
         status(
           "Уточните свою точку на выбранном плане этажа для начала маршрута.",
           true,
         );
-        if (!quiet)
-          toast("Уточните точку на плане, чтобы начать маршрут от себя.");
+        toast("Уточните точку на плане, чтобы начать маршрут от себя.");
         onRefineLocation?.();
       }
     } else if (onLocate) {
-      pendingCurrentOrigin = { open, quiet };
+      pendingCurrentOrigin = { open };
       status("Получаем геопозицию для начала маршрута…");
       if (onLocate() === false) locationChanged();
     } else {
       status(result.message, true);
-      if (!quiet) toast(result.message);
+      toast(result.message);
     }
     refreshCurrentOriginButton();
     return false;
@@ -464,6 +491,7 @@ export function bindRoutes({
     const value = $("#route-" + key).value;
     const selected = key === "from" ? from : to;
     const query = selected?.label === value ? "" : value;
+    scene.setPlaceLabelCategory?.(requestedMapCategory(query));
     const q = normalizePlaceQuery(query);
     const list = $("#route-results");
     const destinations = state.search.filter(canChooseEndpoint);
@@ -549,13 +577,20 @@ export function bindRoutes({
     input.onclick = () => {
       if ($("#route-results").hidden) candidates(key);
     };
-    input.oninput = () => {
+    const editEndpoint = () => {
       if (key === "from") {
         from = null;
         pendingCurrentOrigin = null;
+        refreshCurrentOriginButton();
       } else to = null;
       invalidate();
       candidates(key);
+    };
+    input.oninput = editEndpoint;
+    $("#route-" + key + "-clear").onclick = () => {
+      input.value = "";
+      input.focus({ preventScroll: true });
+      editEndpoint();
     };
     input.onkeydown = (e) => {
       if (e.key === "ArrowDown") {
@@ -598,9 +633,11 @@ export function bindRoutes({
     }
   };
   $("#route-swap").onclick = () => {
+    const originText = $("#route-from").value;
+    $("#route-from").value = $("#route-to").value;
+    $("#route-to").value = originText;
+    pendingCurrentOrigin = null;
     [from, to] = [to, from];
-    $("#route-from").value = from?.label || "";
-    $("#route-to").value = to?.label || "";
     invalidate();
     closeResults();
     refreshCurrentOriginButton();
@@ -1376,6 +1413,7 @@ export function bindRoutes({
     previewFrame = requestAnimationFrame(frame);
   }
   async function build({ allowAutoStart = true, preferredOptionId } = {}) {
+    if (!campusHasRoutes(state.campus?.id)) return;
     // “Done” on a phone and tabbing between fields leave typed text in place.
     // A complete unique label identifies the same record as a tap on its suggestion.
     for (const [key, selected] of [
@@ -1655,12 +1693,12 @@ export function bindRoutes({
       return true;
     },
     pauseGuidance: () => pausePreview(),
-    setEndpoint: (key, room, { open = true } = {}) => {
+    setEndpoint: (key, room, { open = true, focus = true } = {}) => {
       setEndpoint(key, room);
       if (open) {
         panel(true);
         experience.expand(true);
-        focusEndpoint(key === "from" ? "to" : "from");
+        if (focus) focusEndpoint(key === "from" ? "to" : "from");
       }
     },
     clearOrigin() {
@@ -1668,6 +1706,7 @@ export function bindRoutes({
       pendingCurrentOrigin = null;
       from = null;
       $("#route-from").value = "";
+      refreshCurrentOriginButton();
       invalidate();
     },
     setOrigin: (room, { open = false } = {}) => {

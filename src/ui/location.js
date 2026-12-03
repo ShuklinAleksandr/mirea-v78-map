@@ -143,13 +143,20 @@ export function bindLocation({
     }
   }
 
+  const hasGpsRegistration = () => state.campus?.id === "v-78";
   function refresh() {
+    const gpsAvailable = hasGpsRegistration();
+    const surveyEntry = $("#gps-survey-open");
+    if (surveyEntry) surveyEntry.hidden = !gpsAvailable;
+    $("#location-gps").hidden = !gpsAvailable;
     refreshRefinements();
     $("#location-current").textContent = describeUserLocation(
       state.userLocation,
       state.floorData,
     );
-    $("#location-feedback").textContent = tracking.reason;
+    $("#location-feedback").textContent = gpsAvailable
+      ? tracking.reason
+      : "Для этого кампуса геопозиция внутри здания пока не настроена. Укажите точку на плане.";
     $("#location-gps").textContent = tracking.enabled
       ? "Остановить геопозицию"
       : "Включить геопозицию";
@@ -425,7 +432,7 @@ export function bindLocation({
     }
   }
   function startTracking({ passive = false, revealFailure = false } = {}) {
-    if (tracking.enabled) return;
+    if (tracking.enabled || !hasGpsRegistration()) return;
     calibration = null;
     holdManual = false;
     tracking.enabled = true;
@@ -454,6 +461,10 @@ export function bindLocation({
   }
   function locate({ passive = false, retry = false } = {}) {
     const manual = !tracking.enabled && state.userLocation?.source === "manual";
+    if (!hasGpsRegistration() && !manual) {
+      if (!passive) open();
+      return false;
+    }
     if (
       !tracking.enabled &&
       ((tracking.status === "error" && !retry && !manual) ||
@@ -636,7 +647,7 @@ export function bindLocation({
     const point = previewPicking();
     if (point) pick(point);
   };
-  $("#location-clear").onclick = () => {
+  function clearLocation() {
     stopTracking();
     calibration = null;
     rawFix = null;
@@ -646,7 +657,8 @@ export function bindLocation({
     tracking.status = "off";
     tracking.reason = "";
     publish(null);
-  };
+  }
+  $("#location-clear").onclick = clearLocation;
   $("#location-reset-correction").onclick = () => {
     calibration = null;
     holdManual = false;
@@ -763,6 +775,7 @@ export function bindLocation({
     cancelPicking: stopPicking,
     startTracking,
     stopTracking,
+    clearLocation,
     routeOrigin,
     confirmRouteFloor(selection) {
       const selected = normalizeTrackingFloor(selection, state.floorData);

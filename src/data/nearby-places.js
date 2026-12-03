@@ -301,6 +301,9 @@ export function rankNearbyPlaces(
         graph &&
         rankGraphPlaces(records, position, graph);
   if (byGraph) return byGraph;
+  const metric =
+    manifest?.campuses?.find((campus) => campus.id === position.campusId)
+      ?.units !== "map-units";
   const originFloor = floorFor(manifest, position);
   const originLevel = Number.isFinite(position.physicalLevel)
     ? position.physicalLevel
@@ -308,6 +311,7 @@ export function rankNearbyPlaces(
   const items = records.map((room) => {
     const level = placeLocation(room, floorFor(manifest, room)).physicalLevel;
     const comparable =
+      metric &&
       Number.isFinite(originLevel) &&
       originLevel === level &&
       room.campusId === position.campusId &&

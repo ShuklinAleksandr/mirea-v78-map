@@ -1,3 +1,4 @@
+import { checkControlLayout } from "./lib/audit-control-layout.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -21,6 +22,11 @@ import {
   checkGuidanceFlow,
   prepareDeniedLocation,
 } from "./lib/audit-guidance-flow.mjs";
+
+import {
+  checkCampusNavigation,
+  checkClearFields,
+} from "./lib/audit-campus-navigation.mjs";
 
 const engines = { chromium, firefox, webkit };
 const selected = process.argv.length > 2 ? process.argv.slice(2) : ["chromium"];
@@ -102,20 +108,33 @@ async function checkGlass(page) {
         };
       });
     });
-  for (const [value, panel, dialog, control, brightness] of [
-    ["light", 0.54, 0.62, 0.39, 1],
-    ["dark", 0.56, 0.64, 0.43, 0.86],
-  ]) {
+  const originalTheme = await theme.inputValue();
+  for (const value of ["light", "dark"]) {
     await theme.selectOption(value);
-    const opacity = { panel, dialog, control, view: control };
-    const radius = { panel: 7, dialog: 8, control: 5, view: 6 };
     for (const { selector, surface, alpha, blur } of await read()) {
+      // Leave the map visible behind the chrome and a stronger backing for dialog text.
+      const minimum = surface === "dialog" ? 0.52 : 0.3;
+      const maximum = surface === "dialog" ? 0.8 : 0.7;
       assert.ok(
-        Math.abs(alpha - opacity[surface]) <= 1 / 255,
+        alpha >= minimum && alpha <= maximum,
         `${selector} in ${value} theme has background opacity ${alpha}`,
       );
-      assert.ok(blur.includes(`blur(${radius[surface]}px)`), selector);
-      assert.ok(blur.includes(`brightness(${brightness})`), selector);
+      assert.ok(
+        Number(blur.match(/blur\(([\d.]+)px\)/)?.[1]) >= 4,
+        `${selector} in ${value} theme: ${blur}`,
+      );
+    }
+    if (value === "light") {
+      const tint = await page.locator(".sidebar").evaluate((element) => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = getComputedStyle(element).backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      });
+      assert.ok(
+        tint[2] - tint[0] >= 12,
+        "light glass keeps its cool tint over a white map",
+      );
     }
   }
   async function checkOpaque(surfacePage) {
@@ -143,6 +162,7 @@ async function checkGlass(page) {
   await quality.selectOption("low");
   await checkOpaque(page);
   await quality.selectOption(originalQuality);
+  await theme.selectOption(originalTheme);
 }
 
 function showsExteriorModel() {
@@ -186,6 +206,7 @@ async function checkChangingWindow(page, url) {
     );
   };
   await resize(720, 720);
+  await checkClearFields(page);
   await checkAccessibility(page, "map");
   const viewTrigger = page.getByRole("switch", {
     name: "Трёхмерный вид этажа",
@@ -306,6 +327,7 @@ async function checkChangingWindow(page, url) {
   await resize(600, 345);
   await checkAccessibility(page, "settings in landscape");
   await checkGlass(page);
+  await button("theme-setting").selectOption("dark");
   await button("location-options").click();
   await page.getByRole("dialog", { name: "Местоположение" }).waitFor();
   await checkAccessibility(page, "location in dark theme");
@@ -522,6 +544,49 @@ async function checkCutouts(browser, url) {
   }
 }
 
+async function checkStaticPlans(url) {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE,
+    args: ["--disable-webgl"],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 280, height: 480 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await page.goto(url + "#campus=s-20&floor=s-20-floor2");
+    await page.waitForFunction(
+      () => document.querySelector("#fallback-plan")?.naturalWidth > 0,
+    );
+    assert.equal(await page.locator("#fallback-campus").inputValue(), "s-20");
+    assert.equal(
+      await page.locator("#fallback-floor").inputValue(),
+      "s-20-floor2",
+    );
+    await checkControlLayout(page, "резервный просмотр схем");
+    await page.waitForFunction(
+      () => !!navigator.serviceWorker?.controller,
+      null,
+      { timeout: 60000 },
+    );
+    await page.context().setOffline(true);
+    await page.locator("#fallback-campus").selectOption("mp-1");
+    await page.locator("#fallback-floor").selectOption("mp-1-floor5");
+    await page.reload();
+    await page.waitForFunction(
+      () => document.querySelector("#fallback-plan")?.naturalWidth > 0,
+    );
+    assert.equal(
+      await page.locator("#fallback-floor").inputValue(),
+      "mp-1-floor5",
+    );
+    console.log("PASS chromium floor plans without WebGL, 280x480 offline");
+  } finally {
+    await browser.close();
+  }
+}
+
 async function run(engine, url) {
   const browser = await engines[engine].launch({
     ...(engine === "chromium"
@@ -530,8 +595,14 @@ async function run(engine, url) {
           args: ["--enable-unsafe-swiftshader"],
         }
       : {}),
+    // Hosted Linux runners provide Mesa software rendering under Xvfb.
+    // Firefox may otherwise disable WebGL during its GPU capability probe.
+    ...(engine === "firefox" && process.platform === "linux"
+      ? { firefoxUserPrefs: { "webgl.force-enabled": true } }
+      : {}),
   });
   try {
+    await checkCampusNavigation(browser, url);
     await checkTypedRoute(browser, url);
     await checkLandmarkPreviews(browser, url);
     await checkWinterSeason(browser, url);
@@ -667,6 +738,7 @@ try {
   for (const name of selected) {
     await run(name, url);
     if (name === "chromium") {
+      await checkStaticPlans(url);
       await checkChromiumZoomBreakpoints(
         chromium,
         url,

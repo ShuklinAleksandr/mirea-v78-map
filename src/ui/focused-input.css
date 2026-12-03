@@ -1,7 +1,7 @@
 .sheet-finish-label {
   display: none;
 }
-body[data-input-editing="true"] :is(.map-shell, .topbar) {
+body[data-input-editing="true"] :is(.map-shell, .topbar, .map-top) {
   visibility: hidden;
 }
 
@@ -60,6 +60,9 @@ body[data-input-editing="true"] :is(.map-shell, .topbar) {
 .sidebar[data-editing-field="search"]
   #explore-panel:has(#results:not([hidden]))
   > :is(#place-categories, #saved-places),
+.sidebar[data-editing-field="search"]
+  #explore-panel:has(#search-clear:not([hidden]))
+  > #campus-directory-open,
 .sidebar[data-input-editing="true"]
   .search-wrap
   > :not(.search-box, .search-results),
@@ -69,8 +72,8 @@ body[data-input-editing="true"] :is(.map-shell, .topbar) {
 .sidebar[data-input-editing="true"] #route-swap,
 .sidebar[data-editing-field="search"] #route-panel,
 .sidebar[data-editing-field^="route-"] #explore-panel,
-.sidebar[data-editing-field="route-from"] .route-inputs label:has(#route-to),
-.sidebar[data-editing-field="route-to"] .route-inputs label:has(#route-from),
+.sidebar[data-editing-field="route-from"] .route-field:has(#route-to),
+.sidebar[data-editing-field="route-to"] .route-field:has(#route-from),
 body[data-input-editing="true"] #route-guidance-dock {
   display: none;
 }
@@ -126,16 +129,13 @@ body[data-input-editing="true"] #route-open {
 .sidebar[data-input-editing="true"] .route-inputs {
   padding: 0 10px;
 }
-.sidebar[data-input-editing="true"] .route-inputs label {
+.sidebar[data-input-editing="true"] .route-field {
   min-height: 44px;
   height: auto;
   border: 0;
 }
 .sidebar[data-input-editing="true"] :is(.search-box, .route-inputs) input {
   font-size: 16px;
-}
-.sidebar[data-input-editing="true"] #search::-webkit-search-cancel-button {
-  display: none;
 }
 .sidebar[data-input-editing="true"] :is(.search-results, .route-results) {
   flex: 1;

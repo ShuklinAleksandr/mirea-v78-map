@@ -15,18 +15,21 @@ const assets = {
   "/data/assumptions.json": read("assumptions"),
 };
 
-test("all optional assets may fail while the complete V78 indoor catalog still boots", async () => {
+test("all optional assets may fail while the complete indoor catalog still boots", async () => {
   const data = await loadBootstrapData(async (url) => {
     if (url in assets) return structuredClone(assets[url]);
     throw new Error("503 unavailable");
   });
   assert.deepEqual(
     data.manifest.campuses.map((campus) => campus.id),
-    ["v-78"],
+    ["v-78", "v-86", "s-20", "mp-1"],
   );
   assert.equal(data.manifest.campuses[0].floors.length, 5);
-  assert.equal(data.search.length, 1148);
-  assert.ok(data.search.every((room) => room.campusId === "v-78"));
+  assert.equal(data.search.length, 2659);
+  assert.equal(
+    data.search.filter((room) => room.campusId === "v-78").length,
+    1148,
+  );
   assert.equal(data.unavailable.length, 6);
   assert.deepEqual(data.exterior, { campuses: {} });
   assert.deepEqual(data.photos, { images: [] });
@@ -73,7 +76,7 @@ test("stale catalog entries cannot expose removed campuses or missing floors", a
     return value;
   });
   assert.ok(!data.search.some((room) => room.id === "stale"));
-  assert.equal(data.search.length, 1148);
+  assert.equal(data.search.length, 2659);
   assert.ok(data.unavailable.includes("exterior"));
 });
 
@@ -116,7 +119,7 @@ test("a hung optional request reaches its deadline while essential maps still bo
     },
     { optionalTimeoutMs: 10 },
   );
-  assert.equal(data.search.length, 1148);
+  assert.equal(data.search.length, 2659);
   assert.ok(data.unavailable.includes("photos"));
   assert.deepEqual(data.photos, { images: [] });
   lateReject(new Error("the abandoned request eventually failed"));
@@ -167,7 +170,7 @@ test("malformed optional geometry is rejected before reaching the scene", async 
     "special",
   ]);
   assert.deepEqual(data.exterior, { campuses: {} });
-  assert.equal(data.search.length, 1148);
+  assert.equal(data.search.length, 2659);
 });
 
 const footprint = {

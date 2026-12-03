@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkControlLayout } from "./audit-control-layout.mjs";
 
 export async function checkHingedRouteDock(browser, url) {
   const width = 674;
@@ -113,15 +114,20 @@ export async function checkPhoneLayout(page, { width, height }) {
     content:
       ":root { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important }",
   });
+  await checkControlLayout(page, "карта");
   await tap("settings-open");
+  await checkControlLayout(page, "настройки");
   await assertFitsWidth("settings-dialog");
   await tap("location-options");
+  await checkControlLayout(page, "местоположение");
   await tap("location-map");
   assert.equal(await field("location-crosshair").isVisible(), true);
 
+  await checkControlLayout(page, "выбор позиции");
   await tap("sheet-toggle");
   await field("search").fill("Г-213");
   await setKeyboard(true);
+  await checkControlLayout(page, "поиск с клавиатурой");
   await assertFitsWidth("sheet-toggle");
   await page.locator("#results .place-result").first().tap();
   await setKeyboard(false);
@@ -133,13 +139,16 @@ export async function checkPhoneLayout(page, { width, height }) {
     await page.evaluate(() => window.__atlas.scene.locationPicking),
     false,
   );
+  await checkControlLayout(page, "карточка помещения");
   await assertFitsWidth("sheet-content");
   await tap("room-favorite");
   await page.locator(".card-close").tap();
 
   await tap("next-floor-open");
+  await checkControlLayout(page, "выбор этажа");
   await tap("next-floor-rooms");
   await field("building-rooms-list").waitFor({ state: "visible" });
+  await checkControlLayout(page, "аудитории корпуса");
   await tap("building-rooms-close");
 
   await tap("route-open");
@@ -149,6 +158,7 @@ export async function checkPhoneLayout(page, { width, height }) {
   ]) {
     await field(id).fill(query);
     await setKeyboard(true);
+    await checkControlLayout(page, id + " с клавиатурой");
     await page.locator("#route-results [data-id]").first().tap();
     await setKeyboard(false);
   }
@@ -162,6 +172,7 @@ export async function checkPhoneLayout(page, { width, height }) {
   }
   await tap("route-build");
   await page.locator("#route-choice-dialog[open]").waitFor();
+  await checkControlLayout(page, "варианты маршрута");
   await assertFitsWidth("route-choice-dialog");
   assert.equal(await page.locator(".route-choice").count(), 2);
   await page.locator(".route-choice").last().tap();
@@ -213,6 +224,7 @@ export async function checkPhoneLayout(page, { width, height }) {
   await tap("zoom-in");
   await tap("zoom-out");
   await tap("route-dock-next");
+  await checkControlLayout(page, "ведение");
   await assertFitsWidth("route-guidance-dock");
   if (width < 520 || width <= height) {
     const actions = await field("route-guidance-dock").evaluate((dock) =>

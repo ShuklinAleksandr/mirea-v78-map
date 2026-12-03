@@ -489,12 +489,30 @@ summary:focus-visible {
   flex: 1;
   font-size: 14px;
 }
-.search-box > button {
+.input-clear {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 44px;
   height: 44px;
+  padding: 0;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.input-clear svg {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  color: var(--paper);
+  background: var(--muted);
+}
+.route-field input:is(:placeholder-shown, :disabled) + .input-clear,
+.search-box input:disabled + .input-clear {
+  display: none;
+}
+#search::-webkit-search-cancel-button {
+  display: none;
 }
 .search-status {
   margin: 8px 2px 0;
@@ -707,15 +725,15 @@ summary:focus-visible {
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
-  padding: 2px 40px 2px 14px;
+  padding: 2px 50px 2px 14px;
 }
-.route-inputs label {
+.route-field {
   display: flex;
   align-items: center;
   gap: 12px;
   height: 50px;
 }
-.route-inputs label + label {
+.route-field + .route-field {
   border-top: 1px solid var(--line);
 }
 .route-inputs input {
@@ -742,9 +760,10 @@ summary:focus-visible {
 }
 #route-swap {
   position: absolute;
-  right: 4px;
-  top: 30px;
-  width: 36px;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
   height: 44px;
   color: var(--muted);
 }
@@ -1074,9 +1093,21 @@ summary:focus-visible {
   min-height: 44px;
   color: var(--green);
 }
+.map-label-font-probe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  pointer-events: none;
+  width: max-content;
+  white-space: nowrap;
+}
 .map-label,
+.map-label-font-probe,
 .user-location-label {
   font: 600 12px / 16px var(--font-ui);
+}
+.map-label,
+.user-location-label {
   color: #fff;
   background: #203047;
   border: 1px solid #526781;
@@ -2667,4 +2698,10 @@ dialog::backdrop {
 }
 .gps-survey-records li {
   margin: 10px 0;
+}
+
+.route-origin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
