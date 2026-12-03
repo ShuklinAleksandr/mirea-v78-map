@@ -11,6 +11,10 @@ import { mergedFloorView } from "../src/data/floor-view.js";
 import { geometryEvidence, resolveRoom } from "../src/data/utils.js";
 import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
 import { entranceHint } from "../src/data/entrance-hints.js";
+import {
+  campusEntrance,
+  campusHasRoutes,
+} from "../src/data/campus-directory.js";
 import { hasRouteEndpoint } from "../src/data/route-endpoint-availability.js";
 import { resolveSavedMapPlace } from "../src/data/saved-map-place.js";
 import {
@@ -143,6 +147,8 @@ function harness({
   const state = {
     campus: campuses[0],
     manifest: { campuses },
+    searchCatalog: campuses.map(({ id }) => roomFor(id)),
+    search: [roomFor("a")],
     floorData: [floorFor("a")],
     floor: null,
     mode: "overview",
@@ -225,6 +231,11 @@ function harness({
   const context = vm.createContext({
     state,
     $,
+    searchUI: {
+      showSelection(room) {
+        $("#search").value = room.label;
+      },
+    },
     resolveRoom,
     placeDescription,
     placeLocation,
@@ -233,6 +244,8 @@ function harness({
     mergedFloorView,
     entranceHint,
     hasRouteEndpoint,
+    campusHasRoutes,
+    campusEntrance,
     resolveSavedMapPlace,
     isNextInterface,
     resolveFloorContext,
@@ -780,6 +793,8 @@ test("successful cross-campus search opens the room after its floor loads", asyn
   assert.equal(h.state.building, "b");
   assert.equal(h.state.selected.id, "b-room");
   assert.equal(h.$("#search").value, "b-101");
+  assert.ok(h.state.search.some((place) => place.id === "b-room"));
+  assert.ok(h.state.search.every((place) => place.campusId === "b"));
   assert.deepEqual(
     h.calls.map(([kind]) => kind),
     ["campus", "floor", "room"],

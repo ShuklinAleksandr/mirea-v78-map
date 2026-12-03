@@ -27,6 +27,11 @@ export async function checkWinterSeason(browser, url) {
         const grounds = window.__atlas.scene.context.getObjectByName(
           "Территория кампуса В-78",
         );
+        const fir =
+          window.__atlas.scene.context.getObjectByName("Новогодняя ёлка");
+        const bulbs = fir?.getObjectByName("Гирлянда на ёлке");
+        const litFir =
+          bulbs?.isInstancedMesh && bulbs.visible && bulbs.count > 0;
         const lawn = grounds.getObjectByName("Газоны").material;
         const tint = lawn.color.getHex();
         const summer = grounds.children.filter(
@@ -35,6 +40,7 @@ export async function checkWinterSeason(browser, url) {
         const conifer = (season) =>
           grounds.getObjectByName(`Территория · conifer · ${season}`);
         return (
+          (winter ? litFir : !fir) &&
           summer.length > 0 &&
           summer.every((o) => o.visible === !winter) &&
           conifer("winter").visible === winter &&

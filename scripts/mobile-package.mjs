@@ -7,5 +7,5 @@ const descriptor = await writeMobilePackage(
   path.join(project, "dist"),
 );
 console.log(
-  `Bundled V78 map ${descriptor.version}: ${descriptor.files.length} files, ${(descriptor.bytes / 1048576).toFixed(1)} MiB, ${descriptor.campuses.length} campus.`,
+  `Bundled campus map ${descriptor.version}: ${descriptor.files.length} files, ${(descriptor.bytes / 1048576).toFixed(1)} MiB, ${descriptor.campuses.length} campuses.`,
 );

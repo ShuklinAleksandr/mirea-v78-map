@@ -1,16 +1,21 @@
 :root {
-  --glass-edge: #ffffffc4;
-  --glass-glint: #ffffff48;
+  --glass-tint: #d5e9f4;
+  --glass-edge: #faffffed;
+  --glass-glint: #ffffff96;
+  --glass-reflection: #5793ab29;
   --glass-shadow:
-    0 8px 24px #243f6226, inset 0 1px #ffffffb8, inset 0 -1px #496b8a2b;
-  --glass-panel-opacity: 54%;
-  --glass-dialog-opacity: 62%;
-  --glass-control-opacity: 39%;
+    0 6px 22px #263f5926, 0 1px 3px #29476436, inset 0 1px 1px #ffffffed,
+    inset -1px -1.5px 1px #57849c69;
+  --glass-panel-opacity: 48%;
+  --glass-dialog-opacity: 70%;
+  --glass-control-opacity: 52%;
   --glass-muted: #344459;
   --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
 }
 
 [data-theme="dark"] {
+  --glass-tint: var(--paper);
+  --glass-reflection: transparent;
   --glass-edge: #c0dbff48;
   --glass-glint: #c3dcff27;
   --glass-shadow:
@@ -31,12 +36,12 @@
 
 :is(.sidebar, #route-guidance-dock) {
   --glass-opacity: var(--glass-panel-opacity);
-  --glass-blur: 7px;
+  --glass-blur: 12px;
 }
 
 dialog[open] {
   --glass-opacity: var(--glass-dialog-opacity);
-  --glass-blur: 8px;
+  --glass-blur: 14px;
 }
 
 :is(
@@ -53,7 +58,7 @@ dialog[open] {
 ),
 [data-interface="next"] #next-floor-open:not([hidden]) {
   --glass-opacity: var(--glass-control-opacity);
-  --glass-blur: 5px;
+  --glass-blur: 7px;
   border-color: var(--glass-edge);
   background: var(--paper);
   box-shadow: var(--glass-shadow);
@@ -90,11 +95,26 @@ dialog[open] {
     );
     background:
       var(--winter-rim, none),
-      linear-gradient(158deg, var(--glass-glint), transparent 42%),
-      color-mix(in srgb, var(--paper) var(--glass-opacity), transparent);
+      linear-gradient(
+        148deg,
+        var(--glass-glint),
+        transparent 34% 63%,
+        var(--glass-reflection)
+      ),
+      color-mix(in srgb, var(--glass-tint) var(--glass-opacity), transparent);
   }
 }
 
+/* Keep input text on its own light backing while the map is visible through
+   the surrounding sheet. Nested elements need no second backdrop filter. */
+@supports (background: color-mix(in srgb, white, transparent)) and
+  ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-theme="dark"])
+    :is(.sidebar, dialog[open], #route-guidance-dock) {
+    --surface: var(--glass-field, #e8f2f9d9);
+    --line: var(--glass-divider, #607f9842);
+  }
+}
 :is(.sidebar, #route-guidance-dock, dialog[open]) {
   border-radius: 24px;
 }
@@ -211,6 +231,9 @@ dialog[open] {
 }
 
 [data-map-quality="low"] {
+  --glass-tint: var(--paper);
+  --glass-field: #edf3f8;
+  --glass-divider: #c2cfdb;
   --glass-filter: none;
   --glass-panel-opacity: 100%;
   --glass-dialog-opacity: 100%;
@@ -220,6 +243,10 @@ dialog[open] {
 @media (prefers-reduced-transparency: reduce),
   (prefers-contrast: more),
   (forced-colors: active) {
+  :root {
+    --glass-field: #edf3f8;
+    --glass-divider: #c2cfdb;
+  }
   :is(
     .sidebar,
     #route-guidance-dock,

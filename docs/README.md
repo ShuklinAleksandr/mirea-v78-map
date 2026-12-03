@@ -6,7 +6,12 @@
 
 - [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/)
 - [Запустить веб-версию локально](../README.md) или [собрать Android из `main`](MOBILE.md)
-- [Скачать Android APK v0.5.26](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.26/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.26)
+- [Скачать Android APK v0.5.27](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.27/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.27)
+
+## Обновление от 4 декабря 2026 года
+
+- [Аудит и покрытие девяти площадок](PRODUCT_AUDIT_2026-12-04.md)
+- [Мастер-промт](MASTER_PROMPT.md)
 
 ## Обновление от 29 ноября 2026 года
 

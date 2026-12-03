@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import { pointInLocationPolygon } from "../src/location.js";
 import { getMainEntranceApproach } from "../src/data/navigation.js";
 import {
   entranceWalkLength,
@@ -53,6 +54,47 @@ test("snowbanks border the whole sidewalk from the entrance doors to the roadsid
   const approach = getMainEntranceApproach(floor);
   assert.ok(bounds.max.z > Math.max(...approach.points.map((p) => p[1])) + 3);
   assert.ok(group.getObjectByName("Следы лопат у кромки снега"));
+});
+
+test("the lit fir stands on the entrance courtyard lawn, clear of paths, parking and other trees", () => {
+  const { grounds } = JSON.parse(
+    readFileSync(
+      new URL("../public/data/exterior-context.json", import.meta.url),
+    ),
+  );
+  for (const detail of [false, true]) {
+    const { group, update } = createWinterExterior({ floor, detail });
+    const fir = group.getObjectByName("Новогодняя ёлка");
+    const bulbs = fir.getObjectByName("Гирлянда на ёлке");
+    assert.ok(bulbs.isInstancedMesh && bulbs.count >= 40);
+    assert.ok(bulbs.material.isMeshBasicMaterial, "bulbs are self-lit");
+    assert.equal(fir.children.filter((o) => o.isMesh).length, 4);
+    const bounds = new THREE.Box3().setFromObject(fir);
+    const canopy = bounds.getSize(new THREE.Vector3());
+    assert.ok(canopy.y > 6 && canopy.y < 9);
+    const radius = Math.max(canopy.x, canopy.z) / 2;
+    const { x, z } = fir.position;
+    const surfaces = grounds.surfaces;
+    for (let i = 0; i < 24; i++) {
+      const phi = (i * Math.PI) / 12;
+      const p = [x + radius * Math.cos(phi), z + radius * Math.sin(phi)];
+      assert.ok(surfaces.lawn.some((area) => pointInLocationPolygon(p, area)));
+      for (const kind of ["paths", "parking", "streets"])
+        assert.ok(
+          !surfaces[kind].some((area) => pointInLocationPolygon(p, area)),
+        );
+      assert.ok(
+        !floor.polygons.some((area) => pointInLocationPolygon(p, area)),
+      );
+    }
+    assert.ok(trackCoordinates(x, z).offset > radius + 6);
+    for (const [tx, tz, scale] of grounds.trees)
+      assert.ok(Math.hypot(x - tx, z - tz) > radius + 2.5 * scale);
+    update(2000);
+    update(3000, true);
+    assert.equal(bulbs.visible, true);
+    assert.equal(update(5000, true), false);
+  }
 });
 
 test("students walk the length of the sidewalk, work the shovels and settle with reduced motion", () => {
@@ -134,6 +176,8 @@ test("both boots stay planted through the push and the snow leaves the loaded bl
     return mesh.localToWorld(new THREE.Vector3().setFromMatrixPosition(matrix));
   }
   sample(0.51);
+  const head = worker.getObjectByName("Голова");
+  const loadingGaze = head.rotation.x;
   const heels = [2, 5].map((i) => instancePosition(limbs, i));
   const resting = shovel.position.clone();
   assert.equal(load.visible, false);
@@ -158,6 +202,8 @@ test("both boots stay planted through the push and the snow leaves the loaded bl
   }
   sample(0.775);
   assert.equal(load.visible, false);
+  assert.ok(shovel.rotation.y > 0.15 && head.rotation.y > 0.1);
+  assert.ok(head.rotation.x < loadingGaze);
   assert.ok(chips.count >= 5);
   const origin = load.getWorldPosition(new THREE.Vector3());
   assert.ok(origin.distanceTo(instancePosition(chips, 0)) < 0.001);

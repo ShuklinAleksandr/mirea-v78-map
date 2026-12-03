@@ -1,3 +1,7 @@
+import {
+  campusEntrance,
+  campusHasRoutes,
+} from "../src/data/campus-directory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,7 +18,10 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
-import { normalizePlaceQuery } from "../src/data/place-search.js";
+import {
+  normalizePlaceQuery,
+  requestedMapCategory,
+} from "../src/data/place-search.js";
 import {
   placeLocation,
   presentPlaceIdentity,
@@ -215,6 +222,9 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteLocationDisplay,
     findNextPlaces,
     normalizePlaceQuery,
+    campusEntrance,
+    campusHasRoutes,
+    requestedMapCategory,
     placeLocation,
     presentPlaceIdentity,
     placeLandmarks,
@@ -578,6 +588,34 @@ function routeHarness({
     result,
   };
 }
+
+test("clearing either route input also clears its endpoint, retains the other and refocuses the field", () => {
+  for (const key of ["from", "to"]) {
+    const h = routeHarness({ nextInterface: true });
+    const other = key === "from" ? "to" : "from";
+    const keep = h.getEndpoints()[other];
+    const labels = [];
+    h.scene.setPlaceLabelCategory = (category) => labels.push(category);
+    h.element("#route-" + key + "-clear").onclick();
+    assert.equal(h.getEndpoints()[key], null);
+    assert.equal(h.getEndpoints()[other], keep);
+    const input = h.element("#route-" + key);
+    assert.equal(input.value, "");
+    assert.equal(input.focused, true);
+    assert.equal(h.element("#route-results").hidden, false);
+    assert.equal(labels.at(-1), null);
+    const params = new URLSearchParams();
+    h.appendURL(params);
+    assert.equal(params.has(key), false);
+    assert.equal(params.get(other), keep.id);
+    input.value = "туалет Ж";
+    input.oninput();
+    assert.equal(labels.at(-1), "toilet");
+    h.element("#route-swap").onclick();
+    assert.equal(h.element("#route-" + other).value, "туалет Ж");
+    assert.equal(h.getEndpoints()[key], keep);
+  }
+});
 
 test("a shared route restores mapped stairs in Д and Г in both directions, including a landing absent from search", async () => {
   const read = (path) =>
@@ -2252,6 +2290,24 @@ test("changing 2D/3D preserves the selected map checkpoint and its instruction",
     "Дойдите до выделенной стрелки",
   );
   assert.equal(h.element("#route-dock-meta").textContent, "Шаг 2 из 3");
+});
+
+test("opening a destination quietly never asks for GPS or point refinement", () => {
+  const h = routeHarness({
+    onLocate: () => assert.fail("unexpected GPS request"),
+    onRefineLocation: () => assert.fail("unexpected refinement dialog"),
+  });
+  h.clear();
+  assert.equal(h.useCurrentLocation({ open: false, quiet: true }), false);
+  assert.equal(h.getEndpoints().from, null);
+  h.state.userLocation = {
+    source: "gps",
+    campusId: "a",
+    point: [2, 3],
+    timestamp: Date.now(),
+  };
+  assert.equal(h.useCurrentLocation({ open: false, quiet: true }), false);
+  assert.equal(h.getEndpoints().from, null);
 });
 
 test("the small current-origin button waits for one fix, then snapshots and builds without following later GPS", async () => {

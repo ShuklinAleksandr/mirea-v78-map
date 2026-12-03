@@ -1,0 +1,55 @@
+#campus-directory-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+#campus-directory-dialog {
+  max-width: 510px;
+}
+#campus-directory-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#campus-directory-dialog .dialog-heading {
+  flex-shrink: 0;
+}
+#campus-directory-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 20px;
+}
+#campus-directory-list h3 {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+#campus-directory-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#campus-directory-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+#campus-directory-list p {
+  font-size: 0.84rem;
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+#campus-directory-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+.campus-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+#campus-directory-list [data-open-campus] {
+  font-weight: 650;
+}

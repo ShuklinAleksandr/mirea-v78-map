@@ -10,7 +10,9 @@ import {
 import path from "node:path";
 import { stripJpegMetadata } from "./jpeg-metadata.mjs";
 
-export const RELEASE_CAMPUS_ID = "v-78";
+import { indoorCampusIds } from "../../src/data/campus-directory.js";
+
+const photoCampusId = "v-78";
 
 // Source archives remain complete. Only explicitly supported runtime layers are
 // shipped, so adding another source campus cannot silently enlarge the release.
@@ -60,16 +62,13 @@ function assetPath(url) {
   return url.slice(1);
 }
 
-function scopedDocument(value, floorIds) {
+function scopedDocument(value, floorIds, campusIds) {
   if (Array.isArray(value))
     return value
-      .map((item) => scopedDocument(item, floorIds))
+      .map((item) => scopedDocument(item, floorIds, campusIds))
       .filter((item) => item !== excluded);
   if (!value || typeof value !== "object") return value;
-  if (
-    typeof value.campusId === "string" &&
-    value.campusId !== RELEASE_CAMPUS_ID
-  )
+  if (typeof value.campusId === "string" && !campusIds.has(value.campusId))
     return excluded;
   for (const key of ["floorId", "sourceFloorId"])
     if (typeof value[key] === "string" && !floorIds.has(value[key]))
@@ -79,10 +78,10 @@ function scopedDocument(value, floorIds) {
     const scoped =
       key === "campuses" && item && !Array.isArray(item)
         ? Object.fromEntries(
-            Object.entries(item).filter(([id]) => id === RELEASE_CAMPUS_ID),
+            Object.entries(item).filter(([id]) => campusIds.has(id)),
           )
         : item;
-    const next = scopedDocument(scoped, floorIds);
+    const next = scopedDocument(scoped, floorIds, campusIds);
     if (next !== excluded) result[key] = next;
   }
   return result;
@@ -106,18 +105,20 @@ export async function createReleaseData(publicDirectory) {
       await readFile(path.join(publicDirectory, "data", name), "utf8"),
     );
   const manifest = await readJSON("manifest.json");
-  const campuses = manifest.campuses.filter(
-    ({ id }) => id === RELEASE_CAMPUS_ID,
+  const campuses = manifest.campuses.filter(({ id }) =>
+    indoorCampusIds.includes(id),
   );
-  assert.equal(
-    campuses.length,
-    1,
-    "Release must contain exactly one V78 campus",
-  );
-  const campus = campuses[0];
-  assert.ok(campus.floors.length, "V78 has no floors");
-  const floorIds = new Set(campus.floors.map(({ id }) => id));
-  assert.equal(floorIds.size, campus.floors.length, "Duplicate V78 floor ID");
+  const campusIds = new Set(campuses.map(({ id }) => id));
+  assert.equal(campusIds.size, campuses.length, "Duplicate release campus");
+  assert.ok(campusIds.has("v-78"), "Missing default campus");
+  const floorOwners = new Map();
+  for (const campus of campuses) {
+    assert.ok(campus.floors.length, `Missing floors for ${campus.id}`);
+    for (const floor of campus.floors) {
+      assert.ok(!floorOwners.has(floor.id), `Duplicate floor ${floor.id}`);
+      floorOwners.set(floor.id, campus.id);
+    }
+  }
   const files = new Map();
   const documents = [];
   const addJSON = (name, document) => {
@@ -142,7 +143,7 @@ export async function createReleaseData(publicDirectory) {
 
   addJSON("manifest.json", {
     ...manifest,
-    title: "РТУ МИРЭА · Вернадского, 78",
+    title: "Карта кампусов РТУ МИРЭА",
     campuses,
   });
   const search = await readJSON("search-index.json");
@@ -150,38 +151,46 @@ export async function createReleaseData(publicDirectory) {
     "search-index.json",
     search.filter(
       (item) =>
-        item.campusId === RELEASE_CAMPUS_ID && floorIds.has(item.floorId),
+        campusIds.has(item.campusId) &&
+        floorOwners.get(item.floorId) === item.campusId,
     ),
   );
-  for (const floor of campus.floors) {
-    await addAsset(floor.url, `data/campuses/${RELEASE_CAMPUS_ID}/`);
-    const document = JSON.parse(files.get(assetPath(floor.url)).toString());
-    assert.equal(document.campusId, RELEASE_CAMPUS_ID);
-    assert.equal(document.id, floor.id);
-    documents.push(document);
-    await addAsset(floor.sourcePlanUrl, `data/plans/${RELEASE_CAMPUS_ID}/`);
+  for (const campus of campuses) {
+    for (const floor of campus.floors) {
+      await addAsset(floor.url, `data/campuses/${campus.id}/`);
+      const document = JSON.parse(files.get(assetPath(floor.url)).toString());
+      assert.equal(document.campusId, campus.id);
+      assert.equal(document.id, floor.id);
+      documents.push(document);
+      await addAsset(floor.sourcePlanUrl, `data/plans/${campus.id}/`);
+    }
+    const routeUrl = `/data/routing/${campus.id}.json`;
+    await addAsset(routeUrl);
+    const routing = JSON.parse(files.get(assetPath(routeUrl)).toString());
+    assert.equal(routing.campusId, campus.id);
+    documents.push(routing);
   }
-  const routeUrl = `/data/routing/${RELEASE_CAMPUS_ID}.json`;
-  await addAsset(routeUrl);
-  const routing = JSON.parse(files.get(assetPath(routeUrl)).toString());
-  assert.equal(routing.campusId, RELEASE_CAMPUS_ID);
-  documents.push(routing);
-
   for (const name of commonFiles)
-    addJSON(name, scopedDocument(await readJSON(name), floorIds));
+    addJSON(name, scopedDocument(await readJSON(name), floorOwners, campusIds));
 
   const photos = await readJSON("photo-index.json");
   // The legacy index identifies its campus once, by address. New records may
   // carry an explicit campusId; those are filtered independently.
   assert.ok(
-    photos.campusId === RELEASE_CAMPUS_ID ||
+    photos.campusId === photoCampusId ||
       /Вернадского\s*,?\s*78(?:\D|$)/u.test(photos.address || ""),
     "Photo index must explicitly identify Vernadskogo 78",
   );
-  const images = scopedDocument(photos.images, floorIds);
+  const images = scopedDocument(
+    photos.images,
+    new Set(
+      campuses.find((c) => c.id === photoCampusId).floors.map((f) => f.id),
+    ),
+    new Set([photoCampusId]),
+  );
   addJSON("photo-index.json", {
     ...photos,
-    campusId: RELEASE_CAMPUS_ID,
+    campusId: photoCampusId,
     sourceCount: images.length,
     images,
   });

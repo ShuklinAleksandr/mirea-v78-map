@@ -188,7 +188,7 @@ test("module initialization migrates before direct readers and sets the product 
   });
   assert.equal(db.getItem(nextKey("mirea:last-native-view:v1")), "#room=a");
   assert.equal(document.documentElement.dataset.interface, "next");
-  assert.equal(document.title, "МИРЭА · Вернадского, 78");
+  assert.equal(document.title, "Карта кампусов РТУ МИРЭА");
 });
 
 test("quality migration markers follow their own settings rather than crossing profiles", () => {

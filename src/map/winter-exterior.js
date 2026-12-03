@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { createCourtyardFir } from "./winter-fir.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
 import {
   ENTRANCE_WALK,
@@ -158,7 +159,7 @@ function sampleStroke(phase, result) {
   return result;
 }
 
-function buildFigure(primitives, material, limbMaterial, coat, scarf) {
+function buildFigure(primitives, material, limbMaterial, coat, scarf, detail) {
   const figures = new THREE.Group();
   const torso = new THREE.Group();
   const tool = new THREE.Group();
@@ -201,12 +202,37 @@ function buildFigure(primitives, material, limbMaterial, coat, scarf) {
   add("oval", coat, [0, 0.35, 0], [0.39, 0.49, 0.28]);
   add("oval", scarf, [0, 0.71, 0.09], [0.26, 0.1, 0.23]);
   add("oval", scarf, [0.13, 0.54, 0.25], [0.08, 0.2, 0.045]);
-  add("oval", 0xe6ba99, [0, 0.89, 0.07], [0.21, 0.24, 0.2]);
-  add("oval", coat, [0, 1.04, 0.05], [0.23, 0.18, 0.22]);
-  add("oval", scarf, [0, 1.2, 0.05], [0.081, 0.081, 0.081]);
+  // Backpack straps and zipper follow the parka through the bend and twist.
+  rod([0, 0.12, 0.225], [0, 0.64, 0.255], 0.014, 0xaebbbf);
+  for (const side of [-1, 1]) {
+    rod([side * 0.25, 0.64, 0.13], [side * 0.29, 0.35, 0.18], 0.042, 0x394952);
+    if (detail) {
+      rod([side * 0.25, 0.22, 0.2], [side * 0.14, 0.3, 0.25], 0.022, scarf);
+    }
+  }
   add("oval", 0x26384a, [0, 0.38, -0.25], [0.27, 0.36, 0.13]);
   add("oval", scarf, [0, 0.43, -0.36], [0.2, 0.095, 0.026]);
   layer(torso);
+
+  const head = new THREE.Group();
+  head.name = "Голова";
+  head.position.set(0, 0.72, 0.07);
+  torso.add(head);
+  add("oval", 0xe6ba99, [0, 0.17, 0], [0.21, 0.24, 0.2]);
+  add("oval", 0xd6a883, [0, 0.155, 0.19], [0.04, 0.052, 0.044]);
+  add("oval", coat, [0, 0.32, -0.02], [0.23, 0.18, 0.22]);
+  add("oval", scarf, [0, 0.285, -0.012], [0.233, 0.068, 0.224]);
+  add("oval", scarf, [0, 0.48, -0.02], [0.081, 0.081, 0.081]);
+  if (detail) {
+    for (const side of [-1, 1])
+      add(
+        "oval",
+        0x493b35,
+        [side * 0.078, 0.205, 0.185],
+        [0.018, 0.016, 0.014],
+      );
+  }
+  layer(head);
 
   rod([0.15, 0.08, -0.08], grips[0].toArray(), 0.052, 0xbe7a3e);
   for (const side of [-1, 1]) {
@@ -221,6 +247,11 @@ function buildFigure(primitives, material, limbMaterial, coat, scarf) {
   add("box", 0xe98138, [-0.14, 1.12, -1.08], [0.35, 0.08, 0.08]);
   add("box", 0x347898, [0, 0, 0.035], [0.81, 0.09, 0.57]);
   add("box", 0x90cee2, [0, 0.004, 0.32], [0.81, 0.07, 0.08]);
+  add("box", 0x346479, [0, 0.098, -0.215], [0.78, 0.22, 0.055]);
+  if (detail) {
+    for (const x of [-0.24, 0, 0.24])
+      rod([x, 0.084, -0.2], [x, 0.05, 0.24], 0.02, 0x69a2b7);
+  }
   layer(tool);
 
   // One instanced draw per person for both articulated arms, both legs and shoes.
@@ -238,7 +269,7 @@ function buildFigure(primitives, material, limbMaterial, coat, scarf) {
     limbs.setColorAt(i, new THREE.Color(palette[i % 3]));
   }
   figures.add(limbs);
-  return { figures, torso, tool, limbs };
+  return { figures, torso, head, tool, limbs };
 }
 
 // Each cycle moves a whole number of steps between two fixed work sites.
@@ -357,9 +388,14 @@ function poseLimbs(person, t, at) {
   limbs.instanceMatrix.needsUpdate = true;
 }
 
-function setBlade(tool, stroke, lift = 0) {
-  tool.position.set(0.12, stroke[0] + lift, stroke[1]);
-  tool.rotation.set(stroke[2], 0, 0);
+// Shift weight over the lead boot to scoop, then turn into the throw. Feet
+// stay planted and both hands still follow the same rigid shaft.
+function throwTurn(phase) {
+  return ease(phase, 0.64, 0.8) - ease(phase, 0.85, 1);
+}
+function setBlade(tool, stroke, turn, lift = 0) {
+  tool.position.set(0.12 + 0.25 * turn, stroke[0] + lift, stroke[1]);
+  tool.rotation.set(stroke[2], 0.28 * turn, -0.16 * turn, "YXZ");
 }
 
 export function createWinterExterior({
@@ -371,7 +407,8 @@ export function createWinterExterior({
   group.name = "Зимний подход к главному входу";
   if (!getMainEntranceApproach(floor)) return { group, update: () => false };
   group.position.y = groundY;
-  group.add(buildSnowbanks(), buildShovelMarks());
+  const fir = createCourtyardFir(detail);
+  group.add(buildSnowbanks(), buildShovelMarks(), fir);
 
   const snow = new THREE.MeshStandardMaterial({
     color: 0xf4f9ff,
@@ -400,7 +437,14 @@ export function createWinterExterior({
   ];
   const section = (entranceWalkLength - 3.2) / crew.length;
   const people = crew.map(([coat, scarf, period, offset, firstSite], i) => {
-    const worker = buildFigure(primitives, clothes, limbMaterial, coat, scarf);
+    const worker = buildFigure(
+      primitives,
+      clothes,
+      limbMaterial,
+      coat,
+      scarf,
+      detail,
+    );
     const load = new THREE.Mesh(primitives.oval.clone(), snow);
     load.name = "Снег в ковше";
     load.position.copy(loadCenter);
@@ -451,9 +495,15 @@ export function createWinterExterior({
   const shadows = instances(
     footprint,
     shadowMaterial,
-    people.length,
-    "Тени под ногами",
+    people.length + 1,
+    "Тени во дворе",
   );
+  node.position.copy(fir.position);
+  node.position.y += 0.015;
+  node.scale.set(3.5, 1, 3.1);
+  node.rotation.set(0, 0, 0);
+  node.updateMatrix();
+  shadows.setMatrixAt(people.length, node.matrix);
   const chipsPerShovel = detail ? 10 : 5;
   // The economy renderer runs at 30 Hz: one pose every two frames.
   const framesPerSecond = detail ? 24 : 15;
@@ -465,7 +515,7 @@ export function createWinterExterior({
   );
   const stroke = [];
   const release = new THREE.Object3D();
-  setBlade(release, sampleStroke(releasePhase, []));
+  setBlade(release, sampleStroke(releasePhase, []), throwTurn(releasePhase));
   release.updateMatrix();
   const launch = loadCenter.clone().applyMatrix4(release.matrix);
   let lastFrame;
@@ -494,9 +544,25 @@ export function createWinterExterior({
 
       sampleStroke(phase, stroke);
       const bob = 0.055 * Math.sin(t * Math.PI * 6) ** 2;
-      person.torso.position.set(0, stroke[3] + bob, stroke[4]);
-      person.torso.rotation.x = stroke[5];
-      setBlade(person.tool, stroke, bob);
+      const turn = throwTurn(phase);
+      const crouch = ease(phase, walkEnds, 0.52) - ease(phase, 0.64, 0.8);
+      const stride = Math.sin(t * Math.PI * 6);
+      person.torso.position.set(
+        0.055 * stride - 0.08 * crouch + 0.11 * turn,
+        stroke[3] + bob,
+        stroke[4],
+      );
+      person.torso.rotation.set(
+        stroke[5],
+        0.32 * turn - 0.14 * crouch,
+        -0.045 * stride,
+      );
+      person.head.rotation.set(
+        0.16 * crouch - 0.12 * turn,
+        0.22 * turn - 0.08 * stride,
+        0,
+      );
+      setBlade(person.tool, stroke, turn, bob);
       poseLimbs(person, t, at);
       const fill = ease(phase, 0.515, 0.635);
       person.load.visible = fill > 0.001 && phase < releasePhase;
@@ -523,7 +589,7 @@ export function createWinterExterior({
           launch.y + (1.6 + (j % 3) * 0.34) * seconds - 4.905 * seconds ** 2;
         if (height <= 0.12) continue;
         const forward = launch.z + (1.55 + (j % 4) * 0.22) * seconds;
-        const sideways = launch.x + ((j % 5) - 2) * 0.33 * seconds;
+        const sideways = launch.x + (0.42 + ((j % 5) - 2) * 0.33) * seconds;
         node.position.set(
           site.x + forward * sin + sideways * cos,
           0.02 + height,

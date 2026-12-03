@@ -54,11 +54,11 @@ async function fixture(t) {
   });
   const root = path.join(temporary, "project");
   const selected = { campusId: "v-78", floorId: "v-78-floor0" };
-  const other = { campusId: "v-86", floorId: "v-86-floor0" };
+  const other = { campusId: "unpublished", floorId: "unpublished-floor0" };
   const sources = {
     "manifest.json": {
       schemaVersion: 1,
-      campuses: ["v-78", "v-86"].map((id) => ({
+      campuses: ["v-78", "unpublished"].map((id) => ({
         id,
         title: id,
         floors: [
@@ -79,7 +79,7 @@ async function fixture(t) {
     "exterior-hall.json": { ...selected },
     "exterior-overrides.json": { overrides: [selected, other] },
     "exterior-shells.json": {
-      campuses: { "v-78": { shells: [] }, "v-86": { shells: [] } },
+      campuses: { "v-78": { shells: [] }, unpublished: { shells: [] } },
     },
     "exterior-special.json": { campusId: "v-78", features: [] },
     "facade-style.json": { campusId: "v-78" },
@@ -98,20 +98,27 @@ async function fixture(t) {
           campusId: "v-78",
           file: "/data/photos/selected.jpg",
         },
-        { id: "other-photo", campusId: "v-86", file: "/data/photos/other.jpg" },
+        {
+          id: "other-photo",
+          campusId: "unpublished",
+          file: "/data/photos/other.jpg",
+        },
       ],
     },
     "routing/v-78.json": { campusId: "v-78", nodes: [] },
-    "routing/v-86.json": { campusId: "v-86", nodes: [] },
+    "routing/unpublished.json": { campusId: "unpublished", nodes: [] },
     "campuses/v-78/v-78-floor0.json": {
       id: selected.floorId,
       campusId: "v-78",
     },
-    "campuses/v-86/v-86-floor0.json": { id: other.floorId, campusId: "v-86" },
+    "campuses/unpublished/unpublished-floor0.json": {
+      id: other.floorId,
+      campusId: "unpublished",
+    },
   };
   for (const [filename, content] of Object.entries(sources))
     await put(root, `public/data/${filename}`, json(content));
-  for (const id of ["v-78", "v-86"])
+  for (const id of ["v-78", "unpublished"])
     await put(
       root,
       `public/data/plans/${id}/${id}-floor0.svg`,
@@ -128,7 +135,7 @@ async function fixture(t) {
   return { root, output: path.join(root, "dist"), selected, other };
 }
 
-test("the complete source archive projects to all five V78 floors and no other campus", async () => {
+test("all supported campus floors, source plans and routing graphs ship in the release", async () => {
   const publicRoot = path.join(project, "public");
   const sourceManifest = await readJSON(
     path.join(publicRoot, "data/manifest.json"),
@@ -138,27 +145,30 @@ test("the complete source archive projects to all five V78 floors and no other c
   const manifest = JSON.parse(files.get("data/manifest.json"));
   assert.deepEqual(
     manifest.campuses.map(({ id }) => id),
-    ["v-78"],
+    ["v-78", "v-86", "s-20", "mp-1"],
   );
   assert.equal(manifest.campuses[0].floors.length, 5);
-  for (const filename of files.keys())
-    assert.doesNotMatch(filename, /(?:v-86|mp-1|s-20)/);
+  for (const campus of manifest.campuses)
+    assert.ok(files.has(`data/routing/${campus.id}.json`));
   const sourceSearch = await readJSON(
     path.join(publicRoot, "data/search-index.json"),
   );
   assert.deepEqual(
     JSON.parse(files.get("data/search-index.json")),
-    sourceSearch.filter(({ campusId }) => campusId === "v-78"),
+    sourceSearch,
   );
   assert.deepEqual(
     Object.keys(JSON.parse(files.get("data/exterior-shells.json")).campuses),
-    ["v-78"],
+    Object.keys(
+      (await readJSON(path.join(publicRoot, "data/exterior-shells.json")))
+        .campuses,
+    ),
   );
   assert.equal(
     JSON.parse(files.get("data/photo-index.json")).images.length,
     58,
   );
-  for (const floor of manifest.campuses[0].floors)
+  for (const floor of manifest.campuses.flatMap((campus) => campus.floors))
     for (const url of [floor.url, floor.sourcePlanUrl])
       assert.deepEqual(
         files.get(url.slice(1)),
@@ -176,7 +186,7 @@ test("release projection scopes optional layers and excludes unused photos and u
   for (const filename of [
     "data/photos/other.jpg",
     "data/unreviewed-campus.json",
-    "data/routing/v-86.json",
+    "data/routing/unpublished.json",
   ])
     assert.equal(files.has(filename), false, filename);
   const stairs = JSON.parse(files.get("data/stair-layouts.json"));
@@ -205,7 +215,7 @@ test("release replacement removes stale copied data and refuses source directori
   assert.ok(filenames.length);
   assert.ok(
     filenames.every(
-      (name) => !name.includes("v-86") && name !== "photos/other.jpg",
+      (name) => !name.includes("unpublished") && name !== "photos/other.jpg",
     ),
   );
   assert.throws(
@@ -249,8 +259,12 @@ test("mobile descriptor verifies projected source changes, missing files, and ch
     { id: "v-78", title: "v-78", floors: 1 },
   ]);
   assert.deepEqual(await checkMobilePackage(f.root, f.output), descriptor);
-  // Rebuilding an excluded campus must not invalidate the V78 app package.
-  await put(f.root, "public/data/routing/v-86.json", "changed foreign routing");
+  // Rebuilding an excluded campus must not invalidate the app package.
+  await put(
+    f.root,
+    "public/data/routing/unpublished.json",
+    "changed foreign routing",
+  );
   const sourceSearch = await readJSON(
     path.join(f.root, "public/data/search-index.json"),
   );
@@ -288,7 +302,7 @@ test("native integrity rejects old campus files even when every expected asset m
   await cp(f.output, native, { recursive: true });
   await put(native, "cordova.js", "native-only bridge");
   await checkNativeBundles(f.output, [native]);
-  const stale = "data/campuses/v-86/old-floor.json";
+  const stale = "data/campuses/unpublished/old-floor.json";
   await put(native, stale, "old campus");
   await assert.rejects(
     checkNativeBundles(f.output, [native]),
@@ -303,7 +317,7 @@ test("native integrity rejects old campus files even when every expected asset m
 });
 
 test(
-  "a fresh Vite rebuild always re-applies V78 scope after public data is regenerated",
+  "a fresh Vite rebuild always re-applies the supported campus scope after public data is regenerated",
   { timeout: 30000 },
   async (t) => {
     const f = await fixture(t);
@@ -324,7 +338,7 @@ test(
     await put(f.root, "public/data/search-index.json", json(sourceSearch));
     await put(
       f.root,
-      "public/data/campuses/v-86/new-floor.json",
+      "public/data/campuses/unpublished/new-floor.json",
       "regenerated foreign data",
     );
     await build(options);
@@ -336,7 +350,7 @@ test(
     );
     assert.ok(
       (await listFiles(path.join(f.output, "data"))).every(
-        (name) => !name.includes("v-86"),
+        (name) => !name.includes("unpublished"),
       ),
     );
     assert.equal(

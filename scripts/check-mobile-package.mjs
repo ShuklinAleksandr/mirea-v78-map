@@ -23,5 +23,5 @@ assert.equal(
   "Native app must load local offline assets",
 );
 console.log(
-  `Native V78 bundle integrity OK: ${assetCount} assets, ${descriptor.files.length} data files, ${descriptor.bytes} bytes, version ${descriptor.version}.`,
+  `Native campus bundle integrity OK: ${assetCount} assets, ${descriptor.files.length} data files, ${descriptor.bytes} bytes, version ${descriptor.version}.`,
 );

@@ -1,3 +1,4 @@
+import { indoorCampusIds } from "./campus-directory.js";
 import { getJSON } from "./client.js";
 
 const OPTIONAL = [
@@ -167,12 +168,21 @@ export async function loadBootstrapData(
       : sourceSearch.rooms;
     if (!Array.isArray(records))
       throw new Error("Каталог помещений повреждён. Повторите загрузку карты.");
-    const floors = new Set(campus.floors.map((floor) => floor.id));
+    const campuses = sourceManifest.campuses.filter(
+      (entry) => indoorCampusIds.includes(entry.id) && entry.floors?.length,
+    );
+    const floorCampuses = new Map(
+      campuses.flatMap((entry) =>
+        entry.floors.map((floor) => [floor.id, entry.id]),
+      ),
+    );
     const extra = await optional;
     return {
-      manifest: { ...sourceManifest, campuses: [campus] },
+      manifest: { ...sourceManifest, campuses },
       search: records.filter(
-        (room) => room.campusId === campus.id && floors.has(room.floorId),
+        (room) =>
+          floorCampuses.has(room.floorId) &&
+          floorCampuses.get(room.floorId) === room.campusId,
       ),
       assumptions,
       campusGrounds: extra.find((item) => item.key === "nearbyRoads")?.grounds,

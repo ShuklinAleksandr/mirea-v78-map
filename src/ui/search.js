@@ -6,6 +6,7 @@ import {
   PLACE_CATEGORY_COLORS,
   categoryForPlaceQuery,
   placeCategory,
+  requestedMapCategory,
 } from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import {
@@ -22,6 +23,7 @@ export function bindSearch({
   navigateRoom,
   onOpen,
   onFinishEditing,
+  onLabelCategoryChange,
   onLocate,
   getPosition,
 }) {
@@ -171,6 +173,12 @@ export function bindSearch({
     results.hidden = false;
   }
 
+  function syncField() {
+    const query = $("#search").value;
+    $("#search-clear").hidden = !query.length && !category;
+    onLabelCategoryChange?.(requestedMapCategory(query, category));
+  }
+
   async function searchRooms() {
     const id = ++revision;
     const navigationRevision = state.loading;
@@ -179,7 +187,7 @@ export function bindSearch({
     results.replaceChildren(placeList);
     const query = $("#search").value;
     const active = Boolean(query.trim() || category);
-    $("#search-clear").hidden = !active;
+    syncField();
     $("#search").setAttribute("aria-expanded", String(active));
     if (!active) {
       results.hidden = true;
@@ -314,6 +322,15 @@ export function bindSearch({
   };
   return {
     renderCategories,
+    getLabelCategory: () => requestedMapCategory($("#search").value, category),
+    showSelection(room) {
+      if (category && category !== placeCategory(room)) {
+        category = null;
+        renderCategories();
+      }
+      $("#search").value = room.label;
+      syncField();
+    },
     refresh: searchRooms,
     refreshPosition: () => {
       if (

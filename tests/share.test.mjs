@@ -48,7 +48,7 @@ test("native sharing uses the plugin and keeps custom links in text on iOS and A
       {
         type: "native",
         payload: {
-          title: "МИРЭА · Вернадского, 78",
+          title: "Карта кампусов РТУ МИРЭА",
           text: "mireamap://map#campus=v-78&room=Г-209&from=Г-103-1&to=Г-209",
           dialogTitle: "Поделиться картой",
         },
@@ -65,7 +65,7 @@ test("web sharing keeps the browser URL and falls back to clipboard when Web Sha
     {
       type: "web",
       payload: {
-        title: "МИРЭА · Вернадского, 78",
+        title: "Карта кампусов РТУ МИРЭА",
         url: "https://map.example/v78/#campus=v-78&room=Г-209",
       },
     },

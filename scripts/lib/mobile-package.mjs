@@ -5,7 +5,6 @@ import path from "node:path";
 import {
   createReleaseData,
   listFiles,
-  RELEASE_CAMPUS_ID,
 } from "./release-data.mjs";
 
 const hash = (data) => createHash("sha256").update(data).digest("hex");
@@ -20,7 +19,7 @@ async function describeReleaseData(projectRoot, outputDirectory) {
   assert.deepEqual(
     actualPaths,
     expectedPaths,
-    "Release data inventory differs from V78 source projection; rebuild the app",
+    "Release data inventory differs from campus source projection; rebuild the app",
   );
   const files = [];
   for (const filename of expectedPaths) {
@@ -66,11 +65,7 @@ export async function checkMobilePackage(projectRoot, outputDirectory) {
   assert.deepEqual(
     actual,
     expected,
-    "Mobile descriptor differs from the current V78 bundle",
-  );
-  assert.deepEqual(
-    actual.campuses.map(({ id }) => id),
-    [RELEASE_CAMPUS_ID],
+    "Mobile descriptor differs from the current campus bundle",
   );
   return actual;
 }

@@ -5,6 +5,10 @@ import {
 import { hasRouteEndpoint } from "./data/route-endpoint-availability.js";
 import { $, escape } from "./ui/dom.js";
 import { icon } from "./ui/icons.js";
+import { campusEntrance, campusHasRoutes } from "./data/campus-directory.js";
+import { openPlanFallback } from "./ui/plan-fallback.js";
+import { bindCampusDirectory } from "./ui/campus-directory.js";
+import "./ui/campus-directory.css";
 import { layout } from "./ui/layout.js";
 import {
   initializeInterface,
@@ -86,6 +90,7 @@ let lastCameraFloorProbe = null;
 let floorContextOwner = "camera";
 $("#app").innerHTML = layout;
 initializeInterface();
+bindCampusDirectory(state);
 bindBuildingRooms({
   state,
   navigateRoom,
@@ -101,6 +106,7 @@ const searchUI = bindSearch({
     experience?.expand(true);
   },
   onFinishEditing: () => experience?.finishInputEditing(),
+  onLabelCategoryChange: (category) => scene?.setPlaceLabelCategory(category),
   onLocate: () =>
     state.userLocation?.point
       ? userPosition?.beginPicking()
@@ -149,10 +155,8 @@ try {
     },
   });
 } catch (e) {
-  showError(
-    "Не удалось запустить WebGL. Откройте карту в браузере с аппаратным ускорением.",
-    e,
-  );
+  console.warn("WebGL unavailable", e);
+  openPlanFallback();
 }
 if (scene) {
   bindCleanMap(scene, () => userPosition?.cancelPicking());
@@ -178,6 +182,7 @@ if (scene) {
     experience,
     saveView,
     updateUI,
+    getSearchLabelCategory: searchUI.getLabelCategory,
     getUserOrigin: () => userPosition?.routeOrigin(),
     onLocate: (options) => userPosition?.locate(options),
     onPauseFollowing: () => userPosition?.pauseFollowing(),
@@ -217,9 +222,14 @@ if (scene) {
     chooseFloor,
     openForPicking: () => {
       if (state.floor) return chooseFloor(state.floor.id, { fit: false });
-      state.building = "А";
-      const floor = state.floorData.find((f) => f.buildingLevels?.А === 2);
-      return floor ? chooseFloor(floor.id) : false;
+      if (state.campus?.id === "v-78" && !state.building) {
+        const entrance = state.floorData.find((f) => f.buildingLevels?.А === 2);
+        if (entrance) {
+          state.building = "А";
+          return chooseFloor(entrance.id);
+        }
+      }
+      return openInterior({ returning: true });
     },
     toast,
     allowTrackingPoint: (
@@ -553,9 +563,13 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     if (!campus) throw new Error("Кампус отсутствует в доступном каталоге.");
     const floors = await Promise.all(campus.floors.map((f) => getJSON(f.url)));
     if (token !== state.loading) return false;
+    if (state.campus && state.campus.id !== id) userPosition?.clearLocation?.();
     state.campus = campus;
     state.floorData = floors;
-    state.search = withConfirmedStairSearch(state.search, floors);
+    state.search = withConfirmedStairSearch(
+      state.searchCatalog.filter((item) => item.campusId === id),
+      floors,
+    );
     state.building = null;
     state.floor = null;
     state.previousFloorId = null;
@@ -563,6 +577,9 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.floorContext = null;
     state.mode = "overview";
     $("#address").textContent = campus.address;
+    $(".campus-heading b").textContent = campus.title;
+    $("#campus-directory-label").textContent = `Кампусы · ${campus.title}`;
+    document.title = `МИРЭА · ${campus.title}`;
     scene.setCampus(campus, floors);
     if (typeof userPosition !== "undefined") userPosition?.refresh?.();
     if (typeof routes !== "undefined") routes?.changedCampus();
@@ -904,12 +921,14 @@ function selectRoom(room, focus = true) {
     actions.className = "room-actions";
     const displayOnly =
       room.routingStatus === "display-only-no-source-transition";
-    const canRoute = hasRouteEndpoint(indexed, searchRecord, state.floor);
+    const canRoute =
+      campusHasRoutes(state.campus.id) &&
+      hasRouteEndpoint(indexed, searchRecord, state.floor);
     actions.innerHTML =
       (displayOnly ? "" : '<button id="room-from">Я здесь</button>') +
       (canRoute
         ? '<button id="room-to">Маршрут сюда</button>'
-        : "<small>У объекта нет подтверждённой точки маршрута.</small>");
+        : `<small>${campusHasRoutes(state.campus.id) ? "У объекта нет подтверждённой точки маршрута." : "Для этой площадки доступны поэтажные схемы и поиск."}</small>`);
     card.querySelector(".room-location").after(actions);
     const utilities = document.createElement("div");
     utilities.className = "room-utilities";
@@ -948,9 +967,14 @@ function selectRoom(room, focus = true) {
         )
           routes.useCurrentLocation?.({ open: false, quiet: true });
         const hasOrigin = Boolean(routes.getEndpoints().from);
-        routes.setEndpoint("to", indexed, { open: !hasOrigin });
+        const focusOrigin =
+          viewportLayout() === "desktop" ||
+          !campusEntrance(state.campus.id, state.search);
+        routes.setEndpoint("to", indexed, {
+          open: !hasOrigin,
+          focus: focusOrigin,
+        });
         if (hasOrigin) routes.build();
-        else $("#route-from").focus();
       };
     $("#room-favorite").onclick = () => {
       const saved = experience.favorite(indexed);
@@ -973,7 +997,10 @@ function selectRoom(room, focus = true) {
   updateUI();
 }
 function findSavedPlace(id) {
-  return resolveSavedMapPlace(id, state.search, state.floorData, state.floor);
+  return (
+    resolveSavedMapPlace(id, state.search, state.floorData, state.floor) ||
+    state.searchCatalog?.find((place) => place.id === id)
+  );
 }
 
 async function navigateRoom(r) {
@@ -994,7 +1021,7 @@ async function navigateRoom(r) {
   const polygon = resolveRoom(state.floor, r);
   selectRoom(polygon || r, true);
   state.searchSelectionLabel = r.label;
-  $("#search").value = r.label;
+  searchUI.showSelection(r);
   return true;
 }
 
@@ -1139,7 +1166,7 @@ async function boot() {
       special,
     } = data;
     state.manifest = manifest;
-    state.search = data.search.map((place) =>
+    state.searchCatalog = data.search.map((place) =>
       presentPlaceIdentity(presentStairIdentity(place)),
     );
     state.photos = Array.isArray(photos)
@@ -1199,6 +1226,7 @@ export function startApp() {
 }
 
 export function canReloadMap() {
+  if (!scene) return false;
   const query = $("#search").value.trim();
   return !(
     routes?.getRoute() ||
