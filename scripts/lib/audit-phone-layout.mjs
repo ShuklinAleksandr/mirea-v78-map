@@ -87,10 +87,17 @@ export async function checkPhoneLayout(page, { width, height }) {
     const dimensions = await field(id).evaluate((element) => ({
       content: element.scrollWidth,
       box: element.clientWidth,
+      overflowing: [...element.querySelectorAll("*")]
+        .filter(
+          (child) =>
+            child.clientWidth > 0 && child.scrollWidth > child.clientWidth + 1,
+        )
+        .slice(0, 8)
+        .map((child) => child.id || child.className || child.tagName),
     }));
     assert.ok(
       dimensions.content <= dimensions.box + 1,
-      `${id} needs ${dimensions.content}px inside ${dimensions.box}px`,
+      `${id} needs ${dimensions.content}px inside ${dimensions.box}px (${dimensions.overflowing.join(", ")})`,
     );
   };
   const setKeyboard = async (open) => {
