@@ -1,6 +1,41 @@
 import assert from "node:assert/strict";
 import { checkControlLayout } from "./audit-control-layout.mjs";
 
+// Verify what is rendered, including hit-testing outside the popup. A modal
+// overlay can have the same list contents but would intercept map interactions.
+export async function checkAnchoredCampusMenu(page) {
+  const result = await page.evaluate(() => {
+    const trigger = document
+      .querySelector("#campus-directory-open")
+      .getBoundingClientRect();
+    const popup = document
+      .querySelector("#campus-switcher-menu")
+      .getBoundingClientRect();
+    const horizontalOverlap =
+      Math.min(trigger.right, popup.right) - Math.max(trigger.left, popup.left);
+    return {
+      modal: !!document.querySelector(":modal"),
+      intersectsAnchorX: horizontalOverlap > 0,
+      attached: [popup.top - trigger.bottom, trigger.top - popup.bottom].some(
+        (gap) => gap >= -1 && gap <= 8,
+      ),
+      fits:
+        popup.width > 0 &&
+        popup.height > 0 &&
+        popup.left >= -1 &&
+        popup.top >= -1 &&
+        popup.right <= innerWidth + 1 &&
+        popup.bottom <= innerHeight + 1,
+    };
+  });
+  assert.deepEqual(result, {
+    modal: false,
+    intersectsAnchorX: true,
+    attached: true,
+    fits: true,
+  });
+}
+
 export async function checkCampusSwitcher(browser, url) {
   const engine = browser.browserType().name();
   for (const [width, height, phone] of [
@@ -96,26 +131,82 @@ export async function checkCampusSwitcher(browser, url) {
       assert.match(await campus.innerText(), /Вернадского,?\s+78/);
       assert.equal(await campus.getAttribute("aria-expanded"), "false");
 
-      // The directory is reachable from the compact map in a single action.
-      if (phone) await activate(campus);
-      else {
+      const menu = page.getByRole("menu");
+      const openMenu = async () => {
+        await activate(campus);
+        await menu.waitFor();
+        await checkAnchoredCampusMenu(page);
+        assert.equal(await campus.getAttribute("aria-expanded"), "true");
+      };
+      const closed = async () => {
+        await menu.waitFor({ state: "hidden" });
+        assert.equal(await campus.getAttribute("aria-expanded"), "false");
+      };
+      assert.equal(await campus.getAttribute("aria-haspopup"), "menu");
+      await openMenu();
+      assert.equal(await menu.getByRole("menuitemradio").count(), 4);
+      assert.match(
+        await menu.getByRole("menuitemradio", { checked: true }).innerText(),
+        /Вернадского,?\s+78/,
+      );
+      await page.keyboard.press("Escape");
+      await closed();
+      assert.ok(await campus.evaluate((el) => el === document.activeElement));
+
+      // A tap on the exposed map closes the list on the first gesture.
+      await openMenu();
+      const mapPoint = await page.evaluate(() => {
+        for (let y = 24; y < innerHeight; y += 25)
+          for (let x = 24; x < innerWidth; x += 25)
+            if (document.elementFromPoint(x, y)?.closest("#viewport"))
+              return { x, y };
+        return null;
+      });
+      assert.ok(mapPoint, stage + ": map remains interactive outside the list");
+      if (phone) await page.touchscreen.tap(mapPoint.x, mapPoint.y);
+      else await page.mouse.click(mapPoint.x, mapPoint.y);
+      await closed();
+      if (await page.locator("#map-hud-reveal").isVisible())
+        await activate(page.locator("#map-hud-reveal"));
+      if (phone) {
+        await openMenu();
+        const handled = await page.evaluate(
+          () =>
+            !window.dispatchEvent(
+              new Event("atlas:back", { cancelable: true }),
+            ),
+        );
+        assert.ok(handled, stage + ": native Back was handled by the menu");
+        await closed();
+      }
+      const currentView = new URL(page.url()).hash;
+      await openMenu();
+      await activate(
+        menu.getByRole("menuitemradio", { name: /Вернадского,?\s+78/ }),
+      );
+      await closed();
+      assert.equal(
+        new URL(page.url()).hash,
+        currentView,
+        stage + ": current campus preserves the view",
+      );
+      assert.equal(
+        await page.evaluate(() => window.__atlas.state.campus.id),
+        "v-78",
+      );
+      if (!phone) {
         await campus.focus();
         await campus.press("Enter");
+        await menu.waitFor();
+        await page.keyboard.press("ArrowDown");
+        assert.ok(
+          await menu
+            .getByRole("menuitemradio", { name: /Вернадского,?\s+86/ })
+            .evaluate((el) => el === document.activeElement),
+        );
+        await page.keyboard.press("Tab");
+        await closed();
       }
-      await page.locator("#campus-directory-dialog[open]").waitFor();
-      assert.equal(await campus.getAttribute("aria-expanded"), "true");
-      assert.ok(await page.locator('[data-open-campus="v-86"]').isVisible());
-      if (phone) await activate(page.locator("#campus-directory-close"));
-      else {
-        await page.keyboard.press("Escape");
-        assert.ok(await campus.evaluate((el) => el === document.activeElement));
-      }
-      await page.waitForFunction(
-        () =>
-          document
-            .querySelector("#campus-directory-open")
-            .getAttribute("aria-expanded") === "false",
-      );
       await checkPanel(false);
 
       await activate(toggle);
@@ -125,7 +216,9 @@ export async function checkCampusSwitcher(browser, url) {
       await checkPanel(false);
       if (phone && width > height) {
         await activate(campus);
-        await activate(page.locator('[data-open-campus="mp-1"]'));
+        await activate(
+          menu.getByRole("menuitemradio", { name: /Малая Пироговская/iu }),
+        );
         await page.waitForFunction(
           () => window.__atlas?.state.campus?.id === "mp-1",
         );
@@ -135,6 +228,13 @@ export async function checkCampusSwitcher(browser, url) {
         });
         assert.match(await campus.innerText(), /стр\.\s*5/u);
         await checkPanel(false);
+        await openMenu();
+        assert.match(
+          await menu.getByRole("menuitemradio", { checked: true }).innerText(),
+          /Пироговская/iu,
+        );
+        await page.keyboard.press("Escape");
+        await closed();
         await activate(toggle);
         assert.ok(
           await search.evaluate((el) => el === document.activeElement),
@@ -144,7 +244,7 @@ export async function checkCampusSwitcher(browser, url) {
       console.log(
         "PASS",
         stage,
-        "campus switcher placement and winter search collapse/reopen",
+        "anchored campus menu, selection, dismissal and winter search collapse/reopen",
       );
     } finally {
       await page.close();

@@ -87,51 +87,87 @@ body[data-location-picking="true"] #campus-directory-open,
 .sidebar[data-editing-field="search"] #campus-directory-open {
   width: calc(100% - var(--editor-done-width) - var(--editor-gap));
 }
-#campus-directory-dialog {
-  max-width: 510px;
+#campus-directory-open[aria-expanded="true"] .campus-chevron {
+  transform: rotate(180deg);
 }
-#campus-directory-dialog[open] {
-  display: flex;
-  flex-direction: column;
+#app > #campus-menu-layer {
+  position: fixed;
+  inset: calc(6px + var(--safe-top)) calc(6px + var(--safe-right))
+    calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));
+  z-index: 20;
+  pointer-events: none;
 }
-#campus-directory-dialog .dialog-heading {
-  flex-shrink: 0;
-}
-#campus-directory-list {
+#campus-switcher-menu {
+  position: absolute;
+  pointer-events: auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 20px 20px;
+  scrollbar-width: thin;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 10px 32px #172b4a33,
+    0 1px 4px #172b4a24;
 }
-#campus-directory-list h3 {
-  margin: 16px 0 8px;
-  font-size: 1rem;
-}
-#campus-directory-list ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-#campus-directory-list li {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-#campus-directory-list p {
-  font-size: 0.84rem;
-  margin: 5px 0 0;
-  color: var(--muted);
-}
-#campus-directory-list a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  overflow-wrap: anywhere;
-  font-size: 0.88rem;
-}
-.campus-links {
+#campus-switcher-menu :is(button, a) {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: inherit;
 }
-#campus-directory-list [data-open-campus] {
+#campus-switcher-menu svg {
+  flex: none;
+}
+#campus-switcher-menu [aria-checked="true"] {
+  background: var(--surface);
   font-weight: 650;
+}
+#campus-switcher-menu [aria-checked="true"] svg {
+  color: var(--green);
+}
+#campus-switcher-menu :is(a, button):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  #campus-switcher-menu :is(button, a):hover {
+    background: var(--surface);
+  }
+}
+#campus-switcher-menu :is(#campus-directory-all, #campus-menu-back) {
+  color: var(--green);
+}
+#campus-switcher-menu #campus-directory-all {
+  margin-top: 3px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 9px 9px;
+}
+#campus-switcher-menu #campus-menu-back {
+  justify-content: flex-start;
+  font-weight: 600;
+}
+.campus-menu-description {
+  padding: 5px 10px 9px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.campus-menu-description :is(small, strong) {
+  display: block;
+}
+.campus-menu-description small {
+  color: var(--muted);
+  margin-top: 3px;
 }
