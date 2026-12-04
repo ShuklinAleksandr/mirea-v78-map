@@ -8,6 +8,7 @@ export function bindMapHud(onVisibilityChange) {
   const body = document.body;
   const sidebar = $(".sidebar");
   const routePanel = $("#route-panel");
+  const campusMenu = $("#campus-switcher-menu");
   const loading = $("#loading");
   const error = $("#error");
   const reveal = $("#map-hud-reveal");
@@ -28,6 +29,7 @@ export function bindMapHud(onVisibilityChange) {
     const active = document.activeElement;
     return (
       viewportLayout() === "desktop" ||
+      !campusMenu.hidden ||
       !loading.hidden ||
       !error.hidden ||
       body.dataset.cleanMap === "true" ||
@@ -79,7 +81,7 @@ export function bindMapHud(onVisibilityChange) {
   ]);
   observe(sidebar, ["class", "data-input-editing", "data-place"]);
   for (const dialog of dialogs) observe(dialog, ["open"]);
-  for (const element of [loading, error, routePanel])
+  for (const element of [loading, error, routePanel, campusMenu])
     observe(element, ["hidden"]);
 
   document.addEventListener(

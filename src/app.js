@@ -94,7 +94,7 @@ let lastCameraFloorProbe = null;
 let floorContextOwner = "camera";
 $("#app").innerHTML = layout;
 initializeInterface();
-bindCampusDirectory(state);
+bindCampusDirectory(state, currentMapView);
 bindBuildingRooms({
   state,
   navigateRoom,
@@ -584,6 +584,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
       campusDirectory.find((entry) => entry.id === id)?.address ||
       campus.address?.replace(/^Москва,\s*/u, "") ||
       campus.title;
+    $("#campus-directory-open").disabled = false;
     document.title = `МИРЭА · ${campus.title}`;
     scene.setCampus(campus, floors);
     if (typeof userPosition !== "undefined") userPosition?.refresh?.();
@@ -1243,7 +1244,7 @@ export function canReloadMap() {
     state.locationTracking?.enabled ||
     document.body.dataset.locationPicking === "true" ||
     document.querySelector(
-      "dialog[open], #route-panel:not([hidden]), #search:focus",
+      'dialog[open], #campus-directory-open[aria-expanded="true"], #route-panel:not([hidden]), #search:focus',
     ) ||
     (query && query !== state.searchSelectionLabel) ||
     $("#route-from").value.trim() ||

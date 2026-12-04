@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { checkControlLayout } from "./audit-control-layout.mjs";
+import { checkAnchoredCampusMenu } from "./audit-campus-switcher.mjs";
 
 export async function checkCampusNavigation(browser, url) {
   const page = await browser.newPage({
@@ -10,26 +11,81 @@ export async function checkCampusNavigation(browser, url) {
   page.on("pageerror", (error) => errors.push(error.message));
   const ready = () =>
     page.waitForFunction(() => window.__atlas?.state.floorData.length);
+  const menu = page.locator("#campus-switcher-menu");
+  const names = {
+    "v-78": /Вернадского,?\s+78/iu,
+    "v-86": /Вернадского,?\s+86/iu,
+    "s-20": /Стромынка/iu,
+    "mp-1": /Пироговская/iu,
+  };
   async function selectCampus(id) {
+    const view = await page.evaluate(() => ({
+      mode: window.__atlas.state.mode,
+      plan: window.__atlas.scene.plan,
+    }));
     await page.locator("#campus-directory-open").click();
-    await checkControlLayout(page, "каталог кампусов");
-    await page.locator('[data-open-campus="' + id + '"]').click();
+    await checkAnchoredCampusMenu(page);
+    await menu.getByRole("menuitemradio", { name: names[id] }).click();
     await page.waitForFunction(
-      (id) =>
+      ({ id, mode, plan }) =>
         window.__atlas?.state.campus?.id === id &&
-        window.__atlas?.state.mode === "floor",
-      id,
+        window.__atlas.state.mode === mode &&
+        window.__atlas.scene.plan === plan,
+      { id, ...view },
     );
+    assert.equal(await menu.isVisible(), false);
   }
   try {
-    await page.goto(url);
+    await page.goto(
+      url + "#campus=v-78&view=floor&floor=v-78-floor2&projection=2d",
+    );
     await ready();
     await page.locator("#campus-directory-open").click();
-    const directory = page.locator("#campus-directory-dialog");
-    assert.equal(await directory.locator("[data-directory-campus]").count(), 9);
-    assert.equal(await directory.locator("[data-open-campus]").count(), 4);
+    await menu.locator("#campus-directory-all").click();
+    await checkAnchoredCampusMenu(page);
+    assert.equal(await menu.locator("[data-directory-campus]").count(), 9);
+    const sources = {
+      "sg-22": /\.pdf(?:#|$)/iu,
+      "sh-23": null,
+      "u-7": null,
+      stavropol: /stavropol\.mirea\.ru/u,
+      fryazino: /f\.mirea\.ru/u,
+      "v-86": /pulse\.mirea\.ru/u,
+    };
+    for (const [id, source] of Object.entries(sources)) {
+      await menu.locator('[data-directory-campus="' + id + '"]').click();
+      await checkAnchoredCampusMenu(page);
+      const urls = await menu
+        .locator("a[href]")
+        .evaluateAll((links) => links.map((link) => link.href));
+      assert.ok(
+        urls.some((link) => link.startsWith("https://yandex.ru/maps/")),
+        id + ": city map",
+      );
+      if (id === "v-86") {
+        for (const [label, projection] of [
+          ["Открыть этажи", "2d"],
+          ["Осмотреть здание в 3D", "building"],
+        ]) {
+          const link = await menu
+            .getByRole("menuitem", { name: label })
+            .getAttribute("href");
+          const params = new URLSearchParams(link.slice(1));
+          assert.equal(params.get("campus"), id);
+          assert.equal(params.get("projection"), projection);
+        }
+      }
+      if (source)
+        assert.ok(
+          urls.some((link) => source.test(link)),
+          id + ": campus source",
+        );
+      await menu.locator("#campus-menu-back").click();
+    }
+    await menu.locator("#campus-menu-back").click();
+    assert.equal(await menu.getByRole("menuitemradio").count(), 4);
     await page.keyboard.press("Escape");
-    assert.equal(await directory.isVisible(), false);
+    assert.equal(await menu.isVisible(), false);
     const manifest = await page.evaluate(() =>
       window.__atlas.state.manifest.campuses.map(({ id, floors }) => ({
         id,
@@ -50,6 +106,13 @@ export async function checkCampusNavigation(browser, url) {
       );
       await page.context().setOffline(true);
     }
+    // Exercise each original view through the same dropdown used in normal navigation.
+    await selectCampus("v-86");
+    await page.locator("#building-view-toggle").click();
+    await page.waitForFunction(() => window.__atlas.state.mode === "overview");
+    await selectCampus("v-78");
+    await page.locator("#building-view-toggle").click();
+    await page.waitForFunction(() => window.__atlas.state.mode === "floor");
     const roomExamples = {
       "v-78": ["Г-209", "v-78--floor-2--9yb"],
       "v-86": ["Л-015", "v-86--floor-3--2ni"],
