@@ -12,7 +12,6 @@ import { geometryEvidence, resolveRoom } from "../src/data/utils.js";
 import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
 import { entranceHint } from "../src/data/entrance-hints.js";
 import {
-  campusDirectory,
   campusEntrance,
   campusHasRoutes,
 } from "../src/data/campus-directory.js";
@@ -219,6 +218,7 @@ function harness({
   };
   $("#campus").value = "a";
   const requests = new Map(),
+    directoryUpdates = [],
     errors = [],
     calls = [];
   let targetButtons = [];
@@ -246,7 +246,7 @@ function harness({
     entranceHint,
     hasRouteEndpoint,
     campusHasRoutes,
-    campusDirectory,
+    updateCampusDirectory: (campus) => directoryUpdates.push(campus.id),
     campusEntrance,
     resolveSavedMapPlace,
     isNextInterface,
@@ -409,6 +409,7 @@ function harness({
   return {
     state,
     $,
+    directoryUpdates,
     errors,
     calls,
     createdElements,
@@ -728,6 +729,11 @@ test("a delayed search navigation cannot overwrite a newer campus selection", as
   h.resolve("b");
   assert.equal(await oldSearch, false);
   assert.equal(h.state.campus.id, "c");
+  assert.deepEqual(
+    h.directoryUpdates,
+    ["c"],
+    "menu and sources reflect only the active campus",
+  );
   assert.equal(h.state.floor, null);
   assert.equal(h.state.building, null);
   assert.equal(h.state.mode, "overview");

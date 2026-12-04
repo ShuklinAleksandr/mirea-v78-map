@@ -47,8 +47,54 @@ function mapLink(entry, state, projection) {
   return "#" + params;
 }
 
-function externalLink(url, label) {
-  return `<a role="menuitem" tabindex="-1" href="${escape(url)}" target="_blank" rel="noopener noreferrer"><span>${escape(label)}</span><span aria-hidden="true">↗</span></a>`;
+function campusMaterials(entry, campus, inMenu) {
+  const address = entry.city + ", " + entry.address;
+  const description = [
+    entry.name,
+    entry.metro && "м. " + entry.metro,
+    campus?.floors.length && "Уровней на карте: " + campus.floors.length,
+    entry.id === "mp-1" && "Схематические планы без маршрутов",
+    entry.plan && "Схема этажей 1, 2, 3 и 6",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const links = [
+    [entry.plan, "Схема Студсоюза · PDF, 2023"],
+    [entry.officialMap, "Официальная карта · Пульс"],
+    [
+      "https://yandex.ru/maps/?text=" + encodeURIComponent(address),
+      "На городской карте",
+    ],
+    [entry.source, "Сайт филиала"],
+    [
+      entry.city === "Москва" ? campusSources.moscow : campusSources.branches,
+      "Адрес на сайте РТУ МИРЭА",
+    ],
+  ];
+  const menuItem = inMenu ? ' role="menuitem" tabindex="-1"' : "";
+  return (
+    `<div class="campus-menu-description"><strong>${escape(address)}</strong>${description ? "<small>" + escape(description) + "</small>" : ""}</div>` +
+    links
+      .filter(([url]) => url)
+      .map(
+        ([url, label]) =>
+          `<a${menuItem} href="${escape(url)}" target="_blank" rel="noopener noreferrer"><span>${escape(label)}</span><span aria-hidden="true">↗</span></a>`,
+      )
+      .join("")
+  );
+}
+
+export function updateCampusDirectory(campus) {
+  const entry = campusDirectory.find((item) => item.id === campus.id);
+  $("#campus-directory-label").textContent =
+    entry?.address ||
+    campus.address?.replace(/^Москва,\s*/u, "") ||
+    campus.title;
+  $("#campus-directory-open").disabled = false;
+  $("#settings-campus-links").hidden = !entry;
+  $("#settings-campus-materials").innerHTML = entry
+    ? campusMaterials(entry, campus, false)
+    : "";
 }
 
 export function bindCampusDirectory(state, getView) {
@@ -56,7 +102,7 @@ export function bindCampusDirectory(state, getView) {
   const menu = $("#campus-switcher-menu");
   const layer = $("#campus-menu-layer");
   const visual = window.visualViewport;
-  let level, entry;
+  let detailEntry;
 
   function position() {
     if (menu.hidden) return;
@@ -98,83 +144,42 @@ export function bindCampusDirectory(state, getView) {
       menu.scrollTop = item.offsetTop + item.offsetHeight - menu.clientHeight;
   }
 
-  const back =
-    '<button type="button" id="campus-menu-back" role="menuitem" tabindex="-1"><span aria-hidden="true">‹</span> Назад</button>';
-  function render(next, focus) {
-    level = next;
-    if (level === "quick") {
-      const projection = getView();
-      const rows = campusDirectory
-        .filter((item) => item.indoor)
-        .map((item) => {
-          const href = mapLink(item, state, projection);
-          if (!href) return "";
-          const current = item.id === state.campus?.id;
-          return `<a role="menuitemradio" aria-checked="${current}" tabindex="-1" data-switch-campus="${escape(item.id)}" href="${escape(href)}"><span>${escape(item.address)}</span>${current ? icon("check", 18) : ""}</a>`;
-        })
-        .join("");
-      menu.setAttribute("aria-label", "Выбрать кампус");
-      menu.innerHTML =
-        rows +
-        `<button role="menuitem" type="button" id="campus-directory-all" tabindex="-1"><span>Все кампусы и схемы</span>${icon("arrow", 16)}</button>`;
-    } else if (level === "all") {
-      menu.setAttribute("aria-label", "Все кампусы и схемы");
-      menu.innerHTML =
-        back +
-        campusDirectory
-          .map(
-            (item) =>
-              `<button role="menuitem" type="button" data-directory-campus="${escape(item.id)}" tabindex="-1"><span>${item.city === "Москва" ? "" : escape(item.city) + ", "}${escape(item.address)}</span>${icon("arrow", 15)}</button>`,
-          )
-          .join("");
-    } else {
-      const campus = state.manifest.campuses.find(
-        (item) => item.id === entry.id,
-      );
-      const address = entry.city + ", " + entry.address;
-      const indoorLinks = campus
-        ? `<a role="menuitem" tabindex="-1" data-open-campus="${entry.id}" href="${escape(mapLink(entry, state, "2d"))}">Открыть этажи</a><a role="menuitem" tabindex="-1" data-campus-exterior="${entry.id}" href="${escape(mapLink(entry, state, "building"))}">Осмотреть здание в 3D</a>`
-        : "";
-      const description = [
-        entry.name,
-        entry.metro && "м. " + entry.metro,
-        campus && "Уровней на карте: " + campus.floors.length,
-        entry.id === "mp-1" && "Схематические планы без маршрутов",
-        entry.plan && "Схема этажей 1, 2, 3 и 6",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      menu.setAttribute("aria-label", address);
-      menu.innerHTML =
-        back +
-        `<div class="campus-menu-description" role="presentation"><strong>${escape(address)}</strong>${description ? "<small>" + escape(description) + "</small>" : ""}</div>` +
-        indoorLinks +
-        (entry.plan
-          ? externalLink(entry.plan, "Схема Студсоюза · PDF, 2023")
-          : "") +
-        (entry.officialMap
-          ? externalLink(entry.officialMap, "Официальная карта · Пульс")
-          : "") +
-        externalLink(
-          "https://yandex.ru/maps/?text=" + encodeURIComponent(address),
-          "На городской карте",
-        ) +
-        (entry.source ? externalLink(entry.source, "Сайт филиала") : "") +
-        externalLink(
-          entry.city === "Москва"
-            ? campusSources.moscow
-            : campusSources.branches,
-          "Адрес на сайте РТУ МИРЭА",
-        );
-    }
+  function finishRender(focus) {
     menu.scrollTop = 0;
     position();
-    focusItem(
-      menu.querySelector(
-        focus ||
-          (level === "quick" ? '[aria-checked="true"]' : "#campus-menu-back"),
-      ) || menu.firstElementChild,
-    );
+    focusItem(menu.querySelector(focus) || menu.firstElementChild);
+  }
+
+  function renderList(focus = '[aria-checked="true"]') {
+    detailEntry = null;
+    const projection = getView();
+    menu.setAttribute("aria-label", "Выбрать кампус");
+    menu.innerHTML = campusDirectory
+      .map((entry) => {
+        const title = escape(
+          entry.city === "Москва"
+            ? entry.address
+            : entry.city + ", " + entry.address,
+        );
+        const id = escape(entry.id);
+        const href = entry.indoor && mapLink(entry, state, projection);
+        if (href) {
+          const current = entry.id === state.campus?.id;
+          return `<a role="menuitemradio" aria-checked="${current}" tabindex="-1" data-switch-campus="${id}" href="${escape(href)}"><span>${title}</span><small class="campus-item-kind">${current ? icon("check", 16) : ""}Карта</small></a>`;
+        }
+        return `<button role="menuitem" type="button" data-directory-campus="${id}" tabindex="-1"><span>${title}</span><small class="campus-item-kind">${entry.plan ? "Схема" : "Только адрес"}</small></button>`;
+      })
+      .join("");
+    finishRender(focus);
+  }
+
+  function renderDetails(entry) {
+    detailEntry = entry;
+    menu.setAttribute("aria-label", entry.city + ", " + entry.address);
+    menu.innerHTML =
+      '<button type="button" id="campus-menu-back" role="menuitem" tabindex="-1"><span aria-hidden="true">‹</span> Назад</button>' +
+      campusMaterials(entry, null, true);
+    finishRender("#campus-menu-back");
   }
 
   function close(restoreFocus = true) {
@@ -190,12 +195,10 @@ export function bindCampusDirectory(state, getView) {
     trigger.focus({ preventScroll: true });
     menu.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
-    render("quick");
+    renderList();
   }
   function goBack() {
-    if (level === "detail")
-      render("all", `[data-directory-campus="${entry.id}"]`);
-    else render("quick", "#campus-directory-all");
+    if (detailEntry) renderList(`[data-directory-campus="${detailEntry.id}"]`);
   }
 
   trigger.onmousedown = (event) => {
@@ -211,13 +214,13 @@ export function bindCampusDirectory(state, getView) {
   menu.onclick = (event) => {
     const item = event.target.closest("a,button");
     if (!item) return;
-    if (item.id === "campus-directory-all") render("all");
-    else if (item.id === "campus-menu-back") goBack();
+    if (item.id === "campus-menu-back") goBack();
     else if (item.dataset.directoryCampus) {
-      entry = campusDirectory.find(
-        (candidate) => candidate.id === item.dataset.directoryCampus,
+      renderDetails(
+        campusDirectory.find(
+          (entry) => entry.id === item.dataset.directoryCampus,
+        ),
       );
-      render("detail");
     } else {
       if (item.dataset.switchCampus === state.campus?.id)
         event.preventDefault();
@@ -238,7 +241,7 @@ export function bindCampusDirectory(state, getView) {
         close();
         break;
       case "ArrowLeft":
-        if (level !== "quick") goBack();
+        goBack();
         break;
       case "Home":
         focusItem(items[0]);

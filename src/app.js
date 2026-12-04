@@ -5,13 +5,12 @@ import {
 import { hasRouteEndpoint } from "./data/route-endpoint-availability.js";
 import { $, escape } from "./ui/dom.js";
 import { icon } from "./ui/icons.js";
-import {
-  campusDirectory,
-  campusEntrance,
-  campusHasRoutes,
-} from "./data/campus-directory.js";
+import { campusEntrance, campusHasRoutes } from "./data/campus-directory.js";
 import { openPlanFallback } from "./ui/plan-fallback.js";
-import { bindCampusDirectory } from "./ui/campus-directory.js";
+import {
+  bindCampusDirectory,
+  updateCampusDirectory,
+} from "./ui/campus-directory.js";
 import "./ui/campus-directory.css";
 import { layout } from "./ui/layout.js";
 import {
@@ -580,11 +579,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.interiorReturnView = null;
     state.floorContext = null;
     state.mode = "overview";
-    $("#campus-directory-label").textContent =
-      campusDirectory.find((entry) => entry.id === id)?.address ||
-      campus.address?.replace(/^Москва,\s*/u, "") ||
-      campus.title;
-    $("#campus-directory-open").disabled = false;
+    updateCampusDirectory(campus);
     document.title = `МИРЭА · ${campus.title}`;
     scene.setCampus(campus, floors);
     if (typeof userPosition !== "undefined") userPosition?.refresh?.();
