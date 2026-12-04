@@ -405,30 +405,6 @@ summary:focus-visible {
 .sidebar-scroll > .eyebrow {
   display: none;
 }
-.campus-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 3px 0 12px;
-}
-.campus-heading > svg {
-  color: var(--green);
-  flex-shrink: 0;
-}
-.campus-heading b {
-  font-size: 15px;
-  font-weight: 650;
-}
-.campus-heading > span {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12px;
-}
-.address {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 6px 0 16px 28px;
-}
 .route-back-search {
   display: inline-flex;
   align-items: center;
@@ -1451,7 +1427,8 @@ dialog::backdrop {
     --portrait-sheet-bottom: calc(8px + var(--safe-bottom));
     --portrait-handle-height: 48px;
     --portrait-over-sheet: calc(
-      var(--portrait-sheet-bottom) + var(--portrait-handle-height) + 12px
+      var(--portrait-sheet-bottom) +
+        var(--compact-sheet-height, var(--portrait-handle-height)) + 12px
     );
   }
   .topbar {
@@ -1552,15 +1529,6 @@ dialog::backdrop {
     overflow: visible;
   }
 
-  .address {
-    display: none;
-  }
-  .campus-heading {
-    margin: 0 0 10px;
-  }
-  .campus-heading b {
-    font-size: 14px;
-  }
   .search-wrap {
     margin-bottom: 0;
   }
@@ -1597,8 +1565,6 @@ dialog::backdrop {
   .sidebar:not(.expanded) .route-floor-chips {
     margin-bottom: 0;
   }
-  .sidebar:not(.expanded):has(#route-panel[data-guiding="true"])
-    .campus-heading,
   .sidebar:not(.expanded)
     #route-panel[data-guiding="true"]
     .route-summary-head {
@@ -1956,9 +1922,6 @@ dialog::backdrop {
 .settings-layers {
   border-top: 1px solid var(--line);
   margin-top: 16px;
-}
-.campus-heading {
-  display: none;
 }
 .sidebar:has(#results:not([hidden])) #saved-places {
   display: none;
@@ -2466,9 +2429,16 @@ dialog::backdrop {
     transition: none;
   }
   .sidebar.minimized {
-    height: 44px;
+    height: auto;
+    max-height: calc(
+      100dvh - var(--landscape-content-top) - var(--landscape-bottom)
+    );
+    overflow-y: auto;
     bottom: auto;
     border-radius: 14px;
+  }
+  body:not([data-location-picking="true"]) .sidebar.minimized {
+    width: min(320px, calc(100% - var(--safe-left) - var(--safe-right) - 76px));
   }
   .sidebar.minimized .sidebar-scroll {
     display: none;
@@ -2497,10 +2467,6 @@ dialog::backdrop {
   .sidebar:not(.expanded) #saved-places,
   .sidebar:not(.expanded) .route-inputs {
     display: block;
-  }
-  .sidebar .address,
-  .sidebar .campus-heading {
-    display: none;
   }
   .sidebar .search-box input,
   .sidebar .route-inputs input {

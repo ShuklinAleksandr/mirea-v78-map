@@ -1,9 +1,91 @@
 #campus-directory-open {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
+  flex: none;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+}
+.campus-pin,
+.campus-chevron {
+  display: grid;
+  place-items: center;
+  color: var(--green);
+}
+.campus-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--surface);
+}
+.campus-chevron svg {
+  stroke-width: 2.3;
+}
+.campus-choice {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.campus-choice > span,
+.campus-choice > strong {
+  display: block;
+  line-height: 1.25;
+}
+.campus-choice > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.campus-choice > strong {
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+#campus-directory-open:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  #campus-directory-open:hover {
+    background: var(--surface);
+  }
+}
+@media (max-width: 360px) {
+  #campus-directory-open {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .campus-pin {
+    width: 22px;
+    height: 26px;
+  }
+}
+@media (min-width: 520px) and (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  .sidebar.minimized #campus-directory-open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 12px;
+  }
+  .sidebar.minimized .campus-pin {
+    display: none;
+  }
+}
+/* The room card and route editor use the same sheet as search. Keep its
+   own space available to them while either is active. */
+.sidebar:not(.minimized, [data-desktop-collapsed="true"])[data-place="true"]
+  #campus-directory-open,
+.sidebar:not(.minimized, [data-desktop-collapsed="true"]):has(
+    #route-panel:not([hidden])
+  )
+  #campus-directory-open,
+body[data-location-picking="true"] #campus-directory-open,
+.sidebar[data-short-viewport="true"] #campus-directory-open,
+.sidebar[data-editing-field="search"]:has(#search-clear:not([hidden]))
+  #campus-directory-open {
+  display: none;
+}
+.sidebar[data-editing-field="search"] #campus-directory-open {
+  width: calc(100% - var(--editor-done-width) - var(--editor-gap));
 }
 #campus-directory-dialog {
   max-width: 510px;

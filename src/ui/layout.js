@@ -5,15 +5,16 @@ export const layout = `
   <a href="#" class="brand" style="display: none;" aria-label="..."></a>
 
 <button class="icon-button" id="settings-open" aria-label="Настройки">${icon("settings")}</button></header>
-<aside class="sidebar" aria-label="Поиск и навигация"><button class="sheet-handle" id="sheet-toggle" aria-controls="sheet-content" aria-label="Развернуть панель" aria-expanded="false"><span class="sheet-grip"></span><span class="sheet-finish-label" aria-hidden="true">Готово</span><span class="sheet-search-icon" aria-hidden="true">${icon("search")}</span><span class="sheet-collapsed-title">Аудитория или нужное место</span></button>
+<aside class="sidebar" aria-label="Поиск и навигация">
+  <button type="button" id="campus-directory-open" aria-haspopup="dialog" aria-controls="campus-directory-dialog" aria-expanded="false">
+    <span class="campus-pin">${icon("pin", 18)}</span><span class="campus-choice"><span>Кампус</span><strong id="campus-directory-label">Выбрать кампус</strong></span><span class="campus-chevron">${icon("down", 20)}</span>
+  </button>
+  <button class="sheet-handle" id="sheet-toggle" aria-controls="sheet-content" aria-label="Развернуть панель" aria-expanded="false"><span class="sheet-grip"></span><span class="sheet-finish-label" aria-hidden="true">Готово</span><span class="sheet-search-icon" aria-hidden="true">${icon("search")}</span><span class="sheet-collapsed-title">Аудитория или нужное место</span></button>
   <div class="desktop-sidebar-header"><button id="desktop-search" type="button" aria-label="Поиск по карте" aria-controls="sheet-content" aria-expanded="true" title="Поиск · Ctrl K / ⌘ K">${icon("search", 18)}<span>Поиск по карте</span></button><button id="desktop-collapse" class="icon-button" type="button" aria-label="Свернуть панель" title="Свернуть панель">${icon("close", 18)}</button></div>
   <div class="sidebar-scroll" id="sheet-content">
-    <div class="campus-heading">${icon("pin", 20)}<b>Вернадского, 78</b><span>РТУ МИРЭА</span></div>
-    <div class="address" id="address">Загрузка данных…</div>
     <div id="explore-panel"><div class="search-wrap"><div class="search-box">${icon("search", 19)}<input id="search" type="search" autocomplete="off" enterkeyhint="search" placeholder="Аудитория или нужное место" aria-label="Поиск помещения" role="combobox" aria-autocomplete="list" aria-controls="search-options" aria-expanded="false"/><button type="button" id="search-clear" class="input-clear" aria-label="Очистить поиск и категорию" hidden>${icon("close", 17)}</button></div><div id="results" class="search-results" hidden></div><p id="search-status" class="search-status" role="status"></p></div>
     <div id="place-categories" class="place-categories" role="group" aria-label="Полезные места"></div>
     <div id="saved-places"></div>
-    <button type="button" id="campus-directory-open" class="secondary-button" aria-haspopup="dialog" aria-controls="campus-directory-dialog">${icon("pin", 16)}<span id="campus-directory-label">Кампусы РТУ МИРЭА</span></button>
     <button type="button" id="campus-overview" class="secondary-button" hidden>Все корпуса</button>
   </div>
 <section class="room-card" id="room-card" hidden aria-live="polite"></section>

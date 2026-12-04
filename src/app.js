@@ -5,7 +5,11 @@ import {
 import { hasRouteEndpoint } from "./data/route-endpoint-availability.js";
 import { $, escape } from "./ui/dom.js";
 import { icon } from "./ui/icons.js";
-import { campusEntrance, campusHasRoutes } from "./data/campus-directory.js";
+import {
+  campusDirectory,
+  campusEntrance,
+  campusHasRoutes,
+} from "./data/campus-directory.js";
 import { openPlanFallback } from "./ui/plan-fallback.js";
 import { bindCampusDirectory } from "./ui/campus-directory.js";
 import "./ui/campus-directory.css";
@@ -576,9 +580,10 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.interiorReturnView = null;
     state.floorContext = null;
     state.mode = "overview";
-    $("#address").textContent = campus.address;
-    $(".campus-heading b").textContent = campus.title;
-    $("#campus-directory-label").textContent = `Кампусы · ${campus.title}`;
+    $("#campus-directory-label").textContent =
+      campusDirectory.find((entry) => entry.id === id)?.address ||
+      campus.address?.replace(/^Москва,\s*/u, "") ||
+      campus.title;
     document.title = `МИРЭА · ${campus.title}`;
     scene.setCampus(campus, floors);
     if (typeof userPosition !== "undefined") userPosition?.refresh?.();
@@ -1124,7 +1129,12 @@ $("#neighbors").onchange = () => {
     scene.setFloor(state.floor, state.building, { fit: false });
 };
 $("#open-interior").onclick = openInterior;
-new ResizeObserver(() => {
+new ResizeObserver(([{ target: sidebar }]) => {
+  if (sidebar.classList.contains("minimized"))
+    document.documentElement.style.setProperty(
+      "--compact-sheet-height",
+      sidebar.offsetHeight + "px",
+    );
   if (state.selected && state.mode === "floor")
     scene.selectRoom(state.selected, { focus: true, padding: roomPadding() });
 }).observe($(".sidebar"));

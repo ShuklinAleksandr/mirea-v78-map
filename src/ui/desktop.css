@@ -31,7 +31,6 @@
     border-radius: 18px;
   }
   .sidebar .sheet-handle,
-  .sidebar .address,
   .sidebar #route-back-search {
     display: none;
   }
@@ -87,14 +86,14 @@
     padding-block: 10px;
   }
   .sidebar[data-desktop-collapsed="true"] {
-    width: 48px;
+    width: min(100%, 260px);
   }
   .sidebar[data-desktop-collapsed="true"] .desktop-sidebar-header {
     padding: 3px;
     border: 0;
   }
   .sidebar[data-desktop-collapsed="true"]
-    :is(.sidebar-scroll, #desktop-search span, #desktop-collapse) {
+    :is(.sidebar-scroll, #desktop-collapse) {
     display: none;
   }
   [data-interface="next"] .route-guidance-dock {

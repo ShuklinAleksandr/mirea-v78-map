@@ -82,7 +82,11 @@ export function bindCampusDirectory(state) {
         "Адреса и контакты РТУ МИРЭА",
       );
     dialog.showModal();
+    trigger.setAttribute("aria-expanded", "true");
   };
+  dialog.addEventListener("close", () =>
+    trigger.setAttribute("aria-expanded", "false"),
+  );
   $("#campus-directory-close").onclick = () => dialog.close();
   dialog.addEventListener("click", (event) => {
     const link = event.target.closest(

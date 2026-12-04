@@ -1,3 +1,4 @@
+import { checkCampusSwitcher } from "./lib/audit-campus-switcher.mjs";
 import { checkControlLayout } from "./lib/audit-control-layout.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -602,6 +603,7 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    await checkCampusSwitcher(browser, url);
     await checkCampusNavigation(browser, url);
     await checkTypedRoute(browser, url);
     await checkLandmarkPreviews(browser, url);
