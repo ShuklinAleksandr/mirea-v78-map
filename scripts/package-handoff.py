@@ -20,7 +20,7 @@ ROOT_FILES = {
     ".editorconfig", ".gitignore", ".nvmrc", ".prettierignore",
     "capacitor.config.json", "index.html", "jsconfig.json",
     "package.json", "package-lock.json", "README.md", "vite.config.js",
-    "BUILD_ON_MAC.txt", "PROMPT_FOR_BUILD_PC.txt", "STAIRS_TODO_FOR_MAC.txt",
+    "BUILD_ON_MAC.txt", "STAIRS_TODO_FOR_MAC.txt",
     "ВОПРОСЫ_ПО_КАРТЕ.md",
 }
 OPTIONAL_ROOT_FILES = {".gitattributes", "CONTRIBUTING.md"}

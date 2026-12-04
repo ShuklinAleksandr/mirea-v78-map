@@ -46,7 +46,7 @@
     {
       "id": "android-sdk",
       "ok": true,
-      "detail": "SDK: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android; API 36, Build Tools 35.0.0.",
+      "detail": "SDK: <project-root>/.native-tools/android; API 36, Build Tools 35.0.0.",
       "required": true
     }
   ],
@@ -117,13 +117,13 @@
     {
       "platform": "android",
       "kind": "debug-apk",
-      "path": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/android/app/build/outputs/apk/debug/app-debug.apk",
+      "path": "<project-root>/android/app/build/outputs/apk/debug/app-debug.apk",
       "bytes": 53915300
     },
     {
       "platform": "ios",
       "kind": "simulator-app",
-      "path": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app"
+      "path": "<project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app"
     }
   ]
 }

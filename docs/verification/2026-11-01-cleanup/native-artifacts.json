@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "checkedAt": "2026-11-01T16:27:13.562Z",
-  "project": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78",
+  "project": "<project-root>",
   "scope": "Compiled artifact formats and embedded resource equality; does not establish map accuracy or device behavior",
   "ok": true,
   "errors": [],
@@ -18,7 +18,7 @@
     "dataBytes": 60207449
   },
   "dist": {
-    "path": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/dist",
+    "path": "<project-root>/dist",
     "files": [
       {
         "path": "assets/index-BwTgPGnf.css",
@@ -488,7 +488,7 @@
     ]
   },
   "android": {
-    "path": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/android/app/build/outputs/apk/debug/app-debug.apk",
+    "path": "<project-root>/android/app/build/outputs/apk/debug/app-debug.apk",
     "bytes": 53915300,
     "modifiedAt": "2026-11-01T16:25:33.189Z",
     "sha256": "f15af453516f89f9d22964174b97935b884b3644bc3363c97b8ab0e6f012d0df",
@@ -1061,7 +1061,7 @@
     }
   },
   "ios": {
-    "path": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app",
+    "path": "<project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app",
     "format": {
       "format": "Mach-O",
       "platform": "iOS Simulator",
@@ -1090,7 +1090,7 @@
     ],
     "minimumOS": "15.0",
     "executable": {
-      "path": "/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/App",
+      "path": "<project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/App",
       "bytes": 72400,
       "modifiedAt": "2026-10-28T17:11:27.103Z",
       "sha256": "4b4637e15a20e1f36cc592fbe10022d955ff3ba02baf20e4e75fcef62b89df5f"

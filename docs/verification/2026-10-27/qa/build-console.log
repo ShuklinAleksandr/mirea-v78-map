@@ -12,7 +12,7 @@ Build version 17A400
 OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
 OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)
 ✓ gradlew: Для android/gradlew нужны права запуска. После переноса архива выполните chmod +x android/gradlew.
-✓ android-sdk: SDK: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android; API 36, Build Tools 35.0.0.
+✓ android-sdk: SDK: <project-root>/.native-tools/android; API 36, Build Tools 35.0.0.
 
 → Автоматические проверки
 
@@ -510,7 +510,7 @@ test at tests/place-location.test.mjs:281:1
   
   5 !== 1
   
-      at TestContext.<anonymous> (file:///Users/aleksandrshuklin/Documents/ChatGPT/3d-map%20MIREA/mirea-map-v78/tests/place-location.test.mjs:347:10)
+      at TestContext.<anonymous> (<project-root>/tests/place-location.test.mjs:347:10)
       at async Test.run (node:internal/test_runner/test:1332:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
     generatedMessage: false,
@@ -521,5 +521,5 @@ test at tests/place-location.test.mjs:281:1
     diff: 'simple'
   }
 
-Отчёт и журналы: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/macos/2026-10-27T16-14-01-304Z
+Отчёт и журналы: <project-root>/.native-build/macos/2026-10-27T16-14-01-304Z
 Сборка не завершена. Смотрите ошибку и статус каждого этапа в отчёте.

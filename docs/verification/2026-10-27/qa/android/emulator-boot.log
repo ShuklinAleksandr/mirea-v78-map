@@ -1,6 +1,6 @@
 INFO         | Android emulator version 37.2.12.0 (build_id 16428233) (CL:N/A)
 INFO         | Graphics backend: gfxstream
-INFO         | Found systemPath /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android/system-images/android-36/google_apis/arm64-v8a/
+INFO         | Found systemPath <project-root>/.native-tools/android/system-images/android-36/google_apis/arm64-v8a/
 INFO         | Guest usage of host flag 'VulkanVirtualQueue' will be ignored.
 INFO         | Increasing RAM size to 2560MB
 INFO         | Guest GLES Driver: Auto (ext controls)
@@ -17,9 +17,9 @@ INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
 INFO         | initIcdPaths: ICD set to 'lavapipe', using Lavapipe ICD
-INFO         | Setting ICD filenames for the loader = /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android/emulator/lib64/vulkan/lvp_icd.json
-INFO         | SharedLibrary::open for [/Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android/emulator/qemu/darwin-aarch64/lib64/vulkan/libvulkan.dylib]
-INFO         | Added library: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android/emulator/qemu/darwin-aarch64/lib64/vulkan/libvulkan.dylib
+INFO         | Setting ICD filenames for the loader = <project-root>/.native-tools/android/emulator/lib64/vulkan/lvp_icd.json
+INFO         | SharedLibrary::open for [<project-root>/.native-tools/android/emulator/qemu/darwin-aarch64/lib64/vulkan/libvulkan.dylib]
+INFO         | Added library: <project-root>/.native-tools/android/emulator/qemu/darwin-aarch64/lib64/vulkan/libvulkan.dylib
 INFO         | Enabling Vulkan portability.
 INFO         | Selecting Vulkan device: llvmpipe (LLVM 21.1.4, 128 bits), Version: 1.4.330
 INFO         | Using Vulkan externalMemoryMode: OpaqueFd for VkEmulation
@@ -77,11 +77,11 @@ INFO         |   androidboot.vbmeta.size=6784
 INFO         |   androidboot.veritymode=enforcing
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
-INFO         | Using security allow list from: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /Users/aleksandrshuklin/Library/Caches/TemporaryItems/avd/running/60761/jwks/58f3063a-495b-45ad-af07-743cf2f800f1/active.jwk
-INFO         | Scanning /Users/aleksandrshuklin/Library/Caches/TemporaryItems/avd/running/60761/jwks/58f3063a-495b-45ad-af07-743cf2f800f1 for jwk keys.
+INFO         | Using security allow list from: <project-root>/.native-tools/android/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: ~/Library/Caches/TemporaryItems/avd/running/60761/jwks/58f3063a-495b-45ad-af07-743cf2f800f1/active.jwk
+INFO         | Scanning ~/Library/Caches/TemporaryItems/avd/running/60761/jwks/58f3063a-495b-45ad-af07-743cf2f800f1 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /Users/aleksandrshuklin/Library/Caches/TemporaryItems/avd/running/pid_60761.ini
+INFO         | Advertising in: ~/Library/Caches/TemporaryItems/avd/running/pid_60761.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Activated packet streamer for uwb emulation

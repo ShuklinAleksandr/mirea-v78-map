@@ -10,7 +10,7 @@
   "minimumMacOS": "14.0",
   "hostMacOS": "15.6.1",
   "xcode": "26.0.1",
-  "installedApp": "/Users/aleksandrshuklin/Applications/Карта МИРЭА.app",
+  "installedApp": "~/Applications/Карта МИРЭА.app",
   "installedBinaryMatchesPackaged": true,
   "resourcesVerified": 93,
   "zipPayloadsVerified": true,
