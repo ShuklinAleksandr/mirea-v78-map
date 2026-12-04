@@ -6,7 +6,7 @@
 
 ## Установить готовое приложение
 
-1. Скачайте **MIREA-V78-Mac-universal.dmg** из [тестового выпуска v0.4.0-test](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.4.0-test).
+1. Соберите **MIREA-V78-Mac-universal.dmg** по инструкции ниже. [Сборка из исходников](#собрать-из-исходников-на-mac)
 2. Откройте DMG и перетащите «Карта МИРЭА.app» в «Программы» или свою папку `~/Applications`.
 3. Открывайте «Карта МИРЭА» обычным двойным кликом.
 
@@ -26,9 +26,10 @@
 
 ## Собрать из исходников на Mac
 
-Для разработчика нужны Node.js 24 и Xcode Command Line Tools с macOS SDK. После обычного `npm ci`:
+Откройте исходники архивной версии. Для сборки нужны Node.js 24 и Xcode Command Line Tools с macOS SDK. [Исходный код v0.4.0-test](https://github.com/ShuklinAleksandr/mirea-v78-map/tree/5025712fe5b74d69ff6f578dcc299d10273ab06f)
 
 ```sh
+npm ci
 npm run check
 npm run desktop:mac:test
 npm run desktop:mac
