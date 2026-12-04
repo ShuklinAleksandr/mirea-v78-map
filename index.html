@@ -7,15 +7,54 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#eef1f5" />
+    <meta name="color-scheme" content="light dark" />
+    <script id="map-appearance">
+      // Paint the document before the map bundle loads, including offline launches.
+      (() => {
+        const root = document.documentElement;
+        const tint = document.querySelector('meta[name="theme-color"]');
+        const scheme = document.querySelector('meta[name="color-scheme"]');
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        let preference;
+        try {
+          let saved = localStorage.getItem("atlas:next:atlas:settings");
+          if (
+            saved === null &&
+            localStorage.getItem("atlas:single-interface-storage:v1") !== "1"
+          )
+            saved = localStorage.getItem("atlas:settings");
+          preference = JSON.parse(saved)?.theme;
+        } catch {
+          // Invalid or unavailable storage falls back to the system appearance.
+        }
+        function apply() {
+          const manual = preference === "light" || preference === "dark";
+          root.dataset.themePreference = manual ? preference : "system";
+          const theme = manual ? preference : system.matches ? "dark" : "light";
+          if (root.dataset.theme === theme) return;
+          const color = theme === "dark" ? "#111a28" : "#eef1f5";
+          root.dataset.theme = theme;
+          root.style.colorScheme = scheme.content = theme;
+          root.style.backgroundColor = tint.content = color;
+          document.dispatchEvent(new Event("atlas:theme-change"));
+        }
+        apply();
+        system.addEventListener("change", apply);
+        document.addEventListener("atlas:theme-preference", (event) => {
+          preference = event.detail;
+          apply();
+        });
+      })();
+    </script>
     <meta
       name="description"
       content="Поэтажные карты четырёх кампусов РТУ МИРЭА и адреса филиалов. Поиск аудиторий, полезные места и маршруты между этажами."
     />
     <title>Карта кампусов РТУ МИРЭА</title>
-    <script type="module" crossorigin src="/mirea-v78-map/assets/index-VPvEbzgM.js"></script>
-    <link rel="modulepreload" crossorigin href="/mirea-v78-map/assets/three-CfwdlUUH.js">
-    <link rel="stylesheet" crossorigin href="/mirea-v78-map/assets/index-4wlVE7BX.css">
-    <meta name="map-release" content="afeb107424842acf7b4dc598" />
+    <script type="module" crossorigin src="/mirea-v78-map/assets/index-Br1XV2r6.js"></script>
+    <link rel="modulepreload" crossorigin href="/mirea-v78-map/assets/three-BoaFspIa.js">
+    <link rel="stylesheet" crossorigin href="/mirea-v78-map/assets/index-CevF4y6C.css">
+    <meta name="map-release" content="437840e7dca9a8b251ab6cb2" />
 </head>
   <body>
     <div id="app"></div>
