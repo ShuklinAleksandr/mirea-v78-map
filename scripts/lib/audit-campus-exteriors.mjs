@@ -34,6 +34,17 @@ async function seasonalView(page) {
   });
 }
 
+// OrbitControls can renormalize a stationary camera by a few floating-point ulps.
+function assertSameCamera(actual, expected) {
+  assert.equal(actual.length, expected.length);
+  for (const [index, value] of actual.entries()) {
+    assert.ok(
+      Math.abs(value - expected[index]) <= 1e-9,
+      `camera matrix[${index}] moved from ${expected[index]} to ${value}`,
+    );
+  }
+}
+
 export async function checkCampusExteriorSeasons(browser, url) {
   for (const [theme, width, height, quality] of [
     ["light", 1024, 700, "balanced"],
@@ -65,10 +76,12 @@ export async function checkCampusExteriorSeasons(browser, url) {
           return (
             s?.mode === "overview" &&
             s.winterTheme &&
+            !s.dirty &&
+            !s.transition &&
             s.model.children.some((g) => g.userData.campusId === id)
           );
         }, id);
-        const snowy = await seasonalView(page);
+        const { camera, ...snowy } = await seasonalView(page);
         assert.equal(snowy.theme, theme);
         assert.equal(snowy.roofSnow, true);
         assert.equal(snowy.snowColor, snowy.expectedColor);
@@ -82,14 +95,16 @@ export async function checkCampusExteriorSeasons(browser, url) {
               requestAnimationFrame(() => requestAnimationFrame(resolve)),
             ),
         );
-        assert.deepEqual(await seasonalView(page), snowy);
+        const { camera: nextCamera, ...nextSnow } = await seasonalView(page);
+        assertSameCamera(nextCamera, camera);
+        assert.deepEqual(nextSnow, snowy);
         await page.clock.setFixedTime(new Date(seasons.summer));
         await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
         await page.waitForFunction(() => !window.__atlas.scene.winterTheme);
         const dry = await seasonalView(page);
         assert.equal(dry.roofSnow, false);
         assert.ok(!dry.groundSnow && !dry.snowfall);
-        assert.deepEqual(dry.camera, snowy.camera);
+        assertSameCamera(dry.camera, camera);
       }
     } finally {
       await page.close();
