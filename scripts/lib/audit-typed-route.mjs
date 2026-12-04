@@ -50,7 +50,7 @@ export async function checkTypedRoute(browser, url) {
     await page.waitForFunction(
       () => window.__atlas?.state.floorData.length === 5,
     );
-    assert.equal(await hasLights(".sidebar"), true);
+    assert.equal(await hasLights(".sidebar"), !phone);
     await choose(page.locator("#settings-open"));
     await page.locator("#frame-rate-setting").selectOption("120");
     assert.equal(

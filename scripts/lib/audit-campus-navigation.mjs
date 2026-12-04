@@ -58,6 +58,11 @@ export async function checkCampusNavigation(browser, url) {
     };
     for (const { id, floors } of manifest) {
       if (id !== "v-78") await selectCampus(id);
+      if (id === "mp-1")
+        assert.match(
+          await page.locator("#campus-directory-label").innerText(),
+          /Малая Пироговская.*стр\.\s*5/iu,
+        );
       await page.locator("#building-view-toggle").click();
       await page.waitForFunction(() => {
         const { state, scene } = window.__atlas;

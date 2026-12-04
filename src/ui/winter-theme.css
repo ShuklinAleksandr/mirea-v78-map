@@ -61,7 +61,8 @@
       var(--rim-size);
 }
 
-[data-winter="true"] .sidebar,
+[data-winter="true"]
+  .sidebar:where(:not(.minimized, [data-desktop-collapsed="true"])),
 [data-winter="true"] .route-guidance-dock {
   --winter-rim: var(--season-lights);
 }
@@ -71,7 +72,6 @@
 }
 
 /* Only the active panel carries the strand. Phones can reopen search over the route. */
-[data-winter="true"] [data-route-available="true"] .sidebar.minimized,
 [data-winter="true"] .sidebar:not(.minimized) ~ .route-guidance-dock {
   --winter-rim: none;
 }

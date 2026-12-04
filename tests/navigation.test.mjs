@@ -12,6 +12,7 @@ import { geometryEvidence, resolveRoom } from "../src/data/utils.js";
 import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
 import { entranceHint } from "../src/data/entrance-hints.js";
 import {
+  campusDirectory,
   campusEntrance,
   campusHasRoutes,
 } from "../src/data/campus-directory.js";
@@ -245,6 +246,7 @@ function harness({
     entranceHint,
     hasRouteEndpoint,
     campusHasRoutes,
+    campusDirectory,
     campusEntrance,
     resolveSavedMapPlace,
     isNextInterface,

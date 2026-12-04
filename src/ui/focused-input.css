@@ -60,9 +60,6 @@ body[data-input-editing="true"] :is(.map-shell, .topbar, .map-top) {
 .sidebar[data-editing-field="search"]
   #explore-panel:has(#results:not([hidden]))
   > :is(#place-categories, #saved-places),
-.sidebar[data-editing-field="search"]
-  #explore-panel:has(#search-clear:not([hidden]))
-  > #campus-directory-open,
 .sidebar[data-input-editing="true"]
   .search-wrap
   > :not(.search-box, .search-results),
