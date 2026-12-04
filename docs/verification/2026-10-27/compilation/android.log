@@ -1,4 +1,4 @@
-Android SDK: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android (ANDROID_HOME); android/local.properties обновлён.
+Android SDK: <project-root>/.native-tools/android (ANDROID_HOME); android/local.properties обновлён.
 
 > Configure project :app
 WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.

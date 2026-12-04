@@ -12,7 +12,7 @@ Build version 17A400
 OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
 OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)
 ✓ gradlew: Для android/gradlew нужны права запуска. После переноса архива выполните chmod +x android/gradlew.
-✓ android-sdk: SDK: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android; API 36, Build Tools 35.0.0.
+✓ android-sdk: SDK: <project-root>/.native-tools/android; API 36, Build Tools 35.0.0.
 
 → Автоматические проверки
 
@@ -565,7 +565,7 @@ Bundled V78 map 3ddef788fd4ccbb6: 82 files, 57.4 MiB, 1 campus.
 Native V78 bundle integrity OK: 93 assets, 82 data files, 60207449 bytes, version 3ddef788fd4ccbb6.
 
 → Android Debug APK
-Android SDK: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-tools/android (ANDROID_HOME); android/local.properties обновлён.
+Android SDK: <project-root>/.native-tools/android (ANDROID_HOME); android/local.properties обновлён.
 
 > Configure project :app
 WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
@@ -863,11 +863,11 @@ Resolve Package Graph
 
 Resolved source packages:
   capacitor-swift-pm: https://github.com/ionic-team/capacitor-swift-pm.git @ 8.5.3
-  CapacitorShare: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/node_modules/@capacitor/share @ local
-  CapacitorApp: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/node_modules/@capacitor/app @ local
-  CapacitorGeolocation: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/node_modules/@capacitor/geolocation @ local
-  CapApp-SPM: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/ios/App/CapApp-SPM @ local
-  CapacitorKeyboard: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/node_modules/@capacitor/keyboard @ local
+  CapacitorShare: <project-root>/node_modules/@capacitor/share @ local
+  CapacitorApp: <project-root>/node_modules/@capacitor/app @ local
+  CapacitorGeolocation: <project-root>/node_modules/@capacitor/geolocation @ local
+  CapApp-SPM: <project-root>/ios/App/CapApp-SPM @ local
+  CapacitorKeyboard: <project-root>/node_modules/@capacitor/keyboard @ local
   IONGeolocationLib: https://github.com/ionic-team/ion-ios-geolocation.git @ 3.0.0
 
 2026-10-27 09:52:13.540 xcodebuild[63915:18093373] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
@@ -947,7 +947,7 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeD
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk -x c -c /dev/null
 
-ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/ios/App/App/Assets.xcassets
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 <project-root>/ios/App/App/Assets.xcassets
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
 
@@ -962,36 +962,36 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeD
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
 
 Build description signature: 9230c9e3afdfd2a078cf1200af509a80
-Build description path: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/ios/Build/Intermediates.noindex/XCBuildData/9230c9e3afdfd2a078cf1200af509a80.xcbuilddata
-ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/SDKStatCaches.noindex/iphonesimulator26.0-23A339-26257891a6c027eb51374368541b8346.sdkstatcache
-    cd /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App.xcodeproj
-    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk -o /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/SDKStatCaches.noindex/iphonesimulator26.0-23A339-26257891a6c027eb51374368541b8346.sdkstatcache
+Build description path: <project-root>/.native-build/ios/Build/Intermediates.noindex/XCBuildData/9230c9e3afdfd2a078cf1200af509a80.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk <project-root>/.native-build/ios/SDKStatCaches.noindex/iphonesimulator26.0-23A339-26257891a6c027eb51374368541b8346.sdkstatcache
+    cd <project-root>/ios/App/App.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk -o <project-root>/.native-build/ios/SDKStatCaches.noindex/iphonesimulator26.0-23A339-26257891a6c027eb51374368541b8346.sdkstatcache
 
-CpResource /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/config.xml /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/config.xml (in target 'App' from project 'App')
-    cd /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/config.xml /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
+CpResource <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/config.xml <project-root>/ios/App/App/config.xml (in target 'App' from project 'App')
+    cd <project-root>/ios/App
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <project-root>/ios/App/App/config.xml <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
 
-ProcessInfoPlistFile /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/Info.plist (in target 'App' from project 'App')
-    cd /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App
-    builtin-infoPlistUtility /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/Base.lproj/LaunchScreen-SBPartialInfo.plist -additionalcontentfile /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/assetcatalog_generated_info.plist -scanforprivacyfile /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks/Capacitor.framework -scanforprivacyfile /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks/Cordova.framework -o /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist
+ProcessInfoPlistFile <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist <project-root>/ios/App/App/Info.plist (in target 'App' from project 'App')
+    cd <project-root>/ios/App
+    builtin-infoPlistUtility <project-root>/ios/App/App/Info.plist -producttype com.apple.product-type.application -genpkginfo <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile <project-root>/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/Base.lproj/LaunchScreen-SBPartialInfo.plist -additionalcontentfile <project-root>/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile <project-root>/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/assetcatalog_generated_info.plist -scanforprivacyfile <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks/Capacitor.framework -scanforprivacyfile <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks/Cordova.framework -o <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist
 
-CpResource /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/capacitor.config.json /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/capacitor.config.json (in target 'App' from project 'App')
-    cd /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/capacitor.config.json /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
+CpResource <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/capacitor.config.json <project-root>/ios/App/App/capacitor.config.json (in target 'App' from project 'App')
+    cd <project-root>/ios/App
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <project-root>/ios/App/App/capacitor.config.json <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
 
-CpResource /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/public /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/public (in target 'App' from project 'App')
-    cd /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App/App/public /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
+CpResource <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/public <project-root>/ios/App/App/public (in target 'App' from project 'App')
+    cd <project-root>/ios/App
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <project-root>/ios/App/App/public <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
 
-CopySwiftLibs /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app (in target 'App' from project 'App')
-    cd /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/ios/App
-    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/App.debug.dylib --scan-folder /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks --scan-folder /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/PlugIns --scan-folder /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/SystemExtensions --scan-folder /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/aleksandrshuklin/Documents/ChatGPT/3d-map\ MIREA/mirea-map-v78/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+CopySwiftLibs <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app (in target 'App' from project 'App')
+    cd <project-root>/ios/App
+    builtin-swiftStdLibTool --copy --verbose --scan-executable <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/App.debug.dylib --scan-folder <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks --scan-folder <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/PlugIns --scan-folder <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/SystemExtensions --scan-folder <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <project-root>/.native-build/ios/Build/Intermediates.noindex/App.build/Debug-iphonesimulator/App.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
 Ignoring --strip-bitcode because --sign was not passed
 
 ** BUILD SUCCEEDED **
 
 
-Отчёт и журналы: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/macos/2026-10-27T16-51-42-740Z
-✓ debug-apk: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/android/app/build/outputs/apk/debug/app-debug.apk
-✓ simulator-app: /Users/aleksandrshuklin/Documents/ChatGPT/3d-map MIREA/mirea-map-v78/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
+Отчёт и журналы: <project-root>/.native-build/macos/2026-10-27T16-51-42-740Z
+✓ debug-apk: <project-root>/android/app/build/outputs/apk/debug/app-debug.apk
+✓ simulator-app: <project-root>/.native-build/ios/Build/Products/Debug-iphonesimulator/App.app
 Android APK — отладочный; iOS App — только для Simulator. Для iPhone/TestFlight нужна отдельная подписанная сборка владельца.

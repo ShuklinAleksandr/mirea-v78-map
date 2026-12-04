@@ -30,11 +30,6 @@
       "sha256": "a06244650a8e93019e5fa89412151e8f25704fd4d8e7bd0d5c4873decd7467a7"
     },
     {
-      "path": "PROMPT_FOR_BUILD_PC.txt",
-      "bytes": 12912,
-      "sha256": "07b5e32626b69b8fdb66e23da59c29aa78ed77aee713971e279e4182bfa16b82"
-    },
-    {
       "path": "README.md",
       "bytes": 26855,
       "sha256": "3d1c2c5002e6f1acfcbb97a083e20a77b9581d9b49670a00f08dc6a2c7827ab2"
@@ -2239,5 +2234,6 @@
       "bytes": 82973,
       "sha256": "1a61d622d09f14b94ebd6f76a2138af29456c4632b1c03f41faca3fd6f1e3a34"
     }
-  ]
+  ],
+  "scope": "Public file inventory of the source archive. Internal task files are omitted."
 }

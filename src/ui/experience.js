@@ -624,11 +624,17 @@ export function bindExperience({
     const favorites = readSaved("favorites", []),
       recent = readSaved("recent", []);
     $("#saved-places").innerHTML = [
-      ["Избранное", favorites],
-      ["Недавно", recent.filter((id) => !favorites.includes(id))],
+      ["Избранное", favorites.map(findSavedPlace).filter(Boolean)],
+      [
+        "Недавно",
+        recent
+          .filter((id) => !favorites.includes(id))
+          .map(findSavedPlace)
+          .filter((place) => place && place.campusId === state.campus?.id),
+      ],
     ]
-      .map(([label, ids]) => {
-        const rooms = ids.map(findSavedPlace).filter(Boolean).slice(0, 5);
+      .map(([label, places]) => {
+        const rooms = places.slice(0, 5);
         return rooms.length
           ? `<div class="saved-heading">${icon(label === "Избранное" ? "star" : "pin", 13)}${label}</div><div class="saved-chips">${rooms.map((r) => `<button data-saved="${escape(r.id)}">${escape(r.label)}</button>`).join("")}</div>`
           : "";

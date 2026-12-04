@@ -17,6 +17,7 @@ import {
 } from "./lib/audit-phone-layout.mjs";
 import { checkTypedRoute } from "./lib/audit-typed-route.mjs";
 import { checkLandmarkPreviews } from "./lib/audit-route-landmarks.mjs";
+import { checkCampusExteriorSeasons } from "./lib/audit-campus-exteriors.mjs";
 import { checkWinterSeason } from "./lib/audit-winter-season.mjs";
 import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import {
@@ -608,6 +609,7 @@ async function run(engine, url) {
     await checkTypedRoute(browser, url);
     await checkLandmarkPreviews(browser, url);
     await checkWinterSeason(browser, url);
+    await checkCampusExteriorSeasons(browser, url);
     if (engine !== "firefox") await checkWinterPhone(browser, engine, url);
     if (engine === "chromium") {
       await checkCutouts(browser, url);

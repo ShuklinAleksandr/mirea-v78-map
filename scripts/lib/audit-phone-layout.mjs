@@ -125,6 +125,27 @@ export async function checkPhoneLayout(page, { width, height }) {
   await tap("settings-open");
   await checkControlLayout(page, "настройки");
   await assertFitsWidth("settings-dialog");
+  const scroll = await field("settings-dialog").evaluate((dialog) => {
+    const content = dialog.querySelector(".settings-content");
+    const close = dialog.querySelector("#settings-close");
+    const top = close.getBoundingClientRect().top;
+    content.scrollTop = content.scrollHeight;
+    const result = {
+      scrollable: content.scrollHeight > content.clientHeight,
+      scrolled: content.scrollTop > 0,
+      outer: dialog.scrollTop,
+      outerOverflow: dialog.scrollHeight - dialog.clientHeight,
+      headingShift: close.getBoundingClientRect().top - top,
+      overflowX: content.scrollWidth - content.clientWidth,
+    };
+    content.scrollTop = 0;
+    return result;
+  });
+  assert.ok(!scroll.scrollable || scroll.scrolled, "settings scroll inside the panel");
+  assert.equal(scroll.outer, 0);
+  assert.ok(scroll.outerOverflow <= 1, "the dialog frame does not scroll");
+  assert.ok(Math.abs(scroll.headingShift) <= 1, "settings close stays in view");
+  assert.ok(scroll.overflowX <= 1, "settings rows fit the scroll area");
   await tap("location-options");
   await checkControlLayout(page, "местоположение");
   await tap("location-map");
