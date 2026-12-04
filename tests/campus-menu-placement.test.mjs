@@ -9,21 +9,21 @@ test("the campus menu opens against the trigger and fits its safe viewport", () 
       side: "below",
       anchor: { left: 20, top: 80, bottom: 132, width: 300 },
       bounds: { left: 8, top: 8, right: 1272, bottom: 792 },
-      contentHeight: 232,
+      contentHeight: 9 * 52,
     },
     {
       name: "portrait sheet above the home indicator",
       side: "above",
       anchor: { left: 8, top: 530, bottom: 585, width: 264 },
       bounds: { left: 8, top: 32, right: 272, bottom: 627 },
-      contentHeight: 252,
+      contentHeight: 9 * 52,
     },
     {
       name: "long list in a short landscape viewport",
       side: "below",
       anchor: { left: 350, top: 40, bottom: 94, width: 201 },
       bounds: { left: 40, top: 8, right: 528, bottom: 270 },
-      contentHeight: 700,
+      contentHeight: 9 * 80,
     },
   ];
   for (const { name, anchor, bounds, contentHeight, side } of cases) {

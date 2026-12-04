@@ -144,11 +144,59 @@ export async function checkCampusSwitcher(browser, url) {
       };
       assert.equal(await campus.getAttribute("aria-haspopup"), "menu");
       await openMenu();
-      assert.equal(await menu.getByRole("menuitemradio").count(), 4);
+      const mapRows = menu.getByRole("menuitemradio");
+      const infoRows = menu.getByRole("menuitem");
+      const options = await menu
+        .locator("[role^=menuitem]")
+        .evaluateAll((rows) =>
+          rows.map((row) => [
+            row.dataset.switchCampus || row.dataset.directoryCampus,
+            row.getAttribute("role"),
+            row.querySelector(".campus-item-kind")?.textContent.trim(),
+          ]),
+        );
+      assert.deepEqual(
+        options.sort(),
+        [
+          ["v-78", "menuitemradio", "Карта"],
+          ["v-86", "menuitemradio", "Карта"],
+          ["s-20", "menuitemradio", "Карта"],
+          ["mp-1", "menuitemradio", "Карта"],
+          ["sg-22", "menuitem", "Схема"],
+          ["sh-23", "menuitem", "Только адрес"],
+          ["u-7", "menuitem", "Только адрес"],
+          ["stavropol", "menuitem", "Только адрес"],
+          ["fryazino", "menuitem", "Только адрес"],
+        ].sort(),
+        stage + ": all nine campuses are available in the first list",
+      );
       assert.match(
         await menu.getByRole("menuitemradio", { checked: true }).innerText(),
         /Вернадского,?\s+78/,
       );
+      if (phone && width > height) {
+        const last = infoRows.last();
+        assert.ok(
+          await menu.evaluate((el) => el.scrollHeight > el.clientHeight),
+          stage + ": menu scrolls",
+        );
+        await last.scrollIntoViewIfNeeded();
+        assert.ok(await menu.evaluate((el) => el.scrollTop > 0));
+        assert.ok(
+          await last.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            );
+          }),
+          stage + ": last row is hit-testable",
+        );
+        const originalUrl = page.url();
+        await activate(last);
+        await activate(menu.locator("#campus-menu-back"));
+        assert.equal(page.url(), originalUrl);
+        assert.ok(await last.evaluate((el) => el === document.activeElement));
+      }
       await page.keyboard.press("Escape");
       await closed();
       assert.ok(await campus.evaluate((el) => el === document.activeElement));
@@ -203,6 +251,17 @@ export async function checkCampusSwitcher(browser, url) {
           await menu
             .getByRole("menuitemradio", { name: /Вернадского,?\s+86/ })
             .evaluate((el) => el === document.activeElement),
+        );
+        await page.keyboard.press("End");
+        const last = infoRows.last();
+        assert.ok(await last.evaluate((el) => el === document.activeElement));
+        await page.keyboard.press("Enter");
+        await menu.locator("#campus-menu-back").waitFor();
+        await page.keyboard.press("ArrowLeft");
+        assert.ok(await last.evaluate((el) => el === document.activeElement));
+        await page.keyboard.press("Home");
+        assert.ok(
+          await mapRows.first().evaluate((el) => el === document.activeElement),
         );
         await page.keyboard.press("Tab");
         await closed();

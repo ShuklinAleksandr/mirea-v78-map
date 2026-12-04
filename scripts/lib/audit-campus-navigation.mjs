@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { checkControlLayout } from "./audit-control-layout.mjs";
 import { checkAnchoredCampusMenu } from "./audit-campus-switcher.mjs";
+import {
+  campusDirectory,
+  campusSources,
+} from "../../src/data/campus-directory.js";
 
 export async function checkCampusNavigation(browser, url) {
   const page = await browser.newPage({
@@ -41,48 +45,57 @@ export async function checkCampusNavigation(browser, url) {
     );
     await ready();
     await page.locator("#campus-directory-open").click();
-    await menu.locator("#campus-directory-all").click();
     await checkAnchoredCampusMenu(page);
-    assert.equal(await menu.locator("[data-directory-campus]").count(), 9);
-    const sources = {
-      "sg-22": /\.pdf(?:#|$)/iu,
-      "sh-23": null,
-      "u-7": null,
-      stavropol: /stavropol\.mirea\.ru/u,
-      fryazino: /f\.mirea\.ru/u,
-      "v-86": /pulse\.mirea\.ru/u,
-    };
-    for (const [id, source] of Object.entries(sources)) {
-      await menu.locator('[data-directory-campus="' + id + '"]').click();
+    const currentView = await page.evaluate(() => ({
+      url: location.href,
+      campus: window.__atlas.state.campus.id,
+      floor: window.__atlas.state.floor.id,
+    }));
+    const references = campusDirectory.filter((entry) => !entry.indoor);
+    assert.equal(references.length, 5);
+    for (const entry of references) {
+      const item = menu.locator('[data-directory-campus="' + entry.id + '"]');
+      await item.click();
       await checkAnchoredCampusMenu(page);
+      assert.ok(
+        (await menu.innerText()).includes(entry.address),
+        entry.id + ": reference address",
+      );
       const urls = await menu
         .locator("a[href]")
         .evaluateAll((links) => links.map((link) => link.href));
+      const address = entry.city + ", " + entry.address;
       assert.ok(
-        urls.some((link) => link.startsWith("https://yandex.ru/maps/")),
-        id + ": city map",
+        urls.some((link) => new URL(link).searchParams.get("text") === address),
+        entry.id + ": city map address",
       );
-      if (id === "v-86") {
-        for (const [label, projection] of [
-          ["Открыть этажи", "2d"],
-          ["Осмотреть здание в 3D", "building"],
-        ]) {
-          const link = await menu
-            .getByRole("menuitem", { name: label })
-            .getAttribute("href");
-          const params = new URLSearchParams(link.slice(1));
-          assert.equal(params.get("campus"), id);
-          assert.equal(params.get("projection"), projection);
-        }
-      }
-      if (source)
+      assert.ok(
+        urls.includes(
+          entry.city === "Москва"
+            ? campusSources.moscow
+            : campusSources.branches,
+        ),
+      );
+      for (const source of [entry.plan, entry.source].filter(Boolean))
         assert.ok(
-          urls.some((link) => source.test(link)),
-          id + ": campus source",
+          urls.includes(new URL(source).href),
+          entry.id + ": campus source",
         );
+      assert.equal(await menu.locator("[data-switch-campus]").count(), 0);
       await menu.locator("#campus-menu-back").click();
+      assert.ok(
+        await item.evaluate((el) => el === document.activeElement),
+        entry.id + ": focus restored",
+      );
+      assert.deepEqual(
+        await page.evaluate(() => ({
+          url: location.href,
+          campus: window.__atlas.state.campus.id,
+          floor: window.__atlas.state.floor.id,
+        })),
+        currentView,
+      );
     }
-    await menu.locator("#campus-menu-back").click();
     assert.equal(await menu.getByRole("menuitemradio").count(), 4);
     await page.keyboard.press("Escape");
     assert.equal(await menu.isVisible(), false);
@@ -121,6 +134,29 @@ export async function checkCampusNavigation(browser, url) {
     };
     for (const { id, floors } of manifest) {
       if (id !== "v-78") await selectCampus(id);
+      const source = campusDirectory.find((entry) => entry.id === id);
+      await page.locator("#settings-open").click();
+      const sourceBlock = page.locator("#settings-campus-links");
+      assert.ok(await sourceBlock.isVisible());
+      assert.ok((await sourceBlock.innerText()).includes(source.address));
+      const sourceUrls = await sourceBlock
+        .locator("a[href]")
+        .evaluateAll((links) => links.map((link) => link.href));
+      assert.ok(sourceUrls.includes(campusSources.moscow));
+      assert.ok(
+        sourceUrls.some(
+          (url) =>
+            new URL(url).searchParams.get("text") ===
+            source.city + ", " + source.address,
+        ),
+      );
+      assert.deepEqual(
+        sourceUrls.filter((url) => new URL(url).hostname === "pulse.mirea.ru"),
+        source.officialMap ? [source.officialMap] : [],
+      );
+      if (id === "mp-1")
+        assert.match(await sourceBlock.innerText(), /без маршрутов/iu);
+      await page.locator("#settings-close").click();
       if (id === "mp-1")
         assert.match(
           await page.locator("#campus-directory-label").innerText(),

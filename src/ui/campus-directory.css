@@ -147,15 +147,29 @@ body[data-location-picking="true"] #campus-directory-open,
     background: var(--surface);
   }
 }
-#campus-switcher-menu :is(#campus-directory-all, #campus-menu-back) {
-  color: var(--green);
+.campus-item-kind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 40%;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-align: right;
 }
-#campus-switcher-menu #campus-directory-all {
-  margin-top: 3px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 9px 9px;
+#settings-campus-materials a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 0.9rem;
 }
 #campus-switcher-menu #campus-menu-back {
+  color: var(--green);
   justify-content: flex-start;
   font-weight: 600;
 }
