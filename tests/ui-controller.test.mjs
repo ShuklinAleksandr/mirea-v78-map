@@ -50,6 +50,11 @@ import {
 
 // Exercise production controller transitions with DOM/WebGL/Worker as boundaries.
 // This does not emulate layout: browser and device visual checks remain separate.
+const appearanceBootstrap = readFileSync(
+  new URL("../index.html", import.meta.url),
+  "utf8",
+).match(/<script id="map-appearance">([\s\S]*?)<\/script>/)[1];
+
 function harness(file, exports, saved = {}, options = {}) {
   const elements = new Map();
   const store = new Map(Object.entries(saved));
@@ -57,7 +62,6 @@ function harness(file, exports, saved = {}, options = {}) {
     getItem: (key) => store.get(key) ?? null,
     setItem: (key, value) => store.set(key, value),
   };
-  migrateInterfaceStorage(persistedStorage);
   function element(selector) {
     if (elements.has(selector)) return elements.get(selector);
     const listeners = new Map(),
@@ -197,6 +201,9 @@ function harness(file, exports, saved = {}, options = {}) {
   const motionQuery = Object.assign(new EventTarget(), {
     matches: options.reducedMotion === true,
   });
+  const colorQuery = Object.assign(new EventTarget(), {
+    matches: options.systemDark === true,
+  });
   let nextAnimationFrame = 0;
   let currentWorker;
   let clock = null;
@@ -245,15 +252,17 @@ function harness(file, exports, saved = {}, options = {}) {
     matchMedia: (query) =>
       query === "(prefers-reduced-motion: reduce)"
         ? motionQuery
-        : {
-            matches:
-              options.touch === true && query === "(any-pointer: coarse)",
-            addEventListener() {},
-          },
+        : query === "(prefers-color-scheme: dark)"
+          ? colorQuery
+          : {
+              matches:
+                options.touch === true && query === "(any-pointer: coarse)",
+              addEventListener() {},
+            },
     localStorage: persistedStorage,
     document: Object.assign(new EventTarget(), {
       body: { dataset: {} },
-      documentElement: { dataset: {} },
+      documentElement: { dataset: {}, style: {} },
       querySelector: element,
       createElement: (tag) => {
         const el = element(`created-${tag}-${elements.size}`);
@@ -364,6 +373,9 @@ function harness(file, exports, saved = {}, options = {}) {
       }),
     );
   }
+  vm.runInNewContext(appearanceBootstrap, sandbox);
+  const startupTheme = sandbox.document.documentElement.dataset.theme;
+  migrateInterfaceStorage(persistedStorage);
   const controllerSource = readFileSync(new URL(file, import.meta.url), "utf8");
   const pickerSource = file.endsWith("/routes.js")
     ? readFileSync(
@@ -386,6 +398,11 @@ function harness(file, exports, saved = {}, options = {}) {
     document: sandbox.document,
     store,
     workerMessages,
+    startupTheme,
+    setSystemDark(value) {
+      colorQuery.matches = value;
+      colorQuery.dispatchEvent(new Event("change"));
+    },
     setSystemReducedMotion(value) {
       motionQuery.matches = value;
       motionQuery.dispatchEvent(new Event("change"));
@@ -438,11 +455,14 @@ function experienceHarness(saved, visualViewport, options = {}) {
   );
   h.window.visualViewport = visualViewport;
   const qualityCalls = [];
+  const sceneThemes = [];
   const state = { search: [] };
   const api = h.bindExperience({
     state,
     scene: {
-      setTheme() {},
+      setTheme(theme) {
+        sceneThemes.push(theme);
+      },
       setQuality(value) {
         qualityCalls.push(value);
       },
@@ -451,7 +471,7 @@ function experienceHarness(saved, visualViewport, options = {}) {
     navigateRoom() {},
     toast() {},
   });
-  return { ...h, ...api, state, qualityCalls };
+  return { ...h, ...api, state, qualityCalls, sceneThemes };
 }
 function routeHarness({
   nextInterface = false,
@@ -1382,6 +1402,58 @@ test("existing route preferences survive migration and auto-start can be changed
     assert.equal(restored.state.routeSnapEnabled, old);
     assert.equal(restored.state.routeAutoStart, !old);
   }
+});
+
+test("browser scheme, viewport tint and WebGL follow the same effective theme", () => {
+  const key = variantStorageKey("atlas:settings");
+  const legacy = "atlas:settings";
+  const migration = "atlas:single-interface-storage:v1";
+  const saved = (theme) => JSON.stringify({ theme });
+  for (const [store, startup, preference] of [
+    [{}, "dark", "system"],
+    [{ [key]: saved("light") }, "light", "light"],
+    [{ [legacy]: saved("light") }, "light", "light"],
+    [{ [legacy]: saved("light"), [key]: saved("dark") }, "dark", "dark"],
+    [{ [legacy]: saved("light"), [migration]: "1" }, "dark", "system"],
+    [{ [key]: saved("winter") }, "dark", "system"],
+    [{ [key]: "{broken" }, "dark", "system"],
+  ]) {
+    const h = experienceHarness(store, undefined, { systemDark: true });
+    assert.equal(h.startupTheme, startup);
+    assert.deepEqual(h.sceneThemes, [startup]);
+    assert.equal(h.element("#theme-setting").value, preference);
+  }
+  const h = experienceHarness({}, undefined, { systemDark: true });
+  const appearance = (theme) => {
+    const root = h.document.documentElement;
+    const color = theme === "dark" ? "#111a28" : "#eef1f5";
+    assert.equal(root.dataset.theme, theme);
+    assert.equal(root.style.colorScheme, theme);
+    assert.equal(h.element('meta[name="color-scheme"]').content, theme);
+    assert.equal(root.style.backgroundColor, color);
+    assert.equal(h.element('meta[name="theme-color"]').content, color);
+    assert.equal(h.sceneThemes.at(-1), theme);
+  };
+  const select = (value) => {
+    h.element("#theme-setting").dispatch("change", { target: { value } });
+    assert.equal(JSON.parse(h.store.get(key)).theme, value);
+  };
+  appearance("dark");
+  select("light");
+  appearance("light");
+  h.setSystemDark(false);
+  h.setSystemDark(true);
+  appearance("light");
+  select("system");
+  appearance("dark");
+  select("dark");
+  h.setSystemDark(false);
+  appearance("dark");
+  select("system");
+  appearance("light");
+  h.setSystemDark(true);
+  appearance("dark");
+  assert.deepEqual(h.sceneThemes, ["dark", "light", "dark", "light", "dark"]);
 });
 
 test("animations are on by default and remember app and legacy choices independently of system motion", () => {

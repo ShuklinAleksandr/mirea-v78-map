@@ -47,6 +47,17 @@ export async function checkWinterPhone(browser, engine, url) {
     const deadline = { timeout: 3500 };
     await page.waitForFunction(panelSnow, true, deadline);
     assert.equal(await page.evaluate(() => window.motionPrompts), 0);
+    const shadowsFit = await page.locator(".map-tools").evaluate((toolbar) => {
+      if (getComputedStyle(toolbar).overflowY === "visible") return true;
+      const clip = toolbar.getBoundingClientRect();
+      return [...toolbar.children].every((control) => {
+        const rect = control.getBoundingClientRect();
+        return (
+          !rect.height || (rect.top > clip.top && rect.bottom < clip.bottom)
+        );
+      });
+    });
+    assert.ok(shadowsFit, "Панель обрезает тени по краям кнопок карты");
 
     await page.locator("#settings-open").tap();
     await page.locator("#winter-motion-enable").tap();

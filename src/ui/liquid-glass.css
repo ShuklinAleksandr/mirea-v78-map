@@ -7,7 +7,6 @@
     0 6px 22px #263f5926, 0 1px 3px #29476436, inset 0 1px 1px #ffffffed,
     inset -1px -1.5px 1px #57849c69;
   --glass-panel-opacity: 48%;
-  --glass-dialog-opacity: 70%;
   --glass-control-opacity: 52%;
   --glass-muted: #344459;
   --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
@@ -21,7 +20,6 @@
   --glass-shadow:
     0 8px 24px #0005, inset 0 1px #d6e6ff34, inset 0 -1px #060e2142;
   --glass-panel-opacity: 56%;
-  --glass-dialog-opacity: 64%;
   --glass-control-opacity: 43%;
   --glass-muted: #dce5f2;
   --glass-backdrop-brightness: 0.86;
@@ -40,8 +38,10 @@
 }
 
 dialog[open] {
-  --glass-opacity: var(--glass-dialog-opacity);
-  --glass-blur: 14px;
+  /* A native modal can sit above a separate backdrop compositing layer in Safari.
+     Give its text a solid backing while retaining the glass rim and reflections. */
+  --glass-opacity: 100%;
+  --glass-filter: none;
 }
 
 :is(
@@ -236,7 +236,6 @@ dialog[open] {
   --glass-divider: #c2cfdb;
   --glass-filter: none;
   --glass-panel-opacity: 100%;
-  --glass-dialog-opacity: 100%;
   --glass-control-opacity: 100%;
 }
 

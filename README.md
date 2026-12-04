@@ -7,7 +7,7 @@
 
 <p>
   <a href="https://shuklinaleksandr.github.io/mirea-v78-map/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/map-dark.png"><img src="docs/design/repository/map-light.png" width="154" height="46" alt="Открыть карту"></picture></a>
-  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
+  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.33/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
 </p>
 
 <p>
@@ -38,8 +38,8 @@
 
 ## Установка и быстрый старт
 
-- **Android 7.0 и новее.** Скачайте тестовый APK из GitHub Releases и откройте файл на телефоне. Android может запросить разрешение на установку из этого источника. Карта доступна офлайн сразу после установки. [Скачать APK](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk)
-- **Переход с APK v0.5.31.** Установите v0.5.32 поверх предыдущей версии для сохранения настроек и избранного.
+- **Android 7.0 и новее.** Скачайте тестовый APK из GitHub Releases и откройте файл на телефоне. Android может запросить разрешение на установку из этого источника. Карта доступна офлайн сразу после установки. [Скачать APK](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.33/MIREA-V78.apk)
+- **Переход с APK v0.5.32.** Установите v0.5.33 поверх предыдущей версии для сохранения настроек и избранного.
 - **Переход с опубликованного APK v0.5.25.** У сборок разные подписи. Для установки v0.5.26 потребуется сначала удалить v0.5.25. Android при этом удалит локальные настройки и избранное приложения.
 - **iPhone и компьютер.** Откройте веб-карту. Для доступа без сети дождитесь сохранения карты при первом открытии. При подключении к интернету карта проверяет обновления при открытии и при возврате во вкладку. Новый выпуск устанавливается, даже если карта открыта ещё в одной вкладке. [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/) · [Как добавить карту на экран «Домой»](#веб-версия-на-телефоне-включая-iphone)
 - **Маршрут.** Нажмите «Маршрут», укажите начальную и конечную точки и выберите «Построить маршрут». Для корпуса И при доступности обоих путей карта предложит пройти через библиотеку или по улице. [Пример Д-203 → Г-213](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&from=v-78--floor-1--6fo&to=v-78--floor-1--6ds)

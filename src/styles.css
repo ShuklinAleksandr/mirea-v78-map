@@ -27,6 +27,9 @@
 }
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--map-background);
   overflow: hidden;
 }
 * {
@@ -235,6 +238,7 @@ summary:focus-visible {
   display: none;
 }
 .map-tools {
+  --tool-shadow-space: 36px;
   position: absolute;
   right: 22px;
   top: 42%;
@@ -262,6 +266,9 @@ summary:focus-visible {
 }
 .zoom-tools button + button {
   border-top: 1px solid var(--line);
+}
+.zoom-tools button:focus-visible {
+  outline-offset: -3px;
 }
 .orientation {
   display: none;
@@ -1097,6 +1104,11 @@ summary:focus-visible {
   padding: 0 7px;
   white-space: nowrap;
   transform: translate(-50%, -50%);
+}
+.map-label.building {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--muted);
 }
 .map-label.room-number:not(.selected) {
   max-width: 112px;
@@ -2577,14 +2589,20 @@ dialog::backdrop {
     top: var(--landscape-content-top);
     right: var(--landscape-right);
     max-height: calc(
-      100dvh - var(--landscape-content-top) - var(--landscape-bottom) - 52px
+      100dvh - var(--landscape-content-top) - var(--landscape-bottom) - 52px +
+        2 * var(--tool-shadow-space)
     );
+    /* Keep the scrollport beyond the glass shadows, with the buttons on their anchors. */
+    padding: var(--tool-shadow-space);
+    margin: calc(-1 * var(--tool-shadow-space));
     overflow: auto;
     scrollbar-width: none;
+    pointer-events: none;
     gap: 6px;
   }
   .map-tools > * {
     flex-shrink: 0;
+    pointer-events: auto;
   }
   .map-tools button {
     width: 44px;
