@@ -2244,7 +2244,8 @@ dialog::backdrop {
     display: none;
   }
   .sidebar.expanded ~ .route-guidance-dock,
-  body:has(.sidebar:not(.minimized)[data-place="true"]) .route-guidance-dock {
+  body:has(.sidebar:not([data-sheet-state="minimized"])[data-place="true"])
+    .route-guidance-dock {
     display: none;
   }
   .location-pick-banner {
@@ -2625,9 +2626,6 @@ dialog::backdrop {
     gap: 6px;
     padding: 10px;
     overflow: auto;
-  }
-  .sidebar:not(.minimized) ~ .route-guidance-dock {
-    display: none;
   }
   .route-dock-instruction {
     padding-right: 0;
