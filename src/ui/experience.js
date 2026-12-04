@@ -86,6 +86,10 @@ export function bindExperience({
   let desktopCollapsed = false;
   const landscape = () => viewportLayout() === "landscape";
   const mobile = () => viewportLayout() !== "desktop";
+  const routeDetails = () =>
+    mobile() &&
+    document.body.dataset.routeNavigation === "true" &&
+    !$("#route-panel").hidden;
   const searchOnly = () =>
     !$("#explore-panel").hidden &&
     $("#route-panel").hidden &&
@@ -176,15 +180,20 @@ export function bindExperience({
     sidebar.dataset.editingField = editing ? editingField : "";
     if (document.body.dataset.inputEditing !== String(editing))
       document.body.dataset.inputEditing = String(editing);
+    const routeReturn =
+      !editing && sheetState !== "minimized" && routeDetails();
+    handle.dataset.routeReturn = String(routeReturn);
     handle.setAttribute(
       "aria-label",
       editing
         ? "Готово — завершить ввод"
-        : sheetState === "minimized" && mobile()
-          ? "Аудитория или нужное место — открыть поиск"
-          : sheetState === "expanded" || landscape()
-            ? "Свернуть панель"
-            : "Развернуть панель",
+        : routeReturn
+          ? "К навигации"
+          : sheetState === "minimized" && mobile()
+            ? "Аудитория или нужное место — открыть поиск"
+            : sheetState === "expanded" || landscape()
+              ? "Свернуть панель"
+              : "Развернуть панель",
     );
     sidebar.dataset.shortViewport = String(
       editing && unzoomed && visibleHeight < 180,
@@ -214,9 +223,13 @@ export function bindExperience({
   const setSheetState = (next) => {
     // Search has a compact entry and a full editor. The middle position is
     // reserved for a place card or route, which have useful content to show.
-    if (next === "peek" && mobile() && searchOnly()) next = "minimized";
+    if (next === "peek" && ((mobile() && searchOnly()) || routeDetails()))
+      next = "minimized";
+    const previous = sheetState;
     if (next !== "minimized") desktopCollapsed = false;
     sheetState = next;
+    // CSS needs the mobile pane choice before the resize handler runs on refold.
+    sidebar.dataset.sheetState = next;
     if (next !== "expanded") {
       clearEditingPointer();
       editingInput = null;
@@ -240,6 +253,10 @@ export function bindExperience({
       next === "expanded" || (landscape() && !minimized),
     );
     updateVisibleBounds();
+    if (previous !== next && routeDetails()) {
+      if (next === "expanded") handle.focus({ preventScroll: true });
+      if (minimized) $("#route-dock-details")?.focus({ preventScroll: true });
+    }
   };
   // Closing a place card can reveal search without requesting a new sheet
   // position. Normalize that transition as well, after the DOM update settles.
@@ -393,8 +410,11 @@ export function bindExperience({
   sidebar.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || event.isComposing || !finishInputEditing())
-        return;
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (!finishInputEditing()) {
+        if (sheetState === "minimized" || !routeDetails()) return;
+        setSheetState("minimized");
+      }
       event.preventDefault();
       event.stopPropagation();
     },

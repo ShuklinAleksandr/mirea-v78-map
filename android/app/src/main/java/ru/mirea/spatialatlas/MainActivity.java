@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HeadingPlugin.class);
         registerPlugin(GpsCalibrationExportPlugin.class);
+        registerPlugin(MapWindowThemePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

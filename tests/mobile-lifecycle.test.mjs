@@ -24,7 +24,8 @@ function shell({
     store = new Map(),
     targets = new Map(),
     timers = new Map(),
-    bars = [];
+    bars = [],
+    windowThemes = [];
   let timerId = 0;
   const window = new EventTarget();
   const location = {
@@ -49,6 +50,10 @@ function shell({
   if (currentSaved)
     store.set(variantStorageKey("mirea:last-native-view:v1"), currentSaved);
   const sandbox = {
+    registerPlugin(name) {
+      assert.equal(name, "MapWindowTheme");
+      return { apply: async ({ dark }) => windowThemes.push(dark) };
+    },
     variantStorageKey,
     resolveAssetUrl,
     Capacitor: {
@@ -108,7 +113,7 @@ function shell({
     new URL("../src/mobile.js", import.meta.url),
     "utf8",
   )
-    .replace(/^import .*;\n/gm, "")
+    .replace(/^import [\s\S]*?;\n/gm, "")
     .replace(/export /g, "");
   // In the real module graph variant.js migrates storage before mobile.js
   // reads VIEW_KEY. Run that same migration against this shell's storage.
@@ -126,6 +131,7 @@ function shell({
     document,
     location,
     bars,
+    windowThemes,
     timers,
     expireWait() {
       for (const [id, timer] of [...timers]) {
@@ -223,7 +229,8 @@ test("background saves navigation and foreground resumes map rendering and syste
   assert.deepEqual(activity, [false, true]);
   assert.equal(resizes, 1);
   h.document.documentElement.dataset.theme = "dark";
-  h.mutations();
+  await h.mutations();
+  assert.deepEqual(h.windowThemes, [false, true]);
   assert.deepEqual(h.bars, ["light", "dark"]);
 });
 

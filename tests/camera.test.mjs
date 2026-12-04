@@ -1099,6 +1099,7 @@ test("the moving exterior camera keeps depth precision at campus scale and near 
     new THREE.Vector3(150, 25, 320),
   );
   view.exteriorDepthBounds = bounds;
+  view.ground = { visible: true, position: new THREE.Vector3(0, -0.28, 0) };
   view.camera.far = 9000;
   for (const position of [
     [1100, 1200, 300],
@@ -1117,6 +1118,15 @@ test("the moving exterior camera keeps depth precision at campus scale and near 
         .clone()
         .applyMatrix4(view.camera.matrixWorldInverse);
       assert.ok(-inCamera.max.z > near);
+      for (const x of [-1, 1]) {
+        const bottomCorner = new THREE.Vector3(x, -1, -1).unproject(
+          view.camera,
+        );
+        assert.ok(
+          bottomCorner.y > view.ground.position.y,
+          "foreground grid is clipped",
+        );
+      }
     }
   }
   view.exteriorDepthBounds = null;

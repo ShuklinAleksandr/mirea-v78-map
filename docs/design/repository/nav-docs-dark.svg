@@ -1,11 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="150" height="40" viewBox="0 0 150 40">
+<svg xmlns="http://www.w3.org/2000/svg" width="155" height="40" viewBox="0 0 155 40">
   <title>Документация</title>
   <defs>
-    <linearGradient id="glass" x2=".82" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#303c47"/><stop offset=".48" stop-color="#232c36"/><stop offset="1" stop-color="#1c242d"/></linearGradient>
-    <linearGradient id="edge" x2=".6" y2="1"><stop stop-color="#8697a4"/><stop offset=".54" stop-color="#4a5967"/><stop offset="1" stop-color="#33424f"/></linearGradient>
+    <linearGradient id="face" x2="0" y2="1">
+      <stop stop-color="#35404d"/>
+      <stop offset=".58" stop-color="#2b3641"/>
+      <stop offset="1" stop-color="#222b35"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#637381"/>
+      <stop offset=".48" stop-color="#495663"/>
+      <stop offset="1" stop-color="#33404d"/>
+    </linearGradient>
+    <radialGradient id="reflection" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+      gradientTransform="translate(48.0 1.75) scale(99.2 30)">
+      <stop stop-color="#fff" stop-opacity=".44"/>
+      <stop offset=".48" stop-color="#fff" stop-opacity=".21"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <rect id="contour" x="1" y="1.75" width="153" height="36.5" rx="18.25"/>
   </defs>
-  <rect x="1.5" y="2.5" width="147" height="34" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
-  <path d="M4.6 13.1Q7.1 4 16 4H86.2" fill="none" stroke="white" stroke-opacity=".20" stroke-linecap="round"/>
-  <path d="M3 5q4-2 9 1 5-3 9-1v13q-4-2-9 1-5-3-9-1ZM12 6v13" transform="translate(14 11.5) scale(.67)" fill="none" stroke="#aabdca" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
-  <text x="39" y="24.5" fill="#e3eaf0" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="13" font-weight="550">Документация</text>
+  <use href="#contour" fill="url(#face)" stroke="url(#edge)"/>
+  <use href="#contour" fill="none" stroke="url(#reflection)"/>
+  <path d="M3 5q4-2 9 1 5-3 9-1v13q-4-2-9 1-5-3-9-1ZM12 6v13" transform="translate(11.4 10.52) scale(0.79)" fill="none"
+    stroke="#c3d3de" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="38" y="24.8" fill="#ebf0f4" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif"
+    font-size="14" font-weight="550">Документация</text>
 </svg>

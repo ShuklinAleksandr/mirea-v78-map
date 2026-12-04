@@ -16,6 +16,10 @@ async function seasonalView(page) {
       "Территория кампуса · OpenStreetMap",
     );
     return {
+      gridVisible:
+        scene.ground.visible &&
+        scene.ground.material.uniforms.gridOpacity.value > 0,
+      gridInk: scene.ground.material.uniforms.gridInk.value,
       roofSnow: snow.visible,
       snowColor: snow.material.color.getHex(),
       expectedColor:
@@ -83,6 +87,8 @@ export async function checkCampusExteriorSeasons(browser, url) {
         }, id);
         const { camera, ...snowy } = await seasonalView(page);
         assert.equal(snowy.theme, theme);
+        assert.equal(snowy.gridVisible, true);
+        assert.equal(snowy.gridInk, theme === "dark" ? 1 : 0);
         assert.equal(snowy.roofSnow, true);
         assert.equal(snowy.snowColor, snowy.expectedColor);
         if (quality === "balanced") assert.equal(snowy.groundSnow, true);

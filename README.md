@@ -11,11 +11,11 @@
 </p>
 
 <p>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-project-dark.svg"><img src="docs/design/repository/nav-project-light.svg" width="173" alt="Страница проекта"></picture></a>
-  <a href="#установка-и-быстрый-старт"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-install-dark.svg"><img src="docs/design/repository/nav-install-light.svg" width="121" alt="Установка"></picture></a>
-  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-docs-dark.svg"><img src="docs/design/repository/nav-docs-light.svg" width="150" alt="Документация"></picture></a>
-  <a href="docs/PRODUCT_AUDIT_2026-12-04.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-coverage-dark.svg"><img src="docs/design/repository/nav-coverage-light.svg" width="186" alt="Покрытие кампусов"></picture></a>
-  <a href="docs/MOBILE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-android-dark.svg"><img src="docs/design/repository/nav-android-light.svg" width="156" alt="Сборка Android"></picture></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-project-dark.svg"><img src="docs/design/repository/nav-project-light.svg" width="180" alt="Страница проекта"></picture></a>
+  <a href="#установка-и-быстрый-старт"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-install-dark.svg"><img src="docs/design/repository/nav-install-light.svg" width="124" alt="Установка"></picture></a>
+  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-docs-dark.svg"><img src="docs/design/repository/nav-docs-light.svg" width="155" alt="Документация"></picture></a>
+  <a href="docs/PRODUCT_AUDIT_2026-12-04.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-coverage-dark.svg"><img src="docs/design/repository/nav-coverage-light.svg" width="193" alt="Покрытие кампусов"></picture></a>
+  <a href="docs/MOBILE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-android-dark.svg"><img src="docs/design/repository/nav-android-light.svg" width="160" alt="Сборка Android"></picture></a>
 </p>
 
 Выберите один из девяти адресов в меню «Кампус». Построить маршрут от входа до аудитории можно в трёх кампусах — на проспекте Вернадского (дома 78 и 86) и на Стромынке, 20. Для Малой Пироговской, 1, стр. 5 доступны поиск и поэтажные планы. Все четыре здания можно осмотреть в 3D.
@@ -32,8 +32,8 @@
 </p>
 
 <p>
-  <a href="docs/evidence/2026-12-04/campus-exteriors-comparison.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-compare-dark.svg"><img src="docs/design/repository/nav-compare-light.svg" width="187" alt="Сравнение моделей"></picture></a>
-  <a href="docs/EXTERIOR_REFERENCES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-references-dark.svg"><img src="docs/design/repository/nav-references-light.svg" width="210" alt="Фотографии и точность"></picture></a>
+  <a href="docs/evidence/2026-12-04/campus-exteriors-comparison.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-compare-dark.svg"><img src="docs/design/repository/nav-compare-light.svg" width="194" alt="Сравнение моделей"></picture></a>
+  <a href="docs/EXTERIOR_REFERENCES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-references-dark.svg"><img src="docs/design/repository/nav-references-light.svg" width="218" alt="Фотографии и точность"></picture></a>
 </p>
 
 ## Установка и быстрый старт
