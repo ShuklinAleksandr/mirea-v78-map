@@ -1,4 +1,9 @@
-import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import {
+  Capacitor,
+  registerPlugin,
+  SystemBars,
+  SystemBarsStyle,
+} from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { variantStorageKey } from "./ui/variant.js";
 import { resolveAssetUrl } from "./data/client.js";
@@ -98,8 +103,12 @@ export async function initMobileShell() {
   );
   window.addEventListener("pagehide", rememberNativeView);
 
-  const updateBars = () => {
+  const mapWindowTheme =
+    platform === "android" ? registerPlugin("MapWindowTheme") : null;
+  const updateBars = async () => {
     const dark = document.documentElement.dataset.theme === "dark";
+    if (mapWindowTheme)
+      await nativeAttempt(() => mapWindowTheme.apply({ dark }));
     nativeAttempt(() =>
       SystemBars.setStyle({
         style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light,

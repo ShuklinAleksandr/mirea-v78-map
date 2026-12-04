@@ -286,7 +286,43 @@ export async function checkPhoneLayout(page, { width, height }) {
   }
   await tap("route-dock-next");
   await tap("route-dock-previous");
-  await tap("route-dock-details");
+  const details = field("route-dock-details");
+  const openSteps = async () => {
+    await details.tap();
+    await field("route-steps").waitFor({ state: "visible" });
+    assert.equal(await field("route-guidance-dock").isVisible(), false);
+    assert.equal(
+      await field("sheet-toggle").getAttribute("aria-label"),
+      "К навигации",
+    );
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "sheet-toggle",
+    );
+  };
+  const stepBefore = await field("route-dock-meta").textContent();
+  await openSteps();
+  await tap("sheet-toggle");
+  assert.equal(await field("route-dock-meta").textContent(), stepBefore);
+  await openSteps();
+  assert.equal(
+    await page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent("atlas:back", { cancelable: true })),
+    ),
+    false,
+  );
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    "route-dock-details",
+  );
+  await openSteps();
+  await page.keyboard.press("Escape");
+  await openSteps();
+  await field("route-steps").locator("button").nth(1).tap();
+  await details.waitFor({ state: "visible" });
+  assert.equal(await field("route-steps").isVisible(), false);
+  assert.notEqual(await field("route-dock-meta").textContent(), stepBefore);
+  await openSteps();
   await tap("route-fit");
   await tap("route-dock-close");
   assert.equal(

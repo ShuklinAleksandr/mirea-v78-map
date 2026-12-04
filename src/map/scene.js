@@ -2,6 +2,7 @@ import * as THREE from "three";
 import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
+import { createCampusGround } from "./campus-ground.js";
 import { createCampusGrounds, createMappedSite } from "./campus-grounds.js";
 import campusSites from "../data/campus-sites.json" with { type: "json" };
 import { createExterior } from "./exterior.js";
@@ -282,16 +283,8 @@ export class AtlasScene {
     this.selection = new THREE.Group();
     this.hover = new THREE.Group();
     this.scene.add(this.model, this.context, this.selection, this.hover);
-    const ground = (this.ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(10000, 10000),
-      // A lit base shows quantized bands on empty dark areas and a different
-      // colour at its far edge. Keep it identical to the canvas clear colour.
-      new THREE.MeshBasicMaterial({ color: 0xeef1f5, toneMapped: false }),
-    ));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.28;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+    this.ground = createCampusGround();
+    this.scene.add(this.ground);
     this.labelLayer = document.createElement("div");
     this.labelLayer.className = "map-labels";
     host.append(this.labelLayer);
@@ -1626,7 +1619,9 @@ export class AtlasScene {
     this.theme = theme === "dark" ? "dark" : "light";
     const dark = this.theme === "dark";
     this.scene.background.set(dark ? 0x111a28 : 0xeef1f5);
-    this.ground.material.color.set(dark ? 0x111a28 : 0xeef1f5);
+    const { baseColor, gridInk } = this.ground.material.uniforms;
+    baseColor.value.copy(this.scene.background);
+    gridInk.value = dark ? 1 : 0;
     this.hemisphere.intensity = dark ? 2.2 : 1.9;
     this.sun.intensity = dark ? 1.4 : 2.2;
     this.renderer.toneMappingExposure = dark ? 1.08 : 0.94;
@@ -3259,6 +3254,19 @@ export class AtlasScene {
       // Half the distance to the nearest possible campus geometry leaves room
       // for labels and roof details. Inside the bounds we retain close zoom.
       near = Math.max(near, Math.min(this.camera.far / 2, -bounds.max.z / 2));
+      if (this.ground?.visible) {
+        // At a shallow angle the bottom of the screen sees ground much closer
+        // than the campus. Keep all four near-plane corners above that ground.
+        const world = this.camera.matrixWorld.elements;
+        const projection = this.camera.projectionMatrix.elements;
+        const descent =
+          world[9] +
+          Math.abs(world[1] / projection[0]) +
+          Math.abs(world[5] / projection[5]);
+        const height = this.camera.position.y - this.ground.position.y;
+        if (height > 0 && descent > 0)
+          near = Math.max(0.2, Math.min(near, (0.95 * height) / descent));
+      }
     }
     if (near !== this.camera.near) {
       this.camera.near = near;

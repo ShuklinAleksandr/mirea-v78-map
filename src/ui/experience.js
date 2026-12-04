@@ -86,6 +86,10 @@ export function bindExperience({
   let desktopCollapsed = false;
   const landscape = () => viewportLayout() === "landscape";
   const mobile = () => viewportLayout() !== "desktop";
+  const routeDetails = () =>
+    mobile() &&
+    document.body.dataset.routeNavigation === "true" &&
+    !$("#route-panel").hidden;
   const searchOnly = () =>
     !$("#explore-panel").hidden &&
     $("#route-panel").hidden &&
@@ -176,15 +180,20 @@ export function bindExperience({
     sidebar.dataset.editingField = editing ? editingField : "";
     if (document.body.dataset.inputEditing !== String(editing))
       document.body.dataset.inputEditing = String(editing);
+    const routeReturn =
+      !editing && sheetState !== "minimized" && routeDetails();
+    handle.dataset.routeReturn = String(routeReturn);
     handle.setAttribute(
       "aria-label",
       editing
         ? "Готово — завершить ввод"
-        : sheetState === "minimized" && mobile()
-          ? "Аудитория или нужное место — открыть поиск"
-          : sheetState === "expanded" || landscape()
-            ? "Свернуть панель"
-            : "Развернуть панель",
+        : routeReturn
+          ? "К навигации"
+          : sheetState === "minimized" && mobile()
+            ? "Аудитория или нужное место — открыть поиск"
+            : sheetState === "expanded" || landscape()
+              ? "Свернуть панель"
+              : "Развернуть панель",
     );
     sidebar.dataset.shortViewport = String(
       editing && unzoomed && visibleHeight < 180,
@@ -214,9 +223,13 @@ export function bindExperience({
   const setSheetState = (next) => {
     // Search has a compact entry and a full editor. The middle position is
     // reserved for a place card or route, which have useful content to show.
-    if (next === "peek" && mobile() && searchOnly()) next = "minimized";
+    if (next === "peek" && ((mobile() && searchOnly()) || routeDetails()))
+      next = "minimized";
+    const previous = sheetState;
     if (next !== "minimized") desktopCollapsed = false;
     sheetState = next;
+    // CSS needs the mobile pane choice before the resize handler runs on refold.
+    sidebar.dataset.sheetState = next;
     if (next !== "expanded") {
       clearEditingPointer();
       editingInput = null;
@@ -240,6 +253,10 @@ export function bindExperience({
       next === "expanded" || (landscape() && !minimized),
     );
     updateVisibleBounds();
+    if (previous !== next && routeDetails()) {
+      if (next === "expanded") handle.focus({ preventScroll: true });
+      if (minimized) $("#route-dock-details")?.focus({ preventScroll: true });
+    }
   };
   // Closing a place card can reveal search without requesting a new sheet
   // position. Normalize that transition as well, after the DOM update settles.
@@ -393,8 +410,11 @@ export function bindExperience({
   sidebar.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || event.isComposing || !finishInputEditing())
-        return;
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (!finishInputEditing()) {
+        if (sheetState === "minimized" || !routeDetails()) return;
+        setSheetState("minimized");
+      }
       event.preventDefault();
       event.stopPropagation();
     },
@@ -487,7 +507,6 @@ export function bindExperience({
   visualViewport?.addEventListener("resize", updateVisibleBounds);
   visualViewport?.addEventListener("scroll", updateVisibleBounds);
   setSheetState(mobile() ? "minimized" : "peek");
-  const themeQuery = matchMedia("(prefers-color-scheme: dark)");
   const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
   // Earlier versions used a single opt-in for both matching and starting GPS.
   // They also stored the inverse animation preference as `motion`.
@@ -503,9 +522,8 @@ export function bindExperience({
   });
   state.routeSnapEnabled = settings.routeSnap;
   state.routeAutoStart = settings.routeAutoStart;
-  // The old winter choice followed the system colour scheme.
-  if (!["system", "light", "dark"].includes(settings.theme))
-    settings.theme = "system";
+  // The document also restores the legacy preference when storage is read-only.
+  settings.theme = document.documentElement.dataset.themePreference;
   if (!["auto", "low", "balanced", "high", "ultra"].includes(settings.quality))
     settings.quality = "balanced";
   if (!["auto", "30", "60", "120", "144"].includes(settings.frameRate))
@@ -531,30 +549,26 @@ export function bindExperience({
   }
   let winterTheme;
   let winter;
+  let sceneTheme;
   function applySettings() {
     const { dataset } = document.documentElement;
     const reducedMotion = !settings.animations || motionQuery.matches;
     const motionChanged = dataset.reducedMotion !== String(reducedMotion);
-    const dark =
-      settings.theme === "dark" ||
-      (settings.theme === "system" && themeQuery.matches);
-    const theme = dark ? "dark" : "light";
+    const theme = dataset.theme;
     const themeChanged =
-      dataset.theme !== theme || dataset.winter !== String(winter);
-    dataset.theme = theme;
+      sceneTheme !== theme || dataset.winter !== String(winter);
     dataset.winter = String(winter);
     dataset.animations = String(settings.animations);
     dataset.reducedMotion = String(reducedMotion);
     const snowEnabled = winter && !reducedMotion;
     if (snowEnabled) winterTheme ??= bindWinterTheme();
-    winterTheme?.setEnabled(snowEnabled, dark);
+    winterTheme?.setEnabled(snowEnabled, theme === "dark");
     scene.setReducedMotion(reducedMotion);
     if (themeChanged) {
-      $('meta[name="theme-color"]').content = dark ? "#111a28" : "#eef1f5";
+      sceneTheme = theme;
       scene.setTheme(theme, { winter });
     }
     scene.setHeadingFollow?.(settings.headingFollow);
-    writeSaved("settings", settings);
     if (motionChanged)
       document.dispatchEvent(
         new CustomEvent("atlas:motion-change", { detail: { reducedMotion } }),
@@ -569,7 +583,11 @@ export function bindExperience({
   $("#route-auto-start-setting").checked = settings.routeAutoStart;
   $("#theme-setting").onchange = (e) => {
     settings.theme = e.target.value;
-    applySettings();
+    // A choice matching the current system appearance still needs to persist.
+    writeSaved("settings", settings);
+    document.dispatchEvent(
+      new CustomEvent("atlas:theme-preference", { detail: settings.theme }),
+    );
   };
   $("#quality-setting").onchange = (e) => {
     settings.quality = e.target.value;
@@ -584,6 +602,7 @@ export function bindExperience({
   $("#motion-setting").onchange = (e) => {
     settings.animations = e.target.checked;
     applySettings();
+    writeSaved("settings", settings);
   };
   $("#heading-follow-setting").onchange = (e) => {
     settings.headingFollow = e.target.checked;
@@ -599,13 +618,14 @@ export function bindExperience({
     state.routeAutoStart = settings.routeAutoStart = e.target.checked;
     writeSaved("settings", settings);
   };
-  themeQuery.addEventListener("change", applySettings);
+  document.addEventListener("atlas:theme-change", applySettings);
   motionQuery.addEventListener("change", applySettings);
   applyGraphics();
   watchCampusWinter((active) => {
     winter = active;
     applySettings();
   });
+  writeSaved("settings", settings);
   if (migrateQualityDefault) writeSaved("quality-default-version", 1);
   $("#settings-open").onclick = () => $("#settings-dialog").showModal();
   $("#settings-close").onclick = () => $("#settings-dialog").close();

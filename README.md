@@ -7,15 +7,15 @@
 
 <p>
   <a href="https://shuklinaleksandr.github.io/mirea-v78-map/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/map-dark.png"><img src="docs/design/repository/map-light.png" width="154" height="46" alt="Открыть карту"></picture></a>
-  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
+  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.33/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
 </p>
 
 <p>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-project-dark.svg"><img src="docs/design/repository/nav-project-light.svg" width="173" alt="Страница проекта"></picture></a>
-  <a href="#установка-и-быстрый-старт"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-install-dark.svg"><img src="docs/design/repository/nav-install-light.svg" width="121" alt="Установка"></picture></a>
-  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-docs-dark.svg"><img src="docs/design/repository/nav-docs-light.svg" width="150" alt="Документация"></picture></a>
-  <a href="docs/PRODUCT_AUDIT_2026-12-04.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-coverage-dark.svg"><img src="docs/design/repository/nav-coverage-light.svg" width="186" alt="Покрытие кампусов"></picture></a>
-  <a href="docs/MOBILE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-android-dark.svg"><img src="docs/design/repository/nav-android-light.svg" width="156" alt="Сборка Android"></picture></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-project-dark.svg"><img src="docs/design/repository/nav-project-light.svg" width="180" alt="Страница проекта"></picture></a>
+  <a href="#установка-и-быстрый-старт"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-install-dark.svg"><img src="docs/design/repository/nav-install-light.svg" width="124" alt="Установка"></picture></a>
+  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-docs-dark.svg"><img src="docs/design/repository/nav-docs-light.svg" width="155" alt="Документация"></picture></a>
+  <a href="docs/PRODUCT_AUDIT_2026-12-04.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-coverage-dark.svg"><img src="docs/design/repository/nav-coverage-light.svg" width="193" alt="Покрытие кампусов"></picture></a>
+  <a href="docs/MOBILE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-android-dark.svg"><img src="docs/design/repository/nav-android-light.svg" width="160" alt="Сборка Android"></picture></a>
 </p>
 
 Выберите один из девяти адресов в меню «Кампус». Построить маршрут от входа до аудитории можно в трёх кампусах — на проспекте Вернадского (дома 78 и 86) и на Стромынке, 20. Для Малой Пироговской, 1, стр. 5 доступны поиск и поэтажные планы. Все четыре здания можно осмотреть в 3D.
@@ -32,14 +32,14 @@
 </p>
 
 <p>
-  <a href="docs/evidence/2026-12-04/campus-exteriors-comparison.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-compare-dark.svg"><img src="docs/design/repository/nav-compare-light.svg" width="187" alt="Сравнение моделей"></picture></a>
-  <a href="docs/EXTERIOR_REFERENCES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-references-dark.svg"><img src="docs/design/repository/nav-references-light.svg" width="210" alt="Фотографии и точность"></picture></a>
+  <a href="docs/evidence/2026-12-04/campus-exteriors-comparison.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-compare-dark.svg"><img src="docs/design/repository/nav-compare-light.svg" width="194" alt="Сравнение моделей"></picture></a>
+  <a href="docs/EXTERIOR_REFERENCES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-references-dark.svg"><img src="docs/design/repository/nav-references-light.svg" width="218" alt="Фотографии и точность"></picture></a>
 </p>
 
 ## Установка и быстрый старт
 
-- **Android 7.0 и новее.** Скачайте тестовый APK из GitHub Releases и откройте файл на телефоне. Android может запросить разрешение на установку из этого источника. Карта доступна офлайн сразу после установки. [Скачать APK](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk)
-- **Переход с APK v0.5.31.** Установите v0.5.32 поверх предыдущей версии для сохранения настроек и избранного.
+- **Android 7.0 и новее.** Скачайте тестовый APK из GitHub Releases и откройте файл на телефоне. Android может запросить разрешение на установку из этого источника. Карта доступна офлайн сразу после установки. [Скачать APK](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.33/MIREA-V78.apk)
+- **Переход с APK v0.5.32.** Установите v0.5.33 поверх предыдущей версии для сохранения настроек и избранного.
 - **Переход с опубликованного APK v0.5.25.** У сборок разные подписи. Для установки v0.5.26 потребуется сначала удалить v0.5.25. Android при этом удалит локальные настройки и избранное приложения.
 - **iPhone и компьютер.** Откройте веб-карту. Для доступа без сети дождитесь сохранения карты при первом открытии. При подключении к интернету карта проверяет обновления при открытии и при возврате во вкладку. Новый выпуск устанавливается, даже если карта открыта ещё в одной вкладке. [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/) · [Как добавить карту на экран «Домой»](#веб-версия-на-телефоне-включая-iphone)
 - **Маршрут.** Нажмите «Маршрут», укажите начальную и конечную точки и выберите «Построить маршрут». Для корпуса И при доступности обоих путей карта предложит пройти через библиотеку или по улице. [Пример Д-203 → Г-213](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&from=v-78--floor-1--6fo&to=v-78--floor-1--6ds)

@@ -119,10 +119,6 @@
   [data-interface="next"] .map-tools {
     right: calc(8px + var(--safe-right));
   }
-  [data-interface="next"] [data-route-available="true"] .sidebar.minimized {
-    visibility: hidden;
-    pointer-events: none;
-  }
   [data-interface="next"] .route-guidance-dock {
     bottom: calc(8px + var(--safe-bottom));
   }
@@ -154,10 +150,6 @@
   }
   [data-interface="next"] .map-tools {
     right: var(--landscape-right);
-  }
-  [data-interface="next"] [data-route-available="true"] .sidebar.minimized {
-    visibility: hidden;
-    pointer-events: none;
   }
 }
 

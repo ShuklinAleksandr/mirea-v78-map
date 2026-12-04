@@ -104,6 +104,7 @@ async function checkGlass(page) {
           selector,
           surface,
           alpha: context.getImageData(0, 0, 1, 1).data[3] / 255,
+          layers: style.backgroundImage,
           blur:
             style.backdropFilter ||
             style.getPropertyValue("-webkit-backdrop-filter"),
@@ -113,12 +114,14 @@ async function checkGlass(page) {
   const originalTheme = await theme.inputValue();
   for (const value of ["light", "dark"]) {
     await theme.selectOption(value);
-    for (const { selector, surface, alpha, blur } of await read()) {
-      // Leave the map visible behind the chrome and a stronger backing for dialog text.
-      const minimum = surface === "dialog" ? 0.52 : 0.3;
-      const maximum = surface === "dialog" ? 0.8 : 0.7;
+    for (const { selector, surface, alpha, blur, layers } of await read()) {
+      if (surface === "dialog") {
+        assert.equal(alpha, 1, "Map labels must not show through modal text");
+        assert.match(layers, /linear-gradient/, "The glass rim is visible");
+        continue;
+      }
       assert.ok(
-        alpha >= minimum && alpha <= maximum,
+        alpha >= 0.3 && alpha <= 0.7,
         `${selector} in ${value} theme has background opacity ${alpha}`,
       );
       assert.ok(

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="map_window_light">#eef1f5</color>
+    <color name="map_window_dark">#111a28</color>
+    <color name="map_window_background">@color/map_window_light</color>
+</resources>
