@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Поэтажные планы РТУ МИРЭА, поиск аудиторий и маршруты внутри кампусов. Откройте карту в браузере или скачайте приложение для Android."
+    />
+    <title>Навигация по кампусам · РТУ МИРЭА</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./project.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">К содержанию</a>
+    <svg
+      class="symbols"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <symbol id="i-map" viewBox="0 0 24 24">
+        <path
+          d="m2.5 5.5 6-2.5 7 3 6-2.5v15l-6 2.5-7-3-6 2.5zM8.5 3v15m7-12v15"
+        />
+      </symbol>
+      <symbol id="i-down" viewBox="0 0 24 24">
+        <path d="M12 3v12m-4.5-4.5L12 15l4.5-4.5M4.5 16.5v3h15v-3" />
+      </symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path
+          d="M12 3.5a8.5 8.5 0 0 1 0 17z"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path d="M19 10c0 5.2-7 11-7 11S5 15.2 5 10a7 7 0 1 1 14 0Z" />
+        <circle cx="12" cy="10" r="2.3" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M5 12h14m-7-7v14" />
+      </symbol>
+      <symbol id="i-route" viewBox="0 0 24 24">
+        <circle cx="5" cy="5" r="2" />
+        <circle cx="19" cy="19" r="2" />
+        <path d="M7 5h7.5a3.5 3.5 0 0 1 0 7h-5a3.5 3.5 0 0 0 0 7H17" />
+      </symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+        <path d="M10 5.5h4m-3 13h2" />
+      </symbol>
+    </svg>
+
+    <div class="top" id="top">
+      <header class="mast wrap">
+        <a class="brand" href="../"
+          ><svg class="icon"><use href="#i-map" /></svg>Навигация</a
+        >
+        <nav aria-label="Разделы страницы">
+          <a href="#campuses">Кампусы</a>
+          <a href="#features">Возможности</a>
+          <a
+            class="docs-nav"
+            href="https://github.com/ShuklinAleksandr/mirea-v78-map/blob/main/docs/README.md"
+            >Документация</a
+          >
+        </nav>
+        <label class="theme" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-theme" /></svg>
+          <select id="theme" aria-label="Тема оформления">
+            <option value="system">Авто</option>
+            <option value="light">Светлая</option>
+            <option value="dark">Тёмная</option>
+          </select>
+        </label>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <section class="hero" aria-labelledby="main-title">
+          <div class="optics" aria-hidden="true">
+            <picture>
+              <source
+                id="optics-dark"
+                media="(prefers-color-scheme: dark)"
+                srcset="./media/optics-dark.webp"
+              />
+              <img
+                src="./media/optics-light.webp"
+                width="1560"
+                height="435"
+                alt=""
+                fetchpriority="high"
+              />
+            </picture>
+          </div>
+          <div class="hero-copy wrap">
+            <div>
+              <p class="location">
+                <svg class="icon" aria-hidden="true"><use href="#i-pin" /></svg>
+                Москва · Юго-Западная
+              </p>
+              <h1 id="main-title">Вернадского, 78</h1>
+              <p class="lede">
+                Найдите аудиторию на плане этажа или постройте маршрут от
+                главного входа.
+              </p>
+            </div>
+            <div class="actions">
+              <a class="button primary" href="../"
+                ><svg class="icon"><use href="#i-map" /></svg>Открыть карту</a
+              >
+              <a
+                class="button secondary"
+                href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"
+                ><svg class="icon"><use href="#i-down" /></svg>Скачать APK</a
+              >
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="campuses wrap"
+          id="campuses"
+          aria-labelledby="campus-title"
+        >
+          <div class="section-head">
+            <h2 id="campus-title">Выберите кампус</h2>
+            <p>Осмотрите здание в 3D, затем переключитесь на нужный этаж.</p>
+          </div>
+          <a
+            class="flagship"
+            href="../#campus=v-78&amp;view=overview&amp;floor=v-78-floor2&amp;projection=building"
+            aria-label="Осмотреть в 3D кампус на проспекте Вернадского, 78"
+          >
+            <img
+              src="./media/campus-v78.webp"
+              width="1680"
+              height="720"
+              loading="lazy"
+              alt="Зимний двор университета у главного входа"
+            />
+            <div class="entry-plate">
+              <div>
+                <span class="plate-caption">Главный кампус</span>
+                <h3>Вернадского, 78</h3>
+              </div>
+            </div>
+          </a>
+
+          <div class="campus-grid">
+            <a
+              class="campus-card"
+              href="../#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"
+              aria-label="Осмотреть в 3D кампус на проспекте Вернадского, 86. Доступны этажи, поиск и маршруты."
+            >
+              <img
+                src="./media/campus-v86.webp"
+                width="660"
+                height="365"
+                loading="lazy"
+                alt="Проспект Вернадского, 86, ступенчатые крылья и главный вход"
+              />
+              <div><span>Этажи и маршруты</span></div>
+            </a>
+            <a
+              class="campus-card"
+              href="../#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"
+              aria-label="Осмотреть в 3D кампус на улице Стромынке, 20. Доступны этажи, поиск и маршруты."
+            >
+              <img
+                src="./media/campus-s20.webp"
+                width="660"
+                height="365"
+                loading="lazy"
+                alt="Стромынка, 20, учебные корпуса вокруг зелёного двора"
+              />
+              <div><span>Этажи и маршруты</span></div>
+            </a>
+            <a
+              class="campus-card"
+              href="../#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"
+              aria-label="Осмотреть в 3D кампус на Малой Пироговской улице, 1, строение 5. Доступны схемы этажей и поиск."
+            >
+              <img
+                src="./media/campus-mp1.webp"
+                width="660"
+                height="365"
+                loading="lazy"
+                alt="Малая Пироговская, 1, строение 5, исторический фасад с бордовым нижним этажом"
+              />
+              <div><span>Схемы этажей и поиск</span></div>
+            </a>
+          </div>
+
+          <details class="more">
+            <summary>
+              Другие площадки
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <div class="more-body">
+              <p>
+                На 5-й улице Соколиной Горы, 22 доступна схема Студсоюза. У
+                остальных четырёх площадок в меню карты указаны адреса.
+              </p>
+              <ul>
+                <li>
+                  <a
+                    href="https://sumirea.ru/wp-content/uploads/2023/08/Методичка-первокурсника-2023.pdf#page=86"
+                    >5-я улица Соколиной Горы, 22 · схема (PDF)</a
+                  >
+                </li>
+                <li>1-й Щипковский переулок, 23</li>
+                <li>Улица Усачёва, 7/1</li>
+                <li>Ставрополь, проспект Кулакова, 8, квартал 601</li>
+                <li>Фрязино, Вокзальная улица, 2а</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section
+          class="features wrap"
+          id="features"
+          aria-labelledby="features-title"
+        >
+          <div class="section-head">
+            <h2 id="features-title">Возможности</h2>
+          </div>
+          <div class="feature-grid">
+            <article class="feature">
+              <svg class="feature-icon" aria-hidden="true">
+                <use href="#i-route" />
+              </svg>
+              <h3>Маршрут между аудиториями</h3>
+              <p>
+                Попробуйте пройти от Д-203 до Г-213 на Вернадского, 78. Карта
+                покажет путь и переходы между корпусами.
+              </p>
+              <a
+                class="text-link"
+                href="../#campus=v-78&amp;from=v-78--floor-1--6fo&amp;to=v-78--floor-1--6ds"
+                >Открыть маршрут</a
+              >
+            </article>
+            <article class="feature">
+              <svg class="feature-icon" aria-hidden="true">
+                <use href="#i-phone" />
+              </svg>
+              <h3>Карта без интернета</h3>
+              <p>
+                В Android-приложении планы встроены в APK. В браузере дождитесь
+                сохранения карты при первом открытии с сетью.
+              </p>
+              <a
+                class="text-link"
+                href="https://github.com/ShuklinAleksandr/mirea-v78-map#установка-и-быстрый-старт"
+                >Как установить</a
+              >
+            </article>
+          </div>
+        </section>
+      </main>
+      <footer class="footer wrap">
+        <a class="brand" href="../"
+          ><svg class="icon"><use href="#i-map" /></svg>Открыть карту</a
+        >
+        <nav aria-label="Материалы проекта">
+          <a href="https://github.com/ShuklinAleksandr/mirea-v78-map"
+            >Исходный код</a
+          >
+          <a
+            href="https://github.com/ShuklinAleksandr/mirea-v78-map/blob/main/docs/DATA_SOURCES.md"
+            >Источники данных</a
+          >
+          <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/issues"
+            >Сообщить об ошибке</a
+          >
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>
