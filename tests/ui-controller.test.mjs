@@ -1315,6 +1315,25 @@ test("the expanded sheet follows an overlay keyboard and releases its viewport o
   assert.equal(bounds.has("--sheet-viewport-bottom"), false);
 });
 
+test("recent place chips follow the campus while favorites remain available across campuses", () => {
+  const h = experienceHarness({
+    "atlas:recent": '["entrance-b","entrance-a","favorite-b"]',
+    "atlas:favorites": '["favorite-b"]',
+  });
+  h.state.search = [
+    { id: "entrance-a", campusId: "a", label: "Главный вход" },
+    { id: "entrance-b", campusId: "b", label: "Главный вход" },
+    { id: "favorite-b", campusId: "b", label: "Буфет" },
+  ];
+  for (const campus of ["a", "b", "a"]) {
+    h.state.campus = { id: campus };
+    h.renderSaved();
+    const chips = h.element("#saved-places").innerHTML;
+    const ids = [...chips.matchAll(/data-saved="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(ids, ["favorite-b", "entrance-" + campus]);
+  }
+});
+
 test("malformed saved arrays/settings cannot prevent startup or favorite/history controls", () => {
   for (const value of ["{}", '"broken"', "12", "null"]) {
     const h = experienceHarness({

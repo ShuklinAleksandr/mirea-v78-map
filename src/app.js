@@ -566,7 +566,8 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     if (!campus) throw new Error("Кампус отсутствует в доступном каталоге.");
     const floors = await Promise.all(campus.floors.map((f) => getJSON(f.url)));
     if (token !== state.loading) return false;
-    if (state.campus && state.campus.id !== id) userPosition?.clearLocation?.();
+    const changingCampus = state.campus && state.campus.id !== id;
+    if (changingCampus) userPosition?.clearLocation?.();
     state.campus = campus;
     state.floorData = floors;
     state.search = withConfirmedStairSearch(
@@ -580,6 +581,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.floorContext = null;
     state.mode = "overview";
     updateCampusDirectory(campus);
+    if (changingCampus) experience?.renderSaved?.();
     document.title = `МИРЭА · ${campus.title}`;
     scene.setCampus(campus, floors);
     if (typeof userPosition !== "undefined") userPosition?.refresh?.();

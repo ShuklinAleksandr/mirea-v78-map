@@ -7,3 +7,9 @@ package-lock.json
 
 # Generated compact triangle buffers; rebuilt from source PLY.
 src/data/stair-scan-meshes
+
+# Generated from the compact OSM extracts by build-campus-sites.py.
+src/data/campus-sites.json
+
+# Compact exterior contours generated from source plans.
+src/data/campus-massing.json

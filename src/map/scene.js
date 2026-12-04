@@ -2,8 +2,10 @@ import * as THREE from "three";
 import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
-import { createCampusGrounds } from "./campus-grounds.js";
+import { createCampusGrounds, createMappedSite } from "./campus-grounds.js";
+import campusSites from "../data/campus-sites.json" with { type: "json" };
 import { createExterior } from "./exterior.js";
+import { createCampusExterior } from "./campus-exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
 import { ENTRANCE_WALK } from "./entrance-walk.js";
 import { nearbyRoadPolygons } from "./nearby-roads.js";
@@ -1585,6 +1587,7 @@ export class AtlasScene {
         const snowRoof =
           this.winterTheme &&
           this.mode === "overview" &&
+          !object.userData.separateSnow &&
           (object.userData.exteriorRole === "roof" ||
             object.userData.role === "roof");
         for (const material of [].concat(object.material || [])) {
@@ -2380,7 +2383,29 @@ export class AtlasScene {
           },
         );
       } else {
-        this.fit(building ? this.boundsForBuilding(building) : null, true);
+        const fullExterior =
+          !this.plan &&
+          !building &&
+          this.model.children.find((o) => o.userData.planDerivedExterior);
+        const campusView =
+          fullExterior &&
+          {
+            "v-86": { wide: [0.38, 0.55, 1], tall: [1, 0.72, 0.24] },
+            "s-20": { wide: [0.69, 0.52, 0.78], tall: [0.1, 0.69, 1] },
+            "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.86, 0.72, -0.48] },
+          }[this.campus.id];
+        this.fit(
+          building
+            ? this.boundsForBuilding(building)
+            : fullExterior
+              ? this.exteriorData?.[this.campus.id]?.bounds
+              : null,
+          true,
+          null,
+          campusView
+            ? { campusView, fitPoints: fullExterior.userData.fitPoints }
+            : null,
+        );
       }
     }
     this.refreshWinterExterior();
@@ -2425,15 +2450,20 @@ export class AtlasScene {
             : null;
         const landmarks = this.campus.id === "v-78" && this.facadesOn !== false;
         const photoDetail = landmarks && this.qualityProfile?.detail !== false;
-        const exterior = createExterior(exteriorData, {
-          photoDetail,
-          style: this.exteriorStyle,
-          hall,
-          special:
-            this.campus.id === this.specialExterior?.campusId
-              ? this.specialExterior
-              : null,
-        });
+        const exterior =
+          createCampusExterior(this.campus.id, {
+            facades: this.facadesOn !== false,
+            detail: this.qualityProfile?.detail !== false,
+          }) ??
+          createExterior(exteriorData, {
+            photoDetail,
+            style: this.exteriorStyle,
+            hall,
+            special:
+              this.campus.id === this.specialExterior?.campusId
+                ? this.specialExterior
+                : null,
+          });
         staging.add(exterior.group);
         const pickables = [...exterior.pickables];
         if (hall) {
@@ -2515,6 +2545,13 @@ export class AtlasScene {
         detail: this.qualityProfile?.detail !== false,
       });
       if (grounds) this.context.add(grounds);
+    } else if (!this.plan && campusSites[this.campus.id]) {
+      this.context.add(
+        createMappedSite(campusSites[this.campus.id], {
+          flatGeometry,
+          detail: this.qualityProfile?.detail !== false,
+        }),
+      );
     }
     for (const [b, p] of Object.entries(this.buildingCenters))
       this.addLabel(
@@ -3342,17 +3379,23 @@ export class AtlasScene {
     } else {
       const tanY = (this.cameraHalfFovTangent() * usableY) / 0.92,
         tanX = (tanY * aspect * usableX) / usableY;
-      const corners = [];
-      for (const cx of [x, X])
-        for (const cy of [modelMin, modelMax])
-          for (const cz of [z, Z])
-            corners.push(new THREE.Vector3(cx, cy, cz).sub(target));
+      const corners = (options?.fitPoints || []).map((p) =>
+        new THREE.Vector3(...p).sub(target),
+      );
+      if (!corners.length)
+        for (const cx of [x, X])
+          for (const cy of [modelMin, modelMax])
+            for (const cz of [z, Z])
+              corners.push(new THREE.Vector3(cx, cy, cz).sub(target));
+      const viewDirection =
+        options?.campusView?.[aspect < 0.8 ? "tall" : "wide"] ??
+        options?.direction;
       const preferred =
-        Array.isArray(options?.direction) &&
-        options.direction.length === 3 &&
-        options.direction.every(Number.isFinite) &&
-        options.direction[1] > 0
-          ? new THREE.Vector3(...options.direction)
+        Array.isArray(viewDirection) &&
+        viewDirection.length === 3 &&
+        viewDirection.every(Number.isFinite) &&
+        viewDirection[1] > 0
+          ? new THREE.Vector3(...viewDirection)
           : null;
       const directions = preferred
         ? [preferred]
@@ -3377,7 +3420,7 @@ export class AtlasScene {
       }
       const dist = preserveDistance
         ? options.viewDistance
-        : best.distance * 1.18;
+        : best.distance * (options?.fitPoints ? 1.11 : 1.18);
       this.fittedZoomDistance = dist;
       this.camera.far = Math.max(2500, dist * 5);
       this.camera.updateProjectionMatrix();

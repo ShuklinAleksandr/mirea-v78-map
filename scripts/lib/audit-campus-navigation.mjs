@@ -175,6 +175,79 @@ export async function checkCampusNavigation(browser, url) {
         });
         return state.mode === "overview" && roof;
       });
+      const exterior = await page.evaluate(() => {
+        const { scene } = window.__atlas;
+        const roles = new Set();
+        scene.model.traverse((object) => {
+          if (
+            object.isMesh &&
+            object.visible &&
+            object.geometry.attributes.position?.count
+          )
+            roles.add(object.userData.exteriorRole || object.userData.role);
+        });
+        return [...roles];
+      });
+      if (id === "v-78") {
+        // The dedicated V-78 hall must survive introduction of the other exteriors.
+        assert.ok(
+          exterior.includes("entrance-fascia") && exterior.includes("glazing"),
+        );
+      } else {
+        for (const role of ["wall", "roof", "windows", "ground"])
+          assert.ok(exterior.includes(role), id + ": missing 3D " + role);
+        // Ray-test screen pixels inside the shell, away from labels and triangle edges.
+        const handle = await page.waitForFunction(() => {
+          const { scene } = window.__atlas;
+          const canvas = scene.renderer.domElement;
+          const bounds = canvas.getBoundingClientRect();
+          for (let y = 100; y < bounds.bottom - 50; y += 13) {
+            for (let x = 80; x < bounds.right - 50; x += 13) {
+              if (document.elementFromPoint(x, y) !== canvas) continue;
+              const building = scene.hit({ clientX: x, clientY: y })?.building;
+              if (
+                building &&
+                [
+                  [-3, 0],
+                  [3, 0],
+                  [0, 3],
+                  [0, -3],
+                ].every(
+                  ([dx, dy]) =>
+                    document.elementFromPoint(x + dx, y + dy) === canvas &&
+                    scene.hit({ clientX: x + dx, clientY: y + dy })
+                      ?.building === building,
+                )
+              )
+                return { x, y, building };
+            }
+          }
+          return null;
+        });
+        const hit = await handle.jsonValue();
+        await handle.dispose();
+        await page.mouse.click(hit.x, hit.y);
+        await page.waitForFunction(
+          (building) => window.__atlas.state.building === building,
+          hit.building,
+        );
+      }
+      const label = page.locator(".map-label.building:visible").first();
+      const chosenBuilding = await label.getAttribute("data-id");
+      await label.click();
+      await page.waitForFunction(
+        (building) =>
+          window.__atlas.state.mode === "overview" &&
+          window.__atlas.state.building === building,
+        chosenBuilding,
+      );
+      await page.locator("#building-view-toggle").click();
+      await page.waitForFunction(
+        (id) =>
+          window.__atlas.state.mode === "floor" &&
+          window.__atlas.state.campus.id === id,
+        id,
+      );
       const [auditorium, entrance] = roomExamples[id];
       await page.locator("#desktop-search").click();
       await page.locator("#search").fill(auditorium);

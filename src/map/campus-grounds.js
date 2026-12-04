@@ -547,3 +547,86 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
   batches.finish();
   return group;
 }
+
+// Registered street and courtyard context for the other mapped campuses.
+// Surface heights set paint order only. These paths never enter the routing graph.
+export function createMappedSite(data, { flatGeometry, detail = true }) {
+  const group = new THREE.Group();
+  group.name = "Территория кампуса · OpenStreetMap";
+  const layers = [
+    [
+      "Основание макета",
+      data.base,
+      -0.25,
+      [0xcfcbc1, 0x495968, 0xe0e6e6, 0x8699ad],
+    ],
+    [
+      "Зелёные участки",
+      data.surfaces.green,
+      -0.22,
+      [0x9fae86, 0x63755e, 0xc6d3c3, 0x82988c],
+    ],
+    [
+      "Спортивная площадка",
+      data.surfaces.pitch,
+      -0.2,
+      [0x90ab9e, 0x547776, 0xc1cfca, 0x7f969b],
+    ],
+    [
+      "Улица",
+      data.surfaces.streets,
+      -0.16,
+      [0x78818a, 0x445462, 0x8c9498, 0x576979],
+    ],
+    [
+      "Проезды",
+      data.surfaces.drives,
+      -0.13,
+      [0xa19e98, 0x69747c, 0xb4bcbd, 0x768795],
+    ],
+    [
+      "Тротуары",
+      data.surfaces.paths,
+      -0.1,
+      [0xc1af94, 0x8b867b, 0xc3c2b8, 0x98a4a8],
+    ],
+    [
+      "Кромка у фасада",
+      data.surfaces.contact,
+      -0.06,
+      [0x99958e, 0x4c5763, 0xa2adb5, 0x687b8e],
+    ],
+  ];
+  for (const [name, polygons, height, palette] of layers)
+    addSurface(group, name, polygons, height, palette, flatGeometry);
+  if (data.snowBanks.length && detail) {
+    const snow = new THREE.MeshStandardMaterial({
+      color: 0xf0f4f6,
+      roughness: 0.96,
+    });
+    snow.userData.darkColor = 0xa8bdcf;
+    const banks = new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(1, 1),
+      snow,
+      data.snowBanks.length,
+    );
+    const pose = new THREE.Object3D();
+    data.snowBanks.forEach(([x, z, length, width, height, angle], i) => {
+      pose.position.set(x, -0.17, z);
+      pose.rotation.y = angle;
+      pose.scale.set(length, height, width);
+      pose.updateMatrix();
+      banks.setMatrixAt(i, pose.matrix);
+    });
+    banks.name = "Снег вдоль расчищенных дорожек";
+    banks.userData.groundsSeason = "winter";
+    banks.computeBoundingSphere();
+    group.add(banks);
+  }
+  if (data.trees.length) {
+    const batches = makeBatches(group);
+    trees(batches, data.trees, detail);
+    batches.finish();
+  }
+  return group;
+}
