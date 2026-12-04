@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="187" height="40" viewBox="0 0 187 40">
+  <title>Сравнение моделей</title>
+  <defs>
+    <linearGradient id="glass" x2=".82" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f9fbfc"/><stop offset=".48" stop-color="#eaf0f3"/><stop offset="1" stop-color="#e0e8ed"/></linearGradient>
+    <linearGradient id="edge" x2=".6" y2="1"><stop stop-color="#b2c1cb"/><stop offset=".54" stop-color="#a4b6c1"/><stop offset="1" stop-color="#8d9ea9"/></linearGradient>
+  </defs>
+  <rect x="1.5" y="2.5" width="184" height="34" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
+  <path d="M4.6 13.1Q7.1 4 16 4H106.0" fill="none" stroke="white" stroke-opacity=".86" stroke-linecap="round"/>
+  <path d="M3 5h7v14H3zm11 0h7v14h-7zM12 2v20" transform="translate(14 11.5) scale(.67)" fill="none" stroke="#627783" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="39" y="24.5" fill="#293641" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="13" font-weight="550">Сравнение моделей</text>
+</svg>

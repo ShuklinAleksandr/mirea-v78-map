@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="40" viewBox="0 0 173 40">
+  <title>Страница проекта</title>
+  <defs>
+    <linearGradient id="glass" x2=".82" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#303c47"/><stop offset=".48" stop-color="#232c36"/><stop offset="1" stop-color="#1c242d"/></linearGradient>
+    <linearGradient id="edge" x2=".6" y2="1"><stop stop-color="#8697a4"/><stop offset=".54" stop-color="#4a5967"/><stop offset="1" stop-color="#33424f"/></linearGradient>
+  </defs>
+  <rect x="1.5" y="2.5" width="170" height="34" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
+  <path d="M4.6 13.1Q7.1 4 16 4H96.7" fill="none" stroke="white" stroke-opacity=".20" stroke-linecap="round"/>
+  <path d="M3 11 12 3l9 8M6 10v10h12V10" transform="translate(14 11.5) scale(.67)" fill="none" stroke="#aabdca" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="39" y="24.5" fill="#e3eaf0" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="13" font-weight="550">Страница проекта</text>
+</svg>

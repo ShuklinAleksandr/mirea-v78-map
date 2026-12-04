@@ -9,8 +9,8 @@
       content="Поэтажные планы РТУ МИРЭА, поиск аудиторий и маршруты внутри кампусов. Откройте карту в браузере или скачайте приложение для Android."
     />
     <title>Навигация по кампусам · РТУ МИРЭА</title>
-    <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./project.js"></script>
+    <link rel="stylesheet" href="./style.css?v=night-gallery" />
+    <script type="module" src="./project.js?v=night-gallery"></script>
   </head>
   <body>
     <a class="skip" href="#main">К содержанию</a>
@@ -36,6 +36,9 @@
           stroke="none"
         />
       </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m7 10 5 5 5-5" />
+      </symbol>
       <symbol id="i-pin" viewBox="0 0 24 24">
         <path d="M19 10c0 5.2-7 11-7 11S5 15.2 5 10a7 7 0 1 1 14 0Z" />
         <circle cx="12" cy="10" r="2.3" />
@@ -57,7 +60,8 @@
     <div class="top" id="top">
       <header class="mast wrap">
         <a class="brand" href="../"
-          ><svg class="icon"><use href="#i-map" /></svg>Навигация</a
+          ><svg class="icon" aria-hidden="true"><use href="#i-map" /></svg
+          >Навигация</a
         >
         <nav aria-label="Разделы страницы">
           <a href="#campuses">Кампусы</a>
@@ -75,6 +79,9 @@
             <option value="light">Светлая</option>
             <option value="dark">Тёмная</option>
           </select>
+          <svg class="icon select-chevron" aria-hidden="true">
+            <use href="#i-chevron" />
+          </svg>
         </label>
       </header>
 
@@ -84,17 +91,27 @@
             <picture>
               <source
                 id="optics-dark"
+                data-theme-dark
                 media="(prefers-color-scheme: dark)"
-                srcset="./media/optics-dark.webp"
+                srcset="./media/hero-overlay-dark.webp"
               />
               <img
-                src="./media/optics-light.webp"
-                width="1560"
-                height="435"
+                src="./media/hero-overlay-light.webp"
+                width="3200"
+                height="892"
                 alt=""
                 fetchpriority="high"
               />
             </picture>
+            <svg
+              class="route-light"
+              viewBox="0 0 3200 892"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M1099.2 341.5V321.1H1729V320.7" pathLength="1" />
+            </svg>
           </div>
           <div class="hero-copy wrap">
             <div>
@@ -110,12 +127,15 @@
             </div>
             <div class="actions">
               <a class="button primary" href="../"
-                ><svg class="icon"><use href="#i-map" /></svg>Открыть карту</a
+                ><svg class="icon" aria-hidden="true"><use href="#i-map" /></svg
+                >Открыть карту</a
               >
               <a
                 class="button secondary"
                 href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"
-                ><svg class="icon"><use href="#i-down" /></svg>Скачать APK</a
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-down" /></svg
+                >Скачать APK</a
               >
             </div>
           </div>
@@ -133,20 +153,28 @@
           <a
             class="flagship"
             href="../#campus=v-78&amp;view=overview&amp;floor=v-78-floor2&amp;projection=building"
-            aria-label="Осмотреть в 3D кампус на проспекте Вернадского, 78"
+            aria-labelledby="address-v78"
+            aria-describedby="caption-v78"
           >
-            <img
-              src="./media/campus-v78.webp"
-              width="1680"
-              height="720"
-              loading="lazy"
-              alt="Зимний двор университета у главного входа"
-            />
+            <picture>
+              <source
+                data-theme-dark
+                media="(prefers-color-scheme: dark)"
+                srcset="./media/campus-v78-night.webp"
+              />
+              <img
+                src="./media/campus-v78.webp"
+                width="1680"
+                height="720"
+                loading="lazy"
+                alt="Двор и главный вход университета"
+              />
+            </picture>
             <div class="entry-plate">
-              <div>
-                <span class="plate-caption">Главный кампус</span>
-                <h3>Вернадского, 78</h3>
-              </div>
+              <h3 id="address-v78">
+                <span class="street-type">Проспект </span>Вернадского, 78
+              </h3>
+              <p id="caption-v78">Главный кампус</p>
             </div>
           </a>
 
@@ -154,44 +182,81 @@
             <a
               class="campus-card"
               href="../#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"
-              aria-label="Осмотреть в 3D кампус на проспекте Вернадского, 86. Доступны этажи, поиск и маршруты."
+              aria-labelledby="address-v86"
+              aria-describedby="caption-v86"
             >
-              <img
-                src="./media/campus-v86.webp"
-                width="660"
-                height="365"
-                loading="lazy"
-                alt="Проспект Вернадского, 86, ступенчатые крылья и главный вход"
-              />
-              <div><span>Этажи и маршруты</span></div>
+              <picture>
+                <source
+                  data-theme-dark
+                  media="(prefers-color-scheme: dark)"
+                  srcset="./media/campus-v86-night.webp"
+                />
+                <img
+                  src="./media/campus-v86-day.webp"
+                  width="990"
+                  height="548"
+                  loading="lazy"
+                  alt="Ступенчатые крылья здания и выступающий зал над входом"
+                />
+              </picture>
+              <div class="campus-caption">
+                <h3 id="address-v86">
+                  <span class="street-type">Проспект </span>Вернадского, 86
+                </h3>
+                <p id="caption-v86">Этажи и маршруты</p>
+              </div>
             </a>
             <a
               class="campus-card"
               href="../#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"
-              aria-label="Осмотреть в 3D кампус на улице Стромынке, 20. Доступны этажи, поиск и маршруты."
+              aria-labelledby="address-s20"
+              aria-describedby="caption-s20"
             >
-              <img
-                src="./media/campus-s20.webp"
-                width="660"
-                height="365"
-                loading="lazy"
-                alt="Стромынка, 20, учебные корпуса вокруг зелёного двора"
-              />
-              <div><span>Этажи и маршруты</span></div>
+              <picture>
+                <source
+                  data-theme-dark
+                  media="(prefers-color-scheme: dark)"
+                  srcset="./media/campus-s20-night.webp"
+                />
+                <img
+                  src="./media/campus-s20-day.webp"
+                  width="990"
+                  height="548"
+                  loading="lazy"
+                  alt="Учебные корпуса вокруг внутреннего двора"
+                />
+              </picture>
+              <div class="campus-caption">
+                <h3 id="address-s20">
+                  <span class="street-type">Улица </span>Стромынка, 20
+                </h3>
+                <p id="caption-s20">Этажи и маршруты</p>
+              </div>
             </a>
             <a
               class="campus-card"
               href="../#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"
-              aria-label="Осмотреть в 3D кампус на Малой Пироговской улице, 1, строение 5. Доступны схемы этажей и поиск."
+              aria-labelledby="address-mp1"
+              aria-describedby="caption-mp1"
             >
-              <img
-                src="./media/campus-mp1.webp"
-                width="660"
-                height="365"
-                loading="lazy"
-                alt="Малая Пироговская, 1, строение 5, исторический фасад с бордовым нижним этажом"
-              />
-              <div><span>Схемы этажей и поиск</span></div>
+              <picture>
+                <source
+                  data-theme-dark
+                  media="(prefers-color-scheme: dark)"
+                  srcset="./media/campus-mp1-night.webp"
+                />
+                <img
+                  src="./media/campus-mp1-day.webp"
+                  width="990"
+                  height="548"
+                  loading="lazy"
+                  alt="Уличный фасад с высоким арочным окном"
+                />
+              </picture>
+              <div class="campus-caption">
+                <h3 id="address-mp1">Малая Пироговская, 1, стр. 5</h3>
+                <p id="caption-mp1">Схемы этажей и поиск</p>
+              </div>
             </a>
           </div>
 
@@ -265,7 +330,8 @@
       </main>
       <footer class="footer wrap">
         <a class="brand" href="../"
-          ><svg class="icon"><use href="#i-map" /></svg>Открыть карту</a
+          ><svg class="icon" aria-hidden="true"><use href="#i-map" /></svg
+          >Открыть карту</a
         >
         <nav aria-label="Материалы проекта">
           <a href="https://github.com/ShuklinAleksandr/mirea-v78-map"
