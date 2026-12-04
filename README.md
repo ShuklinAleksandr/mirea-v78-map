@@ -1,7 +1,7 @@
 <a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="project/media/optics-dark.webp">
-    <img src="project/media/optics-light.webp" width="100%" alt="Открыть страницу проекта. Стеклянная линза над планом Вернадского, 78.">
+    <source media="(prefers-color-scheme: dark)" srcset="project/media/hero-plan-dark.webp">
+    <img src="project/media/hero-plan-light.webp" width="100%" alt="Открыть страницу проекта. Стеклянная линза над планом Вернадского, 78.">
   </picture>
 </a>
 
@@ -10,21 +10,31 @@
   <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
 </p>
 
-[Страница проекта](https://shuklinaleksandr.github.io/mirea-v78-map/project/) · [Установка](#установка-и-быстрый-старт) · [Документация](docs/README.md) · [Покрытие кампусов и проверки](docs/PRODUCT_AUDIT_2026-12-04.md) · [Сборка Android](docs/MOBILE.md)
+<p>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-project-dark.svg"><img src="docs/design/repository/nav-project-light.svg" width="173" alt="Страница проекта"></picture></a>
+  <a href="#установка-и-быстрый-старт"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-install-dark.svg"><img src="docs/design/repository/nav-install-light.svg" width="121" alt="Установка"></picture></a>
+  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-docs-dark.svg"><img src="docs/design/repository/nav-docs-light.svg" width="150" alt="Документация"></picture></a>
+  <a href="docs/PRODUCT_AUDIT_2026-12-04.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-coverage-dark.svg"><img src="docs/design/repository/nav-coverage-light.svg" width="186" alt="Покрытие кампусов"></picture></a>
+  <a href="docs/MOBILE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-android-dark.svg"><img src="docs/design/repository/nav-android-light.svg" width="156" alt="Сборка Android"></picture></a>
+</p>
 
-В меню «Кампус» над поиском собраны девять адресов. У четырёх кампусов есть поэтажные карты в 2D и 3D. На проспекте Вернадского (дома 78 и 86) и на Стромынке, 20 карта строит маршруты от входа по известным проходам. На Малой Пироговской, 1, стр. 5 можно найти аудиторию на схеме нужного этажа.
+Выберите один из девяти адресов в меню «Кампус». Построить маршрут от входа до аудитории можно в трёх кампусах — на проспекте Вернадского (дома 78 и 86) и на Стромынке, 20. Для Малой Пироговской, 1, стр. 5 доступны поиск и поэтажные планы. Все четыре здания можно осмотреть в 3D.
 
-Для Соколиной Горы доступна схема Студсоюза. У четырёх остальных площадок есть ссылки на городскую карту.
+Для Соколиной Горы доступна схема Студсоюза. Ещё четыре площадки можно открыть на городской карте.
 
 ## Кампусы в 3D
 
 <p>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"><img src="project/media/campus-v86.webp" width="260" alt="Осмотреть в 3D кампус на проспекте Вернадского, 86"></a>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"><img src="project/media/campus-s20.webp" width="260" alt="Осмотреть в 3D кампус на улице Стромынке, 20"></a>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"><img src="project/media/campus-mp1.webp" width="260" alt="Осмотреть в 3D кампус на Малой Пироговской улице, 1, строение 5"></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&amp;view=overview&amp;floor=v-78-floor2&amp;projection=building"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/campus-v78-dark.webp"><img src="docs/design/repository/campus-v78-light.webp" width="390" alt="Открыть 3D-модель · Проспект Вернадского, 78"></picture></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/campus-v86-dark.webp"><img src="docs/design/repository/campus-v86-light.webp" width="390" alt="Открыть 3D-модель · Проспект Вернадского, 86"></picture></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/campus-s20-dark.webp"><img src="docs/design/repository/campus-s20-light.webp" width="390" alt="Открыть 3D-модель · Улица Стромынка, 20"></picture></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/campus-mp1-dark.webp"><img src="docs/design/repository/campus-mp1-light.webp" width="390" alt="Открыть 3D-модель · Малая Пироговская улица, 1, строение 5"></picture></a>
 </p>
 
-[Сравнить модели до и после обновления](docs/evidence/2026-12-04/campus-exteriors-comparison.webp) · [Фотографии зданий и точность моделей](docs/EXTERIOR_REFERENCES.md)
+<p>
+  <a href="docs/evidence/2026-12-04/campus-exteriors-comparison.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-compare-dark.svg"><img src="docs/design/repository/nav-compare-light.svg" width="187" alt="Сравнение моделей"></picture></a>
+  <a href="docs/EXTERIOR_REFERENCES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/nav-references-dark.svg"><img src="docs/design/repository/nav-references-light.svg" width="210" alt="Фотографии и точность"></picture></a>
+</p>
 
 ## Установка и быстрый старт
 
@@ -34,23 +44,10 @@
 - **iPhone и компьютер.** Откройте веб-карту. Для доступа без сети дождитесь сохранения карты при первом открытии. При подключении к интернету карта проверяет обновления при открытии и при возврате во вкладку. Новый выпуск устанавливается, даже если карта открыта ещё в одной вкладке. [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/) · [Как добавить карту на экран «Домой»](#веб-версия-на-телефоне-включая-iphone)
 - **Маршрут.** Нажмите «Маршрут», укажите начальную и конечную точки и выберите «Построить маршрут». Для корпуса И при доступности обоих путей карта предложит пройти через библиотеку или по улице. [Пример Д-203 → Г-213](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&from=v-78--floor-1--6fo&to=v-78--floor-1--6ds)
 
+## Руководства и материалы
+
 <details>
-<summary>Обновления карты за ноябрь и декабрь 2026 года</summary>
-
-## Обновление от 4 декабря 2026 года
-
-Выбор кампуса, поэтажные планы, поиск и внутренние маршруты используют единое управление по образцу Вернадского, 78. В форме маршрута доступно действие «От входа». Светлая тема обновлена, в полях поиска и маршрута появились кнопки очистки, а в зимнем дворе В‑78 — ёлка с гирляндой. [Покрытие кампусов и проверки](docs/PRODUCT_AUDIT_2026-12-04.md)
-
-## Обновление от 29 ноября 2026 года
-
-**Android v0.5.26** включает обновление маршрутов и зимнее оформление. Карта, поиск и маршруты встроены в APK и работают без интернета. [Скачать MIREA-V78.apk](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.26/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.26)
-
-- **Маршруты.** Проверены все 1 316 756 направленных пар разных именованных мест. От главного входа строится путь ко всем 1 147 местам, включая 388, до которых раньше он не строился. У 842 маршрутов подтверждён точный финиш. Для остальных 305 предпросмотр сразу указывает фактическую дверь, родительское помещение или ориентир. Однозначные номера можно вводить без выбора подсказок, например Д-203 → Г-213. [Аудит и список неточных финишей](docs/ROUTE_PLAN_REVIEW_2026-11-29.md)
-- **3D и управление.** Устранены мерцание внешней модели и лишнее перекрестие у Г-213. Двойное касание сохраняет масштаб. Повторное переключение между 2D, 3D и внешним видом в Safari на iPhone 14 Pro Max ускорилось примерно с секунды до 30 мс по медиане. Добавлен лимит 120 кадров/с.
-- **Зимний двор.** С 29 ноября 2026 года по 28 февраля 2027 года включительно по Москве зимнее оформление включается автоматически в системной, светлой и тёмной темах. Студенты чистят аллею от снега, а гирлянда видна и в поиске, и на панели маршрута.
-- **Проверки.** Прошли 1 020 тестов и 47 браузерных проверок. Жесты, смену видов и маршрут проверили на iPhone 14 Pro Max. APK v0.5.26 запустили с выключенной сетью в эмуляторе Android 16. В нём проверили маршрут Д-203 → Г-213, три вида карты и зимнее оформление. [Отчёт о проверках](docs/WINTER_NAVIGATION_2026-11-29.md)
-
-</details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-controls-dark.svg"><img src="docs/design/repository/chapter-controls-light.svg" width="246" height="40" alt="Как пользоваться картой"></picture></summary>
 
 ## Экран карты и этажи
 
@@ -106,6 +103,11 @@
 
 Ссылки с `?interface=classic` и `?interface=next` открывают единый интерфейс. В сохранённом браузерном профиле прежняя тема «Зимняя» переводится в «Системную», избранное остаётся доступным. [Как переносятся настройки](docs/INTERFACE_COMPARISON.md#сохранённые-данные-и-старые-ссылки)
 
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-desktop-dark.svg"><img src="docs/design/repository/chapter-desktop-light.svg" width="246" height="40" alt="Запуск на компьютере"></picture></summary>
+
 ## Запуск на компьютере: Windows, macOS и Linux
 
 Нужны **Node.js 24** (минимум 22.12), npm и Git. Для полного набора тестов нужен также Python 3, доступный командой `python3`. Xcode и Android SDK для браузерной версии не требуются.
@@ -125,6 +127,11 @@ npm run dev
 
 Если сервер выбрал другой порт, замените `5173` фактическим. Терминал должен оставаться открытым. Остановка — `Ctrl+C` или `npm run stop`.
 
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-phone-dark.svg"><img src="docs/design/repository/chapter-phone-light.svg" width="246" height="40" alt="Веб-версия на телефоне"></picture></summary>
+
 ## Веб-версия на телефоне, включая iPhone
 
 **[Открыть карту в Safari или другом браузере](https://shuklinaleksandr.github.io/mirea-v78-map/)**. Для передачи другому человеку достаточно этой ссылки: компьютер автора и локальный сервер не нужны.
@@ -140,6 +147,11 @@ npm exec -- vite --host
 ```
 
 Подключите телефон к той же сети и откройте адрес `Network` из терминала. Обычный `http://` по локальному IP подходит для просмотра карты, но не для полноценной проверки геопозиции и датчиков. `localhost` на телефоне относится к самому телефону, а не к компьютеру. Для таких испытаний используйте HTTPS-публикацию. Установка через App Store или TestFlight для просмотра сайта не нужна.
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-build-dark.svg"><img src="docs/design/repository/chapter-build-light.svg" width="246" height="40" alt="Сборка и команды"></picture></summary>
 
 ## Веб-сборка и публикация
 
@@ -200,6 +212,29 @@ docs/          инструкции, архитектура, источники 
 
 Сборка из этой ветки включает 23 уровня и 2 659 записей исходного поискового индекса. Каталог содержит семь московских адресов и два филиала. Для Соколиной Горы доступна архивная схема Студсоюза. Для адресов без локальных планов можно открыть городскую карту. Ссылки на внешние сайты требуют интернета. [Источники и ограничения](docs/DATA_SOURCES.md)
 
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-updates-dark.svg"><img src="docs/design/repository/chapter-updates-light.svg" width="246" height="40" alt="Обновления карты"></picture></summary>
+
+## Обновление от 4 декабря 2026 года
+
+Выбор кампуса, поэтажные планы, поиск и внутренние маршруты используют единое управление по образцу Вернадского, 78. В форме маршрута доступно действие «От входа». Светлая тема обновлена, в полях поиска и маршрута появились кнопки очистки, а в зимнем дворе В‑78 — ёлка с гирляндой. [Покрытие кампусов и проверки](docs/PRODUCT_AUDIT_2026-12-04.md)
+
+## Обновление от 29 ноября 2026 года
+
+**Android v0.5.26** включает обновление маршрутов и зимнее оформление. Карта, поиск и маршруты встроены в APK и работают без интернета. [Скачать MIREA-V78.apk](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.26/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.26)
+
+- **Маршруты.** Проверены все 1 316 756 направленных пар разных именованных мест. От главного входа строится путь ко всем 1 147 местам, включая 388, до которых раньше он не строился. У 842 маршрутов подтверждён точный финиш. Для остальных 305 предпросмотр сразу указывает фактическую дверь, родительское помещение или ориентир. Однозначные номера можно вводить без выбора подсказок, например Д-203 → Г-213. [Аудит и список неточных финишей](docs/ROUTE_PLAN_REVIEW_2026-11-29.md)
+- **3D и управление.** Устранены мерцание внешней модели и лишнее перекрестие у Г-213. Двойное касание сохраняет масштаб. Повторное переключение между 2D, 3D и внешним видом в Safari на iPhone 14 Pro Max ускорилось примерно с секунды до 30 мс по медиане. Добавлен лимит 120 кадров/с.
+- **Зимний двор.** С 29 ноября 2026 года по 28 февраля 2027 года включительно по Москве зимнее оформление включается автоматически в системной, светлой и тёмной темах. Студенты чистят аллею от снега, а гирлянда видна и в поиске, и на панели маршрута.
+- **Проверки.** Прошли 1 020 тестов и 47 браузерных проверок. Жесты, смену видов и маршрут проверили на iPhone 14 Pro Max. APK v0.5.26 запустили с выключенной сетью в эмуляторе Android 16. В нём проверили маршрут Д-203 → Г-213, три вида карты и зимнее оформление. [Отчёт о проверках](docs/WINTER_NAVIGATION_2026-11-29.md)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-archive-dark.svg"><img src="docs/design/repository/chapter-archive-light.svg" width="246" height="40" alt="История выпусков"></picture></summary>
+
 ## Исторические выпуски и проверки
 
 - 20 ноября — [ведение по маршруту и геометрия пути](docs/AUDIT_2026-11-20.md), [компоновка и проверка в Android 16](docs/UI_AUDIT_2026-11-20.md).
@@ -214,6 +249,8 @@ docs/          инструкции, архитектура, источники 
 - Архивное приложение v0.4.0-test для macOS можно собрать из исходников. [Исходники Mac-приложения](https://github.com/ShuklinAleksandr/mirea-v78-map/tree/5025712fe5b74d69ff6f578dcc299d10273ab06f/desktop/mac) · [Инструкция по сборке](docs/DESKTOP_MAC.md#собрать-из-исходников-на-mac)
 
 Исходники и данные находятся в репозитории. Готовые бинарники публикуются отдельно в Releases; проверяйте ветку/коммит и отчёт конкретного выпуска.
+
+</details>
 
 ## Известные ограничения
 

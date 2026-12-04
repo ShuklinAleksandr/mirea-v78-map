@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="121" height="40" viewBox="0 0 121 40">
+  <title>Установка</title>
+  <defs>
+    <linearGradient id="glass" x2=".82" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f9fbfc"/><stop offset=".48" stop-color="#eaf0f3"/><stop offset="1" stop-color="#e0e8ed"/></linearGradient>
+    <linearGradient id="edge" x2=".6" y2="1"><stop stop-color="#b2c1cb"/><stop offset=".54" stop-color="#a4b6c1"/><stop offset="1" stop-color="#8d9ea9"/></linearGradient>
+  </defs>
+  <rect x="1.5" y="2.5" width="118" height="34" rx="12" fill="url(#glass)" stroke="url(#edge)"/>
+  <path d="M4.6 13.1Q7.1 4 16 4H68.2" fill="none" stroke="white" stroke-opacity=".86" stroke-linecap="round"/>
+  <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" transform="translate(14 11.5) scale(.67)" fill="none" stroke="#627783" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="39" y="24.5" fill="#293641" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="13" font-weight="550">Установка</text>
+</svg>
