@@ -1,18 +1,16 @@
-# Карта кампусов РТУ МИРЭА
-
-<a href="https://shuklinaleksandr.github.io/mirea-v78-map/">
+<a href="https://shuklinaleksandr.github.io/mirea-v78-map/project/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/cover-dark.png">
-    <img src="docs/design/repository/cover-light.png" width="100%" alt="Открыть карту РТУ МИРЭА. На обложке — зимний двор на Вернадского, 78 в 3D.">
+    <source media="(prefers-color-scheme: dark)" srcset="project/media/optics-dark.webp">
+    <img src="project/media/optics-light.webp" width="100%" alt="Открыть страницу проекта. Стеклянная линза над планом Вернадского, 78.">
   </picture>
 </a>
 
 <p>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/"><img src="docs/design/repository/open-map.png" width="180" height="48" alt="Открыть карту"></a>
-  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"><img src="docs/design/repository/android-apk.png" width="180" height="48" alt="Скачать APK для Android"></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/map-dark.png"><img src="docs/design/repository/map-light.png" width="154" height="46" alt="Открыть карту"></picture></a>
+  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.32/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
 </p>
 
-[Установка](#установка-и-быстрый-старт) · [Документация](docs/README.md) · [Покрытие кампусов и проверки](docs/PRODUCT_AUDIT_2026-12-04.md) · [Сборка Android](docs/MOBILE.md)
+[Страница проекта](https://shuklinaleksandr.github.io/mirea-v78-map/project/) · [Установка](#установка-и-быстрый-старт) · [Документация](docs/README.md) · [Покрытие кампусов и проверки](docs/PRODUCT_AUDIT_2026-12-04.md) · [Сборка Android](docs/MOBILE.md)
 
 В меню «Кампус» над поиском собраны девять адресов. У четырёх кампусов есть поэтажные карты в 2D и 3D. На проспекте Вернадского (дома 78 и 86) и на Стромынке, 20 карта строит маршруты от входа по известным проходам. На Малой Пироговской, 1, стр. 5 можно найти аудиторию на схеме нужного этажа.
 
@@ -21,9 +19,9 @@
 ## Кампусы в 3D
 
 <p>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"><img src="docs/design/repository/campus-v86.webp" width="260" alt="Осмотреть в 3D кампус на проспекте Вернадского, 86"></a>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"><img src="docs/design/repository/campus-s20.webp" width="260" alt="Осмотреть в 3D кампус на улице Стромынке, 20"></a>
-  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"><img src="docs/design/repository/campus-mp1.webp" width="260" alt="Осмотреть в 3D кампус на Малой Пироговской улице, 1, строение 5"></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"><img src="project/media/campus-v86.webp" width="260" alt="Осмотреть в 3D кампус на проспекте Вернадского, 86"></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"><img src="project/media/campus-s20.webp" width="260" alt="Осмотреть в 3D кампус на улице Стромынке, 20"></a>
+  <a href="https://shuklinaleksandr.github.io/mirea-v78-map/#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"><img src="project/media/campus-mp1.webp" width="260" alt="Осмотреть в 3D кампус на Малой Пироговской улице, 1, строение 5"></a>
 </p>
 
 [Сравнить модели до и после обновления](docs/evidence/2026-12-04/campus-exteriors-comparison.webp) · [Фотографии зданий и точность моделей](docs/EXTERIOR_REFERENCES.md)
@@ -158,7 +156,7 @@ npm run preview
 BUILD_BASE=/mirea-v78-map/ npm run build
 ```
 
-Эквивалент для PowerShell и подробности — в [инструкции публикации](docs/INTERFACE_COMPARISON.md#публикация-одной-веб-сборки). Для Android и сайта используется один исходный проект. Android-сборка использует корень встроенного сайта `/`.
+В сборку для GitHub Pages также входит страница проекта по адресу `/mirea-v78-map/project/`. Эквивалент для PowerShell и подробности — в [инструкции публикации](docs/INTERFACE_COMPARISON.md#публикация-одной-веб-сборки). Для Android и сайта используется один исходный проект. Android-сборка использует корень встроенного сайта `/`.
 
 ## Сборка Android
 
