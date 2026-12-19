@@ -1,9 +1,8 @@
 import { landmarkKit } from "./landmark-kit.js";
-import * as THREE from "three";
-import massing from "../data/campus-massing.json" with { type: "json" };
+import { addTrees, siteShade } from "./site-landscape.js";
 import sites from "../data/campus-sites.json" with { type: "json" };
 import { pointInLocationPolygon } from "../location.js";
-import { createCourtyardFir, firGeometry } from "./winter-fir.js";
+import { createCourtyardFir } from "./winter-fir.js";
 
 // The local +Z axis points from the main hall to the avenue. Floor coordinates
 // come from the V-86 plan. Heights, landscape and furniture are estimates from
@@ -70,90 +69,6 @@ function perimeterTrees(site) {
 }
 
 let planting;
-
-function addTrees(group, trees) {
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.96,
-    side: THREE.DoubleSide,
-  });
-  material.userData.darkColor = 0xb3d2e0;
-  const firs = new THREE.InstancedMesh(
-    firGeometry(false, false),
-    material,
-    trees.length,
-  );
-  const pose = new THREE.Object3D();
-  trees.forEach(([x, z, h], i) => {
-    pose.position.set(x, -0.1, z);
-    pose.scale.set(h / 9, h / 7.2, h / 9);
-    pose.rotation.y = i * 1.41;
-    pose.updateMatrix();
-    firs.setMatrixAt(i, pose.matrix);
-  });
-  firs.name = "Ели у входа и в сквере";
-  group.add(firs);
-}
-
-// Project the surveyed outlines onto a single static alpha map. No extra
-// shadow pass on the phone and no moving shadows when the camera recentres.
-function siteShade(trees, detail) {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  const size = detail ? 1024 : 512;
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const scale = size / 264;
-  ctx.scale(scale, scale);
-  ctx.translate(132, 132);
-  ctx.fillStyle = "#fff";
-  ctx.filter = "blur(" + (detail ? 3 : 1.5) + "px)";
-  for (const { top, walls } of massing["v-86"].levels) {
-    for (const rings of walls) {
-      ctx.beginPath();
-      for (const ring of rings) {
-        ring.forEach(([x, z], i) => {
-          const a = x + 0.33 * top,
-            b = z - 0.47 * top;
-          if (i) ctx.lineTo(a, b);
-          else ctx.moveTo(a, b);
-        });
-        ctx.closePath();
-      }
-      ctx.fill("evenodd");
-    }
-  }
-  ctx.fillRect(-6, 101.4, 16, 6.1);
-  ctx.fillRect(-6.5, 43, 20.6, 28.6);
-  for (const [x, z, h] of trees) {
-    ctx.beginPath();
-    ctx.ellipse(
-      x + 0.1 * h,
-      z - 0.14 * h,
-      h * 0.25,
-      h * 0.43,
-      0.5,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
-  }
-  const material = new THREE.MeshBasicMaterial({
-    color: 0x142c4d,
-    map: new THREE.CanvasTexture(canvas),
-    transparent: true,
-    opacity: 0.26,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  material.userData.darkColor = 0x060f20;
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(264, 264), material);
-  shade.rotation.x = -Math.PI / 2;
-  shade.position.y = 0.008;
-  shade.name = "Тени зданий и елей";
-  return shade;
-}
 
 function outsideEntrance(kit, detail) {
   const { box, beam, round, sign } = kit,
@@ -496,7 +411,7 @@ export function createV86Exterior({ detail = true, facades = true } = {}) {
     spruce(kit, ...planting[i]);
   const group = kit.finish();
   addTrees(group, kit.trees);
-  const shadow = siteShade(kit.trees, detail);
+  const shadow = siteShade("v-86", kit.trees, detail);
   if (shadow) group.add(shadow);
   const fir = createCourtyardFir(detail);
   fir.position.set(-9.45, 0, 78.98);

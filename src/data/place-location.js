@@ -211,6 +211,8 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  if (room?.id === "s-20--floor-0--14q")
+    return "На первом этаже, напротив гардероба. Маршрут ведёт к отмеченной на плане двери в коридор.";
   const observed = v86Observation(room);
   if (observed) return observed.description;
   const confirmed = confirmedHallPlace(room);

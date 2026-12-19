@@ -82,3 +82,51 @@ test("the full silhouette is centred inside the unobstructed view on tall, wide 
     assert.ok(Math.max(...extent) > 0.90999);
   }
 });
+
+import {
+  facilityDestinations,
+  entranceHint,
+} from "../src/data/entrance-hints.js";
+import { findPlaces } from "../src/data/place-search.js";
+import { findIRouteOptions } from "../src/data/i-route-options.js";
+
+test("the single Stromynka clinic result and its existing second-room link lead to the mapped corridor door", () => {
+  const read = (path) =>
+    JSON.parse(
+      readFileSync(
+        new URL("../public/data/" + path + ".json", import.meta.url),
+      ),
+    );
+  const records = read("search-index").filter((r) => r.campusId === "s-20");
+  const raw = records.filter((r) => r.kind === "medical");
+  assert.equal(raw.length, 2);
+  const items = facilityDestinations(records);
+  const [clinic] = findPlaces(items, { query: "Медпункт 103" });
+  assert.equal(clinic.id, "s-20--floor-0--14q");
+  assert.deepEqual(findPlaces(items, { category: "medical" }), [clinic]);
+  const annex = raw.find((r) => r.id !== clinic.id);
+  assert.equal(entranceHint(annex).viaRoomId, clinic.id);
+  assert.deepEqual(facilityDestinations([annex]), [annex]);
+  assert.equal(items.length, records.length - 1);
+  const graph = read("routing/s-20");
+  const floors = Object.keys(graph.floors).map((f) =>
+    read("campuses/s-20/" + f),
+  );
+  const result = findIRouteOptions(
+    graph,
+    records.find((r) => r.kind === "entrance"),
+    clinic,
+    { floors, walkingFloors: floors },
+  );
+  assert.equal(result.ok, true);
+  assert.ok(!result.partial);
+  const [x, z] = result.end.point;
+  assert.ok(
+    floors
+      .find((f) => f.id === clinic.floorId)
+      .doors.some(
+        ({ a, b }) =>
+          Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - z) < 0.001,
+      ),
+  );
+});

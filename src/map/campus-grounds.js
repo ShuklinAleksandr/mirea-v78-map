@@ -395,6 +395,12 @@ function trees({ add, branch }, sites, detail) {
   }
 }
 
+export function addStreetTrees(group, sites, detail) {
+  const batches = makeBatches(group);
+  trees(batches, sites, detail);
+  batches.finish();
+}
+
 function parking({ add }, spaces, detail) {
   for (const [x, z, angle, color] of spaces) {
     const at = (u, v) => [
@@ -608,9 +614,7 @@ export function createMappedSite(
     addSurface(group, name, polygons, height, palette, flatGeometry);
   if (data.snowBanks.length) group.add(createSnowbanks(data.snowBanks, detail));
   if (data.trees.length) {
-    const batches = makeBatches(group);
-    trees(batches, data.trees, detail);
-    batches.finish();
+    addStreetTrees(group, data.trees, detail);
   }
   return group;
 }

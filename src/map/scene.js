@@ -1,3 +1,6 @@
+import { createPirogovskayaExterior } from "./pirogovskaya.js";
+import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
+import { createStromynkaExterior } from "./stromynka.js";
 import { campusArrivals } from "../data/campus-arrivals.js";
 import { fitSilhouette } from "./silhouette-fit.js";
 import { setSnowCover } from "./snow-cover.js";
@@ -2433,7 +2436,7 @@ export class AtlasScene {
             "v-78": { wide: [0.23, 0.84, 1], tall: [-1, 1.43, 0.24] },
             "v-86": { wide: [0.38, 0.81, 1], tall: [-1, 1.53, 0.28] },
             "s-20": { wide: [0.69, 0.52, 0.78], tall: [0.1, 0.69, 1] },
-            "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.86, 0.72, -0.48] },
+            "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.88, 1.21, -0.36] },
           }[this.campus.id];
         this.fit(
           building
@@ -2517,6 +2520,18 @@ export class AtlasScene {
           exterior.group.userData.fitPoints.push([40, 0, 107], [59, 0, 107]);
         }
         staging.add(exterior.group);
+        if (this.campus.id === "mp-1" && this.facadesOn !== false)
+          staging.add(
+            createPirogovskayaExterior({
+              detail: this.qualityProfile?.detail !== false,
+            }),
+          );
+        if (this.campus.id === "s-20" && this.facadesOn !== false)
+          staging.add(
+            createStromynkaExterior({
+              detail: this.qualityProfile?.detail !== false,
+            }),
+          );
         if (this.campus.id === "v-86" && this.facadesOn !== false) {
           staging.add(
             createV86Exterior({
@@ -2818,6 +2833,7 @@ export class AtlasScene {
     const fillGeoms = [],
       faceRooms = [];
     const shapes = peers ? [...roomShapes, ...peers.polygons] : roomShapes;
+    const showClinicDoor = hasClinicEntrance(renderFloor.polygons);
     for (const [index, shape] of shapes.entries()) {
       const p = index < roomShapes.length ? renderFloor.polygons[index] : shape;
       const indexed = flatGeometry(shape);
@@ -2845,6 +2861,7 @@ export class AtlasScene {
       const indoorRoom = kind === "room" && p.kind !== "outdoor";
       if (
         displayPlace.label &&
+        !(showClinicDoor && isClinicAnnex(displayPlace)) &&
         (indoorRoom ||
           !building ||
           p.building === building ||

@@ -61,7 +61,11 @@ import {
 } from "./map/stairs.js";
 import { AtlasScene } from "./map/scene.js";
 import { getHallAdjacencyView } from "./map/hall-adjacency.js";
-import { entranceHint } from "./data/entrance-hints.js";
+import {
+  entranceHint,
+  facilityDestinations,
+  isClinicAnnex,
+} from "./data/entrance-hints.js";
 import { pickLocationSurface } from "./map/location-view.js";
 import { getBuildingFloorView } from "./map/building-view.js";
 import {
@@ -736,7 +740,9 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.floorData = floors;
     state.zoomSpan = null;
     state.search = withConfirmedStairSearch(
-      state.searchCatalog.filter((item) => item.campusId === id),
+      facilityDestinations(
+        state.searchCatalog.filter((item) => item.campusId === id),
+      ),
       floors,
     );
     state.building = null;
@@ -1114,7 +1120,10 @@ function selectRoom(room, focus = true) {
     utilities.className = "room-utilities";
     utilities.innerHTML = `<button id="room-favorite">${icon("star", 16)}${readSaved("favorites", []).includes(indexed.id) ? "В избранном" : "В избранное"}</button><button id="room-share">${icon("share", 16)}Поделиться</button>`;
     actions.after(utilities);
-    const entrance = isNextInterface() ? entranceHint(indexed) : null;
+    const entrance =
+      isNextInterface() || isClinicAnnex(indexed)
+        ? entranceHint(indexed)
+        : null;
     if (entrance) {
       const hint = document.createElement("div");
       hint.className = "entrance-hint";

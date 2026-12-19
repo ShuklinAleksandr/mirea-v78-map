@@ -28,13 +28,19 @@ export function landmarkKit(name, baseY = 0) {
     angle = 0,
     roll = 0,
     style = "stone",
+    pitch = 0,
   ) {
     const key = shape + "-" + style;
     if (!batches.has(key)) batches.set(key, { shape, style, items: [] });
-    batches.get(key).items.push({ x, y, z, w, h, d, color, angle, roll });
+    batches
+      .get(key)
+      .items.push({ x, y, z, w, h, d, color, angle, roll, pitch });
   }
-  function box(x, y, z, w, h, d, color, angle = 0, style = "stone") {
-    add("box", x, y, z, w, h, d, color, angle, 0, style);
+  function box(x, y, z, w, h, d, color, angle = 0, style = "stone", roll = 0) {
+    add("box", x, y, z, w, h, d, color, angle, roll, style);
+  }
+  function dot(x, y, z, r, color, angle = 0) {
+    add("round", x, y, z, r, 0.022, r, color, angle, 0, "stone", Math.PI / 2);
   }
   function round(x, y, z, r, h, color, style = "stone") {
     add("round", x, y, z, r, h, r, color, 0, 0, style);
@@ -119,18 +125,20 @@ export function landmarkKit(name, baseY = 0) {
       material.userData = { darkColor, winterLight, winterDark };
       const mesh = new THREE.InstancedMesh(geometry, material, items.length);
       mesh.name = name;
-      items.forEach(({ x, y, z, w, h, d, color, angle, roll }, i) => {
-        pose.position.set(x, y, z);
-        pose.scale.set(w, h, d);
-        pose.rotation.set(0, angle, roll, "YXZ");
-        pose.updateMatrix();
-        mesh.setMatrixAt(i, pose.matrix);
-        mesh.setColorAt(i, tint.setHex(color));
-      });
+      items.forEach(
+        ({ x, y, z, w, h, d, color, angle, roll, pitch = 0 }, i) => {
+          pose.position.set(x, y, z);
+          pose.scale.set(w, h, d);
+          pose.rotation.set(pitch, angle, roll, "YXZ");
+          pose.updateMatrix();
+          mesh.setMatrixAt(i, pose.matrix);
+          mesh.setColorAt(i, tint.setHex(color));
+        },
+      );
       mesh.computeBoundingSphere();
       group.add(mesh);
     }
     return group;
   }
-  return { box, round, sphere, beam, sign, finish };
+  return { box, round, sphere, beam, sign, dot, finish };
 }

@@ -11,7 +11,11 @@ import {
 import { mergedFloorView } from "../src/data/floor-view.js";
 import { geometryEvidence, resolveRoom } from "../src/data/utils.js";
 import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
-import { entranceHint } from "../src/data/entrance-hints.js";
+import {
+  entranceHint,
+  facilityDestinations,
+  isClinicAnnex,
+} from "../src/data/entrance-hints.js";
 import {
   campusEntrance,
   campusHasRoutes,
@@ -245,6 +249,8 @@ function harness({
     getHallAdjacencyView,
     mergedFloorView,
     entranceHint,
+    facilityDestinations,
+    isClinicAnnex,
     hasRouteEndpoint,
     campusHasRoutes,
     updateCampusDirectory: (campus) => directoryUpdates.push(campus.id),

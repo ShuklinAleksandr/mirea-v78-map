@@ -78,7 +78,17 @@ function nearBlindHall(e, entrance) {
   );
 }
 
-function windowBay(batch, edge, center, width, bottom, top, profile, detail) {
+function windowBay(
+  batch,
+  edge,
+  center,
+  width,
+  bottom,
+  top,
+  profile,
+  detail,
+  lit = false,
+) {
   const a = center - width / 2,
     b = center + width / 2;
   const frame = detail ? 0.1 : 0.14;
@@ -91,7 +101,7 @@ function windowBay(batch, edge, center, width, bottom, top, profile, detail) {
     top + frame,
     0.035,
   );
-  face(batch.windows, edge, a, b, bottom, top, 0.055);
+  face(lit ? batch.litWindows : batch.windows, edge, a, b, bottom, top, 0.055);
   const count = detail ? profile.mullions : 1;
   for (let i = 1; i <= count; i++) {
     const x = a + (width * i) / (count + 1);
@@ -127,8 +137,88 @@ function makeWindows(batch, e, level, profile, detail, lobby) {
   const h = level.top - level.base;
   const bottom = level.base + h * (lobby ? 0.1 : 0.2);
   const top = bottom + h * (lobby ? 0.78 : win.heightRatio);
-  for (let x = first; x <= e.length - margin; x += pitch)
-    windowBay(batch, e, x, width, bottom, top, win, detail);
+  for (let x = first; x <= e.length - margin; x += pitch) {
+    const [wx, , wz] = vertex(e, x, 0);
+    const stromynka = profile === campusExteriorProfiles["s-20"];
+    const pirogovka = profile === campusExteriorProfiles["mp-1"];
+    const front = pirogovka && Math.abs(e.tx) > 0.98 && wz < -50;
+    if (
+      level.base === 0 &&
+      ((stromynka &&
+        Math.abs(wz - 21.75) < 0.3 &&
+        Math.abs(wx + 49.1) < 3.35) ||
+        (front && Math.abs(wx) < 4.05))
+    )
+      continue;
+    const lit =
+      (stromynka || pirogovka) &&
+      Math.sin(
+        Math.round(wx / 4) * 24.1 +
+          Math.round(wz / 5) * 17.3 +
+          level.base * 6.17,
+      ) > 0.44;
+    windowBay(batch, e, x, width, bottom, top, win, detail, lit);
+    if (!detail) continue;
+    if (front && level.base === 0) {
+      // Narrow iron bars on the street-facing windows of the red plinth.
+      for (let j = -3; j <= 3; j++) {
+        const center = x + (j * width) / 8;
+        face(
+          batch.ground,
+          e,
+          center - 0.017,
+          center + 0.017,
+          bottom,
+          top,
+          0.108,
+        );
+      }
+      for (const y of [bottom + 0.51, top - 0.54])
+        face(
+          batch.ground,
+          e,
+          x - width / 2,
+          x + width / 2,
+          y - 0.02,
+          y + 0.02,
+          0.11,
+        );
+    }
+    if (stromynka && level.base === 0 && e.length > 9) {
+      face(batch.vents, e, x - 0.55, x + 0.55, 0.21, 0.65, 0.134);
+      for (let j = -2; j <= 2; j++)
+        face(
+          batch.ground,
+          e,
+          x + j * 0.2 - 0.018,
+          x + j * 0.2 + 0.018,
+          0.21,
+          0.65,
+          0.14,
+        );
+    }
+    // Shaded top reveal and a narrow band under the sill.
+    if (stromynka || front) {
+      face(
+        batch.vents,
+        e,
+        x - width / 2,
+        x + width / 2,
+        top - 0.09,
+        top,
+        0.069,
+      );
+      face(
+        batch.ground,
+        e,
+        x - width / 2 - 0.13,
+        x + width / 2 + 0.13,
+        bottom - 0.245,
+        bottom - 0.19,
+        0.025,
+      );
+    }
+  }
 }
 
 function post(batch, x, z, radius, base, top) {
@@ -443,6 +533,8 @@ export function createCampusExterior(
     wall: colors.wall,
     roof: colors.roof,
     windows: colors.glass,
+    litWindows: "#678797",
+    vents: "#433f41",
     frames: colors.frame,
     plinth: colors.base,
     cornice: colors.trim,
@@ -555,7 +647,6 @@ export function createCampusExterior(
       );
     }
     batch.windows = unlit;
-    paint.litWindows = "#678797";
   }
   for (const [role, positions] of Object.entries(batch)) {
     if (!positions.length) continue;
