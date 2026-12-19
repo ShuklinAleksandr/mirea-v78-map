@@ -562,7 +562,7 @@ export function createMappedSite(
       data.base,
       -0.25,
       landscaped
-        ? [0x77ae87, 0x3e6258, 0xb5cdd1, 0x526d82]
+        ? [0x7fbb89, 0x38695a, 0xb9d8d0, 0x42637a]
         : [0xcfcbc1, 0x495968, 0xe0e6e6, 0x8699ad],
     ],
     [

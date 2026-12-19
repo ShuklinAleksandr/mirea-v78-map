@@ -345,6 +345,9 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
       assert.match(await entrance.innerText(), /2 этаж\s+Главный вход/);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.locator("#floor-entry-tip").waitFor();
+      await accessibility(page, "compact entrance floor");
+      await page.setViewportSize({ width: 520, height: 520 });
+      await accessibility(page, "square entrance floor");
       await page.setViewportSize({ width: 701, height: 640 });
       await accessibility(page, "entrance floor");
       await page.selectOption("#next-floor-wing", "");
@@ -404,6 +407,22 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
         target,
       );
       assert.equal(await page.locator("#route-show-place").isVisible(), false);
+      await page.locator("#room-card").waitFor();
+      await press("#sheet-toggle");
+      await page.waitForSelector(".sidebar.minimized");
+      await press("#sheet-toggle");
+      await page.locator("#search").waitFor();
+      await page.fill("#search", "К-119");
+      await press("#results [role=option]");
+      await page.waitForSelector("#room-card");
+      assert.match(await page.innerText("#room-card"), /К-119.*Туалет М/);
+      assert.ok(
+        await page.evaluate(
+          () =>
+            document.querySelector(".sidebar").getBoundingClientRect().height <=
+            innerHeight * 0.7,
+        ),
+      );
     },
   );
   console.log(

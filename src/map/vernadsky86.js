@@ -1,6 +1,8 @@
 import { landmarkKit } from "./landmark-kit.js";
 import * as THREE from "three";
 import massing from "../data/campus-massing.json" with { type: "json" };
+import sites from "../data/campus-sites.json" with { type: "json" };
+import { pointInLocationPolygon } from "../location.js";
 import { createCourtyardFir, firGeometry } from "./winter-fir.js";
 
 // The local +Z axis points from the main hall to the avenue. Floor coordinates
@@ -16,6 +18,58 @@ const white = 0xffffff;
 function spruce(kit, x, z, h) {
   (kit.trees ??= []).push([x, z, h]);
 }
+
+// Illustrative planting, in small groups along the open edges of the site.
+// Check each crown against the mapped site once, not on camera updates.
+function perimeterTrees(site) {
+  const { drives, paths, contact } = site.surfaces;
+  const occupied = [...site.footprint, ...drives, ...paths, ...contact];
+  const clear = (p) =>
+    site.base.some((ring) => pointInLocationPolygon(p, ring)) &&
+    !occupied.some((ring) => pointInLocationPolygon(p, ring));
+  const trees = [];
+  for (const [cx, cz, n, radius] of [
+    [-105, 61, 6, 9],
+    [-77, 70, 7, 9],
+    [-56, 76, 5, 6],
+    [-111, 21, 5, 9],
+    [-65, 26, 6, 8],
+    [-109, -32, 8, 13],
+    [-67, -44, 5, 10],
+    [-52, -64, 6, 8],
+    [-40, -36, 7, 11],
+    [-9, -64, 6, 9],
+    [17, -48, 7, 12],
+    [51, -29, 6, 11],
+    [90, -10, 7, 10],
+    [108, 27, 5, 7],
+    [74, 30, 7, 10],
+    [86, 54, 7, 8],
+    [59, 73, 6, 9],
+  ]) {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + cx,
+        r = radius * Math.sqrt(i / n),
+        x = cx + r * Math.cos(a),
+        z = cz + r * Math.sin(a),
+        h = 5.5 + 2.4 * Math.cos(i * 3.8 + cz),
+        w = h * 0.3;
+      if (
+        [
+          [x, z],
+          [x - w, z],
+          [x + w, z],
+          [x, z - w],
+          [x, z + w],
+        ].every(clear)
+      )
+        trees.push([x, z, h]);
+    }
+  }
+  return trees;
+}
+
+let planting;
 
 function addTrees(group, trees) {
   const material = new THREE.MeshStandardMaterial({
@@ -147,25 +201,33 @@ function outsideEntrance(kit, detail) {
   );
   // A text monogram at the position of the relief.
   sign(x, 10.51, 75.55, 2.1, 1.22, ["РТУ"], { color: "#4c6281" });
-  box(x, 1.5, 68.42, 11.28, 3, 0.18, 0x284560);
+  // The door is recessed under the slab. Put the glass on the outer side
+  // of the landing, high enough that the top step cannot hide the handles.
+  box(x, 2.06, 71.4, 11.28, 2.68, 0.18, 0x284560);
   for (let i = -5; i <= 5; i++) {
     box(
       x + i,
-      1.48,
-      68.54,
+      2.04,
+      71.52,
       0.934,
       2.44,
       0.08,
-      i % 4 === 0 ? 0x769db0 : 0xb4c8cb,
+      white,
+      0,
+      i % 4 === 0 ? "reflection" : "glazing",
     );
-    box(x + i, 1.46, 68.605, 0.92, 0.055, 0.05, steel);
+    box(x + i, 1.65, 71.605, 0.92, 0.055, 0.05, steel);
     if (detail) {
-      box(x + i, 2.38, 68.614, 0.77, 0.055, 0.05, white, 0, "light");
-      box(x + i - 0.32, 1.21, 68.63, 0.045, 0.58, 0.055, dark);
+      box(x + i, 2.38, 71.614, 0.77, 0.055, 0.05, white, 0, "light");
+      box(x + i - 0.32, 1.86, 71.63, 0.045, 0.58, 0.055, dark);
     }
   }
-  box(x, 2.97, 71.62, 7.7, 0.7, 7.04, dark);
-  box(x, 2.61, 71.62, 7.4, 0.065, 7, 0x9daabb);
+  box(x, 3.06, 74.05, 7.7, 0.83, 4.9, dark);
+  box(x, 2.64, 74.05, 7.4, 0.065, 4.9, 0x9daabb);
+  for (const dir of [-1, 1]) {
+    box(x + dir * 3.59, 1.57, 75.56, 0.2, 2.34, 0.22, dark);
+    box(x + dir * 3.79, 3.15, 74.02, 0.18, 1, 4.97, 0xc3cdd5);
+  }
   box(x, 0.34, 70.54, 15.9, 0.8, 6.82, stone);
   for (let i = 0; i < 10; i++) {
     const h = (10 - i) * 0.093;
@@ -429,23 +491,9 @@ export function createV86Exterior({ detail = true, facades = true } = {}) {
   courtyard(kit, detail);
   campusLandscape(kit, detail && facades);
   gatehouse(kit, detail && facades);
-  if (detail) {
-    for (const [x, z, count, dx, dz] of [
-      [-106, 65, 7, 8, 1.8],
-      [-100, 31, 6, 9, -0.6],
-      [64, 27, 6, 8, 0],
-      [61, -10, 5, 9, 3],
-      [-38, -54, 5, -0.4, 7],
-    ]) {
-      for (let i = 0; i < count; i++)
-        spruce(
-          kit,
-          x + i * dx + Math.cos(i),
-          z + i * dz + Math.sin(i),
-          4.5 + 1.6 * Math.sin(i * 3.8),
-        );
-    }
-  }
+  planting ??= perimeterTrees(sites["v-86"]);
+  for (let i = 0; i < planting.length; i += detail ? 1 : 4)
+    spruce(kit, ...planting[i]);
   const group = kit.finish();
   addTrees(group, kit.trees);
   const shadow = siteShade(kit.trees, detail);

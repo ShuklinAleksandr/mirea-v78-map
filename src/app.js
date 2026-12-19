@@ -567,11 +567,14 @@ function renderFloorOptions(railBuilding) {
             ? "Главный вход"
             : ""
           : wings;
-        // The visible entrance hint must remain in the accessible name.
-        const aria =
-          wing && !hint
-            ? ` aria-label="${escape(floorLabel)} корпуса ${escape(wing)}"`
-            : "";
+        // Compact plans hide the description, leaving only an aria-hidden
+        // number. Preserve every visible word across both layouts.
+        const spoken = [heading, hint, current && "На экране"]
+          .filter(Boolean)
+          .join(" ");
+        const aria = wing
+          ? ` aria-label="${escape(spoken)} · корпус ${escape(wing)}"`
+          : "";
         return `<button type="button" data-next-floor="${escape(f.id)}"${aria} aria-pressed="${current}"><span aria-hidden="true" class="floor-option-number">${level === -1 ? "Ц" : level}</span> <span class="floor-option-description">${heading}${hint ? ` <small>${escape(hint)}</small>` : ""}</span>${current ? ' <small class="floor-current">На экране</small>' : ""}</button>`;
       })
       .join("");

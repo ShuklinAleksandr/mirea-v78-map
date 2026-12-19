@@ -1248,7 +1248,9 @@ test("close camera context moves from A2 to G3 in the same frame without changin
   for (const level of [1, 2, 3, 4])
     assert.match(
       h.$("#next-floor-list").innerHTML,
-      new RegExp(`aria-label="${level} этаж корпуса Г"`),
+      new RegExp(
+        `aria-label="${level} этаж${level === 3 ? " На экране" : ""} · корпус Г"`,
+      ),
     );
   assert.equal(
     (h.$("#next-floor-list").innerHTML.match(/data-next-floor=/g) || []).length,
