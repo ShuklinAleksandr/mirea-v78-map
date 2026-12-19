@@ -93,9 +93,10 @@ export function roomNumberInFocus(previouslyVisible, scale, x, y, focus) {
   // Reveal more of the map continuously with zoom, with a small buffer for
   // labels already on screen so tiny pan changes do not switch them on/off.
   const zoom = Math.min(1, (scale - 0.12) / 0.12);
-  const margin = previouslyVisible ? 12 : 0;
+  const margin = previouslyVisible ? 20 : 0;
+  const fraction = 0.52 - 0.15 * zoom;
   return (
-    Math.abs(x - focus.x) <= focus.w * (0.52 - 0.19 * zoom) + margin &&
-    Math.abs(y - focus.y) <= focus.h * (0.52 - 0.19 * zoom) + margin
+    Math.abs(x - focus.x) <= focus.w * fraction + margin &&
+    Math.abs(y - focus.y) <= focus.h * fraction + margin
   );
 }

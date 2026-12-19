@@ -1,3 +1,4 @@
+import { checkCampusFeedback } from "./lib/audit-campus-feedback.mjs";
 import { checkCampusSwitcher } from "./lib/audit-campus-switcher.mjs";
 import { checkControlLayout } from "./lib/audit-control-layout.mjs";
 import assert from "node:assert/strict";
@@ -31,7 +32,9 @@ import {
 } from "./lib/audit-campus-navigation.mjs";
 
 const engines = { chromium, firefox, webkit };
-const selected = process.argv.length > 2 ? process.argv.slice(2) : ["chromium"];
+const extended = process.argv.includes("--product");
+const requested = process.argv.slice(2).filter((name) => name !== "--product");
+const selected = requested.length ? requested : ["chromium"];
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const phones = [
   [280, 653],
@@ -73,7 +76,10 @@ async function checkAccessibility(page, stage) {
     });
     return violations.map(({ id, nodes }) => ({
       id,
-      targets: nodes.map((node) => node.target),
+      targets: nodes.map((node) => ({
+        target: node.target,
+        html: node.html.slice(0, 180),
+      })),
     }));
   });
   assert.deepEqual(violations, [], stage + ": " + JSON.stringify(violations));
@@ -607,6 +613,14 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    await checkCampusFeedback(
+      browser,
+      url,
+      axePath,
+      checkAccessibility,
+      extended,
+    );
+    if (extended) return;
     await checkCampusSwitcher(browser, url);
     await checkCampusNavigation(browser, url);
     await checkTypedRoute(browser, url);
@@ -744,7 +758,7 @@ try {
   }
   for (const name of selected) {
     await run(name, url);
-    if (name === "chromium") {
+    if (!extended && name === "chromium") {
       await checkStaticPlans(url);
       await checkChromiumZoomBreakpoints(
         chromium,

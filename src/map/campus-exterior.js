@@ -348,12 +348,17 @@ function roofLights(batch, polygon, y) {
     }
     return inside;
   };
-  for (let x = Math.ceil(Math.min(...xs) / 8) * 8; x < Math.max(...xs); x += 8)
+  for (
+    let x = Math.ceil(Math.min(...xs) / 14) * 14;
+    x < Math.max(...xs);
+    x += 14
+  )
     for (
-      let z = Math.ceil(Math.min(...zs) / 8) * 8;
+      let z = Math.ceil(Math.min(...zs) / 14) * 14;
       z < Math.max(...zs);
-      z += 8
+      z += 14
     ) {
+      if (x > -32 && x < 36 && z > -2 && z < 79) continue;
       if (!contains(outer, x, z) || holes.some((h) => contains(h, x, z)))
         continue;
       if (
@@ -506,7 +511,7 @@ export function createCampusExterior(
     }
   }
   for (const p of model.soffits) cap(batch.wall, p, model.levels[0].top, true);
-  if (profile.entrance)
+  if (profile.entrance && !facades)
     entranceGallery(batch, profile.entrance, model.levels[0]);
   if (facades && profile.frontPoint)
     streetPavilion(batch, model.levels[0], profile.frontPoint, detail);
@@ -529,6 +534,29 @@ export function createCampusExterior(
       ),
     ),
   };
+  // Group lit bays into one draw. Keep the pattern fixed across quality
+  // presets and theme switches, including the continuous glass lobby.
+  if (campusId === "v-86" && facades) {
+    const unlit = [];
+    batch.litWindows = [];
+    for (let i = 0; i < batch.windows.length; i += 18) {
+      const [x, y, z] = batch.windows.slice(i, i + 3);
+      const bright =
+        Math.abs(
+          Math.sin(
+            Math.floor(x / 5) * 17 +
+              Math.floor(z / 6) * 3 +
+              Math.floor(y / 3.6) * 11,
+          ),
+        ) > 0.91;
+      const foyer = y < 3.6 && z > 59 && Math.abs(x) < 20;
+      (bright || foyer ? batch.litWindows : unlit).push(
+        ...batch.windows.slice(i, i + 18),
+      );
+    }
+    batch.windows = unlit;
+    paint.litWindows = "#678797";
+  }
   for (const [role, positions] of Object.entries(batch)) {
     if (!positions.length) continue;
     const geometry = new THREE.BufferGeometry();
@@ -549,11 +577,12 @@ export function createCampusExterior(
       .multiplyScalar(0.29)
       .lerp(new THREE.Color("#414d62"), 0.2)
       .getHex();
-    if (role === "windows") {
+    if (role === "litWindows") material.userData.darkColor = 0xffd185;
+    if (role === "windows" || role === "litWindows") {
       const tint = new Float32Array(positions.length);
       for (let i = 0; i < positions.length; i += 3) {
         const height = ((positions[i + 1] % 3.6) + 3.6) % 3.6;
-        const value = 0.73 + 0.45 * (height / 3.6);
+        const value = 0.55 + 0.91 * (height / 3.6);
         tint[i] = value * 0.94;
         tint[i + 1] = value;
         tint[i + 2] = value * 1.045;

@@ -5,9 +5,9 @@ import * as THREE from "three";
 export function createCampusGround() {
   const material = new THREE.ShaderMaterial({
     uniforms: {
-      baseColor: { value: new THREE.Color(0xeef1f5) },
+      baseColor: { value: new THREE.Color(0xd5e4ef) },
       gridInk: { value: 0 },
-      gridOpacity: { value: 0.21 },
+      gridOpacity: { value: 0.08 },
     },
     toneMapped: false,
     vertexShader: `

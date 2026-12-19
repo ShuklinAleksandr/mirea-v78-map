@@ -1,3 +1,4 @@
+import { withCheckpointCues } from "./checkpoint-cues.js";
 import { loadRouting } from "./routing.js";
 import { findIRouteOptions } from "./i-route-options.js";
 import { getJSON } from "./client.js";
@@ -61,7 +62,9 @@ self.onmessage = async ({ data }) => {
     }
     self.postMessage({
       id: data.id,
-      result,
+      result: data.includeGuidance
+        ? withCheckpointCues(result, graph, walkingFloors)
+        : result,
     });
   } catch (error) {
     self.postMessage({

@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "campusId": "v-78",
+  "schemaVersion": 2,
+  "campusIds": ["v-78", "v-86", "s-20"],
   "provenance": {
     "generatedBy": "node scripts/build-place-landmarks.mjs",
     "policy": "Numbered landmarks within 25 source metres along eligible horizontal graph edges. No vertical edges or traversal of other named destinations; a landmark never assigns its building or floor to the facility.",
@@ -13,7 +13,21 @@
       "public/data/campuses/v-78/v-78-floor1.json": "00662efaf0d44e68ba615e0e8cb2d3a77b5e8a4a6d0eafadeae0052b9084da7c",
       "public/data/campuses/v-78/v-78-floor2.json": "7074bf6da38338271a4465bfc6db9ede9c0ea75e03aeff2d06ad457e71aed427",
       "public/data/campuses/v-78/v-78-floor3.json": "13632c80179a77d6316257a5d91dc2ddb0db31d013b59a385056fbd83a7a6ab3",
-      "public/data/campuses/v-78/v-78-floor4.json": "7d2107e1af01759bdfc5874876e352673fd0e0c21f8fa8ea30a2deb2f5734850"
+      "public/data/campuses/v-78/v-78-floor4.json": "7d2107e1af01759bdfc5874876e352673fd0e0c21f8fa8ea30a2deb2f5734850",
+      "public/data/routing/v-86.json": "4996a9d3dec397b68aacabde576bf37718027bd7afb45fd80d792cd7d8a8ee4b",
+      "public/data/campuses/v-86/v-86-floor0.json": "9842a5c4c1c110492c15666e8198c7cb43601f74cfef9c1258b25bab84f2ceca",
+      "public/data/campuses/v-86/v-86-floor1.json": "ddca8ead8ebdd4d50eaa8f0787353ad9aca4737b396357b766948240192fe488",
+      "public/data/campuses/v-86/v-86-floor2.json": "0005c3643263492764330e8bcc8178d5e407388ad8e42a40e1f502a3378b2e75",
+      "public/data/campuses/v-86/v-86-floor3.json": "a06a5f9cc5c52b9824164c2fe07206f7ff4ce86a47f778ddb8472761f006e89a",
+      "public/data/campuses/v-86/v-86-floor4.json": "81fd2b9c35bbdaaf7c501b7e65c84b981193287de8dc6ae8fdc3982e791d6ef5",
+      "public/data/campuses/v-86/v-86-floor5.json": "61cff8aadbc0356e4204bd93836eea575a48484011fccf326e6f42dce90c98c8",
+      "public/data/campuses/v-86/v-86-floor6.json": "ab6584825930e4e0d9e418807f587c0523e44074b6680b84845c3338c892c1b9",
+      "public/data/campuses/v-86/v-86-floor7.json": "c50064bc31a82faab9b84531e027a9c0fdb624d0658c009e31dba2daa9b1616f",
+      "public/data/routing/s-20.json": "895fee8c4d211da86e429fbe7c494752ecaa3369e64714bdb3a9ec4a9bef8c9c",
+      "public/data/campuses/s-20/s-20-floor1.json": "cd125830931b1a9823651256e236a95f03aea538b585464973fe4fd9243fc341",
+      "public/data/campuses/s-20/s-20-floor2.json": "ddd12b661a1d3888ba47ce10a97230ba6ca33287a3cb5349698784a6cf4c26f9",
+      "public/data/campuses/s-20/s-20-floor3.json": "b17769856b1e2662f4a45f646d5d51c4cc600c1cd81af23dff9c3588b62b4767",
+      "public/data/campuses/s-20/s-20-floor4.json": "f14d2a59350f9bdc57c5c08af0cf483eb14a5dbb9f5d5923b9743ca44ed62af1"
     }
   },
   "hints": {
@@ -698,6 +712,502 @@
         "v-78:edge:20693",
         "v-78:edge:40737",
         "v-78:edge:20677"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-0--hg": {
+      "roomId": "v-86--floor-0--i8",
+      "label": "Л-001",
+      "building": "Л",
+      "physicalLevel": 0,
+      "floorId": "v-86-floor0",
+      "distanceMeters": 21.494009000000002,
+      "edgeIds": [
+        "v-86:edge:6244",
+        "v-86:edge:522",
+        "v-86:edge:6001",
+        "v-86:edge:6025",
+        "v-86:edge:6027",
+        "v-86:edge:5987",
+        "v-86:edge:506",
+        "v-86:edge:5958",
+        "v-86:edge:508"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-0--ho": {
+      "roomId": "v-86--floor-0--i8",
+      "label": "Л-001",
+      "building": "Л",
+      "physicalLevel": 0,
+      "floorId": "v-86-floor0",
+      "distanceMeters": 20.934816,
+      "edgeIds": [
+        "v-86:edge:6274",
+        "v-86:edge:528",
+        "v-86:edge:6012",
+        "v-86:edge:5987",
+        "v-86:edge:506",
+        "v-86:edge:5958",
+        "v-86:edge:508"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2mm": {
+      "roomId": "v-86--floor-3--2n9",
+      "label": "К-118",
+      "building": "К",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 10.846631,
+      "edgeIds": [
+        "v-86:edge:6381",
+        "v-86:edge:2566",
+        "v-86:edge:6387",
+        "v-86:edge:2601",
+        "v-86:edge:6641",
+        "v-86:edge:2595"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2ni": {
+      "roomId": "v-86--floor-3--2nd",
+      "label": "К-124",
+      "building": "К",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 13.736137999999999,
+      "edgeIds": [
+        "v-86:edge:6845",
+        "v-86:edge:2607",
+        "v-86:edge:6769",
+        "v-86:edge:2599"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2np": {
+      "roomId": "v-86--floor-3--2n9",
+      "label": "К-118",
+      "building": "К",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 8.244307,
+      "edgeIds": [
+        "v-86:edge:6824",
+        "v-86:edge:2603",
+        "v-86:edge:6395",
+        "v-86:edge:2601",
+        "v-86:edge:6641",
+        "v-86:edge:2595"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2qa": {
+      "roomId": "v-86--floor-3--2qh",
+      "label": "К-113",
+      "building": "К",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 10.286470999999999,
+      "edgeIds": [
+        "v-86:edge:7094",
+        "v-86:edge:2626",
+        "v-86:edge:6994",
+        "v-86:edge:7002",
+        "v-86:edge:2627"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2qp": {
+      "roomId": "v-86--floor-3--2q7",
+      "label": "К-116",
+      "building": "К",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 9.745372,
+      "edgeIds": [
+        "v-86:edge:7101",
+        "v-86:edge:2628",
+        "v-86:edge:7010",
+        "v-86:edge:6987",
+        "v-86:edge:2625"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2uq": {
+      "roomId": "v-86--floor-3--2v4",
+      "label": "Р-107",
+      "building": "Р",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 5.259886,
+      "edgeIds": [
+        "v-86:edge:8598",
+        "v-86:edge:2746",
+        "v-86:edge:8603",
+        "v-86:edge:2754"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2vs": {
+      "roomId": "v-86--floor-3--2we",
+      "label": "Р-113",
+      "building": "Р",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 3.954901,
+      "edgeIds": [
+        "v-86:edge:8741",
+        "v-86:edge:2758",
+        "v-86:edge:8647",
+        "v-86:edge:2760"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-3--2w7": {
+      "roomId": "v-86--floor-3--2vp",
+      "label": "К-108",
+      "building": "К",
+      "physicalLevel": 1,
+      "floorId": "v-86-floor1",
+      "distanceMeters": 5.723271,
+      "edgeIds": [
+        "v-86:edge:8827",
+        "v-86:edge:2784",
+        "v-86:edge:7556",
+        "v-86:edge:2774"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-4--4gs": {
+      "roomId": "v-86--floor-4--4g6",
+      "label": "К-222",
+      "building": "К",
+      "physicalLevel": 2,
+      "floorId": "v-86-floor2",
+      "distanceMeters": 16.480713,
+      "edgeIds": [
+        "v-86:edge:10012",
+        "v-86:edge:3866",
+        "v-86:edge:9949",
+        "v-86:edge:3863",
+        "v-86:edge:9889",
+        "v-86:edge:3855"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "v-86--floor-4--4h3": {
+      "roomId": "v-86--floor-4--4g6",
+      "label": "К-222",
+      "building": "К",
+      "physicalLevel": 2,
+      "floorId": "v-86-floor2",
+      "distanceMeters": 10.258783000000001,
+      "edgeIds": [
+        "v-86:edge:10016",
+        "v-86:edge:3868",
+        "v-86:edge:9946",
+        "v-86:edge:3863",
+        "v-86:edge:9889",
+        "v-86:edge:3855"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--10a": {
+      "roomId": "s-20--floor-0--120",
+      "label": "105",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 9.346667,
+      "edgeIds": [
+        "s-20:edge:3770",
+        "s-20:edge:952",
+        "s-20:edge:2803",
+        "s-20:edge:924"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--10c": {
+      "roomId": "s-20--floor-0--12n",
+      "label": "188",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 1.720743,
+      "edgeIds": ["s-20:edge:3784", "s-20:edge:956"],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--10x": {
+      "roomId": "s-20--floor-0--11s",
+      "label": "183",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 6.670227,
+      "edgeIds": ["s-20:edge:399", "s-20:edge:3864", "s-20:edge:972"],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--10z": {
+      "roomId": "s-20--floor-0--10o",
+      "label": "131",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 7.215119,
+      "edgeIds": [
+        "s-20:edge:3898",
+        "s-20:edge:974",
+        "s-20:edge:3251",
+        "s-20:edge:962"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--11j": {
+      "roomId": "s-20--floor-0--10u",
+      "label": "100а",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 2.289757,
+      "edgeIds": ["s-20:edge:3580", "s-20:edge:971"],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--12i": {
+      "roomId": "s-20--floor-0--10o",
+      "label": "131",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 19.908239,
+      "edgeIds": [
+        "s-20:edge:3489",
+        "s-20:edge:929",
+        "s-20:edge:3483",
+        "s-20:edge:928",
+        "s-20:edge:3199",
+        "s-20:edge:3250",
+        "s-20:edge:962"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--12s": {
+      "roomId": "s-20--floor-0--12o",
+      "label": "115",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 5.066902,
+      "edgeIds": [
+        "s-20:edge:3956",
+        "s-20:edge:985",
+        "s-20:edge:2871",
+        "s-20:edge:984"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--138": {
+      "roomId": "s-20--floor-0--10o",
+      "label": "131",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 8.938008,
+      "edgeIds": [
+        "s-20:edge:3644",
+        "s-20:edge:939",
+        "s-20:edge:3254",
+        "s-20:edge:962"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--139": {
+      "roomId": "s-20--floor-0--14y",
+      "label": "101, 103",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 4.43197,
+      "edgeIds": [
+        "s-20:edge:3647",
+        "s-20:edge:940",
+        "s-20:edge:3599",
+        "s-20:edge:1011"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--13f": {
+      "roomId": "s-20--floor-0--104",
+      "label": "15-13-3",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 7.398415,
+      "edgeIds": [
+        "s-20:edge:4034",
+        "s-20:edge:1002",
+        "s-20:edge:2744",
+        "s-20:edge:916"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--14q": {
+      "roomId": "s-20--floor-0--120",
+      "label": "105",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 9.261159,
+      "edgeIds": [
+        "s-20:edge:3983",
+        "s-20:edge:993",
+        "s-20:edge:2923",
+        "s-20:edge:924"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-0--153": {
+      "roomId": "s-20--floor-0--12n",
+      "label": "188",
+      "building": "Основной",
+      "physicalLevel": 1,
+      "floorId": "s-20-floor1",
+      "distanceMeters": 1.722475,
+      "edgeIds": ["s-20:edge:3749", "s-20:edge:949"],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-1--1yp": {
+      "roomId": "s-20--floor-1--20y",
+      "label": "257",
+      "building": "Основной",
+      "physicalLevel": 2,
+      "floorId": "s-20-floor2",
+      "distanceMeters": 9.523941,
+      "edgeIds": [
+        "s-20:edge:5778",
+        "s-20:edge:1663",
+        "s-20:edge:5553",
+        "s-20:edge:1674"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-1--202": {
+      "roomId": "s-20--floor-1--208",
+      "label": "231",
+      "building": "Основной",
+      "physicalLevel": 2,
+      "floorId": "s-20-floor2",
+      "distanceMeters": 6.294119,
+      "edgeIds": [
+        "s-20:edge:4332",
+        "s-20:edge:1565",
+        "s-20:edge:4334",
+        "s-20:edge:1589"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-1--215": {
+      "roomId": "s-20--floor-1--208",
+      "label": "231",
+      "building": "Основной",
+      "physicalLevel": 2,
+      "floorId": "s-20-floor2",
+      "distanceMeters": 7.323886,
+      "edgeIds": [
+        "s-20:edge:5458",
+        "s-20:edge:1595",
+        "s-20:edge:4342",
+        "s-20:edge:1589"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-2--2uj": {
+      "roomId": "s-20--floor-2--2t5",
+      "label": "368",
+      "building": "Основной",
+      "physicalLevel": 3,
+      "floorId": "s-20-floor3",
+      "distanceMeters": 6.786006,
+      "edgeIds": [
+        "s-20:edge:7250",
+        "s-20:edge:2245",
+        "s-20:edge:6377",
+        "s-20:edge:2240"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-2--2uq": {
+      "roomId": "s-20--floor-2--2tw",
+      "label": "397",
+      "building": "Основной",
+      "physicalLevel": 3,
+      "floorId": "s-20-floor3",
+      "distanceMeters": 6.4292750000000005,
+      "edgeIds": [
+        "s-20:edge:7253",
+        "s-20:edge:2246",
+        "s-20:edge:6397",
+        "s-20:edge:2243"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-3--3bn": {
+      "roomId": "s-20--floor-3--3cm",
+      "label": "442",
+      "building": "Основной",
+      "physicalLevel": 4,
+      "floorId": "s-20-floor4",
+      "distanceMeters": 8.787049,
+      "edgeIds": [
+        "s-20:edge:8347",
+        "s-20:edge:2694",
+        "s-20:edge:8238",
+        "s-20:edge:2716"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-3--3d3": {
+      "roomId": "s-20--floor-3--3bz",
+      "label": "429",
+      "building": "Основной",
+      "physicalLevel": 4,
+      "floorId": "s-20-floor4",
+      "distanceMeters": 7.740559,
+      "edgeIds": [
+        "s-20:edge:8402",
+        "s-20:edge:2709",
+        "s-20:edge:7901",
+        "s-20:edge:2698"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-3--3db": {
+      "roomId": "s-20--floor-3--3d9",
+      "label": "457",
+      "building": "Основной",
+      "physicalLevel": 4,
+      "floorId": "s-20-floor4",
+      "distanceMeters": 13.04806,
+      "edgeIds": [
+        "s-20:edge:8441",
+        "s-20:edge:2720",
+        "s-20:edge:8274",
+        "s-20:edge:2719"
+      ],
+      "evidence": "source-horizontal-graph"
+    },
+    "s-20--floor-3--3dc": {
+      "roomId": "s-20--floor-3--3bu",
+      "label": "418",
+      "building": "Основной",
+      "physicalLevel": 4,
+      "floorId": "s-20-floor4",
+      "distanceMeters": 7.6024329999999996,
+      "edgeIds": [
+        "s-20:edge:8418",
+        "s-20:edge:2713",
+        "s-20:edge:7887",
+        "s-20:edge:2696"
       ],
       "evidence": "source-horizontal-graph"
     }

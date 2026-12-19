@@ -1,4 +1,12 @@
 const icons = {
+  cafeteria: '<path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m12 0V3c-3 1-5 5-5 10h5"/>',
+  toilet:
+    '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M3 16v-5q0-2 3-2t3 2v5M5 14v7m2-7v7m8-10q3-4 6 0l1 5h-8l1-5Zm2 5v5m2-5v5M12 3v18"/>',
+  medical: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  cloakroom: '<path d="M9 6a3 3 0 1 1 3 3v2L2 17v2h20v-2l-10-6"/>',
+  entrance: '<path d="M10 4h10v16H10m-7-8h12m-5-5 5 5-5 5"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>',
+  map: '<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/>',
   route:
     '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M8 5h7a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h7"/>',
   swap: '<path d="M8 3v17m-4-4 4 4 4-4M16 21V4m-4 4 4-4 4 4"/>',

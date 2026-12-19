@@ -266,13 +266,30 @@ test("another named room, vertical edge, wrong floor or reverse-only edge cannot
 test("the generated hints match the current archived graph, catalog, manifest and floor files", async () => {
   const { data, missing } = await derivePlaceLandmarkData();
   assert.deepEqual(generated, data);
-  assert.equal(Object.keys(data.hints).length, 47);
-  assert.equal(missing.length, 57);
+  assert.deepEqual(data.campusIds, ["v-78", "v-86", "s-20"]);
+  const counts = data.campusIds.map(
+    (campusId) =>
+      Object.keys(data.hints).filter((id) => id.startsWith(campusId + "--"))
+        .length,
+  );
+  assert.deepEqual(counts, [47, 12, 21]);
+  assert.equal(Object.keys(data.hints).length, 80);
+  assert.equal(missing.length, 61);
+  const v78Gaps = missing.filter((room) => room.campusId === "v-78");
+  assert.equal(v78Gaps.length, 57);
+  assert.equal(data.hints["v-86--floor-0--hg"].label, "Л-001");
+  for (const [id, hint] of Object.entries(data.hints)) {
+    assert.ok(hint.distanceMeters <= 25);
+    assert.ok(hint.edgeIds.length);
+    const samePlan = (room) => room.floorId === hint.floorId;
+    assert.ok(sourceSearch.some((r) => r.id === id && samePlan(r)));
+    assert.ok(sourceSearch.some((r) => r.id === hint.roomId && samePlan(r)));
+  }
   const gaps = readFileSync(
     new URL("../docs/PLACE_LOCATION_GAPS_2026-10-20.md", import.meta.url),
     "utf8",
   );
-  for (const room of missing) {
+  for (const room of v78Gaps) {
     assert.ok(gaps.includes(room.id), room.id);
     assert.ok(gaps.includes(room.floorId), room.floorId);
     assert.ok(gaps.includes(room.center.join(", ")), room.id);

@@ -86,6 +86,7 @@ export function bindExperience({
   let desktopCollapsed = false;
   const landscape = () => viewportLayout() === "landscape";
   const mobile = () => viewportLayout() !== "desktop";
+  const placeCard = () => sidebar.dataset.place === "true" && mobile();
   const routeDetails = () =>
     mobile() &&
     document.body.dataset.routeNavigation === "true" &&
@@ -191,7 +192,7 @@ export function bindExperience({
           ? "К навигации"
           : sheetState === "minimized" && mobile()
             ? "Аудитория или нужное место — открыть поиск"
-            : sheetState === "expanded" || landscape()
+            : sheetState === "expanded" || landscape() || placeCard()
               ? "Свернуть панель"
               : "Развернуть панель",
     );
@@ -221,6 +222,9 @@ export function bindExperience({
     );
   };
   const setSheetState = (next) => {
+    // A room card has no additional editor or results to reveal. Its content
+    // scrolls when necessary, so never expand it into an empty full screen.
+    if (next === "expanded" && placeCard() && !editingInput) next = "peek";
     // Search has a compact entry and a full editor. The middle position is
     // reserved for a place card or route, which have useful content to show.
     if (next === "peek" && ((mobile() && searchOnly()) || routeDetails()))
@@ -250,7 +254,7 @@ export function bindExperience({
     content.setAttribute("aria-hidden", minimized);
     handle.setAttribute(
       "aria-expanded",
-      next === "expanded" || (landscape() && !minimized),
+      next === "expanded" || ((landscape() || placeCard()) && !minimized),
     );
     updateVisibleBounds();
     if (previous !== next && routeDetails()) {
@@ -311,7 +315,7 @@ export function bindExperience({
       openSearch();
       return;
     }
-    if (landscape()) {
+    if (landscape() || placeCard()) {
       setSheetState("minimized");
       return;
     }

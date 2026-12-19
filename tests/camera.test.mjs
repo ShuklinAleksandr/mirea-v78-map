@@ -1133,3 +1133,21 @@ test("the moving exterior camera keeps depth precision at campus scale and near 
   view.updateExteriorDepthRange();
   assert.equal(view.camera.near, 0.2);
 });
+
+test("V-86 manual zoom opens the level on the same line of sight as the exterior", () => {
+  const view = Object.assign(cameraHarness(), {
+    manualCamera: true,
+    campus: { id: "v-86" },
+    allBounds: () => [-130, -100, 130, 100],
+  });
+  view.controls.target.set(12, 18, -4);
+  const old = view.camera.position.clone();
+  const axis = view.controls.target.clone().sub(old);
+  const ground = old.clone().addScaledVector(axis, -old.y / axis.y);
+  view.keepFloorViewport();
+  assert.ok(view.controls.target.distanceTo(ground) < 1e-7);
+  assert.ok(
+    view.controls.target.clone().sub(view.camera.position).distanceTo(axis) <
+      1e-7,
+  );
+});

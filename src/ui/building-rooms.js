@@ -40,8 +40,7 @@ export function bindBuildingRooms({
     dialog.scrollTop = 0;
   }
 
-  $("#building-rooms-open").onclick = () => {
-    const building = getBuilding();
+  function open(building = getBuilding()) {
     if (!building || dialog.open) return;
     floors = buildingRoomFloors(state.campus, building, state.search);
     $("#building-rooms-title").textContent = `Аудитории корпуса ${building}`;
@@ -58,7 +57,8 @@ export function bindBuildingRooms({
       "";
     showFloor();
     dialog.showModal();
-  };
+  }
+  $("#building-rooms-open").onclick = () => open();
   $("#building-rooms-close").onclick = () => dialog.close();
   floor.onchange = showFloor;
   list.onclick = (event) => {
@@ -68,4 +68,5 @@ export function bindBuildingRooms({
     dialog.close();
     navigateRoom(room);
   };
+  return { open };
 }

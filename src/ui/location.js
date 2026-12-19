@@ -451,6 +451,7 @@ export function bindLocation({
     $("#location-pick-banner").hidden = true;
     $("#location-crosshair").hidden = true;
     document.body.dataset.locationPicking = "false";
+    delete document.body.dataset.originPicking;
     if (notify) canceled?.();
   }
   function open() {
@@ -529,6 +530,19 @@ export function bindLocation({
     $("#location-crosshair").dataset.valid = String(Boolean(pick));
     const floor = state.floorData.find((f) => f.id === pick?.floorId);
     const location = pick && manualMapLocation(pick, floor, state.search);
+    if (pickPurpose === "route-origin") {
+      $("#location-pick-validity").textContent = location
+        ? [
+            location.label,
+            Number.isFinite(location.physicalLevel)
+              ? `${location.physicalLevel} этаж`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : "Выберите помещение или коридор";
+      return pick;
+    }
     $("#location-pick-validity").textContent = location
       ? [
           location.label,
@@ -543,7 +557,11 @@ export function bindLocation({
     return pick;
   }
   function beginPicking({ onPicked, onCanceled, purpose = "manual" } = {}) {
-    if (purpose !== "manual" && !(purpose === "gps-survey" && nativeSurvey))
+    if (
+      purpose !== "manual" &&
+      purpose !== "route-origin" &&
+      !(purpose === "gps-survey" && nativeSurvey)
+    )
       return false;
     stopPicking();
     document.activeElement?.blur?.();
@@ -566,14 +584,22 @@ export function bindLocation({
     pickCompletion = onPicked || null;
     pickCanceled = onCanceled || null;
     pickPurpose = purpose;
+    if (purpose === "route-origin")
+      document.body.dataset.originPicking = "true";
     $("#location-pick-banner").hidden = false;
     $("#location-crosshair").hidden = false;
     $("#location-pick-banner-text").textContent =
       purpose === "gps-survey"
         ? "Отметьте место замера. Эта метка не изменит вашу геопозицию."
-        : "Выберите этаж и передвиньте карту под меткой к своему месту.";
+        : purpose === "route-origin"
+          ? "Нажмите на план или передвиньте карту под меткой"
+          : "Выберите этаж и передвиньте карту под меткой к своему месту.";
     $("#location-pick-confirm").textContent =
-      purpose === "gps-survey" ? "Место замера" : "Я здесь";
+      purpose === "gps-survey"
+        ? "Место замера"
+        : purpose === "route-origin"
+          ? "Отсюда"
+          : "Я здесь";
     document.body.dataset.locationPicking = "true";
     previewPicking();
     refresh();
@@ -584,9 +610,12 @@ export function bindLocation({
     const location = manualMapLocation(pick, floor, state.search);
     if (!location) return false;
     const complete = pickCompletion;
-    const survey = pickPurpose === "gps-survey";
+    // A planning point is not an observation of the user's location.
+    // It must not move the GPS marker, calibrate the floor or create a log.
+    const temporary =
+      pickPurpose === "gps-survey" || pickPurpose === "route-origin";
     stopPicking();
-    if (survey) {
+    if (temporary) {
       refresh();
       complete?.(location);
       return true;
@@ -771,6 +800,11 @@ export function bindLocation({
     locate,
     refresh,
     beginPicking,
+    tapPicking(event) {
+      if (pickPurpose !== "route-origin") return;
+      if (!scene.centerPickOnTap(event))
+        toast("Выберите точку внутри помещения или коридора.");
+    },
     previewPicking,
     cancelPicking: stopPicking,
     startTracking,

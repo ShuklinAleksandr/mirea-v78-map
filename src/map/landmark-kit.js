@@ -1,0 +1,136 @@
+import * as THREE from "three";
+
+// Batch by primitive and material, not by object. The scene owns all buffers
+// and textures. These meshes are landmarks only, never pick or route surfaces.
+export function landmarkKit(name, baseY = 0) {
+  const group = new THREE.Group();
+  group.name = name;
+  group.position.y = baseY;
+  const batches = new Map();
+  const materials = {
+    stone: [0xffffff, 0x9caeca],
+    light: [0xfff4dc, 0xffe6ae],
+    blue: [0x526af4, 0x5979ff],
+    glazing: [0x7197a9, 0xffd697],
+    reflection: [0x3e6680, 0xb98451],
+    lawn: [0x82b990, 0x466e66, 0xd3e4ed, 0x8195af],
+    paving: [0xa8b5bd, 0x586982, 0xb9c7d1, 0x637993],
+  };
+  function add(
+    shape,
+    x,
+    y,
+    z,
+    w,
+    h,
+    d,
+    color,
+    angle = 0,
+    roll = 0,
+    style = "stone",
+  ) {
+    const key = shape + "-" + style;
+    if (!batches.has(key)) batches.set(key, { shape, style, items: [] });
+    batches.get(key).items.push({ x, y, z, w, h, d, color, angle, roll });
+  }
+  function box(x, y, z, w, h, d, color, angle = 0, style = "stone") {
+    add("box", x, y, z, w, h, d, color, angle, 0, style);
+  }
+  function round(x, y, z, r, h, color, style = "stone") {
+    add("round", x, y, z, r, h, r, color, 0, 0, style);
+  }
+  function sphere(x, y, z, r, color, style = "stone") {
+    add("sphere", x, y, z, r, r, r, color, 0, 0, style);
+  }
+  function beam([x, y, z], [X, Y, Z], size, color, style = "stone") {
+    const length = Math.hypot(X - x, Y - y, Z - z);
+    if (length < 0.001) return;
+    add(
+      "box",
+      (X + x) / 2,
+      (Y + y) / 2,
+      (Z + z) / 2,
+      length,
+      size,
+      size,
+      color,
+      -Math.atan2(Z - z, X - x),
+      Math.asin((Y - y) / length),
+      style,
+    );
+  }
+  function sign(
+    x,
+    y,
+    z,
+    w,
+    h,
+    lines,
+    { color = "#243951", angle = 0, background = null } = {},
+  ) {
+    if (typeof document === "undefined") return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = Math.min(1024, Math.max(64, Math.round((1024 * h) / w)));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = color;
+    const lineHeight = canvas.height / lines.length;
+    lines.forEach((text, i) => {
+      ctx.font = "600 " + Math.floor(lineHeight * 0.75) + "px Arial,sans-serif";
+      ctx.fillText(text, 512, (i + 0.52) * lineHeight, 980);
+    });
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    material.userData.darkColor = 0xffffff;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+    label.name = lines.join(" ");
+    label.position.set(x, y, z);
+    label.rotation.y = angle;
+    group.add(label);
+  }
+  function finish() {
+    const pose = new THREE.Object3D(),
+      tint = new THREE.Color();
+    for (const [name, { shape, style, items }] of batches) {
+      const geometry =
+        shape === "box"
+          ? new THREE.BoxGeometry()
+          : shape === "round"
+            ? new THREE.CylinderGeometry(1, 1, 1, 12)
+            : new THREE.IcosahedronGeometry(1, 1);
+      const [color, darkColor, winterLight, winterDark] = materials[style];
+      const material =
+        style === "light" || style === "blue"
+          ? new THREE.MeshBasicMaterial({ color, toneMapped: false })
+          : new THREE.MeshStandardMaterial({ color, roughness: 0.87 });
+      material.userData = { darkColor, winterLight, winterDark };
+      const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+      mesh.name = name;
+      items.forEach(({ x, y, z, w, h, d, color, angle, roll }, i) => {
+        pose.position.set(x, y, z);
+        pose.scale.set(w, h, d);
+        pose.rotation.set(0, angle, roll, "YXZ");
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+        mesh.setColorAt(i, tint.setHex(color));
+      });
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
+    return group;
+  }
+  return { box, round, sphere, beam, sign, finish };
+}

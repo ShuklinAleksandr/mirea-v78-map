@@ -55,6 +55,8 @@ export function bindRoutes({
   getSearchLabelCategory,
   onLocate,
   onRefineLocation,
+  onPickOrigin,
+  onShowPlace,
   onConfirmFloor,
   onPauseFollowing,
   onFloorContext,
@@ -116,11 +118,13 @@ export function bindRoutes({
         from: a,
         to: b,
         id,
+        includeGuidance: true,
         walkingFloorIds: state.floorData?.map((floor) => floor.id) || [],
       });
     });
   }
   function panel(routeMode) {
+    if (routeMode) scene.placeMap?.clear();
     if (!routeMode) {
       pausePreview(false);
       closeResults();
@@ -133,6 +137,8 @@ export function bindRoutes({
       state.search,
     );
     $("#route-build").disabled = !supported;
+    if ($("#route-pick-origin"))
+      $("#route-pick-origin").hidden = !supported || !onPickOrigin;
     if (routeMode && !supported)
       status(
         "Для этой площадки доступны схемы этажей. Данные о проходах для маршрута отсутствуют.",
@@ -159,6 +165,7 @@ export function bindRoutes({
     }
   };
   function status(text, error = false) {
+    if ($("#route-show-place")) $("#route-show-place").hidden = true;
     $("#route-status").textContent = text;
     $("#route-status").classList.toggle("error", error);
   }
@@ -479,6 +486,49 @@ export function bindRoutes({
     closeResults();
     if (useCurrentLocation({ open: !to }) && to) build();
   }
+  const mapOriginButton = $("#route-pick-origin");
+  if (mapOriginButton)
+    mapOriginButton.onclick = () => {
+      if (!onPickOrigin || !campusHasRoutes(state.campus?.id)) return;
+      pendingCurrentOrigin = null;
+      experience.finishInputEditing?.({ focusHandle: false });
+      closeResults();
+      const restore = () => {
+        panel(true);
+        experience.expand(true);
+        mapOriginButton.focus({ preventScroll: true });
+      };
+      onPickOrigin({
+        onCanceled: restore,
+        onPicked: (location) => {
+          if (location.campusId !== state.campus?.id) return;
+          const room =
+            location.placeId &&
+            state.search.find(
+              (r) =>
+                r.id === location.placeId &&
+                r.floorId === location.floorId &&
+                canChooseEndpoint(r),
+            );
+          const endpoint = makeCurrentRouteEndpoint(location);
+          if (!room && !endpoint.ok) {
+            restore();
+            status(endpoint.message, true);
+            return;
+          }
+          setEndpoint(
+            "from",
+            room || { ...endpoint.endpoint, label: "Точка на плане" },
+          );
+          panel(true);
+          if (to) build();
+          else {
+            experience.expand(true);
+            focusEndpoint("to");
+          }
+        },
+      });
+    };
   const currentOriginButton = $("#route-use-location");
   if (currentOriginButton) currentOriginButton.onclick = chooseCurrentOrigin;
   function focusEndpoint(key) {
@@ -862,6 +912,7 @@ export function bindRoutes({
       id,
       point: transition.point,
       targetFloorId: next.floorId,
+      planLevel: !Number.isFinite(level) ? sourceLevel : null,
       label:
         level === -1
           ? "В цоколь"
@@ -1307,7 +1358,19 @@ export function bindRoutes({
     keepStep = false,
     keepCamera = false,
   } = {}) {
-    const sample = sampleRouteGuidance(guide, guideSection, guideDistance);
+    // Before departure show a short section through its destination. Once
+    // guidance starts the moving camera keeps its usual 18 m look-ahead.
+    const previewSection =
+      !guiding &&
+      !automatic &&
+      !previewing &&
+      guide.sections[guideSection]?.length <= 60;
+    const sample = sampleRouteGuidance(
+      guide,
+      guideSection,
+      guideDistance,
+      previewSection ? { lookAhead: 60 } : undefined,
+    );
     if (!sample) return null;
     if (
       (scene.routeOverview ||
@@ -1475,7 +1538,36 @@ export function bindRoutes({
         return;
       }
       if (!result.ok) {
-        status(result.message, true);
+        const noPath = result.code === "no-path";
+        const canteen = "v-86--floor-3--2r3";
+        const isolated = noPath && (a.id === canteen || b.id === canteen);
+        status(
+          isolated
+            ? "Столовая отмечена на плане. В данных карты нет непрерывного пути до её двери. Уточните проход на месте."
+            : result.message,
+          true,
+        );
+        const place = isolated && a.id === canteen ? a : b;
+        const show = $("#route-show-place");
+        if (
+          (noPath || result.code === "endpoint-unavailable") &&
+          show &&
+          onShowPlace &&
+          place?.kind !== "user-location" &&
+          place?.id &&
+          place.floorId
+        ) {
+          show.textContent = isolated
+            ? "Показать столовую на плане"
+            : "Показать место на плане";
+          show.hidden = false;
+          show.onclick = () => {
+            // Opening a stand-alone destination must not leave the failed
+            // itinerary in the URL or retry it on the next launch.
+            clear();
+            onShowPlace(place);
+          };
+        }
         experience.expand(true);
         return;
       }

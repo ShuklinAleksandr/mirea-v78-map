@@ -1202,6 +1202,26 @@ test("plain mobile search returns directly to its compact entry and keeps the qu
   }
 });
 
+test("phone place cards have no empty full-screen stop and tapping the handle returns to the map", () => {
+  const h = experienceHarness({}, null, { width: 390, height: 844 });
+  const handle = h.element("#sheet-toggle");
+  h.element(".sidebar").dataset.place = "true";
+  h.element("#room-card").hidden = false;
+  h.element("#route-panel").hidden = true;
+  h.expand(false);
+  assert.equal(handle.attributes["aria-expanded"], "true");
+  assert.equal(handle.attributes["aria-label"], "Свернуть панель");
+  handle.dispatch("keydown", { key: "ArrowUp" });
+  assert.equal(h.getSheetState(), "peek");
+  handle.dispatch("click");
+  assert.equal(h.getSheetState(), "minimized");
+  assert.equal(handle.attributes["aria-expanded"], "false");
+  h.element(".sidebar").dataset.place = "false";
+  h.element("#room-card").hidden = true;
+  handle.dispatch("click");
+  assert.equal(h.getSheetState(), "expanded");
+});
+
 test("plain search skips the middle drag/key stop but place cards and routes keep it", () => {
   for (const [width, height] of [
     [390, 844],
@@ -1856,7 +1876,7 @@ test("co-located instructions share a step and next selects the next position", 
   h.element("#route-dock-next").dispatch("click");
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Дойдите до выделенной стрелки",
+    "Продолжайте по линии маршрута",
   );
   assert.equal(h.previewProgressCalls.at(-1).distance, 10);
 });
@@ -2378,7 +2398,7 @@ test("changing 2D/3D preserves the selected map checkpoint and its instruction",
   assert.equal(h.stepSelections.at(-1).distance, 10);
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Дойдите до выделенной стрелки",
+    "Продолжайте по линии маршрута",
   );
   assert.equal(h.element("#route-dock-meta").textContent, "Шаг 2 из 3");
 });

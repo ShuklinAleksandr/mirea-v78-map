@@ -6,9 +6,9 @@ export const campusExteriorProfiles = {
       wall: "#e6e5df",
       trim: "#f3f1e8",
       base: "#928f88",
-      glass: "#61787f",
-      frame: "#c4c9c5",
-      roof: "#868b85",
+      glass: "#325778",
+      frame: "#cbdae3",
+      roof: "#7e96ae",
     },
     window: {
       pitch: 4.2,
