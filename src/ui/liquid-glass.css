@@ -6,8 +6,8 @@
   --glass-shadow:
     0 6px 22px #263f5926, 0 1px 3px #29476436, inset 0 1px 1px #ffffffed,
     inset -1px -1.5px 1px #57849c69;
-  --glass-panel-opacity: 48%;
-  --glass-control-opacity: 52%;
+  --glass-panel-opacity: 72%;
+  --glass-control-opacity: 75%;
   --glass-muted: #344459;
   --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
 }
@@ -19,8 +19,8 @@
   --glass-glint: #c3dcff27;
   --glass-shadow:
     0 8px 24px #0005, inset 0 1px #d6e6ff34, inset 0 -1px #060e2142;
-  --glass-panel-opacity: 56%;
-  --glass-control-opacity: 43%;
+  --glass-panel-opacity: 82%;
+  --glass-control-opacity: 77%;
   --glass-muted: #dce5f2;
   --glass-backdrop-brightness: 0.86;
 }

@@ -1,0 +1,87 @@
+/* Track status and navigation bars separately from viewport height. */
+.map-safe-area {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  width: calc(1px + var(--safe-top));
+  height: calc(1px + var(--safe-bottom));
+}
+
+/* One top row for changing view and floor. Keep the map controls on the
+   right edge, clear of the home indicator, open cards and route guidance. */
+@media (width < 520px),
+  (max-width: 700px) and (orientation: portrait),
+  (max-width: 700px) and (height > 520px) {
+  [data-interface="next"] #next-floor-open:not([hidden]),
+  [data-interface="next"]
+    [data-route-navigation="true"]
+    #next-floor-open:not([hidden]) {
+    top: calc(8px + var(--safe-top));
+    left: calc(110px + var(--safe-left));
+    right: auto;
+    width: auto;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  [data-interface="next"] #next-floor-open .floor-picker-chevron {
+    display: inline-flex;
+  }
+  [data-interface="next"] .map-tools {
+    right: calc(10px + var(--safe-right));
+  }
+  body:has(.sidebar.expanded)
+    :is(
+      .map-top,
+      .topbar,
+      #next-floor-open,
+      .map-tools,
+      .floor-rail,
+      .location-pick-banner
+    ) {
+    visibility: hidden;
+  }
+}
+
+[data-interface="next"] .map-tools {
+  top: var(--map-tools-y, max(calc(60px + var(--safe-top)), calc(50% - 96px)));
+  max-height: none;
+  left: auto;
+  gap: 8px;
+  flex-direction: column;
+  width: max-content;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.map-tools > * {
+  pointer-events: auto;
+}
+.map-tools button {
+  width: 44px;
+  height: 44px;
+}
+[data-interface] .map-tools[data-layout="square"] {
+  display: grid;
+  grid-template-columns: repeat(2, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 6px;
+}
+.map-tools[data-layout="square"] .zoom-tools {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+[data-interface] .map-tools[data-layout="row"] {
+  flex-direction: row;
+  gap: 6px;
+}
+.map-tools[data-layout="row"] .zoom-tools {
+  flex-direction: row;
+}
+.map-tools[data-layout="row"] .zoom-tools button + button {
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}

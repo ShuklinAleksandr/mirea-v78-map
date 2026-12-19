@@ -2586,29 +2586,6 @@ dialog::backdrop {
     min-height: 44px;
     flex-shrink: 0;
   }
-  .map-tools {
-    top: var(--landscape-content-top);
-    right: var(--landscape-right);
-    max-height: calc(
-      100dvh - var(--landscape-content-top) - var(--landscape-bottom) - 52px +
-        2 * var(--tool-shadow-space)
-    );
-    /* Keep the scrollport beyond the glass shadows, with the buttons on their anchors. */
-    padding: var(--tool-shadow-space);
-    margin: calc(-1 * var(--tool-shadow-space));
-    overflow: auto;
-    scrollbar-width: none;
-    pointer-events: none;
-    gap: 6px;
-  }
-  .map-tools > * {
-    flex-shrink: 0;
-    pointer-events: auto;
-  }
-  .map-tools button {
-    width: 44px;
-    height: 44px;
-  }
   .map-bottom,
   .map-status {
     display: none;

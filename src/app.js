@@ -43,6 +43,8 @@ import { bindCleanMap } from "./ui/clean-map.js";
 import { bindMapHud } from "./ui/map-hud.js";
 import { bindMapViewSwitch } from "./ui/map-view-switch.js";
 import "./ui/map-view-switch.css";
+import { bindMapTools } from "./ui/map-tools.js";
+import "./ui/map-tools.css";
 import { bindDesktopNavigation } from "./ui/desktop.js";
 import { isCurrentUserLocation } from "./data/user-location.js";
 import { resolveRoom, geometryEvidence } from "./data/utils.js";
@@ -315,6 +317,10 @@ if (scene) {
     },
   });
   mapHud = bindMapHud(() => scene.invalidate());
+  bindMapTools(() => {
+    scene.invalidate();
+    if (scene.placeMap?.active && !scene.manualCamera) scene.placeMap.fit();
+  });
 }
 function showError(message, e) {
   console.error(e);

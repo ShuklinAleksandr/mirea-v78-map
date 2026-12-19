@@ -79,8 +79,11 @@ export function bindPlaceMap({
       : compact
         ? 10
         : padding.bottom;
-    toolbar.style.bottom = bottom + "px";
-    const barTop = height - bottom - toolbar.offsetHeight;
+    toolbar.style.bottom =
+      desktop || compact
+        ? `calc(${bottom}px + var(--safe-bottom))`
+        : bottom + "px";
+    const barTop = toolbar.getBoundingClientRect().top;
     const insets = {
       left: padding.left + 23,
       right: padding.right + 23,

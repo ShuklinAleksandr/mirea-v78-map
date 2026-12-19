@@ -59,9 +59,8 @@ export function measuredPortraitPadding(width, height, rectangles) {
   const firstRow = ["top", "settings"].map(visible).filter(Boolean);
   const tools = visible("tools");
   const floorPicker = visible("floorPicker");
-  const toolsOnLeft = tools && tools.left < width / 2;
-  // In route mode the tools move from the right rail to a row at the upper
-  // left. The floor picker beside that row already fits within its padding.
+  const toolsOnLeft = tools && (tools.left < width / 2 || tools.width > 120);
+  // Only a very shallow gap above a sheet needs a horizontal toolbar.
   const top = toolsOnLeft ? [...firstRow, tools] : firstRow;
   const topPadding = Math.max(64, ...top.map((rect) => rect.bottom + 12));
   const right = [floorPicker, tools].filter(
@@ -74,7 +73,7 @@ export function measuredPortraitPadding(width, height, rectangles) {
     left: 16,
     top: topPadding,
     right: Math.min(
-      84,
+      tools?.width >= 90 && tools.width <= 100 ? 132 : 84,
       Math.max(16, ...right.map((rect) => width - rect.left + 12)),
     ),
     bottom: Math.max(16, ...bottom.map((rect) => height - rect.top + 12)),
