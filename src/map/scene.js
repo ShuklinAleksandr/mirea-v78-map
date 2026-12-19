@@ -1,3 +1,4 @@
+import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
 import { icon } from "../ui/icons.js";
 import polygonClipping from "polygon-clipping";
@@ -1627,6 +1628,21 @@ export class AtlasScene {
           !object.userData.separateSnow &&
           (object.userData.exteriorRole === "roof" ||
             object.userData.role === "roof");
+        if (
+          object.userData.snowSurface ||
+          object.userData.exteriorRole === "snow" ||
+          object.userData.exteriorRole === "roof" ||
+          object.userData.role === "roof"
+        )
+          setSnowCover(
+            object,
+            Boolean(
+              this.winterTheme &&
+                (snowRoof ||
+                  object.userData.snowSurface ||
+                  object.userData.exteriorRole === "snow"),
+            ),
+          );
         for (const material of [].concat(object.material || [])) {
           if (!material.color) continue;
           if (!this.materialColors.has(material))

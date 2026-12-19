@@ -1,3 +1,4 @@
+import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -28,6 +29,7 @@ function addSurface(group, name, polygons, elevation, palette, flatGeometry) {
   });
   material.userData = { darkColor, winterLight, winterDark };
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.snowSurface = elevation <= -0.2;
   mesh.renderOrder = elevation;
   mesh.name = name;
   group.add(mesh);
@@ -536,7 +538,7 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
     "Аллея между проходной и входом",
     [{ points }],
     ENTRANCE_WALK.surfaceY,
-    [0xcdbca3, 0x95938a, 0xd0cbba, 0xa0a9a6],
+    [0xcdbca3, 0x95938a, 0xb2b8bc, 0x88969e],
     flatGeometry,
   );
   const batches = makeBatches(group);
@@ -562,14 +564,14 @@ export function createMappedSite(
       data.base,
       -0.25,
       landscaped
-        ? [0x7fbb89, 0x38695a, 0xb9d8d0, 0x42637a]
-        : [0xcfcbc1, 0x495968, 0xe0e6e6, 0x8699ad],
+        ? [0x7fbb89, 0x38695a, 0xe0edf8, 0x829cbb]
+        : [0xcfcbc1, 0x495968, 0xe1edf8, 0x839bb5],
     ],
     [
       "Зелёные участки",
       data.surfaces.green,
       -0.22,
-      [0x9fae86, 0x63755e, 0xc6d3c3, 0x82988c],
+      [0x9fae86, 0x63755e, 0xe2eff5, 0x8298b0],
     ],
     [
       "Спортивная площадка",
@@ -587,13 +589,13 @@ export function createMappedSite(
       "Проезды",
       data.surfaces.drives,
       -0.13,
-      [0xa19e98, 0x69747c, 0xb4bcbd, 0x768795],
+      [0xa19e98, 0x69747c, 0x8e9ba8, 0x5e7185],
     ],
     [
       "Тротуары",
       data.surfaces.paths,
       -0.1,
-      [0xc1af94, 0x8b867b, 0xc3c2b8, 0x98a4a8],
+      [0xc1af94, 0x8b867b, 0xb1b5b6, 0x849299],
     ],
     [
       "Кромка у фасада",
@@ -604,30 +606,7 @@ export function createMappedSite(
   ];
   for (const [name, polygons, height, palette] of layers)
     addSurface(group, name, polygons, height, palette, flatGeometry);
-  if (data.snowBanks.length && detail) {
-    const snow = new THREE.MeshStandardMaterial({
-      color: 0xf0f4f6,
-      roughness: 0.96,
-    });
-    snow.userData.darkColor = 0xa8bdcf;
-    const banks = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 1),
-      snow,
-      data.snowBanks.length,
-    );
-    const pose = new THREE.Object3D();
-    data.snowBanks.forEach(([x, z, length, width, height, angle], i) => {
-      pose.position.set(x, -0.17, z);
-      pose.rotation.y = angle;
-      pose.scale.set(length, height, width);
-      pose.updateMatrix();
-      banks.setMatrixAt(i, pose.matrix);
-    });
-    banks.name = "Снег вдоль расчищенных дорожек";
-    banks.userData.groundsSeason = "winter";
-    banks.computeBoundingSphere();
-    group.add(banks);
-  }
+  if (data.snowBanks.length) group.add(createSnowbanks(data.snowBanks, detail));
   if (data.trees.length) {
     const batches = makeBatches(group);
     trees(batches, data.trees, detail);
