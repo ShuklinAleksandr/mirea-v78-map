@@ -2,11 +2,16 @@
 
 ## Начало работы
 
-В ветке `main` находятся исходники веб-карты и Android-приложения для кампуса Вернадского, 78.
+В ветке `main` находятся исходники веб-карты и Android-приложения для кампусов РТУ МИРЭА.
 
 - [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/)
 - [Запустить веб-версию локально](../README.md) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.34](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.34/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.34)
+
+## Обновление от 20 декабря 2026 года
+
+- [Вход на Вернадского, 86, поиск мест и выбор старта на карте](CAMPUS_FEEDBACK_2026-12-20.md)
+- [Экраны веб-карты, Android и Safari на iPhone](evidence/2026-12-20)
 
 ## Обновление от 4 декабря 2026 года
 
