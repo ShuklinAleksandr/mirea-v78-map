@@ -382,7 +382,9 @@ function refreshLocationFloorContext() {
   applyFloorContext(context, "location");
 }
 function refreshCampusCutaway() {
-  if (!scene || state.campus?.id !== "v-86") return;
+  // Compare settled views. The final frames of an eased zoom are separated
+  // by a fraction of a pixel, even after a large change in scale.
+  if (!scene || state.campus?.id !== "v-86" || scene.transition) return;
   const span = scene.cameraViewDistance() * scene.cameraHalfFovTangent() * 2;
   const previous = state.zoomSpan;
   state.zoomSpan = span;
@@ -390,7 +392,6 @@ function refreshCampusCutaway() {
     !scene.manualCamera ||
     scene.plan ||
     scene.streetApproach ||
-    scene.transition ||
     scene.locationPicking ||
     scene.placeMap?.active ||
     state.selected ||
@@ -566,9 +567,11 @@ function renderFloorOptions(railBuilding) {
             ? "Главный вход"
             : ""
           : wings;
-        const aria = wing
-          ? ` aria-label="${escape(floorLabel)} корпуса ${escape(wing)}"`
-          : "";
+        // The visible entrance hint must remain in the accessible name.
+        const aria =
+          wing && !hint
+            ? ` aria-label="${escape(floorLabel)} корпуса ${escape(wing)}"`
+            : "";
         return `<button type="button" data-next-floor="${escape(f.id)}"${aria} aria-pressed="${current}"><span aria-hidden="true" class="floor-option-number">${level === -1 ? "Ц" : level}</span> <span class="floor-option-description">${heading}${hint ? ` <small>${escape(hint)}</small>` : ""}</span>${current ? ' <small class="floor-current">На экране</small>' : ""}</button>`;
       })
       .join("");

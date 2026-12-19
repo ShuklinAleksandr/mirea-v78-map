@@ -2429,7 +2429,7 @@ export class AtlasScene {
         const campusView =
           fullExterior &&
           {
-            "v-86": { wide: [0.38, 0.81, 1], tall: [1, 0.94, 0.3] },
+            "v-86": { wide: [0.38, 0.81, 1], tall: [-1, 1.53, 0.28] },
             "s-20": { wide: [0.69, 0.52, 0.78], tall: [0.1, 0.69, 1] },
             "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.86, 0.72, -0.48] },
           }[this.campus.id];
@@ -3572,6 +3572,13 @@ export class AtlasScene {
   keepFloorViewport() {
     const current = this.controls.target;
     const target = current.clone();
+    // At the cutaway the orbit pivot moves from roof height to floor height.
+    // Follow the same sight line so the point under the reticle stays put.
+    if (this.manualCamera && !this.plan && this.campus?.id === "v-86") {
+      const direction = this.camera.position.clone().sub(current).normalize();
+      if (direction.y > 0.35)
+        target.addScaledVector(direction, -current.y / direction.y);
+    }
     const bounds =
       (this.building && this.boundsForBuilding(this.building, this.floor)) ||
       this.allBounds();
@@ -4218,10 +4225,14 @@ export class AtlasScene {
       const h = (label.boxHeight || 24) + (tappableFloor ? 16 : 0);
       const inset = h / 2 + 4;
       const wingBadge = String(label.id).startsWith("wing-");
+      // Reintroduce a number only once it has enough space to stay legible.
+      // This also prevents subpixel camera damping at screen edges from
+      // repeatedly adding and removing a neighbour.
+      const returnGap = compact && label.el.style.display === "none" ? 5 : 0;
       const labelGapX = wingBadge
         ? 2
         : compact
-          ? 7
+          ? 7 + returnGap
           : roomLabel
             ? 4
             : routeLabel || stairName
@@ -4230,7 +4241,7 @@ export class AtlasScene {
       const labelGapY = wingBadge
         ? 2
         : compact
-          ? 6
+          ? 6 + returnGap
           : roomLabel || routeLabel || stairName
             ? 4
             : 10;
@@ -4292,10 +4303,10 @@ export class AtlasScene {
       let visible =
         p.z < 1 &&
         p.z > -1 &&
-        x > w / 2 &&
-        x < width - w / 2 &&
-        y > inset &&
-        y < height - inset;
+        x > w / 2 + returnGap &&
+        x < width - w / 2 - returnGap &&
+        y > inset + returnGap &&
+        y < height - inset - returnGap;
       if (
         !detailLabel &&
         label.kind !== "building" &&

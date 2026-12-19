@@ -1543,7 +1543,9 @@ export function bindRoutes({
             : "Показать место на плане";
           show.hidden = false;
           show.onclick = () => {
-            panel(false);
+            // Opening a stand-alone destination must not leave the failed
+            // itinerary in the URL or retry it on the next launch.
+            clear();
             onShowPlace(place);
           };
         }

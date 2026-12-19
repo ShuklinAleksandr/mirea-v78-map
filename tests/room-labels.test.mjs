@@ -478,3 +478,41 @@ test("numbered rooms reveal the visible center first, follow panning and expand 
     "close zoom reveals room numbers outside the center",
   );
 });
+
+test("small camera adjustments at the edge and next to a label do not flash room numbers", () => {
+  const view = labelHarness(true, 390, 844);
+  view.camera.zoom = (view.camera.top - view.camera.bottom) / (844 * 0.1);
+  view.camera.updateProjectionMatrix();
+  const fixed = {
+    ...badge("room", "К-104", 0, 0),
+    roomNumber: true,
+    boxWidth: 40,
+  };
+  const nearby = {
+    ...badge("room", "К-105", 0, 0),
+    roomNumber: true,
+    boxWidth: 40,
+  };
+  const atEdge = {
+    ...badge("room", "К-106", 0, 10),
+    roomNumber: true,
+    boxWidth: 40,
+  };
+  view.roomLabels = [fixed, nearby, atEdge];
+  for (const [gap, expected] of [
+    [15, "block"],
+    [-1, "none"],
+    [1, "none"],
+    [-1, "none"],
+    [4, "none"],
+    [7, "block"],
+    [1, "block"],
+  ]) {
+    nearby.position.x = (47 + gap) * 0.1;
+    atEdge.position.x = (20 + gap - 195) * 0.1;
+    view.updateLabels();
+    assert.equal(fixed.el.style.display, "block");
+    assert.equal(nearby.el.style.display, expected);
+    assert.equal(atEdge.el.style.display, expected);
+  }
+});
