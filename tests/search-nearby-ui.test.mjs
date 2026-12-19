@@ -1,8 +1,10 @@
+import { foodGuide } from "../src/data/food-guides.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import {
+  vendingQuery,
   findPlaces,
   PLACE_CATEGORIES,
   categoryForPlaceQuery,
@@ -124,6 +126,8 @@ function harness(nextInterface = false) {
     findPlaces,
     PLACE_CATEGORIES,
     categoryForPlaceQuery,
+    foodGuide,
+    vendingQuery,
     placeCategory,
     rankNearbyPlaces,
     nearbyDistanceLabel,

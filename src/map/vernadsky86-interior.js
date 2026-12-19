@@ -1,3 +1,4 @@
+import { vendingStops } from "../data/vending.js";
 import * as THREE from "three";
 import { createV86Court } from "./vernadsky86.js";
 import { landmarkKit } from "./landmark-kit.js";
@@ -100,12 +101,98 @@ function bench({ box }, x, z) {
   for (let i = -1; i <= 1; i++)
     box(x + i * 0.17, 0.43, z, 0.155, 0.091, 2.77, 0x76513b);
 }
-function machine({ box }, x, z, color) {
-  box(x, 0.88, z, 0.63, 1.76, 0.92, color);
-  box(x + 0.33, 1.1, z, 0.027, 0.95, 0.68, glass);
-  for (let i = 0; i < 4; i++)
-    box(x + 0.356, 0.69 + i * 0.24, z, 0.038, 0.06, 0.65, ivory);
-  box(x + 0.334, 0.36, z, 0.051, 0.23, 0.55, slate);
+// Two cabinet fronts share a frame of reference. +v points out into the
+// corridor. The diagram keeps the passage and the nearest doors clear.
+function machines({ box, round }, stop) {
+  const [x, z] = stop.machine;
+  const angle = stop.building === "К" ? Math.PI / 2 : Math.PI;
+  const panel = (u, y, v, w, h, d, tint, material = "stone") => {
+    box(
+      x + Math.cos(angle) * u + Math.sin(angle) * v,
+      y,
+      z - Math.sin(angle) * u + Math.cos(angle) * v,
+      w,
+      h,
+      d,
+      tint,
+      angle,
+      material,
+    );
+  };
+  const accent = stop.building === "К" ? 0x4c879d : 0x8c643e;
+  for (const u of [-0.48, 0.48]) {
+    panel(u, 0.09, 0, 0.84, 0.16, 0.59, 0x151f2c);
+    panel(u, 1.02, 0, 0.935, 1.79, 0.68, slate);
+    panel(u, 1.04, 0.35, 0.916, 1.73, 0.035, 0x1b2b3a);
+    panel(u, 1.78, 0.38, 0.89, 0.175, 0.046, accent);
+    panel(u, 1.786, 0.406, 0.58, 0.048, 0.009, 0xc3eeff, "light");
+    panel(u, 0.41, 0.38, 0.61, 0.2, 0.046, 0x0d1523);
+    panel(u, 0.53, 0.415, 0.62, 0.037, 0.075, steel);
+    panel(u + 0.356, 1.14, 0.39, 0.128, 0.26, 0.068, steel);
+    panel(u + 0.356, 1.19, 0.433, 0.098, 0.074, 0.019, 0x6ce1de, "light");
+  }
+  panel(-0.56, 1.15, 0.379, 0.691, 1.018, 0.034, 0x244864);
+  const packs = [0xffab5a, 0x99cadf, 0xe36f61, 0x83c889, 0xf5df9a];
+  for (let i = 0; i < 5; i++) {
+    panel(
+      -0.56,
+      0.661 + i * 0.199,
+      0.404,
+      0.69,
+      0.027,
+      0.036,
+      0xc1ddfa,
+      "light",
+    );
+    for (let j = 0; j < 5; j++) {
+      panel(
+        -0.812 + j * 0.126,
+        0.747 + i * 0.199,
+        0.405,
+        0.094,
+        i === 0 ? 0.147 : 0.124,
+        0.04,
+        packs[(i * 2 + j) % 5],
+      );
+    }
+  }
+  panel(0.39, 1.36, 0.388, 0.48, 0.376, 0.042, 0x91cfe8);
+  panel(0.39, 1.38, 0.414, 0.4, 0.245, 0.015, 0x256089);
+  panel(0.39, 0.877, 0.38, 0.36, 0.32, 0.026, 0x12131a);
+  panel(0.39, 1.01, 0.406, 0.083, 0.088, 0.05, steel);
+  panel(0.39, 0.7, 0.42, 0.374, 0.044, 0.107, steel);
+  if (stop.building === "К") {
+    // Benches back onto low window sills overlooking the central court.
+    // Follow the slight skew of the courtyard edge on the source plan.
+    for (let i = 0; i < 10; i++) {
+      const z = 17.15 + i * 2.99;
+      const x = 21.6245 + ((z - 15.2945) * 0.28) / 33.126 + 0.105;
+      box(x, 1.37, z, 0.073, 1.56, 2.7, 0xb4d8ea);
+      box(x + 0.035, 0.593, z, 0.245, 0.09, 2.79, ivory);
+      for (const dz of [-1.34, 0, 1.34])
+        box(x + 0.052, 1.37, z + dz, 0.06, 1.58, 0.062, ivory);
+      for (const y of [1.804, 2.14])
+        box(x + 0.042, y, z, 0.076, 0.064, 2.76, ivory);
+    }
+  } else {
+    // Frame the white doors in the recorded opening, keeping the path free.
+    for (const z of [60.23, 61.57])
+      box(31.99, 1.025, z, 0.18, 2.05, 0.104, ivory);
+    box(31.99, 2.035, 60.9, 0.18, 0.127, 1.47, ivory);
+    for (const z of [60.68, 60.79, 60.9])
+      box(27.79, 0.017, z, 8.32, 0.022, 0.054, amber);
+    for (const dx of [-0.11, 0, 0.11])
+      box(23.62 + dx, 0.017, 58.1, 0.056, 0.018, 5.4, amber);
+    box(23.62, 0.025, 60.79, 0.58, 0.033, 0.58, amber);
+    // The cash machine faces the vending area across the tactile strip.
+    box(27.5, 0.81, 59.32, 0.89, 1.62, 0.64, petrol);
+    box(27.5, 1.21, 59.646, 0.71, 0.58, 0.035, slate);
+    box(27.5, 1.21, 59.682, 0.619, 0.47, 0.022, 0x86d7d1);
+    box(27.5, 0.876, 59.78, 0.71, 0.075, 0.34, steel);
+    box(27.5, 0.67, 59.661, 0.47, 0.064, 0.053, slate);
+    round(31.62, 0.332, 62.4, 0.18, 0.66, steel);
+    round(31.62, 0.658, 62.4, 0.185, 0.04, slate);
+  }
 }
 function auditoriumDoors({ box }, floor) {
   for (const { a, b } of floor.doors) {
@@ -171,8 +258,6 @@ function upperLobby(kit) {
   for (const x of [1.73, 21.06, 23.62])
     box(x, 0.028, 55.57, 0.48, 0.035, 0.48, amber);
   for (const z of [18.1, 22.2, 26.8, 34.4, 38.2, 41.9]) bench(kit, 22.29, z);
-  machine(kit, 22.36, 30.23, petrol);
-  machine(kit, 22.36, 31.29, slate);
   box(-7.48, 0.77, 54.1, 1.01, 1.53, 0.67, 0x16865f);
   box(-7.48, 1.12, 54.45, 0.62, 0.42, 0.045, 0x7adac0);
   // Wall clock and a plinth opposite the top of the flight.
@@ -234,6 +319,8 @@ export function createV86Interior(floor, flatGeometry) {
   const kit = landmarkKit("В-86 · ориентиры внутри", 0.14);
   const ids = new Set(floor.polygons.map((p) => p.id));
   if (ids.has("v-86-floor0-area-39")) lowerLobby(kit);
+  for (const stop of vendingStops)
+    if (ids.has(stop.approach.area)) machines(kit, stop);
   if (ids.has("v-86--floor-3--2ni")) upperLobby(kit);
   if (ids.has("v-86--floor-3--2r3")) foodHall(kit);
   if (floor.level > 0) auditoriumDoors(kit, floor);

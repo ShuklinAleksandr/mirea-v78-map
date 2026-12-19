@@ -1,3 +1,4 @@
+import { vendingStop } from "./vending.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
@@ -169,6 +170,20 @@ const physicalLabel = (value) => (value === -1 ? "Цоколь" : `${value} эт
  * A landmark describes where to look on the plan, not a surveyed entrance.
  */
 export function placeLocation(room, floor, landmarks = null) {
+  const stop = vendingStop(room);
+  if (stop && (!floor || floor.id === stop.floorId)) {
+    return {
+      building: stop.building,
+      physicalLevel: 1,
+      sourceLabel: "Уровень 1",
+      summary: stop.building
+        ? "Корпус К · 1 этаж"
+        : "Переход к корпусу Л · 1 этаж",
+      landmark: stop.landmark + ". Место указано примерно.",
+      landmarkEvidence: null,
+      locationEvidence: stop.placeEvidence,
+    };
+  }
   const building = placeBuilding(room, floor);
   const confirmed = confirmedHallPlace(room, floor);
   const observed = v86Observation(room, floor);
@@ -211,6 +226,8 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  const stop = vendingStop(room);
+  if (stop) return stop.description;
   if (room?.id === "s-20--floor-0--14q")
     return "На первом этаже, напротив гардероба. Маршрут ведёт к отмеченной на плане двери в коридор.";
   const observed = v86Observation(room);

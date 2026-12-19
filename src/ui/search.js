@@ -1,7 +1,9 @@
+import { foodGuide } from "../data/food-guides.js";
 import { icon } from "./icons.js";
 import { $, escape } from "./dom.js";
 import {
   findPlaces,
+  vendingQuery,
   PLACE_CATEGORIES,
   PLACE_CATEGORY_COLORS,
   categoryForPlaceQuery,
@@ -23,6 +25,7 @@ export function bindSearch({
   navigateRoom,
   onOpen,
   onShowMap,
+  onShowFoodArea,
   onFinishEditing,
   onLabelCategoryChange,
   onLocate,
@@ -114,7 +117,7 @@ export function bindSearch({
     const floor = campus?.floors.find((floor) => floor.id === room.floorId);
     const identity = presentPlaceIdentity(room, floor);
     const location = placeLocation(identity, floor, placeLandmarks.hints);
-    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
+    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : room.kind === "vending" ? "vending" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
     button.onclick = () => {
       close();
       if (!onFinishEditing?.()) $("#search").blur();
@@ -230,14 +233,43 @@ export function bindSearch({
       : findPlaces(state.search, options);
     const nearbyCategory = category || categoryForPlaceQuery(query);
     if (!matches.length) {
-      results.innerHTML = /unifood|унифуд|юнифуд/iu.test(query)
-        ? '<div class="search-empty">Unifood пока отдельно не отмечен на карте. Другие места питания — в разделе «Еда».</div>'
-        : nearbyCategory === "cafeteria" && state.campus?.id === "mp-1"
-          ? '<div class="search-empty">В этом кампусе столовая пока не отмечена на плане. Уточните её расположение на месте.</div>'
-          : '<div class="search-empty">Ничего не найдено. Попробуйте номер аудитории или другую категорию.</div>';
+      const brand = /unifood|унифуд|юнифуд/iu.test(query);
+      const vending = vendingQuery(query);
+      const guide =
+        nearbyCategory === "cafeteria" &&
+        foodGuide(state.campus?.id, { brand, vending });
+      const text = guide
+        ? guide.note
+        : brand
+          ? "Unifood пока отдельно не отмечен на карте. Другие места питания — в разделе «Еда»."
+          : vending
+            ? "В этом кампусе пока нет подтверждённых отметок автоматов с едой."
+            : "Ничего не найдено. Попробуйте номер аудитории или другую категорию.";
+      results.innerHTML = `<div class="search-empty">${guide ? `<b>${escape(guide.title)}</b> ` : ""}${escape(text)}</div>`;
+      if (guide && onShowFoodArea) {
+        for (const area of guide.areas) {
+          const button = document.createElement("button");
+          button.className = "place-result food-area";
+          button.type = "button";
+          button.innerHTML = `${icon("map", 18)}<span>${escape(area.label)}</span>${icon("arrow", 16)}`;
+          button.onclick = () => {
+            close();
+            if (!onFinishEditing?.()) $("#search").blur();
+            category = null;
+            expanded = false;
+            $("#search").value = "";
+            renderCategories();
+            syncField();
+            onShowFoodArea(area);
+          };
+          results.append(button);
+        }
+      }
       results.append(placeList);
       $("#search").setAttribute("aria-expanded", "false");
-      $("#search-status").textContent = "Ничего не найдено";
+      $("#search-status").textContent = guide
+        ? guide.title
+        : "Ничего не найдено";
       results.hidden = false;
       return;
     }
@@ -271,8 +303,10 @@ export function bindSearch({
   }
 
   function renderCategories() {
-    $("#place-categories").innerHTML = PLACE_CATEGORIES.filter((item) =>
-      state.search.some((room) => placeCategory(room) === item.id),
+    $("#place-categories").innerHTML = PLACE_CATEGORIES.filter(
+      (item) =>
+        state.search.some((room) => placeCategory(room) === item.id) ||
+        (item.id === "cafeteria" && foodGuide(state.campus?.id)),
     )
       .map(
         (item) =>
@@ -320,9 +354,13 @@ export function bindSearch({
       if (event.key === "Enter")
         (
           (onShowMap && $("#results").querySelector(".nearby-map")) ||
-          $("#results").querySelector('[role="option"]')
+          $("#results").querySelector('[role="option"]') ||
+          $("#results").querySelector(".food-area")
         )?.click();
-      else placeList.children[0]?.focus();
+      else
+        (
+          placeList.children[0] || $("#results").querySelector(".food-area")
+        )?.focus();
     }
     if (event.key === "Escape") {
       close();

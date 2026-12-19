@@ -1,3 +1,4 @@
+import { vendingStop, withVendingStops } from "./vending.js";
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -358,6 +359,11 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
+  if (
+    graph.campusId === "v-86" &&
+    (vendingStop(fromRoom) || vendingStop(toRoom))
+  )
+    graph = withVendingStops(graph, options.blockedEdgeIds);
   for (const [key, endpoint] of [
     ["from", fromRoom],
     ["to", toRoom],
@@ -718,7 +724,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   }
   steps.push({
     kind: "arrive",
-    text: `${to.label}${endDoor ? " · вход в помещение" : " · точка из плана"}`,
+    text: `${to.label}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });

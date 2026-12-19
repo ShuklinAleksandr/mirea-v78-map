@@ -1,3 +1,4 @@
+import { vendingStops } from "../../src/data/vending.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { placeCategory } from "../../src/data/place-search.js";
@@ -8,7 +9,12 @@ const catalog = JSON.parse(
     "utf8",
   ),
 );
+catalog.push(...vendingStops);
 const pinSizes = [
+  [440, 763],
+  [945, 396],
+  [448, 921],
+  [956, 440],
   [390, 844],
   [280, 653],
   [320, 480],
@@ -290,7 +296,7 @@ async function checkCategories(browser, url, axePath, accessibility, extended) {
         await page.waitForSelector("#place-map-dialog", { state: "hidden" });
         assert.ok(await page.locator("#place-map-bar").isVisible());
         if (campus === "v-86" && kind === "cafeteria") {
-          await press("#place-pins button");
+          await press(`#place-pins button[data-id="${records[0].id}"]`);
           await page.waitForFunction(
             (id) => window.__atlas.state.selected?.id === id,
             records[0].id,
@@ -316,6 +322,74 @@ function entranceTap() {
     clientY: ((1 - v.y) * innerHeight) / 2,
   };
   return [event.clientX, event.clientY, scene.pickUserLocation(event)?.roomId];
+}
+
+async function checkFood(browser, url, axePath, accessibility) {
+  const campusView = (id) =>
+    `campus=${id}&view=floor&floor=${id}-floor1&projection=3d`;
+  await visit(
+    browser,
+    url,
+    campusView("v-86"),
+    [440, 956],
+    axePath,
+    async (page, press) => {
+      await press("#sheet-toggle");
+      await press('[data-category="cafeteria"]');
+      await press("#place-map-list");
+      await page.selectOption("#place-map-type", "vending");
+      assert.equal(await page.locator("#place-map-items button").count(), 2);
+      await accessibility(page, "food and vending");
+      await press("#place-map-apply");
+      await checkPins(page, vendingStops, "filtered food");
+      await press('#place-pins [data-id="v-86-vending-k"]');
+      await page.waitForSelector("#room-favorite");
+      assert.match(await page.innerText(".sidebar"), /примерно/);
+      await press("#room-favorite");
+      assert.match(await page.innerText("#room-favorite"), /В избранном/);
+      await press("#room-to");
+      if (await page.locator("#route-use-entrance").isVisible())
+        await press("#route-use-entrance");
+      if (
+        !(await page.evaluate(() => window.__atlas.routes.getRoute()?.ok)) &&
+        (await page.locator("#route-build").isEnabled())
+      )
+        await press("#route-build");
+      await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+      assert.equal(
+        await page.evaluate(() => window.__atlas.routes.getRoute().end.roomId),
+        "v-86-vending-k",
+      );
+    },
+  );
+  for (const [campus, query, level] of [
+    ["mp-1", "столовая", 2],
+    ["v-78", "юнифуд", 1],
+  ]) {
+    await visit(
+      browser,
+      url,
+      campusView(campus),
+      [412, 915],
+      axePath,
+      async (page, press) => {
+        await press("#sheet-toggle");
+        await page.fill("#search", query);
+        await page.waitForSelector(".food-area");
+        assert.equal(await page.locator(".food-area").count(), 2);
+        await press(".food-area:nth-of-type(" + level + ")");
+        await page.waitForFunction(
+          (l) => window.__atlas.state.floor?.level === l,
+          level,
+        );
+        assert.equal(await page.locator("#place-pins button").count(), 0);
+        assert.equal(
+          await page.evaluate(() => Boolean(window.__atlas.state.selected)),
+          false,
+        );
+      },
+    );
+  }
 }
 
 async function checkOrigin(browser, url, axePath, accessibility, extended) {
@@ -398,7 +472,10 @@ export async function checkCampusFeedback(
   await checkCategories(browser, url, axePath, accessibility, extended);
   await checkOrigin(browser, url, axePath, accessibility, extended);
   await checkFloorAndRecovery(browser, url, axePath, accessibility);
-  if (extended) await checkZoom(browser, url, axePath);
+  if (extended) {
+    await checkFood(browser, url, axePath, accessibility);
+    await checkZoom(browser, url, axePath);
+  }
 }
 
 async function checkFloorAndRecovery(browser, url, axePath, accessibility) {

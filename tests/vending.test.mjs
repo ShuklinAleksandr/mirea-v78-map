@@ -1,0 +1,240 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  vendingStops,
+  vendingStop,
+  withVendingStops,
+} from "../src/data/vending.js";
+import { foodGuide } from "../src/data/food-guides.js";
+import {
+  findPlaces,
+  categoryForPlaceQuery,
+  vendingQuery,
+} from "../src/data/place-search.js";
+import { pointInLocationPolygon } from "../src/location.js";
+import { placeLocation, placeDescription } from "../src/data/place-location.js";
+import { manualPlaceLocation } from "../src/data/user-location.js";
+import { rankNearbyPlaces } from "../src/data/nearby-places.js";
+import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
+import { findIRouteOptions } from "../src/data/i-route-options.js";
+
+const read = (file) =>
+  JSON.parse(
+    readFileSync(
+      new URL("../public/data/" + file + ".json", import.meta.url),
+      "utf8",
+    ),
+  );
+const graph = read("routing/v-86");
+const floor = read("campuses/v-86/v-86-floor1");
+const entrance = "v-86--floor-3--2ni";
+const [k, l] = vendingStops;
+const records = [
+  ...read("search-index").filter((r) => r.campusId === "v-86"),
+  ...vendingStops,
+];
+
+test("Food shows all photographed stops while requests for one type are specific", () => {
+  assert.equal(findPlaces(records, { query: "еда" }).length, 3);
+  assert.equal(findPlaces(records, { category: "cafeteria" }).length, 3);
+  for (const query of [
+    "автоматы",
+    "Автомат с едой",
+    "где автоматы с кофе рядом?",
+    "Вендинговые автоматы",
+    "снековый автомат",
+    "ПОКАЖИ МНЕ ВЕНДИНГ",
+    "снэки",
+    "кофейные автоматы",
+    "кофеавтомат",
+    "vending machines",
+    "автоматы с напитками",
+    "ближайший автомат",
+  ]) {
+    assert.equal(categoryForPlaceQuery(query), "cafeteria", query);
+    assert.deepEqual(
+      new Set(findPlaces(records, { query })),
+      new Set(vendingStops),
+      query,
+    );
+  }
+  for (const query of ["кафе", "столовая", "Где ближайший буфет?"])
+    assert.deepEqual(
+      findPlaces(records, { query }).map((r) => r.kind),
+      ["cafeteria"],
+    );
+  for (const query of [
+    "кафедра",
+    "кофе",
+    "банкомат",
+    "автоматизация",
+    "на автомате",
+  ])
+    assert.equal(vendingQuery(query), false, query);
+  assert.equal(vendingStop("v-78-vending-l"), undefined);
+  assert.deepEqual(
+    findPlaces(records, { query: "автоматы", category: "medical" }),
+    [],
+  );
+});
+
+test("Food references without a measured location can only open a general area", () => {
+  assert.equal(foodGuide("s-20"), null);
+  assert.equal(foodGuide("v-86", { vending: true }), null);
+  assert.deepEqual(foodGuide("v-78", { vending: true }).areas, []);
+  for (const [id, opts] of [
+    ["v-78", { brand: true }],
+    ["mp-1", {}],
+  ]) {
+    const { areas } = foodGuide(id, opts);
+    assert.deepEqual(
+      areas.map((a) => a.level),
+      [1, 2],
+    );
+    for (const area of areas) {
+      assert.equal(area.id, undefined);
+      assert.equal(area.center, undefined);
+      assert.ok(area.bounds.every(Number.isFinite));
+    }
+  }
+});
+
+test("Both cabinet banks and their approach points are in the photographed corridor", () => {
+  for (const stop of vendingStops) {
+    const poly = floor.polygons.find((p) => p.id === stop.approach.area);
+    assert.equal(stop.floorId, floor.id);
+    for (const point of [stop.center, stop.machine])
+      assert.ok(pointInLocationPolygon(point, poly));
+    assert.equal(placeLocation(stop, floor).physicalLevel, 1);
+    assert.match(placeLocation(stop, floor).landmark, /примерно/);
+    assert.match(placeDescription(stop), /коридоре/);
+  }
+});
+
+test("The added approach preserves the source distance, geometry and original graph", () => {
+  const before = JSON.stringify(graph);
+  const extended = withVendingStops(graph);
+  assert.equal(extended.rooms[l.id].nodeId, l.approach.node);
+  assert.equal(extended.nodes.length, graph.nodes.length + 1);
+  const edges = extended.edges.slice(graph.edges.length);
+  const source = graph.edges.find((e) => e.id === k.approach.edge);
+  assert.equal(edges.length, 2);
+  assert.equal(edges[0].from, source.from);
+  assert.equal(edges[1].to, source.to);
+  assert.equal(edges[0].to, extended.rooms[k.id].nodeId);
+  assert.equal(edges[1].from, edges[0].to);
+  for (const key of ["distanceMeters", "cost"])
+    assert.equal(edges[0][key] + edges[1][key], source[key]);
+  for (const edge of edges) {
+    assert.equal(edge.originalSourceEdgeId, source.id);
+    assert.equal(edge.ephemeral, true);
+    assert.equal(edge.eligible, true);
+  }
+  assert.equal(JSON.stringify(graph), before);
+});
+
+test("Changed, blocked or one-way source corridors never acquire a new approach", () => {
+  for (const source of [
+    { ...graph, source: {} },
+    { ...graph, campusId: "s-20" },
+    ...[
+      { eligible: false },
+      { bidirectional: false },
+      { kind: "door" },
+      { cost: NaN },
+      { ephemeral: true },
+    ].map((changes) => ({
+      ...graph,
+      edges: graph.edges.map((e) =>
+        e.id === k.approach.edge ? { ...e, ...changes } : e,
+      ),
+    })),
+    {
+      ...graph,
+      nodes: graph.nodes.map((n) =>
+        n.areaId === k.approach.area ? { ...n, position: [0, 0] } : n,
+      ),
+    },
+  ])
+    assert.equal(withVendingStops(source).rooms[k.id], undefined);
+  const route = findIRouteOptions(graph, entrance, k, {
+    blockedEdgeIds: [k.approach.edge],
+  });
+  assert.equal(route.code, "endpoint-unavailable");
+  assert.equal(
+    withVendingStops({
+      ...graph,
+      nodes: graph.nodes.filter((n) => n.id !== l.approach.node),
+    }).rooms[l.id],
+    undefined,
+  );
+});
+
+test("V-86 routes work in all six directions and point at a corridor, never a room entrance", () => {
+  const endpoints = [entrance, k, l];
+  for (const from of endpoints)
+    for (const to of endpoints) {
+      if (from === to) continue;
+      const route = findIRouteOptions(graph, from, to);
+      assert.ok(route.ok, route.message);
+      for (const [point, place] of [
+        [route.start, from],
+        [route.end, to],
+      ])
+        if (place.kind === "vending") {
+          assert.equal(point.endpointKind, "vending");
+          assert.equal(point.roomId, place.id);
+          assert.ok(
+            Math.hypot(...point.point.map((v, i) => v - place.center[i])) <
+              1e-5,
+          );
+        }
+      if (to.kind === "vending")
+        assert.match(route.steps.at(-1).text, /ориентир в коридоре/);
+      const reverse = findIRouteOptions(graph, to, from);
+      assert.ok(
+        Math.abs(reverse.distanceMeters - route.distanceMeters) < 0.00001,
+      );
+    }
+});
+
+test("Current point on either half of the same edge does not detour to its end", () => {
+  for (const offset of [0, 0.5, -5.5]) {
+    const position = {
+      ...manualPlaceLocation(k, floor, "v-86"),
+      placeId: null,
+      point: [k.center[0], k.center[1] + offset],
+    };
+    const start = makeCurrentRouteEndpoint(position).endpoint;
+    for (const [a, b] of [
+      [start, k],
+      [k, start],
+    ]) {
+      const route = findIRouteOptions(graph, a, b, { floors: [floor] });
+      assert.ok(route.ok, route.message);
+      assert.ok(Math.abs(route.distanceMeters - Math.abs(offset)) < 0.025);
+      assert.ok(
+        route.edges.some((e) => e.originalSourceEdgeId === k.approach.edge),
+      );
+    }
+  }
+});
+
+test("Nearby results use the same path distances as a route to either bank", () => {
+  for (const origin of vendingStops) {
+    const position = manualPlaceLocation(origin, floor, "v-86");
+    const rank = rankNearbyPlaces(vendingStops, {
+      position,
+      graph,
+      sourceFloor: floor,
+      interfaceMode: "next",
+    });
+    assert.equal(rank.mode, "routes");
+    assert.equal(rank.nearest.room.id, origin.id);
+    assert.equal(rank.items[0].distanceMeters, 0);
+    const other = rank.items[1];
+    const route = findIRouteOptions(graph, origin, other.room);
+    assert.ok(Math.abs(route.distanceMeters - other.distanceMeters) < 0.00001);
+  }
+});

@@ -1,3 +1,4 @@
+import { vendingStops } from "./data/vending.js";
 import { campusArrivals } from "./data/campus-arrivals.js";
 import {
   resolveSavedMapPlace,
@@ -113,6 +114,24 @@ const searchUI = bindSearch({
   navigateRoom,
   floorName,
   onShowMap: (places, category) => scene.placeMap.show(places, category),
+  onShowFoodArea: ({ level, bounds }) => {
+    userPosition?.cancelPicking();
+    userPosition?.pauseFollowing();
+    routes?.pauseGuidance?.();
+    state.building = null;
+    revealMap();
+    if (
+      chooseFloor(`${state.campus.id}-floor${level}`, {
+        fit: false,
+        showNeighbors: true,
+      })
+    ) {
+      scene.fit(bounds, true, roomPadding(), {
+        direction: state.campus.id === "mp-1" ? [0, 1.9, -1] : [0, 1.9, 1],
+      });
+      toast("Показана зона на плане. Точная точка не указана.");
+    }
+  },
   onOpen: () => {
     scene?.placeMap?.clear();
     dismissRoom();
@@ -946,6 +965,7 @@ const kindNames = {
   corridor: "Коридор",
   entrance: "Вход",
   cafeteria: "Еда",
+  vending: "Еда и напитки",
   medical: "Медпункт",
   cloakroom: "Гардероб",
   unknown: "Назначение не уточнено",
@@ -1401,7 +1421,7 @@ async function boot() {
       special,
     } = data;
     state.manifest = manifest;
-    state.searchCatalog = data.search.map((place) =>
+    state.searchCatalog = [...data.search, ...vendingStops].map((place) =>
       presentPlaceIdentity(presentStairIdentity(place)),
     );
     state.photos = Array.isArray(photos)

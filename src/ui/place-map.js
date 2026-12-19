@@ -16,8 +16,17 @@ const toiletChoices = [
   ["инвалидный", "Для маломобильных"],
   ["unknown", "Без обозначения"],
 ];
-const toiletType = (room) =>
-  /Туалет (МЖ|М|Ж|инвалидный)$/u.exec(room.label)?.[1] || "unknown";
+const foodChoices = [
+  ["", "Все места"],
+  ["dining", "Столовые и буфеты"],
+  ["vending", "Автоматы"],
+];
+const placeType = (room) =>
+  room.kind === "vending"
+    ? "vending"
+    : room.kind === "cafeteria"
+      ? "dining"
+      : /Туалет (МЖ|М|Ж|инвалидный)$/u.exec(room.label)?.[1] || "unknown";
 
 export function bindPlaceMap({
   state,
@@ -130,7 +139,7 @@ export function bindPlaceMap({
       const info = placeLocation(identity, floor, placeLandmarks.hints);
       const button = document.createElement("button");
       button.type = "button";
-      button.innerHTML = `${icon(active.category, 19)}<span><b>${escape(identity.label)}</b><small>${escape(info.summary)}</small>${info.landmark ? `<small>${escape(info.landmark)}</small>` : ""}</span>${icon("arrow", 16)}`;
+      button.innerHTML = `${icon(room.kind === "vending" ? "vending" : active.category, 19)}<span><b>${escape(identity.label)}</b><small>${escape(info.summary)}</small>${info.landmark ? `<small>${escape(info.landmark)}</small>` : ""}</span>${icon("arrow", 16)}`;
       button.onclick = () => choose(room);
       list.append(button);
     }
@@ -138,15 +147,13 @@ export function bindPlaceMap({
   function filter(places, floorId, kind) {
     return places.filter(
       (r) =>
-        (!floorId || r.floorId === floorId) &&
-        (!kind || toiletType(r) === kind),
+        (!floorId || r.floorId === floorId) && (!kind || placeType(r) === kind),
     );
   }
   function openList(items = visible, group = false) {
     if (!active) return;
     $("#place-map-level-label").hidden = group || active.plans.length < 2;
-    $("#place-map-type-label").hidden =
-      group || active.category !== "toilet" || type.options.length < 3;
+    $("#place-map-type-label").hidden = group || type.options.length < 3;
     level.value = active.floorId;
     type.value = active.kind;
     apply.hidden =
@@ -158,7 +165,10 @@ export function bindPlaceMap({
   }
   function show(places, category, floorId = "", kind = "") {
     clear();
-    const title = PLACE_CATEGORIES.find((c) => c.id === category)?.label;
+    const title =
+      category === "cafeteria" && places.every((r) => r.kind === "vending")
+        ? "Автоматы"
+        : PLACE_CATEGORIES.find((c) => c.id === category)?.label;
     const records = places.filter(
       (room) =>
         room.campusId === state.campus?.id &&
@@ -181,11 +191,17 @@ export function bindPlaceMap({
     scene.setPlaceBackdrop(visible.map((item) => item.floorId));
     document.body.dataset.placeMap = category;
     layer.dataset.kind = category;
-    const typeLabel = kind && toiletChoices.find(([id]) => id === kind)?.[1];
+    const choices =
+      category === "toilet"
+        ? toiletChoices
+        : category === "cafeteria"
+          ? foodChoices
+          : [];
+    const typeLabel = kind && choices.find(([id]) => id === kind)?.[1];
     $("#place-map-count").textContent =
       `${typeLabel || title} · ${visible.length}`;
-    type.innerHTML = toiletChoices
-      .filter(([id]) => !id || records.some((r) => toiletType(r) === id))
+    type.innerHTML = choices
+      .filter(([id]) => !id || records.some((r) => placeType(r) === id))
       .map(([id, name]) => `<option value="${id}">${name}</option>`)
       .join("");
     $("#place-map-scope").textContent =
@@ -246,7 +262,7 @@ export function bindPlaceMap({
         button.title = caption;
         button.setAttribute("aria-label", caption);
         button.dataset.group = key;
-        button.innerHTML = `${icon(active.category, 20)}${items.length > 1 ? `<b>${items.length}</b>` : ""}`;
+        button.innerHTML = `${icon(items.length === 1 && first.kind === "vending" ? "vending" : active.category, 20)}${items.length > 1 ? `<b>${items.length}</b>` : ""}`;
         button.onclick =
           items.length > 1 ? () => openList(items, true) : () => choose(first);
       }

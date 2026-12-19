@@ -1,3 +1,4 @@
+import { vendingStops } from "../data/vending.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
 import { createStromynkaExterior } from "./stromynka.js";
@@ -2947,6 +2948,22 @@ export class AtlasScene {
         }
       }
     }
+    if (renderFloor.id === "v-86-floor1") {
+      for (const stop of vendingStops) {
+        if (!renderFloor.polygons.some((p) => p.id === stop.approach.area))
+          continue;
+        this.addLabel(
+          stop.label,
+          stop.machine,
+          this.plan ? 0.34 : 2.56,
+          "room",
+          () => this.callbacks.onRoom?.(stop),
+          stop.id,
+          1.35,
+          { category: "cafeteria" },
+        );
+      }
+    }
     if (display.entrance) {
       // Entrance controls are navigation landmarks, visible in both map modes
       // and at low detail. They do not create routing obstacles or new POIs.
@@ -3763,6 +3780,7 @@ export class AtlasScene {
         }),
       );
       ring.rotation.x = -Math.PI / 2;
+      if (!this.plan && room.kind === "vending") ring.scale.setScalar(0.52);
       ring.position.set(
         room.center[0],
         !this.plan && selectedStairLayout?.levelRole === "lower-departure"
@@ -3773,6 +3791,8 @@ export class AtlasScene {
       this.selection.add(ring);
       if (focus) {
         const layout = selectedStairLayout;
+        const machine = !this.plan && room.kind === "vending";
+        const radius = machine ? 2.6 : room.kind === "vending" ? 7 : 20;
         const stairPoints = layout?.footprint.map(([u, v]) => [
           layout.frame.origin[0] +
             layout.frame.axisU[0] * u * layout.frame.size[0] +
@@ -3796,10 +3816,10 @@ export class AtlasScene {
                 Math.max(...polygon.points.map((p) => p[1])) + 12,
               ]
             : [
-                room.center[0] - 20,
-                room.center[1] - 20,
-                room.center[0] + 20,
-                room.center[1] + 20,
+                room.center[0] - radius,
+                room.center[1] - radius,
+                room.center[0] + radius,
+                room.center[1] + radius,
               ];
         const localDirection = layout?.focusDirectionLocal;
         const direction = localDirection
@@ -3813,7 +3833,21 @@ export class AtlasScene {
           : !this.plan && this.camera && this.controls
             ? this.camera.position.clone().sub(this.controls.target).toArray()
             : null;
-        this.fit(bounds, true, padding, direction ? { direction } : null);
+        this.fit(
+          bounds,
+          true,
+          padding,
+          machine
+            ? {
+                direction:
+                  room.building === "К" ? [1, 0.95, 0.28] : [0.26, 0.92, -1],
+                verticalBounds: [0, 2.65],
+                targetY: 0.83,
+              }
+            : direction
+              ? { direction }
+              : null,
+        );
       }
     }
   }
