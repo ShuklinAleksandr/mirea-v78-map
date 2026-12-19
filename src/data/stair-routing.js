@@ -1,3 +1,4 @@
+import { buildingLabel } from "./wayfinding-labels.js";
 import scanBindings from "./stair-scan-bindings.json" with { type: "json" };
 import registry from "../../public/data/stair-layouts.json" with { type: "json" };
 
@@ -77,7 +78,7 @@ function prepare(graph) {
             sourceMarkerIds: [portal.sourceEdgeId],
             routingPortal: portal,
             label: portal.label
-              ? `${portal.label}${portal.building ? ` · корпус ${portal.building}` : ""}`
+              ? `${portal.label}${portal.building ? ` · ${buildingLabel(portal.building, "inline")}` : ""}`
               : "Лестница главного холла",
           }),
         )
@@ -93,7 +94,7 @@ function prepare(graph) {
           sourceMarkerIds: ref.portals.map((p) => p.sourceEdgeId),
           routingPortals: ref.portals,
           strictSourceMarkerMatch: true,
-          label: `${ref.label}${ref.building ? ` · корпус ${ref.building}` : ""}`,
+          label: `${ref.label}${ref.building ? ` · ${buildingLabel(ref.building, "inline")}` : ""}`,
         }))
       : []),
   ];

@@ -1,3 +1,8 @@
+import {
+  buildingLabel,
+  planLabel,
+  physicalLabel,
+} from "../src/data/wayfinding-labels.js";
 import { entryForPart } from "../src/data/numbered-rooms.js";
 import { campusArrivals } from "../src/data/campus-arrivals.js";
 import test from "node:test";
@@ -311,6 +316,9 @@ function harness({
     updateUI() {},
     saveView() {},
     openSources() {},
+    buildingLabel,
+    planLabel,
+    physicalLabel,
     geometryEvidence,
     withConfirmedStairSearch,
     getFloorMarkers: () => [],
@@ -1046,6 +1054,9 @@ test("floor rail and Next picker preserve the sheet and camera for ordinary and 
           escape: String,
           icon: () => "",
           isNextInterface: () => nextInterface,
+          buildingLabel,
+          planLabel,
+          physicalLabel,
           placeLocation,
           floorContextOwner: "selection",
           chooseFloor(id, options) {

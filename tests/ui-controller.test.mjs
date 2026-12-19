@@ -1,3 +1,8 @@
+import {
+  buildingLabel,
+  planLabel,
+  physicalLabel,
+} from "../src/data/wayfinding-labels.js";
 import { numberedDestinations } from "../src/data/numbered-rooms.js";
 import {
   campusEntrance,
@@ -229,6 +234,9 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteTrackingSurfaceGuard,
     createRouteLocationDisplay,
     findNextPlaces,
+    buildingLabel,
+    planLabel,
+    physicalLabel,
     numberedDestinations,
     normalizePlaceQuery,
     campusEntrance,

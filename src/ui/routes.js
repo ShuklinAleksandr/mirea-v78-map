@@ -1,3 +1,4 @@
+import { buildingLabel } from "../data/wayfinding-labels.js";
 import { numberedDestinations } from "../data/numbered-rooms.js";
 import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
@@ -583,7 +584,7 @@ export function bindRoutes({
               const location = placeLocation(identity, f, placeLandmarks.hints);
               return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
             }
-            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · корпус ${escape(r.building)}` : ""}${level != null ? ` · ${level} этаж` : ""}</small></span></button>`;
+            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${level} этаж` : ""}</small></span></button>`;
           })
           .join("")
       : nextInterface
@@ -729,7 +730,7 @@ export function bindRoutes({
     renderFloors();
     const n = route.segments.find((s) => s.floorId === id)?.nodes[0];
     $("#focus-floor-status").innerHTML =
-      `${icon("layers", 16)}<span>${n?.physicalLevel != null ? `${n.physicalLevel} этаж${n.building ? ` · корпус ${escape(n.building)}` : ""}` : "Этаж маршрута"}</span><small>В фокусе</small>`;
+      `${icon("layers", 16)}<span>${n?.physicalLevel != null ? `${n.physicalLevel} этаж${n.building ? ` · ${escape(buildingLabel(n.building, "inline"))}` : ""}` : "Этаж маршрута"}</span><small>В фокусе</small>`;
     if (guiding) renderProgress();
     return true;
   }
@@ -768,7 +769,7 @@ export function bindRoutes({
     if (n) {
       const title =
         n.physicalLevel != null
-          ? `${n.physicalLevel} этаж${n.building ? ` · корпус ${n.building}` : ""}`
+          ? `${n.physicalLevel} этаж${n.building ? ` · ${buildingLabel(n.building, "inline")}` : ""}`
           : `Уровень плана ${n.sourceLevel}`;
       $("#focus-floor-status").innerHTML =
         `${icon("layers", 16)}<span>${escape(title)}</span><small>В фокусе</small>`;

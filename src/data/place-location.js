@@ -1,3 +1,4 @@
+import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
 import { vendingStop } from "./vending.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
@@ -164,8 +165,6 @@ export function placeBuilding(room, floor) {
   );
 }
 
-const physicalLabel = (value) => (value === -1 ? "Цоколь" : `${value} этаж`);
-
 /** Distinguishes an object's own location from a graph-derived landmark.
  * A landmark describes where to look on the plan, not a surveyed entrance.
  */
@@ -195,7 +194,7 @@ export function placeLocation(room, floor, landmarks = null) {
     ? `Уровень ${floor.level} плана`
     : "Уровень плана не указан";
   const summary = building
-    ? `Корпус ${building} · ${level == null ? `этаж уточняется · ${sourceLabel.toLocaleLowerCase("ru")}` : physicalLabel(level)}`
+    ? `${buildingLabel(building)} · ${level == null ? `этаж уточняется · ${sourceLabel.toLocaleLowerCase("ru")}` : physicalLabel(level)}`
     : level != null
       ? `Корпус уточняется · ${physicalLabel(level)}`
       : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;
@@ -211,7 +210,7 @@ export function placeLocation(room, floor, landmarks = null) {
     sourceLabel,
     summary,
     landmark: landmark
-      ? `Ориентир: ${landmark.label} · корпус ${landmark.building} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
+      ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
       : "",
     landmarkEvidence: landmark || null,
     locationEvidence: observed

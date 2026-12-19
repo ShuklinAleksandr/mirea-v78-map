@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildingLabel, planLabel } from "../src/data/wayfinding-labels.js";
+import { placeLocation } from "../src/data/place-location.js";
+import manifest from "../public/data/manifest.json" with { type: "json" };
+test("The title of the main building is consistent in cards, filters and directions", () => {
+  assert.equal(buildingLabel("Основной"), "Главный корпус");
+  assert.equal(buildingLabel("Основной", "inline"), "главный корпус");
+  assert.equal(buildingLabel("Основной", "of"), "главного корпуса");
+  assert.equal(buildingLabel("ИВЦ"), "Корпус ИВЦ");
+  const floor = manifest.campuses.find((c) => c.id === "s-20").floors[0];
+  assert.equal(
+    placeLocation({ building: "Основной" }, floor).summary,
+    "Главный корпус · 1 этаж",
+  );
+});
+test("A mixed wing plan still shows its source level while single-level campuses show a floor", () => {
+  for (const campus of manifest.campuses)
+    for (const f of campus.floors) {
+      assert.equal(
+        planLabel(f),
+        campus.id === "v-78"
+          ? "Уровень плана " + f.level
+          : f.level === -1
+            ? "Цоколь"
+            : f.level + " этаж",
+      );
+    }
+});

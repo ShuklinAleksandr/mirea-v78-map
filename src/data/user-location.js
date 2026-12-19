@@ -1,3 +1,4 @@
+import { buildingLabel } from "./wayfinding-labels.js";
 import { pointOf } from "./utils.js";
 import { placeLocation } from "./place-location.js";
 
@@ -79,7 +80,7 @@ export function describeUserLocation(location, floors = []) {
       location.floorEvidence === "manual" &&
       Number.isFinite(location.physicalLevel);
     const floorLabel = knownFloor
-      ? `${location.building ? `корпус ${location.building} · ` : ""}${location.physicalLevel === -1 ? "цоколь" : `${location.physicalLevel} этаж`} (указан вами)`
+      ? `${location.building ? `${buildingLabel(location.building, "inline")} · ` : ""}${location.physicalLevel === -1 ? "цоколь" : `${location.physicalLevel} этаж`} (указан вами)`
       : "этаж не определяется GPS";
     return [
       !isCurrentUserLocation(location)
@@ -103,7 +104,7 @@ export function describeUserLocation(location, floors = []) {
   const level = location.physicalLevel ?? identity.physicalLevel;
   return [
     location.label,
-    location.building ? `корпус ${location.building}` : null,
+    location.building ? buildingLabel(location.building, "inline") : null,
     level != null
       ? level === -1
         ? "цоколь"

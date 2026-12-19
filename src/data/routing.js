@@ -1,3 +1,4 @@
+import { buildingLabel } from "./wayfinding-labels.js";
 import { vendingStop, withVendingStops } from "./vending.js";
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
@@ -233,7 +234,7 @@ function floorName(node) {
   if (node.physicalLevel != null)
     return node.physicalLevel === -1
       ? "цоколь"
-      : `${node.physicalLevel} этаж${node.building ? `, корпус ${node.building}` : ""}`;
+      : `${node.physicalLevel} этаж${node.building ? `, ${buildingLabel(node.building, "inline")}` : ""}`;
   return `уровень ${node.sourceLevel} плана`;
 }
 

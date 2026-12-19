@@ -1,3 +1,4 @@
+import { buildingLabel } from "../src/data/wayfinding-labels.js";
 import { hasRouteEndpoint } from "../src/data/route-endpoint-availability.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -223,6 +224,7 @@ function harness({
     return ready.promise;
   }
   const sandbox = {
+    buildingLabel,
     $,
     Capacitor: {
       isNativePlatform: () => native,

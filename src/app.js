@@ -1,3 +1,8 @@
+import {
+  buildingLabel,
+  physicalLabel,
+  planLabel,
+} from "./data/wayfinding-labels.js";
 import { entryForPart } from "./data/numbered-rooms.js";
 import { vendingStops } from "./data/vending.js";
 import { campusArrivals } from "./data/campus-arrivals.js";
@@ -481,7 +486,9 @@ function refreshCameraFloorContext() {
   lastCameraFloorProbe = { floor, point, context: state.floorContext };
 }
 function floorName(f, building = state.building) {
-  return building ? `${floorPhysical(f, building)} этаж` : `Уровень ${f.level}`;
+  return building
+    ? physicalLabel(floorPhysical(f, building))
+    : planLabel(f, true);
 }
 function availableFloors() {
   if (!state.building) return state.campus.floors;
@@ -508,7 +515,7 @@ function renderFloors() {
       .reverse()
       .map(
         (f) =>
-          `<button data-rail-floor="${escape(f.id)}" aria-label="${railBuilding ? "Этаж" : "Уровень плана"} ${floorPhysical(f, railBuilding)}${railBuilding ? ` корпуса ${escape(railBuilding)}` : ""}" aria-pressed="${state.floor?.id === f.id}" class="${state.floor?.id === f.id ? "active" : ""}">${floorPhysical(f, railBuilding)}</button>`,
+          `<button data-rail-floor="${escape(f.id)}" aria-label="${railBuilding ? "Этаж" : "Уровень плана"} ${floorPhysical(f, railBuilding)}${railBuilding ? ` ${escape(buildingLabel(railBuilding, "of"))}` : ""}" aria-pressed="${state.floor?.id === f.id}" class="${state.floor?.id === f.id ? "active" : ""}">${floorPhysical(f, railBuilding)}</button>`,
       )
       .join("");
   for (const button of $("#floor-rail").querySelectorAll("button"))
@@ -534,8 +541,8 @@ function renderFloors() {
     picker.hidden = state.mode !== "floor";
     const number = floorPhysical(state.floor || {}, railBuilding);
     const description = railBuilding
-      ? `Корпус ${railBuilding} · ${number} этаж`
-      : `Уровень плана ${state.floor?.level ?? ""}`;
+      ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
+      : planLabel(state.floor);
     picker.innerHTML = `${icon("layers", 18)}<span class="floor-picker-number" aria-hidden="true">${number === -1 ? "Ц" : (number ?? "—")}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
     picker.setAttribute("aria-label", `Выбрать этаж. ${description}`);
     picker.title = description;
@@ -555,13 +562,16 @@ function renderFloorOptions(railBuilding) {
   selector.innerHTML =
     '<option value="">Все корпуса</option>' +
     buildings
-      .map((name) => `<option value="${escape(name)}">${escape(name)}</option>`)
+      .map(
+        (name) =>
+          `<option value="${escape(name)}">${escape(name === "Основной" ? "Главный корпус" : name)}</option>`,
+      )
       .join("");
   selector.value = railBuilding || "";
   const list = $("#next-floor-list");
   function show(wing) {
     $("#next-floor-title").textContent = wing
-      ? `Корпус ${wing} · этажи`
+      ? `${buildingLabel(wing)} · этажи`
       : "Уровни карты";
     $("#next-floor-rooms").hidden = !wing;
     $("#floor-entry-tip").hidden = !(
@@ -576,7 +586,7 @@ function renderFloorOptions(railBuilding) {
         const current =
           state.floor?.id === f.id && (!wing || wing === railBuilding);
         const floorLabel = level === -1 ? "Цоколь" : `${level} этаж`;
-        const heading = wing ? floorLabel : `Уровень плана ${f.level}`;
+        const heading = wing ? floorLabel : planLabel(f);
         const byLevel = new Map();
         for (const [building, number] of Object.entries(
           f.buildingLevels || {},
@@ -597,14 +607,19 @@ function renderFloorOptions(railBuilding) {
           ? state.campus.id === "v-78" && wing === "А" && level === 2
             ? "Главный вход"
             : ""
-          : wings;
+          : heading === floorLabel
+            ? [...byLevel.values()]
+                .flat()
+                .map((x) => (x === "Основной" ? "Главный корпус" : x))
+                .join(", ")
+            : wings;
         // Compact plans hide the description, leaving only an aria-hidden
         // number. Preserve every visible word across both layouts.
         const spoken = [heading, hint, current && "На экране"]
           .filter(Boolean)
           .join(" ");
         const aria = wing
-          ? ` aria-label="${escape(spoken)} · корпус ${escape(wing)}"`
+          ? ` aria-label="${escape(spoken)} · ${escape(buildingLabel(wing, "inline"))}"`
           : "";
         return `<button type="button" data-next-floor="${escape(f.id)}"${aria} aria-pressed="${current}"><span aria-hidden="true" class="floor-option-number">${level === -1 ? "Ц" : level}</span> <span class="floor-option-description">${heading}${hint ? ` <small>${escape(hint)}</small>` : ""}</span>${current ? ' <small class="floor-current">На экране</small>' : ""}</button>`;
       })
@@ -635,7 +650,9 @@ function updateUI() {
     !scene.locationPicking
   )
     userPosition?.cancelPicking();
-  const building = state.building ? `Корпус ${state.building}` : "Все корпуса";
+  const building = state.building
+    ? buildingLabel(state.building)
+    : "Все корпуса";
   $(".map-shell").dataset.mode = state.mode;
   $("#breadcrumb").innerHTML =
     `${escape(state.campus.title)} <span>/</span> ${escape(building)}${state.mode === "floor" ? ` <span>/</span> ${floorName(state.floor)}` : ""}`;
@@ -716,7 +733,9 @@ function updateUI() {
 function renderFocusedFloorStatus() {
   const selectedLocation = placeLocation(state.selected, state.floor);
   const focusBuilding = floorContextBuilding();
-  const building = state.building ? `Корпус ${state.building}` : "Все корпуса";
+  const building = state.building
+    ? buildingLabel(state.building)
+    : "Все корпуса";
   const focusLocation = focusBuilding
     ? placeLocation({ building: focusBuilding }, state.floor)
     : selectedLocation;
@@ -725,17 +744,17 @@ function renderFocusedFloorStatus() {
       ? focusBuilding
         ? focusLocation.physicalLevel == null
           ? focusLocation.summary
-          : `${focusLocation.physicalLevel === -1 ? "Цоколь" : `${focusLocation.physicalLevel} этаж`} · корпус ${focusBuilding}`
+          : `${focusLocation.physicalLevel === -1 ? "Цоколь" : `${focusLocation.physicalLevel} этаж`} · ${buildingLabel(focusBuilding, "inline")}`
         : focusLocation.physicalLevel != null
           ? `${focusLocation.physicalLevel} этаж · корпус уточняется`
-          : `Уровень плана ${state.floor.level}`
+          : planLabel(state.floor)
       : state.building
         ? building
         : "Обзор кампуса";
   $("#focus-floor-status").innerHTML =
     `${icon("layers", 16)}<span>${escape(level)}</span>`;
   if (state.mode === "floor" && focusBuilding) {
-    const focusedBuilding = `Корпус ${focusBuilding}`;
+    const focusedBuilding = buildingLabel(focusBuilding);
     const focusedFloor = floorName(state.floor, focusBuilding);
     $("#breadcrumb").innerHTML =
       `${escape(state.campus.title)} <span>/</span> ${escape(focusedBuilding)} <span>/</span> ${focusedFloor}`;
@@ -1016,7 +1035,7 @@ function stairTargetsFor(room) {
               : "Продолжение лестницы",
         label:
           physical != null
-            ? `${physical === -1 ? "Цоколь" : `${physical} этаж`}${targetLocation.building ? ` корпуса ${targetLocation.building}` : " · корпус уточняется"}`
+            ? `${physical === -1 ? "Цоколь" : `${physical} этаж`}${targetLocation.building ? ` ${buildingLabel(targetLocation.building, "of")}` : " · корпус уточняется"}`
             : Number.isFinite(targetFloor?.level)
               ? `Уровень ${targetFloor.level} плана`
               : "Этаж пока недоступен",
