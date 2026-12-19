@@ -54,6 +54,18 @@ async function visit(
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(15000);
   await page.addInitScript({ path: axePath });
+  // On slow renderers the mobile controls may time out between navigation
+  // and a tap. Activate the existing accessible reveal button, then keep
+  // Playwright's normal hit testing and stability checks for the real tap.
+  await page.addLocatorHandler(
+    page.locator("#map-hud-reveal:not([hidden])"),
+    async (reveal) => {
+      await reveal.press("Enter");
+      await page.waitForFunction(
+        () => document.body.dataset.mapHudHidden !== "true",
+      );
+    },
+  );
   const press = (selector) =>
     touch
       ? page.locator(selector).first().tap()
@@ -170,7 +182,14 @@ async function checkCategories(browser, url, axePath, accessibility, extended) {
       pinSizes[0],
       axePath,
       async (page, press) => {
+        if (extended && campus === "v-78" && kind === "toilet") {
+          await page.waitForFunction(
+            () => document.body.dataset.mapHudHidden === "true",
+          );
+          assert.equal(await page.locator("#sheet-toggle").isVisible(), false);
+        }
         await press("#sheet-toggle");
+        assert.equal(await page.locator("#search").isVisible(), true);
         if (campus === "mp-1") {
           await page.fill("#search", "столовая");
           await page.waitForSelector(".search-empty");
