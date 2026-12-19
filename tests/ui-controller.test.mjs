@@ -1,3 +1,4 @@
+import { numberedDestinations } from "../src/data/numbered-rooms.js";
 import {
   campusEntrance,
   campusHasRoutes,
@@ -228,6 +229,7 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteTrackingSurfaceGuard,
     createRouteLocationDisplay,
     findNextPlaces,
+    numberedDestinations,
     normalizePlaceQuery,
     campusEntrance,
     campusHasRoutes,

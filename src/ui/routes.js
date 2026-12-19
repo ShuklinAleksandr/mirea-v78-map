@@ -1,3 +1,4 @@
+import { numberedDestinations } from "../data/numbered-rooms.js";
 import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
@@ -555,7 +556,7 @@ export function bindRoutes({
             physicalLevel: state.floor?.buildingLevels?.[state.building],
             manifest: state.manifest,
           })
-        : destinations
+        : numberedDestinations(destinations)
             .filter(
               (r) =>
                 r.label && (!q || normalizePlaceQuery(r.label).includes(q)),
@@ -1486,7 +1487,7 @@ export function bindRoutes({
       if (selected) continue;
       const query = normalizePlaceQuery($("#route-" + key).value);
       if (!query) continue;
-      const exact = state.search.filter(
+      const exact = numberedDestinations(state.search).filter(
         (record) =>
           canChooseEndpoint(record) &&
           normalizePlaceQuery(record.label) === query,

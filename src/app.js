@@ -1,3 +1,4 @@
+import { entryForPart } from "./data/numbered-rooms.js";
 import { vendingStops } from "./data/vending.js";
 import { campusArrivals } from "./data/campus-arrivals.js";
 import {
@@ -1133,21 +1134,28 @@ function selectRoom(room, focus = true) {
     actions.className = "room-actions";
     const displayOnly =
       room.routingStatus === "display-only-no-source-transition";
+    const entry = entryForPart(indexed, state.search);
     const canRoute =
       campusHasRoutes(state.campus.id) &&
-      hasRouteEndpoint(indexed, searchRecord, state.floor);
+      hasRouteEndpoint(entry || indexed, entry || searchRecord, state.floor);
     actions.innerHTML =
       (displayOnly ? "" : '<button id="room-from">Я здесь</button>') +
       (canRoute
-        ? '<button id="room-to">Маршрут сюда</button>'
+        ? `<button id="room-to">${entry ? "К двери " + escape(entry.label) : "Маршрут сюда"}</button>`
         : `<small>${campusHasRoutes(state.campus.id) ? "У объекта нет подтверждённой точки маршрута." : "Для этой площадки доступны поэтажные схемы и поиск."}</small>`);
     card.querySelector(".room-location").after(actions);
     const utilities = document.createElement("div");
     utilities.className = "room-utilities";
     utilities.innerHTML = `<button id="room-favorite">${icon("star", 16)}${readSaved("favorites", []).includes(indexed.id) ? "В избранном" : "В избранное"}</button><button id="room-share">${icon("share", 16)}Поделиться</button>`;
     actions.after(utilities);
-    const entrance =
-      isNextInterface() || isClinicAnnex(indexed)
+    const entrance = entry
+      ? {
+          label: "Общий номер на плане",
+          note: "У соседней части с тем же номером есть дверь из коридора. Маршрут закончится у неё. Проход внутри не отмечен.",
+          viaRoomId: entry.id,
+          viaLabel: "дверь на плане",
+        }
+      : isNextInterface() || isClinicAnnex(indexed)
         ? entranceHint(indexed)
         : null;
     if (entrance) {
@@ -1185,7 +1193,7 @@ function selectRoom(room, focus = true) {
         const focusOrigin =
           viewportLayout() === "desktop" ||
           !campusEntrance(state.campus.id, state.search);
-        routes.setEndpoint("to", indexed, {
+        routes.setEndpoint("to", entry || indexed, {
           open: !hasOrigin,
           focus: focusOrigin,
         });

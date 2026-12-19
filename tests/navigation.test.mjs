@@ -1,3 +1,4 @@
+import { entryForPart } from "../src/data/numbered-rooms.js";
 import { campusArrivals } from "../src/data/campus-arrivals.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -248,6 +249,7 @@ function harness({
     presentPlaceIdentity,
     getHallAdjacencyView,
     mergedFloorView,
+    entryForPart,
     entranceHint,
     facilityDestinations,
     isClinicAnnex,

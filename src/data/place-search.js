@@ -1,3 +1,4 @@
+import { numberedDestinations } from "./numbered-rooms.js";
 export const PLACE_CATEGORIES = [
   {
     id: "cafeteria",
@@ -133,7 +134,7 @@ export function findPlaces(
   const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
     searchWords(query).join(" "),
   );
-  return records
+  return numberedDestinations(records)
     .filter((room) => {
       const kind = placeCategory(room);
       if (category && kind !== category) return false;

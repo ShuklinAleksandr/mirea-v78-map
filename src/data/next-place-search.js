@@ -1,3 +1,4 @@
+import { numberedDestinations } from "./numbered-rooms.js";
 import { findPlaces, normalizePlaceQuery } from "./place-search.js";
 import { placeLocation } from "./place-location.js";
 
@@ -28,7 +29,7 @@ export function findNextPlaces(
   const found =
     queryKey || category
       ? findPlaces(records, { query, category, floorId })
-      : records.slice();
+      : numberedDestinations(records).slice();
   return found
     .map((room, index) => ({
       room,

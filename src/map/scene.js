@@ -1,3 +1,4 @@
+import { secondaryRoomIds } from "../data/numbered-rooms.js";
 import {
   indoorOpenings,
   cutawayBox,
@@ -2843,6 +2844,7 @@ export class AtlasScene {
       faceRooms = [];
     const shapes = peers ? [...roomShapes, ...peers.polygons] : roomShapes;
     const showClinicDoor = hasClinicEntrance(renderFloor.polygons);
+    const secondaryParts = secondaryRoomIds(shapes);
     for (const [index, shape] of shapes.entries()) {
       const p = index < roomShapes.length ? renderFloor.polygons[index] : shape;
       const indexed = flatGeometry(shape);
@@ -2871,6 +2873,7 @@ export class AtlasScene {
       if (
         displayPlace.label &&
         !(showClinicDoor && isClinicAnnex(displayPlace)) &&
+        !secondaryParts.has(p.id) &&
         (indoorRoom ||
           !building ||
           p.building === building ||
