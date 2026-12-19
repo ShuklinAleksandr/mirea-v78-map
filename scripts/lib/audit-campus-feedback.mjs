@@ -203,6 +203,57 @@ async function checkCategories(browser, url, axePath, accessibility, extended) {
           await page.locator("#place-map-items button").count(),
           records.length,
         );
+        if (kind === "toilet" && campus === "v-86") {
+          assert.match(await page.innerText("#place-map-items"), /Л-001/);
+          const first = page.locator("#place-map-items button").first();
+          for (const [width, height] of [
+            [844, 265],
+            [568, 320],
+            [390, 844],
+          ]) {
+            await page.setViewportSize({ width, height });
+            await first.waitFor();
+            const visible = await first.evaluate((item) => {
+              const { left, top, width, height } = item.getBoundingClientRect();
+              const hit = document.elementFromPoint(
+                left + width / 2,
+                top + height / 2,
+              );
+              const apply = document
+                .querySelector("#place-map-apply")
+                .getBoundingClientRect();
+              const dialog = item.closest("dialog");
+              return (
+                item.contains(hit) &&
+                apply.bottom <= dialog.getBoundingClientRect().bottom &&
+                dialog.scrollWidth <= dialog.clientWidth + 1
+              );
+            });
+            assert.ok(
+              visible,
+              `First result and filters must fit at ${width}×${height}`,
+            );
+          }
+          await page
+            .locator("#place-map-items button")
+            .last()
+            .scrollIntoViewIfNeeded();
+          await page.selectOption("#place-map-type", "М");
+          assert.equal(
+            await page
+              .locator("#place-map-items")
+              .evaluate((list) => list.scrollTop),
+            0,
+          );
+          assert.match(await first.innerText(), /К-119/);
+          await press("#place-map-apply");
+          await checkPins(
+            page,
+            records.filter((r) => r.label.endsWith("Туалет М")),
+            "V-86 men's WC",
+          );
+          await press("#place-map-list");
+        }
         if (kind === "toilet" && campus === "v-78") {
           await accessibility(page, "all WC");
           await page.selectOption("#place-map-type", "Ж");
@@ -423,6 +474,15 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
             innerHeight * 0.7,
         ),
       );
+      await press("#room-to");
+      if (await page.locator("#route-use-entrance").isVisible())
+        await press("#route-use-entrance");
+      await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+      assert.match(
+        await page.evaluate(() => window.__atlas.routes.getRoute().end.label),
+        /^К-119/,
+      );
+      await accessibility(page, "destination with photographed number");
     },
   );
   console.log(

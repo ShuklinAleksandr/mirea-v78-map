@@ -68,9 +68,11 @@ export const layout = `
 <dialog id="building-rooms-dialog" aria-labelledby="building-rooms-title"><div class="dialog-heading"><h2 id="building-rooms-title">Аудитории</h2><button type="button" id="building-rooms-close" class="icon-button" aria-label="Закрыть список аудиторий">${icon("close")}</button></div><div class="building-rooms-content"><label id="building-rooms-filter">Этаж<select id="building-rooms-floor"></select></label><div id="building-rooms-list"></div></div></dialog>
 <dialog id="place-map-dialog" aria-labelledby="place-map-title">
   <div class="dialog-heading"><h2 id="place-map-title">Места на карте</h2><button id="place-map-close" class="icon-button" type="button" aria-label="Закрыть список">${icon("close")}</button></div>
-  <label class="floor-wing" id="place-map-type-label">Тип<select id="place-map-type"></select></label>
-  <label class="floor-wing" id="place-map-level-label">План<select id="place-map-level"></select></label>
-  <button type="button" class="primary-button" id="place-map-apply">Показать на карте</button>
+  <div id="place-map-filters">
+    <label class="floor-wing" id="place-map-type-label">Тип<select id="place-map-type"></select></label>
+    <label class="floor-wing" id="place-map-level-label">План<select id="place-map-level"></select></label>
+    <button type="button" class="primary-button" id="place-map-apply">Показать на карте</button>
+  </div>
   <div id="place-map-items"></div>
 </dialog>
 <dialog id="next-floor-dialog" aria-labelledby="next-floor-title"><div class="dialog-heading"><h2 id="next-floor-title">Этажи</h2><button type="button" id="next-floor-close" class="icon-button" aria-label="Закрыть этажи">${icon("close")}</button></div><label class="floor-wing">Корпус<select id="next-floor-wing"></select></label><p class="floor-entry-tip" id="floor-entry-tip" hidden>Главный вход в корпус А на 2 этаже</p><div id="next-floor-list" class="next-floor-list"></div><button type="button" id="next-floor-rooms" class="secondary-button next-floor-rooms">Аудитории корпуса</button><p class="micro-note">Выбор этажа меняет план карты. GPS не определяет ваш этаж.</p></dialog>

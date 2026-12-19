@@ -9,6 +9,7 @@ import {
 } from "./stair-partition-routing.js";
 import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
+import { v86Observation } from "./vernadsky86-places.js";
 
 import {
   stairEndpointCandidates,
@@ -288,6 +289,16 @@ function turnsForSegment(segment) {
 function endpointAnchors(graph, value, otherId) {
   const id = roomKey(value),
     room = graph.rooms[id];
+  // Keep the map marker, spoken instructions and shared route consistent
+  // with the number on the door, without renaming the original graph node.
+  if (
+    graph.campusId === "v-86" &&
+    room &&
+    value?.kind !== "plan-landmark-door"
+  ) {
+    const observed = v86Observation({ ...room, id });
+    if (observed?.label) return [{ ...room, label: observed.label }];
+  }
   if (value?.kind !== "plan-landmark-door")
     return room ? [room] : stairEndpointCandidates(graph, value);
   if (!room) return [];
@@ -665,7 +676,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   const steps = [
     {
       kind: "start",
-      text: `Начните у ${from.label}${startDoor ? " · у двери" : ""}`,
+      text:
+        from.label === "Главный вход"
+          ? "Начните у главного входа"
+          : startDoor
+            ? `${from.label}. Начните у двери`
+            : `Начало пути · ${from.label}`,
       floorId: routeNodes[0].floorId,
       position: routeNodes[0].position,
     },

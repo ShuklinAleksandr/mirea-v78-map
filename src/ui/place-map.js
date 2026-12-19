@@ -53,6 +53,7 @@ export function bindPlaceMap({
     buttons.clear();
     layer.replaceChildren();
     list.replaceChildren();
+    list.scrollTop = 0;
     toolbar.hidden = true;
     delete document.body.dataset.placeMap;
     if (focus) $("#viewport").focus({ preventScroll: true });
@@ -150,6 +151,7 @@ export function bindPlaceMap({
     showResults(items);
     dialog.showModal();
     dialog.scrollTop = 0;
+    $("#place-map-filters").scrollTop = 0;
   }
   function show(places, category, floorId = "", kind = "") {
     clear();
@@ -231,10 +233,13 @@ export function bindPlaceMap({
       if (button.dataset.group !== key) {
         const floor = state.campus.floors.find((f) => f.id === first.floorId);
         const identity = presentPlaceIdentity(first, floor);
+        const info = placeLocation(identity, floor, placeLandmarks.hints);
         const caption =
           items.length > 1
             ? `${active.title} · ${items.length}. Открыть список`
-            : `${identity.label}. ${placeLocation(identity, floor).summary}`;
+            : [identity.label, info.summary, info.landmark]
+                .filter(Boolean)
+                .join(". ");
         button.title = caption;
         button.setAttribute("aria-label", caption);
         button.dataset.group = key;

@@ -176,6 +176,33 @@ test("V-86 furnishings respect the selected floor and remain separate from navig
   assert.equal(createV86Interior(plan("v-78", 1)), null);
 });
 
+test("the V-86 entrance, WC markers and instructions use the same names as the place cards", () => {
+  const graph = read("routing/v-86");
+  const floors = [plan("v-86", 1)];
+  const entrance = records.find((r) => r.kind === "entrance");
+  for (const [suffix, code] of [
+    ["2np", "К-119"],
+    ["2mm", "К-120"],
+  ]) {
+    const wc = records.find((r) => r.id.endsWith("--" + suffix));
+    const trip = (a, b) =>
+      withCheckpointCues(
+        findIRouteOptions(graph, a, b, { floors, walkingFloors: floors }),
+        graph,
+        floors,
+      );
+    const outbound = trip(entrance, wc);
+    assert.ok(outbound.ok);
+    assert.match(outbound.steps[0].text, /^Начните у главного входа/);
+    assert.ok(outbound.end.label.startsWith(code));
+    assert.ok(outbound.steps.at(-1).text.includes(code));
+    const inbound = trip(wc, entrance);
+    assert.equal(inbound.start.label, outbound.end.label);
+    assert.ok(inbound.steps[0].text.startsWith(code));
+    assert.equal(graph.rooms[wc.id].label, wc.label);
+  }
+});
+
 test("walking prompts use nearby corridor-side doors, preserving the original itinerary and route alternatives", () => {
   const graph = read("routing/v-86");
   const dest = records.find((r) => r.label === "Л-113");
