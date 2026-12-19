@@ -1,3 +1,4 @@
+import { campusArrivals } from "../src/data/campus-arrivals.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -247,6 +248,7 @@ function harness({
     hasRouteEndpoint,
     campusHasRoutes,
     updateCampusDirectory: (campus) => directoryUpdates.push(campus.id),
+    campusArrivals,
     campusEntrance,
     resolveSavedMapPlace,
     isNextInterface,

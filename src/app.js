@@ -1,3 +1,4 @@
+import { campusArrivals } from "./data/campus-arrivals.js";
 import {
   resolveSavedMapPlace,
   resolveSavedRoutePlace,
@@ -384,7 +385,7 @@ function refreshLocationFloorContext() {
 function refreshCampusCutaway() {
   // Compare settled views. The final frames of an eased zoom are separated
   // by a fraction of a pixel, even after a large change in scale.
-  if (!scene || state.campus?.id !== "v-86" || scene.transition) return;
+  if (!scene || !campusArrivals[state.campus?.id] || scene.transition) return;
   const span = scene.cameraViewDistance() * scene.cameraHalfFovTangent() * 2;
   const previous = state.zoomSpan;
   state.zoomSpan = span;
@@ -650,12 +651,18 @@ function updateUI() {
       : "Масштаб источника: метры · высоты приблизительны";
 
   const approach = $("#entrance-view");
+  const arrival = campusArrivals[state.campus.id];
   approach.hidden =
-    state.campus.id !== "v-86" ||
+    !arrival ||
+    scene.plan ||
+    !!scene.locationPicking ||
+    !!scene.placeMap?.active ||
     state.mode !== "overview" ||
     !!routes?.getRoute();
   if (!approach.hidden) {
-    const title = scene.streetApproach ? "Войти в холл" : "Главный вход";
+    const title = scene.streetApproach
+      ? (arrival.insideLabel ?? "Войти в холл")
+      : (arrival.streetLabel ?? "Главный вход");
     approach.innerHTML =
       icon(scene.streetApproach ? "entrance" : "pin", 18) +
       `<span>${title}</span>`;
@@ -1217,7 +1224,7 @@ $(".brand").onclick = (e) => {
 };
 $("#fit").onclick = () => {
   if (scene.placeMap?.active) return scene.placeMap.fit();
-  if (state.mode === "overview" && state.campus.id === "v-86") {
+  if (state.mode === "overview" && !scene.plan && !routes?.getRoute()) {
     scene.setOverview(state.building);
     updateUI();
     return;
@@ -1238,15 +1245,24 @@ $("#labels").onchange = () => {
 };
 $("#facades").onchange = () => {
   scene.facadesOn = $("#facades").checked;
-  if (state.mode === "overview")
+  if (state.mode === "overview") {
+    const street = scene.streetApproach;
     scene.setOverview(state.building, { fit: false });
+    scene.streetApproach = street;
+    updateUI();
+  }
 };
 $("#entrance-view").onclick = () => {
   if (!scene.streetApproach) return $("#street-view").click();
   state.building = null;
-  if (!chooseFloor("v-86-floor1", { fit: false, showNeighbors: true })) return;
-  scene.fit([-11.5, 50, 14.5, 69], true, roomPadding(), {
-    direction: [0, 1.7, 1],
+  const arrival = campusArrivals[state.campus.id];
+  if (
+    !arrival ||
+    !chooseFloor(arrival.floorId, { fit: false, showNeighbors: true })
+  )
+    return;
+  scene.fit(arrival.inside, true, roomPadding(), {
+    direction: [0, 1.7, arrival.direction[2]],
   });
   $("#viewport").focus({ preventScroll: true });
 };
@@ -1255,7 +1271,7 @@ $("#street-view").onclick = () => {
   updateUI();
   saveView();
 };
-$("#aerial-view").onclick = () => scene.fit();
+$("#aerial-view").onclick = () => $("#fit").click();
 function openInterior({ returning = false } = {}) {
   if (state.mode === "floor" && state.floor) return true;
   const previous = returning && state.interiorReturnView;

@@ -1,3 +1,5 @@
+import { campusArrivals } from "../data/campus-arrivals.js";
+import { fitSilhouette } from "./silhouette-fit.js";
 import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
 import { icon } from "../ui/icons.js";
@@ -610,33 +612,14 @@ export class AtlasScene {
   streetView() {
     this.setProjection(false);
     if (this.mode !== "overview") this.setOverview();
-    if (this.campus.id === "v-86") {
-      const portrait = this.perspectiveCamera.aspect < 0.82;
-      this.streetApproach = true;
-      this.fit([-11.4, 67, 14.9, 79], true, null, {
-        direction: [0.17, portrait ? 0.29 : 0.16, 1],
-        verticalBounds: [0, 12],
-      });
-      return;
-    }
-    const entrance = this.floors
-      .flatMap((f) => f.polygons)
-      .find((p) => p.kind === "entrance" && p.label === "Главный вход");
-    if (entrance?.center) {
-      const [x, z] = entrance.center;
-      this.moveCamera(
-        new THREE.Vector3(x + 20, 10, z + 120),
-        new THREE.Vector3(x, 8, z - 35),
-      );
-    } else {
-      const b = this.allBounds(),
-        x = (b[0] + b[2]) / 2,
-        z = b[3];
-      this.moveCamera(
-        new THREE.Vector3(x, 12, z + 95),
-        new THREE.Vector3(x, 8, z - 35),
-      );
-    }
+    const arrival = campusArrivals[this.campus.id];
+    if (!arrival) return;
+    const [dx, dy, dz] = arrival.direction;
+    this.streetApproach = true;
+    this.fit(arrival.outside, true, null, {
+      direction: [dx, this.perspectiveCamera.aspect < 0.82 ? 0.29 : dy, dz],
+      verticalBounds: [0, arrival.height],
+    });
   }
   setCampus(campus, floors) {
     this.discardMapViews();
@@ -2443,10 +2426,11 @@ export class AtlasScene {
         const fullExterior =
           !this.plan &&
           !building &&
-          this.model.children.find((o) => o.userData.planDerivedExterior);
+          this.model.children.find((o) => o.userData.fitPoints?.length);
         const campusView =
           fullExterior &&
           {
+            "v-78": { wide: [0.23, 0.84, 1], tall: [-1, 1.43, 0.24] },
             "v-86": { wide: [0.38, 0.81, 1], tall: [-1, 1.53, 0.28] },
             "s-20": { wide: [0.69, 0.52, 0.78], tall: [0.1, 0.69, 1] },
             "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.86, 0.72, -0.48] },
@@ -2521,6 +2505,17 @@ export class AtlasScene {
                 ? this.specialExterior
                 : null,
           });
+        if (this.campus.id === "v-78") {
+          exterior.group.userData.fitPoints = (
+            exteriorData.displayShells || exteriorData.shells
+          ).flatMap(({ points, base = 0, height }) =>
+            points.flatMap(([x, z]) => [
+              [x, base, z],
+              [x, base + height + 1, z],
+            ]),
+          );
+          exterior.group.userData.fitPoints.push([40, 0, 107], [59, 0, 107]);
+        }
         staging.add(exterior.group);
         if (this.campus.id === "v-86" && this.facadesOn !== false) {
           staging.add(
@@ -2621,7 +2616,7 @@ export class AtlasScene {
     }
     for (const [b, p] of Object.entries(this.buildingCenters))
       this.addLabel(
-        `Корпус ${b}`,
+        b === "Основной" ? "Главный корпус" : `Корпус ${b}`,
         p,
         this.plan ? 0.5 : this.floorHeight * this.floors.length + 1,
         "building",
@@ -3554,6 +3549,23 @@ export class AtlasScene {
             .crossVectors(new THREE.Vector3(0, 1, 0), direction)
             .normalize(),
           up = new THREE.Vector3().crossVectors(direction, right);
+        if (
+          options?.campusView &&
+          options?.fitPoints?.length &&
+          !preserveDistance
+        ) {
+          const fit = fitSilhouette(corners, direction, right, up, {
+            tanY: this.cameraHalfFovTangent(),
+            aspect,
+            usableX,
+            usableY,
+            offsetX,
+            offsetY,
+          });
+          target.add(fit.shift);
+          best = { direction, distance: fit.distance, silhouette: true };
+          break;
+        }
         let d = 0;
         for (const c of corners)
           d = Math.max(
@@ -3565,7 +3577,8 @@ export class AtlasScene {
       }
       const dist = preserveDistance
         ? options.viewDistance
-        : best.distance * (options?.fitPoints ? 1.11 : 1.18);
+        : best.distance *
+          (best.silhouette ? 1 : options?.fitPoints ? 1.11 : 1.18);
       this.fittedZoomDistance = dist;
       this.camera.far = Math.max(2500, dist * 5);
       this.camera.updateProjectionMatrix();
@@ -3598,7 +3611,7 @@ export class AtlasScene {
     const target = current.clone();
     // At the cutaway the orbit pivot moves from roof height to floor height.
     // Follow the same sight line so the point under the reticle stays put.
-    if (this.manualCamera && !this.plan && this.campus?.id === "v-86") {
+    if (this.manualCamera && !this.plan && campusArrivals[this.campus?.id]) {
       const direction = this.camera.position.clone().sub(current).normalize();
       if (direction.y > 0.35)
         target.addScaledVector(direction, -current.y / direction.y);
