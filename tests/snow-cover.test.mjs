@@ -52,3 +52,29 @@ test("wind marks remain fixed between redraws and dispose on thaw", () => {
   setSnowCover(a, false);
   assert.equal(a.material.map, sign);
 });
+
+test("the hall membrane returns with the correct UVs after a thaw and is released on a winter eviction", () => {
+  const membrane = new THREE.Texture();
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial({ map: membrane }),
+  );
+  mesh.userData.exteriorRole = "roof";
+  const originalUV = mesh.geometry.getAttribute("uv");
+  let releases = 0;
+  membrane.addEventListener("dispose", () => releases++);
+  for (let i = 0; i < 3; i++) {
+    setSnowCover(mesh, true);
+    assert.ok(mesh.material.map.userData.snowCover);
+    assert.notEqual(mesh.geometry.getAttribute("uv"), originalUV);
+    setSnowCover(mesh, false);
+    assert.equal(mesh.material.map, membrane);
+    assert.equal(mesh.geometry.getAttribute("uv"), originalUV);
+    assert.equal(releases, 0);
+  }
+  setSnowCover(mesh, true);
+  mesh.material.map.dispose();
+  mesh.material.dispose();
+  mesh.geometry.dispose();
+  assert.equal(releases, 1);
+});

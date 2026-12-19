@@ -1,3 +1,4 @@
+import { finishEntryGlass } from "./facade-finishes.js";
 import { landmarkKit } from "./landmark-kit.js";
 import { addTrees, siteShade } from "./site-landscape.js";
 
@@ -218,6 +219,7 @@ export function createStromynkaExterior({ detail = true } = {}) {
     [18, 39, 4.5],
   ];
   const group = kit.finish();
+  if (detail) finishEntryGlass(group);
   addTrees(group, trees);
   const shade = siteShade("s-20", trees, detail);
   if (shade) group.add(shade);

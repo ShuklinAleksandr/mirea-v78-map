@@ -1,3 +1,4 @@
+import { finishEntryGlass } from "./facade-finishes.js";
 import { landmarkKit } from "./landmark-kit.js";
 import { siteShade } from "./site-landscape.js";
 import { addStreetTrees } from "./campus-grounds.js";
@@ -110,6 +111,7 @@ export function createPirogovskayaExterior({ detail = true } = {}) {
   facade(kit, detail);
   avenue(kit, detail);
   const group = kit.finish();
+  if (detail) finishEntryGlass(group);
   const trees = [
     [-67, -58.9, 1.46],
     [-58, -58.51, 1.62],

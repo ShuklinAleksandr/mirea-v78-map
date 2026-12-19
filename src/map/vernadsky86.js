@@ -1,3 +1,4 @@
+import { finishEntryGlass } from "./facade-finishes.js";
 import { landmarkKit } from "./landmark-kit.js";
 import { addTrees, siteShade } from "./site-landscape.js";
 import sites from "../data/campus-sites.json" with { type: "json" };
@@ -292,6 +293,7 @@ export function createV86Court() {
   const kit = landmarkKit("В-86 · внутренний двор", -0.13);
   tiers(kit, true);
   const group = kit.finish();
+  if (detail) finishEntryGlass(group);
   addTrees(group, kit.trees);
   return group;
 }
@@ -410,6 +412,7 @@ export function createV86Exterior({ detail = true, facades = true } = {}) {
   for (let i = 0; i < planting.length; i += detail ? 1 : 4)
     spruce(kit, ...planting[i]);
   const group = kit.finish();
+  if (detail) finishEntryGlass(group);
   addTrees(group, kit.trees);
   const shadow = siteShade("v-86", kit.trees, detail);
   if (shadow) group.add(shadow);

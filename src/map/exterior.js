@@ -1,3 +1,5 @@
+import { cladStone } from "./facade-finishes.js";
+import { addRibbonWindows } from "./ribbon-windows.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { subtractWallSpans, wallSpans } from "./wall-spans.js";
@@ -65,10 +67,6 @@ function signedRingArea(ring) {
     const b = ring[(i + 1) % ring.length];
     return s + a[0] * b[1] - b[0] * a[1];
   }, 0);
-}
-function outwardNormal(ring, isHole, dx, dz, len) {
-  const sign = (signedRingArea(ring) > 0 ? 1 : -1) * (isHole ? -1 : 1);
-  return [(sign * dz) / len, (-sign * dx) / len];
 }
 function roofBoundarySegments(shells) {
   const regions = shells.map((p) => ({
@@ -286,7 +284,13 @@ function roundedHall(feature, photoDetail) {
 /** Outer skins are separate from room data. Photo-based repeating features are approximate. */
 export function createExterior(
   data,
-  { photoDetail = false, style = {}, hall = null, special = null } = {},
+  {
+    photoDetail = false,
+    facades = photoDetail,
+    style = {},
+    hall = null,
+    special = null,
+  } = {},
 ) {
   const group = new THREE.Group();
   const shells = [];
@@ -368,12 +372,13 @@ export function createExterior(
       undersideGeos.push(underside);
     }
   }
-  const shellMesh = merged(shells, material(0xe5e4da), group);
-  const roof = merged(
-    roofGeos,
-    material(photoDetail ? 0x84979c : 0xb8c6b6),
+  const shellMesh = merged(
+    shells,
+    material(facades ? 0xeeeae0 : 0xe5e4da),
     group,
   );
+  if (shellMesh && photoDetail) cladStone(shellMesh);
+  const roof = merged(roofGeos, material(facades ? 0x70849a : 0xb8c6b6), group);
   if (roof) roof.userData.exteriorRole = "roof";
   const underside = merged(
     undersideGeos,
@@ -384,54 +389,14 @@ export function createExterior(
     underside.name = "Elevated connections · underside";
     underside.userData.exteriorRole = "underside";
   }
-  const windows = [],
-    parapets = [];
+  const parapets = [];
+  if (facades)
+    addRibbonWindows(group, facadeBands, {
+      style,
+      detail: photoDetail,
+      customFacade,
+    });
   if (photoDetail) {
-    for (const band of facadeBands) {
-      const low = band.base,
-        high = band.top;
-      for (const polygon of band.rings) {
-        for (const [ringIndex, ring] of [
-          polygon.points,
-          ...(polygon.holes || []),
-        ].entries()) {
-          for (let i = 0; i < ring.length; i++) {
-            const a = ring[i],
-              b = ring[(i + 1) % ring.length],
-              dx = b[0] - a[0],
-              dz = b[1] - a[1],
-              len = Math.hypot(dx, dz);
-            if (len < 1.1) continue;
-            const angle = -Math.atan2(dz, dx);
-            // Standard window bands are a photo-based approximation, never a source opening.
-            const rowY = low + (high - low) * 0.56,
-              [nx, nz] = outwardNormal(ring, ringIndex > 0, dx, dz, len);
-            if (len > 4) {
-              const count = Math.floor(
-                  (len - 1.3) / (style.windowPitch || 1.55),
-                ),
-                step = (len - 1.3) / Math.max(count, 1);
-              for (let j = 0; j < count; j++) {
-                const t = (0.65 + (j + 0.5) * step) / len;
-                if (customFacade(a[0] + dx * t, a[1] + dz * t, rowY, dx, dz))
-                  continue;
-                const g = new THREE.PlaneGeometry(
-                  Math.max(0.5, step - (style.windowGap || 0.12)),
-                  Math.min(style.windowHeight || 1.38, (high - low) * 0.42),
-                );
-                g.rotateY(angle);
-                g.translate(
-                  a[0] + dx * t + nx * 0.07,
-                  rowY,
-                  a[1] + dz * t + nz * 0.07,
-                );
-                windows.push(g);
-              }
-            }
-          }
-        }
-      }
-    }
     for (const { a, b, top } of roofBoundarySegments(shellData)) {
       const dx = b[0] - a[0],
         dz = b[1] - a[1],
@@ -443,16 +408,6 @@ export function createExterior(
       parapets.push(g);
     }
   }
-  merged(
-    windows,
-    material(0x668995, {
-      metalness: 0.15,
-      roughness: 0.32,
-      side: THREE.DoubleSide,
-    }),
-    group,
-    { shadow: false },
-  );
   merged(parapets, material(0xcdd3ca), group);
   if (photoDetail) {
     const details = new THREE.Group();

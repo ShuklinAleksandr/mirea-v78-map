@@ -1,3 +1,4 @@
+import { finishGlass } from "./facade-finishes.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -624,6 +625,13 @@ export function createEntranceHall(
     surfaces[1].userData.exteriorRole = "roof";
     if (photoDetail) finishRoofSurface(surfaces[1]);
   }
+  if (landmarks && surfaces[2]) {
+    surfaces[2].material.color.setHex(0x82a8bb);
+    surfaces[2].material.userData.darkColor = 0xffdb9c;
+    if (photoDetail) finishGlass(surfaces[2], 2.2);
+  }
+  if (landmarks && surfaces[3])
+    surfaces[3].material.userData.darkColor = 0x9caab5;
   const mosaic = landmarks ? createExteriorMosaic(hall) : null;
   if (mosaic) group.add(mosaic);
   return { group, pickables: surfaces.filter(Boolean) };

@@ -47,20 +47,37 @@ function snowTile() {
   return pixels;
 }
 
-// Bind only to untextured exterior materials. The scene disposes its own
-// textures, while the small byte array is shared between campus switches.
+// A roof may already have its own membrane texture and UVs. Keep both
+// until the thaw. Evicting a view in winter must release both maps.
+const coveredSurfaces = new WeakMap();
 export function setSnowCover(mesh, active) {
   const { material, geometry } = mesh;
   if (!material || !geometry || Array.isArray(material)) return;
   if (!active) {
     if (material.map?.userData.snowCover) {
       material.map.dispose();
-      material.map = null;
+      const original = coveredSurfaces.get(material);
+      material.map = original?.map ?? null;
+      if (original?.uv) geometry.setAttribute("uv", original.uv);
+      if (original?.release)
+        material.removeEventListener("dispose", original.release);
+      coveredSurfaces.delete(material);
       material.needsUpdate = true;
     }
     return;
   }
-  if (material.map) return;
+  if (material.map?.userData.snowCover) return;
+  if (material.map && mesh.userData.exteriorRole !== "roof") return;
+  const original = { map: material.map, uv: geometry.getAttribute("uv") };
+  if (original.map) {
+    original.release = () => {
+      original.map.dispose();
+      material.removeEventListener("dispose", original.release);
+      coveredSurfaces.delete(material);
+    };
+    material.addEventListener("dispose", original.release);
+  }
+  coveredSurfaces.set(material, original);
   const pos = geometry.getAttribute("position");
   const uv = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {

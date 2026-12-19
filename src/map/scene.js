@@ -2528,6 +2528,7 @@ export class AtlasScene {
             detail: this.qualityProfile?.detail !== false,
           }) ??
           createExterior(exteriorData, {
+            facades: landmarks,
             photoDetail,
             style: this.exteriorStyle,
             hall,
@@ -2645,6 +2646,8 @@ export class AtlasScene {
     if (!this.plan && this.campus.id === "v-78" && this.campusGrounds) {
       const grounds = createCampusGrounds(this.campusGrounds, {
         flatGeometry,
+        facades: this.facadesOn !== false,
+        shells: exteriorData?.displayShells || exteriorData?.shells,
         detail: this.qualityProfile?.detail !== false,
       });
       if (grounds) this.context.add(grounds);

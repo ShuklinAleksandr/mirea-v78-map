@@ -1,3 +1,4 @@
+import { cladStone } from "./facade-finishes.js";
 import * as THREE from "three";
 import massing from "../data/campus-massing.json" with { type: "json" };
 import { campusExteriorProfiles } from "../data/campus-exteriors.js";
@@ -683,6 +684,8 @@ export function createCampusExterior(
     }
     const mesh = new THREE.Mesh(geometry, material);
     mesh.userData.exteriorRole = role;
+    if (role === "wall" && campusId === "v-86" && detail && facades)
+      cladStone(mesh);
     if (role === "roof") mesh.userData.separateSnow = true;
     if (role === "snow") {
       mesh.userData.groundsSeason = "winter";

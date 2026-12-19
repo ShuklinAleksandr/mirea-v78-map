@@ -1,3 +1,5 @@
+import { createV78Landmarks } from "./vernadsky78.js";
+import { siteShade } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -433,57 +435,12 @@ function parking({ add }, spaces, detail) {
   }
 }
 
-function roadsidePavilion({ add }, gate) {
-  // Two long edges of the registered outline share the street's orientation.
-  const ring = gate.points;
-  const minZ = Math.min(...ring.map((p) => p[1])),
-    maxZ = Math.max(...ring.map((p) => p[1]));
-  const face = ring
-    .filter((p) => p[1] < minZ + (maxZ - minZ) / 2)
-    .sort((a, b) => a[0] - b[0]);
-  const a = face[0],
-    b = face.at(-1);
-  const yaw = Math.atan2(a[1] - b[1], b[0] - a[0]),
-    length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const cx = (a[0] + b[0]) / 2,
-    cz = (a[1] + b[1]) / 2;
-  const depth = Math.max(
-    ...ring.map(
-      (p) => (p[0] - cx) * Math.sin(yaw) + (p[1] - cz) * Math.cos(yaw),
-    ),
-  );
-  const part = (u, v, y, w, h, d, color) =>
-    add(
-      "box",
-      color,
-      cx + u * Math.cos(yaw) + v * Math.sin(yaw),
-      y,
-      cz - u * Math.sin(yaw) + v * Math.cos(yaw),
-      w,
-      h,
-      d,
-      yaw,
-    );
-  part(0, depth / 2, 0.17, length, 0.41, depth, 0xa9ada9);
-  part(0, depth / 2, 1.6, length - 0.18, 2.7, depth - 0.18, 0x577480);
-  part(0, depth / 2, 3.02, length + 0.35, 0.48, depth + 0.32, 0x71808a);
-  part(0, depth / 2, 3.31, length + 0.52, 0.16, depth + 0.55, 0xcbd2d1);
-  for (const v of [0, depth]) {
-    for (let i = 0; i <= 8; i++) {
-      const u = (i / 8 - 0.5) * (length - 0.3);
-      part(u, v, 1.56, i % 4 === 0 ? 0.37 : 0.15, 2.57, 0.18, 0xc5c7c0);
-    }
-    part(0, v, 2.49, length - 0.2, 0.1, 0.15, 0xc3c6c1);
-    for (const u of [-length * 0.23, length * 0.23]) {
-      part(u, v, 1.21, 1.6, 2.19, 0.23, 0x384d5c);
-      part(u, v, 1.2, 0.12, 2.13, 0.27, 0xabb7b8);
-    }
-  }
-}
-
 // The generator already clips paths and marks spaces. No polygon booleans,
 // textures, map tiles or separate model downloads during a scene transition.
-export function createCampusGrounds(data, { flatGeometry, detail = true }) {
+export function createCampusGrounds(
+  data,
+  { flatGeometry, detail = true, facades = true, shells = [] },
+) {
   if (
     !data?.surfaces ||
     !data?.gate?.points?.length ||
@@ -551,7 +508,17 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
   furniture(batches, detail);
   trees(batches, data.trees, detail);
   parking(batches, data.spaces, detail);
-  roadsidePavilion(batches, data.gate);
+  if (facades) group.add(createV78Landmarks(data.gate, { detail }));
+  else {
+    const { points } = data.gate;
+    const x = points.reduce((s, p) => s + p[0], 0) / points.length;
+    const z = points.reduce((s, p) => s + p[1], 0) / points.length;
+    batches.add("box", 0xabb9c5, x, 2, z, 18, 4, 8, 0.073);
+  }
+  if (shells.length) {
+    const shade = siteShade("v-78", [], detail, shells);
+    if (shade) group.add(shade);
+  }
   batches.finish();
   return group;
 }
