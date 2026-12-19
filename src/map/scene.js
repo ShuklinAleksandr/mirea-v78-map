@@ -1,6 +1,8 @@
+import { pirogovskayaPassages } from "./pirogovskaya-passages.js";
 import { secondaryRoomIds } from "../data/numbered-rooms.js";
 import {
   indoorOpenings,
+  streetThreshold,
   cutawayBox,
   cutawayThickness,
   wallContactShade,
@@ -23,7 +25,7 @@ import { createCampusGrounds, createMappedSite } from "./campus-grounds.js";
 import campusSites from "../data/campus-sites.json" with { type: "json" };
 import { createExterior } from "./exterior.js";
 import { fourthFloorWings } from "./physical-floor.js";
-import { createV86Interior } from "./vernadsky86-interior.js";
+import { createCampusInterior } from "./campus-interior.js";
 import { createV86Exterior } from "./vernadsky86.js";
 import { createCampusExterior } from "./campus-exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
@@ -2924,8 +2926,12 @@ export class AtlasScene {
     const drawn = indoorOpenings(
       peers
         ? [...stairPartitions.walls, ...peers.walls]
-        : stairPartitions.walls,
+        : streetThreshold(
+            renderFloor,
+            pirogovskayaPassages(renderFloor, stairPartitions.walls),
+          ),
       peers ? [...display.doors, ...peers.doors] : display.doors,
+      renderFloor.id,
     );
     this.addWalls(drawn.walls, drawn.doors);
     if (peers) {
@@ -2995,9 +3001,10 @@ export class AtlasScene {
     }
     if (!this.plan) {
       this.hallDetails = createIndoorHallDetails(renderFloor, display);
-      const extras = createV86Interior(
-        { ...renderFloor, doors: drawn.doors },
+      const extras = createCampusInterior(
+        { ...renderFloor, walls: drawn.walls, doors: drawn.doors },
         flatGeometry,
+        roomShapes,
       );
       if (extras) this.hallDetails.add(extras);
       this.hallDetails.visible = this.qualityProfile?.detail !== false;

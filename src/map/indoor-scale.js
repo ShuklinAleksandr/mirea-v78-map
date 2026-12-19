@@ -11,7 +11,24 @@ const ends = ["a", "b"];
 const span = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const pointKey = (p) => Math.round(p[0] * 1000) + ":" + Math.round(p[1] * 1000);
 
-export function indoorOpenings(walls, doors) {
+// These two entries are the broad half-flights on the photographed K plan.
+// A changed source position falls back to the regular door presentation.
+export function kLanding(door) {
+  const z =
+    door.id === "v-86-floor1-door-20"
+      ? 23.6205
+      : door.id === "v-86-floor1-door-33"
+        ? 37.0206
+        : null;
+  return z !== null &&
+    Math.abs((door.a[1] + door.b[1]) / 2 - z) < 0.02 &&
+    Math.abs(door.a[0] - 25.73) < 0.02 &&
+    Math.abs(door.b[0] - 25.73) < 0.02
+    ? z
+    : null;
+}
+
+export function indoorOpenings(walls, doors, floorId) {
   if (!doors.length || !walls.length) return { walls, doors };
   const joints = new Map();
   for (let i = 0; i < walls.length; i++) {
@@ -31,11 +48,13 @@ export function indoorOpenings(walls, doors) {
     if (door.source !== "source-svg-door-opening" || !door.a || !door.b)
       return door;
     const length = span(door.a, door.b);
-    if (!(length >= 0.15 && length < jambOpening - 0.002)) return door;
+    const opening =
+      floorId === "v-86-floor1" && kLanding(door) !== null ? 2.16 : jambOpening;
+    if (!(length >= 0.15 && length < opening - 0.002)) return door;
     const dx = (door.b[0] - door.a[0]) / length;
     const dz = (door.b[1] - door.a[1]) / length;
     const matches = ends.map((end) => joints.get(pointKey(door[end])));
-    let trim = (jambOpening - length) * 0.5;
+    let trim = (opening - length) * 0.5;
     for (let i = 0; i < 2; i++) {
       const target = matches[i];
       if (!target) return door;
@@ -78,6 +97,34 @@ export function indoorOpenings(walls, doors) {
     walls: cuts.size ? walls.map((w, i) => cuts.get(i) || w) : walls,
     doors: cuts.size ? adjusted : doors,
   };
+}
+
+// The SVG closes the entire entrance area with the exterior outline. Clip
+// only its matched street face to let the confirmed porch meet the vestibule.
+export function streetThreshold(floor, walls) {
+  if (
+    floor.id !== "s-20-floor1" ||
+    !floor.polygons.some(
+      (p) => p.id === "s-20--floor-0--11j" && p.kind === "entrance",
+    )
+  )
+    return walls;
+  return walls.flatMap((w) => {
+    if (
+      w.source !== "source-svg-boundary" ||
+      span(w.a, [-51.197, 21.832]) > 0.01 ||
+      span(w.b, [-47.016, 21.865]) > 0.01
+    )
+      return [w];
+    const point = (distance) => [
+      w.a[0] + distance,
+      w.a[1] + ((w.b[1] - w.a[1]) * distance) / (w.b[0] - w.a[0]),
+    ];
+    return [
+      { ...w, b: point(0.71) },
+      { ...w, a: point(3.47) },
+    ];
+  });
 }
 
 export const cutawayThickness = (wall, fallback = 0.2) =>

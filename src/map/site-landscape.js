@@ -23,6 +23,7 @@ export function addTrees(group, trees) {
     pose.updateMatrix();
     firs.setMatrixAt(i, pose.matrix);
   });
+  firs.computeBoundingSphere();
   firs.name = "Ели у входа и в сквере";
   group.add(firs);
 }
