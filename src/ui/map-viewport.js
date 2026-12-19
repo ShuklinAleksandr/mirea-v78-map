@@ -154,6 +154,37 @@ export function landscapeMapPadding() {
   return measuredLandscapePadding(innerWidth, innerHeight, rectangles);
 }
 
+// Keep the full side column free. For the two wide buttons in the right
+// corners, choose the larger of the two unobstructed rectangles. This is
+// particularly important with a sidebar on a portrait tablet.
+export function measuredDesktopPadding(width, height, rectangles) {
+  const { entrance, route, ...rest } = rectangles;
+  const pad = measuredLandscapePadding(width, height, rest);
+  const corners = [entrance, route].filter(
+    (r) =>
+      r?.height > 0 &&
+      r.width > 0 &&
+      r.left > width / 2 &&
+      r.top < height &&
+      r.bottom > 0,
+  );
+  const side = {
+    ...pad,
+    right: Math.max(pad.right, ...corners.map((r) => width - r.left + 12)),
+  };
+  const middle = { ...pad };
+  for (const r of corners) {
+    if (r.bottom < height / 2) middle.top = Math.max(middle.top, r.bottom + 12);
+    else if (r.top > height / 2)
+      middle.bottom = Math.max(middle.bottom, height - r.top + 12);
+    else return side;
+  }
+  const area = (p) =>
+    Math.max(0, width - p.left - p.right) *
+    Math.max(0, height - p.top - p.bottom);
+  return area(middle) > area(side) ? middle : side;
+}
+
 export function desktopMapPadding() {
   // Both navigation panels share the left column. They reserve width only;
   // a long route card must not squeeze the map into a narrow horizontal strip.
@@ -165,6 +196,7 @@ export function desktopMapPadding() {
     tools: ".map-tools",
     location: "#location-pick-banner",
     route: "#route-open",
+    entrance: "#entrance-view",
   });
-  return measuredLandscapePadding(innerWidth, innerHeight, rectangles);
+  return measuredDesktopPadding(innerWidth, innerHeight, rectangles);
 }

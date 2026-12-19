@@ -2445,10 +2445,26 @@ export class AtlasScene {
         const campusView =
           fullExterior &&
           {
-            "v-78": { wide: [0.23, 0.84, 1], tall: [-1, 1.43, 0.24] },
-            "v-86": { wide: [0.38, 0.81, 1], tall: [-1, 1.53, 0.28] },
-            "s-20": { wide: [0.69, 0.52, 0.78], tall: [0.1, 0.69, 1] },
-            "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.88, 1.21, -0.36] },
+            "v-78": {
+              wide: [1, 1.1, 0.88],
+              square: [1, 1.05, 0.39],
+              tall: [1, 1.32, 0.12],
+            },
+            "v-86": {
+              wide: [0.64, 0.95, 1],
+              square: [1, 1.16, 0.49],
+              tall: [-1, 1.53, 0.28],
+            },
+            "s-20": {
+              wide: [0.66, 0.68, 0.78],
+              square: [0.39, 0.84, 1],
+              tall: [0.1, 0.83, 1],
+            },
+            "mp-1": {
+              wide: [0.83, 0.78, -1],
+              square: [1, 0.87, -0.43],
+              tall: [1, 1.23, -0.17],
+            },
           }[this.campus.id];
         this.fit(
           building
@@ -3609,8 +3625,14 @@ export class AtlasScene {
           for (const cy of [modelMin, modelMax])
             for (const cz of [z, Z])
               corners.push(new THREE.Vector3(cx, cy, cz).sub(target));
+      // Classify the map, not the physical screen. A side panel can easily
+      // turn a landscape monitor into a narrow, nearly square viewport.
+      const mapAspect = (aspect * usableX) / usableY;
       const viewDirection =
-        options?.campusView?.[aspect < 0.8 ? "tall" : "wide"] ??
+        options?.campusView?.[
+          mapAspect < 0.75 ? "tall" : mapAspect < 1.48 ? "square" : "wide"
+        ] ??
+        options?.campusView?.wide ??
         options?.direction;
       const preferred =
         Array.isArray(viewDirection) &&

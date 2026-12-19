@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  measuredDesktopPadding,
   measuredLandscapePadding,
   measuredPortraitPadding,
   portraitMapPadding,
@@ -209,4 +210,27 @@ test("short landscape and tall sheets change the group only when four full touch
     toolPlacement({ height: 390, top: 72, bottom: 122, single: true }),
     { layout: "column", y: 78 },
   );
+});
+
+test("right corner buttons leave a wider map on tablets and a taller map on widescreen", () => {
+  const frame = (width, height) =>
+    measuredDesktopPadding(width, height, {
+      sidebar: rect(20, 80, 300, 330),
+      top: rect(340, 24, width - 420, 44),
+      tools: rect(width - 64, (height - 192) / 2, 44, 192),
+      entrance: rect(width - 171, 82, 151, 44),
+      route: rect(width - 156, height - 68, 136, 48),
+    });
+  assert.deepEqual(frame(820, 1024), {
+    left: 332,
+    right: 76,
+    top: 138,
+    bottom: 80,
+  });
+  assert.deepEqual(frame(1600, 800), {
+    left: 332,
+    right: 183,
+    top: 80,
+    bottom: 16,
+  });
 });
