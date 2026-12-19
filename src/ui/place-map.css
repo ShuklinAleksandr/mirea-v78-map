@@ -1,0 +1,177 @@
+#place-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --pin-color: #835124;
+}
+#place-pins[data-kind="cafeteria"] {
+  --pin-color: #ae4c12;
+}
+#place-pins[data-kind="toilet"] {
+  --pin-color: #6444bc;
+}
+#place-pins[data-kind="entrance"] {
+  --pin-color: #11785d;
+}
+#place-pins[data-kind="medical"] {
+  --pin-color: #ba3546;
+}
+#place-pins[data-kind="cloakroom"] {
+  --pin-color: #156581;
+}
+#place-pins .place-map-pin {
+  display: grid;
+  place-items: center;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  color: #fff;
+  background: var(--pin-color);
+  box-shadow:
+    0 2px 6px #142c4c50,
+    0 1px 1px #142c4c35;
+}
+#place-pins .place-map-pin::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+#place-pins .place-map-pin:hover,
+#place-pins .place-map-pin:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.place-map-pin b {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  background: #192b44;
+  border: 1.5px solid white;
+  color: white;
+  font: 700 11px/18px var(--font-ui);
+  min-width: 20px;
+  padding-inline: 3px;
+  border-radius: 14px;
+}
+#place-map-bar {
+  position: absolute;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 4px;
+  gap: 2px;
+  width: max-content;
+  color: var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+#place-map-bar button,
+#place-map-items button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  gap: 8px;
+  border-radius: 14px;
+  font-size: 14px;
+  text-align: left;
+}
+#place-map-list {
+  padding: 3px 12px;
+  background: var(--surface);
+}
+#place-map-bar button > svg,
+#place-map-items button > svg {
+  flex: none;
+}
+#place-map-bar small,
+#place-map-items small {
+  display: block;
+  line-height: 1.35;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 1px;
+}
+#place-map-bar button:hover,
+#place-map-items button:hover {
+  background: var(--line);
+}
+#place-map-dialog {
+  max-width: 430px;
+  overscroll-behavior: contain;
+}
+#place-map-dialog .dialog-heading {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+}
+#place-map-items {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+}
+#place-map-items button {
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+#place-map-items span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#place-map-items button > svg:first-child {
+  color: var(--green);
+}
+#results .nearby-map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  width: 100%;
+  margin: 0 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  background: var(--green);
+  color: var(--on-accent);
+}
+@media (max-width: 350px) {
+  #place-map-list {
+    padding-inline: 8px;
+  }
+  #place-map-list > svg {
+    display: none;
+  }
+}
+#place-map-apply {
+  margin: 12px 16px 0;
+  width: calc(100% - 32px);
+  min-height: 44px;
+}
+#place-map-list span {
+  overflow-wrap: anywhere;
+}
+
+/* Short screens cannot fit the search sheet and results bar together.
+   Closing the map layer restores the search sheet, including its state. */
+@media (max-width: 700px) and (max-height: 520px),
+  (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  body[data-place-map] .sidebar.minimized {
+    display: none;
+  }
+}
+@media (width < 520px) and (height <= 520px) {
+  body[data-place-map] .map-tools {
+    --tool-shadow-space: 4px;
+    overflow: visible;
+  }
+}

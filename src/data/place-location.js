@@ -1,3 +1,4 @@
+import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
 
@@ -113,6 +114,8 @@ function confirmedHallPlace(room, floor) {
  * A connection to A does not establish that the entrance hall belongs to A.
  */
 export function presentPlaceIdentity(room, floor = null) {
+  const observation = v86Observation(room, floor);
+  if (observation) return v86DisplayPlace(room, observation);
   const correction = confirmedHallPlace(room, floor);
   if (!correction) return room;
   return {
@@ -143,6 +146,8 @@ export function presentPlaceIdentity(room, floor = null) {
  * Unlabelled facilities never borrow a building from a nearby point.
  */
 export function placeBuilding(room, floor) {
+  const known = v86Observation(room, floor)?.building;
+  if (known) return known;
   if (room?.building) return room.building;
   const label = String(room?.label || "");
   return (
@@ -166,9 +171,11 @@ const physicalLabel = (value) => (value === -1 ? "Цоколь" : `${value} эт
 export function placeLocation(room, floor, landmarks = null) {
   const building = placeBuilding(room, floor);
   const confirmed = confirmedHallPlace(room, floor);
-  const level =
-    confirmed?.physicalLevel ??
-    (building ? physicalLevel(floor, building) : null);
+  const observed = v86Observation(room, floor);
+  const level = observed
+    ? 1
+    : (confirmed?.physicalLevel ??
+      (building ? physicalLevel(floor, building) : null));
   const sourceLabel = Number.isFinite(floor?.level)
     ? `Уровень ${floor.level} плана`
     : "Уровень плана не указан";
@@ -192,13 +199,20 @@ export function placeLocation(room, floor, landmarks = null) {
       ? `Ориентир: ${landmark.label} · корпус ${landmark.building} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
       : "",
     landmarkEvidence: landmark || null,
-    locationEvidence: confirmed
-      ? { type: "user-confirmed", date: confirmed.confirmedAt || "2026-10-25" }
-      : null,
+    locationEvidence: observed
+      ? { type: "campus-photo", date: "2026-12-19" }
+      : confirmed
+        ? {
+            type: "user-confirmed",
+            date: confirmed.confirmedAt || "2026-10-25",
+          }
+        : null,
   };
 }
 
 export function placeDescription(room) {
+  const observed = v86Observation(room);
+  if (observed) return observed.description;
   const confirmed = confirmedHallPlace(room);
   if (confirmed) return confirmed.description || confirmed.note;
   switch (room?.kind) {

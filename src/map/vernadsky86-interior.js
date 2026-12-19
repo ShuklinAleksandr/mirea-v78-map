@@ -1,0 +1,250 @@
+import * as THREE from "three";
+import { createV86Court } from "./vernadsky86.js";
+import { landmarkKit } from "./landmark-kit.js";
+
+const steel = 0x51677b,
+  oak = 0xb87847,
+  slate = 0x26374a,
+  glass = 0x7dbad1,
+  ivory = 0xf5ebd6;
+const amber = 0xe6a918,
+  petrol = 0x12675c;
+
+// Fit one repeating procedural terrazzo motif to the actual floor contours.
+// No photography, people, or additional external requests in the map bundle.
+function mosaic(floor, flatGeometry) {
+  if (typeof document === "undefined" || !flatGeometry) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#a9a39e";
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 812;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rows = Array.from({ length: 10 }, (_, i) =>
+    Array.from({ length: 10 }, (_, j) => [
+      j * 28 + (j % 9 ? rand() * 17 : 2),
+      i * 28 + (i % 9 ? rand() * 17 : 2),
+    ]),
+  );
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 9; j++) {
+      const [a, b, c, d] = [
+        rows[i][j],
+        rows[i + 1][j],
+        rows[i + 1][j + 1],
+        rows[i][j + 1],
+      ];
+      for (const vertices of rand() > 0.55
+        ? [
+            [a, b, c],
+            [c, d, a],
+          ]
+        : [[a, b, c, d]]) {
+        ctx.beginPath();
+        for (const p of vertices) ctx.lineTo(...p);
+        ctx.closePath();
+        ctx.fillStyle = ["#eee6da", "#ddd7cf", "#c7c1bc", "#e6dcce", "#d4d1cd"][
+          Math.floor(rand() * 5)
+        ];
+        ctx.fill();
+        ctx.strokeStyle = "#b0aba6";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+  ctx.strokeStyle = "#f1ede4";
+  ctx.lineWidth = 9;
+  ctx.strokeRect(0, 0, 256, 256);
+  const map = new THREE.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(0.32, 0.32);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.89 });
+  material.userData.darkColor = 0x647792;
+  const group = new THREE.Group();
+  group.name = "Мозаика вестибюля";
+  const ids = floor.level === 0 ? [39] : [31, 32, 37, 321];
+  for (const id of ids) {
+    const p = floor.polygons.find((p) => p.id === floor.id + "-area-" + id);
+    const geometry = p && flatGeometry(p, 0.136);
+    if (geometry) group.add(new THREE.Mesh(geometry, material));
+  }
+  if (!group.children.length) {
+    map.dispose();
+    material.dispose();
+    return null;
+  }
+  return group;
+}
+
+function rail({ box, beam }, x1, z1, x2, z2, y1 = 0, y2 = 0) {
+  beam([x1, y1 + 0.94, z1], [x2, y2 + 0.94, z2], 0.067, slate);
+  const n = Math.ceil(Math.hypot(x1 - x2, z1 - z2) / 0.39);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    box(
+      x1 + (x2 - x1) * t,
+      y1 + (y2 - y1) * t + 0.46,
+      z1 + (z2 - z1) * t,
+      0.033,
+      0.92,
+      0.033,
+      steel,
+    );
+  }
+}
+function bench({ box }, x, z) {
+  for (const dz of [-1.12, 1.12]) box(x, 0.2, z + dz, 0.47, 0.39, 0.11, slate);
+  for (let i = -1; i <= 1; i++)
+    box(x + i * 0.17, 0.43, z, 0.155, 0.091, 2.77, 0x76513b);
+}
+function machine({ box }, x, z, color) {
+  box(x, 0.88, z, 0.63, 1.76, 0.92, color);
+  box(x + 0.33, 1.1, z, 0.027, 0.95, 0.68, glass);
+  for (let i = 0; i < 4; i++)
+    box(x + 0.356, 0.69 + i * 0.24, z, 0.038, 0.06, 0.65, ivory);
+  box(x + 0.334, 0.36, z, 0.051, 0.23, 0.55, slate);
+}
+function auditoriumDoors({ box }, floor) {
+  for (const { a, b } of floor.doors) {
+    const x = (a[0] + b[0]) / 2,
+      z = (a[1] + b[1]) / 2;
+    if (x < -27 || x > 32 || z < 5 || z > 56) continue;
+    const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (length < 0.35 || length > 2.65) continue;
+    const angle = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const wc = Math.abs(x - 26.5) < 0.2 && z > 48 && z < 53.5;
+    for (const side of [-1, 1]) {
+      const dx = (side * Math.cos(angle) * length) / 2,
+        dz = (-side * Math.sin(angle) * length) / 2;
+      box(x + dx, 0.61, z + dz, 0.082, 1.22, 0.19, wc ? slate : oak, angle);
+    }
+    // A timber threshold leaves the centre open, including on route lines.
+    box(x, 0.054, z, length, 0.03, 0.24, wc ? slate : oak, angle);
+  }
+}
+function upperLobby(kit) {
+  const { box, round, beam } = kit;
+  for (let i = 0; i < 5; i++) {
+    const x = -0.61 + i * 1.17;
+    box(x, 0.45, 66.2, 0.22, 0.9, 1.3, steel);
+    box(x, 0.93, 66.2, 0.24, 0.082, 1.33, slate);
+    box(x, 0.98, 65.72, 0.133, 0.024, 0.146, 0x57f4ae);
+    if (i < 4) beam([x, 0.72, 66.2], [x + 0.77, 0.72, 66.2], 0.035, steel);
+  }
+  for (const x of [-0.64, 3.98]) {
+    for (const dx of [-0.47, 0.47]) box(x + dx, 1, 67.43, 0.1, 2, 0.15, steel);
+    box(x, 2, 67.43, 1.07, 0.2, 0.16, steel);
+  }
+  // Schematic half-flight. The landing belongs to this view only.
+  for (let i = 0; i < 12; i++) {
+    const h = (i + 1) * 0.088;
+    box(
+      1.74,
+      h / 2,
+      61.76 - i * 0.303,
+      4.16,
+      h,
+      0.305,
+      i % 2 ? ivory : 0xd9d3c8,
+    );
+  }
+  for (const x of [-0.32, 3.8]) rail(kit, x, 61.8, x, 58.4, 0, 1.05);
+  for (const [a, b] of [
+    [-18.2, -0.48],
+    [4.05, 21.5],
+  ]) {
+    rail(kit, a, 57.81, b, 57.81);
+    for (let i = a + 0.7; i < b; i += 4.4)
+      box(i, 0.78, 57.85, 0.34, 1.56, 0.36, ivory);
+  }
+  for (const z of [55.44, 55.55, 55.66])
+    box(1.6, 0.017, z, 39.3, 0.018, 0.056, amber);
+  for (const dz of [-0.11, 0, 0.11])
+    box(23.62 + dz, 0.017, 35.42, 0.056, 0.018, 39.96, amber);
+  for (const z of [49.5, 52.26]) {
+    box(26.1, 0.025, z, 0.54, 0.035, 0.68, amber);
+    box(24.76, 0.016, z, 2.22, 0.017, 0.089, amber);
+  }
+  for (const x of [1.73, 21.06, 23.62])
+    box(x, 0.028, 55.57, 0.48, 0.035, 0.48, amber);
+  for (const z of [18.1, 22.2, 26.8, 34.4, 38.2, 41.9]) bench(kit, 22.29, z);
+  machine(kit, 22.36, 30.23, petrol);
+  machine(kit, 22.36, 31.29, slate);
+  box(-7.48, 0.77, 54.1, 1.01, 1.53, 0.67, 0x16865f);
+  box(-7.48, 1.12, 54.45, 0.62, 0.42, 0.045, 0x7adac0);
+  // Wall clock and a plinth opposite the top of the flight.
+  box(1.67, 0.54, 53.97, 0.83, 1.06, 0.65, stoneColor);
+  round(1.67, 1.25, 53.97, 0.27, 0.39, ivory);
+  kit.sphere(1.67, 1.55, 53.97, 0.23, ivory);
+  box(-17.16, 1.62, 55.87, 0.13, 0.46, 1.22, slate);
+  for (const z of [55.47, 55.7, 56.04, 56.27])
+    box(-17.08, 1.62, z, 0.034, 0.22, 0.13, 0xe64667);
+}
+const stoneColor = 0x9d8b7b;
+function lowerLobby(kit) {
+  const { box } = kit;
+  for (let x = -6.8; x < 22; x += 4.4) box(x, 1, 58.03, 0.42, 2, 0.42, ivory);
+  for (const x of [7, 12.4, 17.8]) {
+    box(x, 0.73, 60.46, 2.74, 0.095, 1.53, 0x3676a7);
+    box(x, 0.86, 60.46, 0.04, 0.16, 1.58, slate);
+    box(x, 0.787, 60.46, 2.75, 0.016, 0.028, ivory);
+    for (const a of [-1.08, 1.08])
+      for (const b of [-0.57, 0.57])
+        box(x + a, 0.36, 60.46 + b, 0.085, 0.73, 0.081, steel);
+  }
+  for (const x of [-5.4, 8.4, 16.9]) {
+    box(x, 0.53, 54, 5.75, 1.06, 0.62, 0x885746);
+    for (let a = -2.7; a <= 2.7; a += 0.29)
+      box(x + a, 1.47, 54, 0.034, 0.86, 0.036, steel);
+    box(x, 1.9, 54, 5.75, 0.07, 0.07, steel);
+  }
+}
+function foodHall({ box, round }) {
+  box(-1.86, 0.34, -2.62, 0.76, 0.61, 7.1, petrol);
+  box(-2.16, 0.85, -2.62, 0.19, 0.61, 7.1, petrol);
+  for (const [x, z] of [
+    [-0.63, -5.22],
+    [-0.63, -3.04],
+    [-0.63, -0.79],
+    [2.14, -2.56],
+    [2.14, -0.38],
+    [4.85, -0.35],
+  ]) {
+    round(x, 0.745, z, 0.56, 0.083, oak);
+    round(x, 0.37, z, 0.065, 0.72, steel);
+    round(x, 0.063, z, 0.31, 0.06, slate);
+    for (const side of x < 0 ? [1] : [-1, 1]) {
+      const a = x + 0.8 * side;
+      box(a, 0.425, z, 0.44, 0.09, 0.43, petrol);
+      box(a + side * 0.19, 0.68, z, 0.068, 0.47, 0.43, petrol);
+      for (const b of [-0.15, 0.15])
+        box(a, 0.22, z + b, 0.06, 0.4, 0.06, steel);
+    }
+  }
+  box(4.5, 0.51, -3.43, 3.48, 1.02, 0.68, oak);
+  box(4.5, 1.06, -3.43, 3.59, 0.094, 0.72, ivory);
+}
+
+export function createV86Interior(floor, flatGeometry) {
+  if (!["v-86-floor0", "v-86-floor1", "v-86-floor2"].includes(floor.id))
+    return null;
+  const kit = landmarkKit("В-86 · ориентиры внутри", 0.14);
+  const ids = new Set(floor.polygons.map((p) => p.id));
+  if (ids.has("v-86-floor0-area-39")) lowerLobby(kit);
+  if (ids.has("v-86--floor-3--2ni")) upperLobby(kit);
+  if (ids.has("v-86--floor-3--2r3")) foodHall(kit);
+  if (floor.level > 0) auditoriumDoors(kit, floor);
+  const group = kit.finish();
+  if (ids.has("v-86--floor-3--2ni")) group.add(createV86Court());
+  if (floor.level <= 1) {
+    const floorTexture = mosaic(floor, flatGeometry);
+    if (floorTexture) {
+      floorTexture.position.y = -0.14;
+      group.add(floorTexture);
+    }
+  }
+  return group;
+}

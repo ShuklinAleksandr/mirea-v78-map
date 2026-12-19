@@ -36,6 +36,14 @@ function mapLink(entry, state, projection) {
     campus.floors.find((item) => item.id === entrance?.floorId) ||
     campus.floors.find((item) => item.level === 1) ||
     campus.floors[0];
+  // A new 3D visit to В-86 starts with the whole campus and its entrance.
+  // Explicit floor links and a user's 2D preference keep their own view.
+  if (
+    entry.id === "v-86" &&
+    projection === "3d" &&
+    state.campus?.id !== entry.id
+  )
+    projection = "building";
   const params = new URLSearchParams({
     campus: entry.id,
     view: projection === "building" ? "overview" : "floor",

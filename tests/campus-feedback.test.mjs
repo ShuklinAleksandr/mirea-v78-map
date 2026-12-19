@@ -1,0 +1,174 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Matrix4, Box3 } from "three";
+import { findPlaces } from "../src/data/place-search.js";
+import {
+  placeDescription,
+  placeLocation,
+  presentPlaceIdentity,
+} from "../src/data/place-location.js";
+import { fourthFloorWings } from "../src/map/physical-floor.js";
+import { groupPlacePins, placeBounds } from "../src/map/place-pins.js";
+import { createV86Exterior } from "../src/map/vernadsky86.js";
+import { createV86Interior } from "../src/map/vernadsky86-interior.js";
+
+const read = (file) =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + file + ".json", import.meta.url)),
+  );
+const plan = (campus, level) =>
+  read(`campuses/${campus}/${campus}-floor${level}`);
+const index = read("search-index");
+const records = index.filter((room) => room.campusId === "v-86");
+const display = records.map((room) => presentPlaceIdentity(room));
+
+test("photographed signs add searchable V-86 aliases and descriptions without remapping a door", () => {
+  const cases = [
+    ["k119", "2np", "К-119 · Туалет М", /Мужской/],
+    ["к-120", "2mm", "К-120 · Туалет Ж", /Женский/],
+    ["профком", "2nu", "Л-117", /Профсоюзная/],
+    ["главный вход", "2ni", "Главный вход", /лестниц/],
+  ];
+  const floor = plan("v-86", 1);
+  for (const [query, suffix, label, text] of cases) {
+    const original = records.find((r) => r.id.endsWith("--" + suffix));
+    const [room] = findPlaces(display, { query });
+    assert.equal(room.id, original.id);
+    assert.deepEqual(room.center, original.center);
+    assert.equal(room.label, label);
+    assert.match(placeDescription(room), text);
+    const location = placeLocation(room, floor);
+    assert.equal(location.physicalLevel, 1);
+    assert.equal(location.locationEvidence.type, "campus-photo");
+    assert.deepEqual(presentPlaceIdentity(room, floor), room);
+    assert.equal(presentPlaceIdentity(original, plan("v-86", 2)), original);
+    const other = { ...original, campusId: "v-78" };
+    assert.equal(presentPlaceIdentity(other), other);
+  }
+  assert.equal(records.find((r) => r.id.endsWith("--2np")).label, "Туалет М");
+  assert.equal(findPlaces(display, { query: "туалет" }).length, 14);
+});
+
+test("V-78 fourth floor displays only exclusive fourth-floor wings and keeps the original routing plans intact", () => {
+  const source = plan("v-78", 3),
+    target = plan("v-78", 4);
+  const before = JSON.stringify([source, target]);
+  const wings = fourthFloorWings(target, [source, target]);
+  assert.deepEqual(
+    wings.centers.map((c) => c.sourceWing),
+    ["Б", "В", "Г", "Д"],
+  );
+  assert.ok(
+    wings.walls.length && wings.doors.length && wings.footprints.length,
+  );
+  assert.ok(wings.polygons.length >= 100);
+  assert.equal(
+    new Set(wings.polygons.map((p) => p.id)).size,
+    wings.polygons.length,
+  );
+  for (const p of wings.polygons) {
+    assert.equal(p.sourcePlanId, source.id);
+    assert.equal(source.buildingLevels[p.sourceWing], 4);
+    if (p.building) assert.equal(p.building, p.sourceWing);
+    assert.ok(source.polygons.some((q) => q.id === p.id));
+    assert.ok(!target.polygons.some((q) => q.id === p.id));
+  }
+  assert.equal(JSON.stringify([source, target]), before);
+  assert.equal(fourthFloorWings(source, [source, target]), null);
+  assert.equal(fourthFloorWings(target, []), null);
+  assert.equal(fourthFloorWings(plan("v-86", 1), [source]), null);
+});
+
+test("pins preserve every place across overlapping plans and reject occluded anchors", () => {
+  const items = index.filter(
+    (r) => r.campusId === "v-78" && r.kind === "toilet",
+  );
+  const grouped = groupPlacePins(
+    items.map((item, i) => ({ x: 80 + (i % 3), y: 111, item })),
+    [],
+    250,
+    250,
+  );
+  assert.equal(grouped.length, 1);
+  assert.deepEqual(grouped[0].items, items);
+  const positions = [
+    [23, 60],
+    [50, 130],
+    [NaN, 40],
+    [100, 39],
+    [130, 42],
+    [159, 40],
+    [210, 190],
+    [245, 200],
+    [67, 236],
+  ];
+  const groups = groupPlacePins(
+    positions.map(([x, y], item) => ({ x, y, item })),
+    [{ x: 20, y: 117, w: 20, h: 44 }],
+    250,
+    250,
+  );
+  assert.deepEqual(
+    groups.map((g) => g.items),
+    [[3, 4], [5], [6]],
+  );
+  assert.equal(placeBounds([]), null);
+  assert.deepEqual(placeBounds([{ center: [1, -2] }]), [-6, -9, 8, 5]);
+  const [x, z, X, Z] = placeBounds(items);
+  assert.ok(
+    items.every(
+      (r) =>
+        x < r.center[0] &&
+        X > r.center[0] &&
+        z < r.center[1] &&
+        Z > r.center[1],
+    ),
+  );
+});
+
+function checkModel(object) {
+  let draws = 0,
+    instances = 0;
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    draws++;
+    if (!mesh.isInstancedMesh) return;
+    const pose = new Matrix4();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, pose);
+      assert.ok(pose.elements.every(Number.isFinite));
+      assert.ok(pose.determinant() > 0);
+      instances++;
+    }
+  });
+  assert.ok(draws <= 18, "keep authored landmarks batched");
+  assert.ok(instances > 0);
+  return { instances, box: new Box3().setFromObject(object) };
+}
+
+test("V-86 exterior includes the gate and front stairs with bounded geometry at both quality levels", () => {
+  const high = checkModel(createV86Exterior());
+  const low = checkModel(createV86Exterior({ detail: false, facades: false }));
+  assert.ok(low.instances < high.instances);
+  for (const { box } of [low, high]) {
+    assert.ok(box.max.z > 110 && box.max.z < 116);
+    assert.ok(box.max.y > 25 && box.max.y < 26);
+    assert.ok(box.min.x <= -110);
+  }
+});
+
+test("V-86 furnishings respect the selected floor and remain separate from navigable surfaces", () => {
+  for (const level of [0, 1, 2]) {
+    const floor = plan("v-86", level);
+    const before = JSON.stringify(floor);
+    const group = createV86Interior(floor);
+    checkModel(group);
+    assert.equal(
+      Boolean(group.getObjectByName("В-86 · внутренний двор")),
+      level === 1,
+    );
+    assert.equal(JSON.stringify(floor), before);
+  }
+  assert.equal(createV86Interior(plan("v-78", 1)), null);
+});

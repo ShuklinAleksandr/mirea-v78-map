@@ -6,6 +6,9 @@ import { createCampusGround } from "./campus-ground.js";
 import { createCampusGrounds, createMappedSite } from "./campus-grounds.js";
 import campusSites from "../data/campus-sites.json" with { type: "json" };
 import { createExterior } from "./exterior.js";
+import { fourthFloorWings } from "./physical-floor.js";
+import { createV86Interior } from "./vernadsky86-interior.js";
+import { createV86Exterior } from "./vernadsky86.js";
 import { createCampusExterior } from "./campus-exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
 import { ENTRANCE_WALK } from "./entrance-walk.js";
@@ -78,12 +81,12 @@ import {
 } from "./route.js";
 
 const COLORS = {
-  room: 0xe2e8ef,
+  room: 0xc3daed,
   corridor: 0xf5f3ec,
   stairs: 0xcbd9ee,
   elevator: 0xcbd9ee,
   unknown: 0xe8e5df,
-  unclassified: 0xe8e5df,
+  unclassified: 0xf6f2e7,
   circulation: 0xf5f3ec,
   hall: 0xf5f3ec,
   outdoor: 0xa9b4bf,
@@ -93,7 +96,7 @@ const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const HEADING_DEADBAND = (2 * Math.PI) / 180;
 const ROUTE_CAMERA_POLAR_ANGLE = (55 * Math.PI) / 180;
 const LABEL_OBSTACLES =
-  ".sidebar,.topbar > button,.map-top > *,.map-title,.map-tools,.floor-rail,.focus-floor-status,.route-guidance-dock,.location-pick-banner,#clean-map-exit,#next-floor-open,#route-open,#desktop-help-open";
+  ".sidebar,.topbar > button,.map-top > *,.map-title,.map-tools,.floor-rail,.focus-floor-status,.route-guidance-dock,.location-pick-banner,#clean-map-exit,#next-floor-open,#route-open,#desktop-help-open,#place-map-bar,#entrance-view";
 const shapes = (polygon) => {
   if (!polygon.points || polygon.points.length < 3) return null;
   const s = new THREE.Shape(
@@ -458,7 +461,11 @@ export class AtlasScene {
     // Keyboard/browser bars change the height without navigation intent.
     // After a manual pan/pinch, even rotation must keep the chosen camera.
     const widthChanged = previousWidth != null && previousWidth !== width;
-    if (this.lastBounds && widthChanged && !this.manualCamera) {
+    if (this.placeMap?.active) {
+      // The window resize event can precede this observer. Fit with the
+      // new camera aspect, and include the category toolbar in the padding.
+      this.placeMap.fit();
+    } else if (this.lastBounds && widthChanged && !this.manualCamera) {
       this.fit(
         this.lastBounds,
         false,
@@ -600,6 +607,15 @@ export class AtlasScene {
   streetView() {
     this.setProjection(false);
     if (this.mode !== "overview") this.setOverview();
+    if (this.campus.id === "v-86") {
+      const portrait = this.perspectiveCamera.aspect < 0.82;
+      this.streetApproach = true;
+      this.fit([-11.4, 67, 14.9, 79], true, null, {
+        direction: [0.17, portrait ? 0.29 : 0.16, 1],
+        verticalBounds: [0, 12],
+      });
+      return;
+    }
     const entrance = this.floors
       .flatMap((f) => f.polygons)
       .find((p) => p.kind === "entrance" && p.label === "Главный вход");
@@ -1571,7 +1587,7 @@ export class AtlasScene {
   applyTheme() {
     if (!this.materialColors) this.materialColors = new WeakMap();
     const dark = this.theme === "dark";
-    for (const group of [this.model, this.context]) {
+    for (const group of [this.model, this.context, this.placeBackdrop]) {
       group?.traverse((object) => {
         if (object.userData.groundsSeason === "winter")
           object.visible = Boolean(this.winterTheme);
@@ -1618,7 +1634,7 @@ export class AtlasScene {
     this.winterTheme = winter;
     this.theme = theme === "dark" ? "dark" : "light";
     const dark = this.theme === "dark";
-    this.scene.background.set(dark ? 0x111a28 : 0xeef1f5);
+    this.scene.background.set(dark ? 0x111a28 : 0xd5e4ef);
     const { baseColor, gridInk } = this.ground.material.uniforms;
     baseColor.value.copy(this.scene.background);
     gridInk.value = dark ? 1 : 0;
@@ -2331,6 +2347,7 @@ export class AtlasScene {
   setOverview(building = null, { fit = true } = {}) {
     this.clear();
     this.mode = "overview";
+    this.streetApproach = false;
     this.floor = null;
     if (this.ground) {
       this.ground.position.y = -0.28;
@@ -2385,7 +2402,7 @@ export class AtlasScene {
         const campusView =
           fullExterior &&
           {
-            "v-86": { wide: [0.38, 0.55, 1], tall: [1, 0.72, 0.24] },
+            "v-86": { wide: [0.38, 0.81, 1], tall: [1, 0.94, 0.3] },
             "s-20": { wide: [0.69, 0.52, 0.78], tall: [0.1, 0.69, 1] },
             "mp-1": { wide: [-0.33, 0.55, -1], tall: [-0.86, 0.72, -0.48] },
           }[this.campus.id];
@@ -2460,6 +2477,14 @@ export class AtlasScene {
                 : null,
           });
         staging.add(exterior.group);
+        if (this.campus.id === "v-86" && this.facadesOn !== false) {
+          staging.add(
+            createV86Exterior({
+              detail: this.qualityProfile?.detail !== false,
+            }),
+          );
+          exterior.group.userData.fitPoints.push([-17, 0, 112], [21, 0, 112]);
+        }
         const pickables = [...exterior.pickables];
         if (hall) {
           const entrance = createEntranceHall(hall, { photoDetail, landmarks });
@@ -2543,6 +2568,7 @@ export class AtlasScene {
     } else if (!this.plan && campusSites[this.campus.id]) {
       this.context.add(
         createMappedSite(campusSites[this.campus.id], {
+          landscaped: this.campus.id === "v-86",
           flatGeometry,
           detail: this.qualityProfile?.detail !== false,
         }),
@@ -2669,6 +2695,7 @@ export class AtlasScene {
     const keepPicking = Boolean(this.locationPicking);
     this.clear();
     this.mode = "floor";
+    this.streetApproach = false;
     this.floor = floor;
     this.building = building;
     const scopedBuilding = !this.neighborsOn && !this.route ? building : null;
@@ -2678,7 +2705,7 @@ export class AtlasScene {
         floor,
         building,
         Boolean(building && this.neighborsOn),
-        building ? Boolean(this.route) : false,
+        building || floor.id === "v-78-floor4" ? Boolean(this.route) : false,
         this.assumptions,
         this.floorHeight,
         this.wallHeight,
@@ -2693,7 +2720,16 @@ export class AtlasScene {
       this.hallDetails.visible = this.qualityProfile?.detail !== false;
     this.applyNavigationStyle();
     if (fit && !keepCamera)
-      this.fit(building ? this.boundsForBuilding(building, floor) : null, true);
+      this.fit(
+        building ? this.boundsForBuilding(building, floor) : null,
+        true,
+        null,
+        !building &&
+          floor.id === "v-78-floor4" &&
+          this.perspectiveCamera?.aspect < 0.9
+          ? { direction: [1, 2.4, 0.02] }
+          : null,
+      );
     this.applyTheme();
     this.refreshRoute();
     this.refreshUserLocation();
@@ -2713,8 +2749,14 @@ export class AtlasScene {
     this.preserveSharedComponents = preserveSharedComponents;
     this.locationFloor = renderFloor;
     this.locationCutouts = stairCutouts;
+    const peers =
+      !scopedBuilding && !this.stackDisplay && !this.route
+        ? fourthFloorWings(floor, this.floors)
+        : null;
     const slabs = [];
-    for (const shape of slabShapes) {
+    for (const shape of peers
+      ? [...slabShapes, ...peers.footprints]
+      : slabShapes) {
       const g = this.plan
         ? flatGeometry(shape, 0)
         : solidGeometry(shape, 0.3, -0.3);
@@ -2735,8 +2777,9 @@ export class AtlasScene {
     }
     const fillGeoms = [],
       faceRooms = [];
-    for (const [index, shape] of roomShapes.entries()) {
-      const p = renderFloor.polygons[index];
+    const shapes = peers ? [...roomShapes, ...peers.polygons] : roomShapes;
+    for (const [index, shape] of shapes.entries()) {
+      const p = index < roomShapes.length ? renderFloor.polygons[index] : shape;
       const indexed = flatGeometry(shape);
       if (!indexed) continue;
       const g = indexed.toNonIndexed();
@@ -2748,7 +2791,7 @@ export class AtlasScene {
       const placeColor = PLACE_CATEGORY_COLORS[placeCategory(displayPlace)];
       const dim = building && p.building && p.building !== building;
       const color = new THREE.Color(
-        placeColor || (dim ? 0xe9ece7 : COLORS[p.kind] || COLORS.room),
+        placeColor || (dim ? 0xd3e2ef : COLORS[p.kind] || COLORS.room),
       );
       if (placeColor && dim) color.lerp(new THREE.Color(0xe9ece7), 0.55);
       const colors = [];
@@ -2809,7 +2852,44 @@ export class AtlasScene {
     this.openCorridorPartitions = display.appliedOverrides.length;
     this.locationFloor = { ...renderFloor, walls: stairPartitions.walls };
     this.stairPartitions = stairPartitions.partitions;
-    this.addWalls(stairPartitions.walls);
+    this.addWalls(
+      peers
+        ? [...stairPartitions.walls, ...peers.walls]
+        : stairPartitions.walls,
+    );
+    if (peers) {
+      const centers = [...peers.centers];
+      for (const outline of floor.exteriorFootprints || []) {
+        const xs = outline.points.map((p) => p[0]),
+          zs = outline.points.map((p) => p[1]);
+        if (Math.max(...xs) - Math.min(...xs) > 30)
+          centers.push({
+            sourcePlanId: floor.id,
+            sourceWing: "А",
+            center: [
+              (Math.min(...xs) + Math.max(...xs)) / 2,
+              (Math.min(...zs) + Math.max(...zs)) / 2,
+            ],
+          });
+      }
+      for (const [index, linked] of centers.entries()) {
+        const badge = this.addLabel(
+          linked.sourceWing,
+          linked.center,
+          1.3,
+          "building",
+          () => this.callbacks.onRoom?.(linked),
+          `wing-${linked.sourceWing}-${index}`,
+        );
+        if (badge) {
+          badge.classList.add("wing-number");
+          badge.setAttribute(
+            "aria-label",
+            `Корпус ${linked.sourceWing}, 4 этаж`,
+          );
+        }
+      }
+    }
     if (display.entrance) {
       // Entrance controls are navigation landmarks, visible in both map modes
       // and at low detail. They do not create routing obstacles or new POIs.
@@ -2828,12 +2908,16 @@ export class AtlasScene {
     }
     if (!this.plan) {
       this.hallDetails = createIndoorHallDetails(renderFloor, display);
+      const extras = createV86Interior(renderFloor, flatGeometry);
+      if (extras) this.hallDetails.add(extras);
       this.hallDetails.visible = this.qualityProfile?.detail !== false;
       this.model.add(this.hallDetails);
     }
     // Source doors plus explicit user-confirmed open corridor corrections.
     const doorGeoms = [];
-    for (const d of display.doors) {
+    for (const d of peers
+      ? [...display.doors, ...peers.doors]
+      : display.doors) {
       if (!d.a || !d.b) continue;
       const dx = d.b[0] - d.a[0],
         dz = d.b[1] - d.a[1],
@@ -2901,7 +2985,7 @@ export class AtlasScene {
   addWalls(walls) {
     const wallHeight = this.route
       ? Math.min(0.9, this.wallHeight)
-      : this.wallHeight;
+      : Math.min(this.wallHeight, 1.48);
     const valid = walls.filter(
       (w) => w.a && w.b && Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 0.03,
     );
@@ -2920,7 +3004,7 @@ export class AtlasScene {
     const mesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.MeshStandardMaterial({
-        color: this.stackDisplay ? 0xb8c5d7 : 0xd6dcd0,
+        color: this.stackDisplay ? 0xb8c5d7 : 0x98b1c9,
         roughness: 0.95,
       }),
       valid.length,
@@ -2965,7 +3049,7 @@ export class AtlasScene {
     const caps = new THREE.LineSegments(
       g,
       new THREE.LineBasicMaterial({
-        color: 0x63776f,
+        color: 0x406281,
         transparent: true,
         opacity: 0.75,
       }),
@@ -3066,6 +3150,8 @@ export class AtlasScene {
       );
       if (stairLabel) {
         stairLabel.title = marker.label;
+        if (stairLabel.textContent === "↕")
+          stairLabel.setAttribute("aria-label", marker.label || "Лестница");
         if (
           !this.stackDisplay &&
           marker.targets?.some((target) => target.floorId !== floor.id)
@@ -3636,7 +3722,9 @@ export class AtlasScene {
               layout.frame.axisU[1] * localDirection[0] +
                 layout.frame.axisV[1] * localDirection[2],
             ]
-          : null;
+          : !this.plan && this.camera && this.controls
+            ? this.camera.position.clone().sub(this.controls.target).toArray()
+            : null;
         this.fit(bounds, true, padding, direction ? { direction } : null);
       }
     }
@@ -3735,12 +3823,15 @@ export class AtlasScene {
       this.mode === "floor" &&
       !this.routeOverview &&
       !this.cleanMap &&
+      !this.placeMap?.active &&
       !this.locationPicking
     ) {
       const routeAction = this.callbacks?.getRouteStairAction?.();
       const close =
         Boolean(this.stairCandidates?.length || routeAction) &&
-        this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 < 55;
+        this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 <
+          (this.stairsClose ? 61 : 54);
+      this.stairsClose = close;
       const projected =
         close || routeAction?.nearby ? new THREE.Vector3() : null;
       const onScreen = ([x, z], y) => {
@@ -3760,6 +3851,9 @@ export class AtlasScene {
       if (upcoming)
         actions.push({
           ...upcoming,
+          label: Number.isFinite(upcoming.planLevel)
+            ? `Уровень ${upcoming.planLevel}`
+            : upcoming.label,
           labelHeight: 0.55,
           offsetY: -29,
           onRoute: true,
@@ -3789,8 +3883,10 @@ export class AtlasScene {
               point,
               labelHeight,
               offsetY: seen.size === 1 ? 36 : -36,
-              label: target.buttonLabel,
-              accessibleLabel: `${marker.label}: ${target.buttonLabel}`,
+              label: Number.isFinite(target.planLevel)
+                ? `Уровень ${target.planLevel}`
+                : target.buttonLabel,
+              accessibleLabel: `${marker.label}: ${target.label || target.buttonLabel}`,
               open: () => this.callbacks.onStairTarget?.(target),
             });
           }
@@ -3823,6 +3919,39 @@ export class AtlasScene {
       label.offsetY = target.offsetY;
       label.onRoute = target.onRoute;
     }
+  }
+  setPlaceBackdrop(floorIds = []) {
+    if (this.placeBackdrop) {
+      this.placeBackdrop.removeFromParent();
+      cleanup(this.placeBackdrop);
+      this.placeBackdrop = null;
+    }
+    const ids = new Set(floorIds);
+    ids.delete(this.floor?.id);
+    if (!ids.size) return;
+    // A pin can be over a wing present only on a different plan. Draw a
+    // subdued silhouette below the current plan without creating pick surfaces.
+    const outlines = this.floors
+      .filter((f) => ids.has(f.id))
+      .flatMap((f) =>
+        f.exteriorFootprints?.length
+          ? f.exteriorFootprints
+          : f.footprints || [],
+      );
+    const geometries = outlines
+      .map((p) => flatGeometry(p, -0.09))
+      .filter(Boolean);
+    if (!geometries.length) return;
+    const material = new THREE.MeshBasicMaterial({ color: 0xb4c9d9 });
+    material.userData.darkColor = 0x243b52;
+    const group = new THREE.Group();
+    group.name = "Контуры других уровней";
+    group.add(new THREE.Mesh(mergeGeometries(geometries), material));
+    geometries.forEach((g) => g.dispose());
+    this.placeBackdrop = group;
+    this.scene.add(group);
+    this.applyTheme();
+    this.invalidate();
   }
   setPlaceLabelCategory(category) {
     if (category === this.placeLabelCategory) return;
@@ -3867,7 +3996,8 @@ export class AtlasScene {
       this.routeOverview || this.routeLayer?.group.children.length,
     );
     const placeLabelsEnabled = this.labelsOn && !this.cleanMap;
-    const showContext = placeLabelsEnabled && !routeShown;
+    const showContext =
+      placeLabelsEnabled && !routeShown && !this.streetApproach;
     const contextLimit = THREE.MathUtils.clamp(
       Math.floor((width * height) / 24_000),
       5,
@@ -3899,6 +4029,12 @@ export class AtlasScene {
       };
       if (el.classList?.contains("sidebar")) sidebar = obstacle;
       obstacles.push(obstacle);
+    }
+    if (this.placeMap?.active) {
+      this.placeMap.draw(this.camera, obstacles, width, height);
+      for (const { el } of this.roomLabels)
+        if (el.style.display !== "none") el.style.display = "none";
+      return;
     }
     const numberFocus = roomNumberFocus(width, height, sidebar);
     const previous = this.labelOrder;
@@ -3953,6 +4089,13 @@ export class AtlasScene {
           (this.camera.zoom * height)
         : null;
     for (const label of this.labelOrder.labels) {
+      if (
+        String(label.id).startsWith("wing-") &&
+        this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 < 125
+      ) {
+        label.el.style.display = "none";
+        continue;
+      }
       const stairAction = label.kind === "stair-action";
       const stairName = label.kind === "stairs";
       const routeLabel = label.kind === "route" || stairAction;
@@ -4044,18 +4187,23 @@ export class AtlasScene {
         (tappableFloor ? 4 : 0);
       const h = (label.boxHeight || 24) + (tappableFloor ? 16 : 0);
       const inset = h / 2 + 4;
-      const labelGapX = compact
-        ? 7
-        : roomLabel
-          ? 4
-          : routeLabel || stairName
-            ? 6
-            : 16;
-      const labelGapY = compact
-        ? 6
-        : roomLabel || routeLabel || stairName
-          ? 4
-          : 10;
+      const wingBadge = String(label.id).startsWith("wing-");
+      const labelGapX = wingBadge
+        ? 2
+        : compact
+          ? 7
+          : roomLabel
+            ? 4
+            : routeLabel || stairName
+              ? 6
+              : 16;
+      const labelGapY = wingBadge
+        ? 2
+        : compact
+          ? 6
+          : roomLabel || routeLabel || stairName
+            ? 4
+            : 10;
       const collides = (cx, cy) =>
         obstacles.some(
           (r) =>
@@ -4070,15 +4218,18 @@ export class AtlasScene {
             Math.abs(cy - r.y) < (h + r.h) / 2 + labelGapY,
         );
       if ((levelLabel || stairName || stairAction) && p.z > -1 && p.z < 1) {
+        const anchored = stairName || (stairAction && !label.onRoute);
         const horizontal = levelLabel
           ? [0]
-          : stairName
+          : anchored
             ? [0, -24, 24]
             : [0, -w * 0.65, w * 0.65];
         const vertical = levelLabel
           ? [0, -40, 40, -80, 80, -120, 120]
-          : stairName
-            ? [0, -28, 28, -56, 56]
+          : anchored
+            ? stairAction
+              ? [0, -label.offsetY * 2, label.offsetY, -label.offsetY * 3]
+              : [0, -28, 28, -56, 56]
             : [0, -44, 44, -68, 68, -96, 96, -120, 120];
         const baseX = x;
         const baseY = y;
@@ -4092,7 +4243,7 @@ export class AtlasScene {
           );
           // Do not detach a long stair name from its actual stair to fit it
           // around another label or the viewport edge. Hide it instead.
-          if (stairName && Math.abs(cx - baseX) > 24) continue;
+          if (anchored && Math.abs(cx - baseX) > 24) continue;
           for (const dy of vertical) {
             const cy = baseY + dy;
             if (cy <= inset || cy >= height - inset || collides(cx, cy))
@@ -4103,7 +4254,7 @@ export class AtlasScene {
             break placement;
           }
         }
-        if (stairName && !placed) {
+        if (anchored && !placed) {
           label.el.style.display = "none";
           continue;
         }

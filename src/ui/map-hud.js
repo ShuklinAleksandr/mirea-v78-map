@@ -33,6 +33,7 @@ export function bindMapHud(onVisibilityChange) {
       !loading.hidden ||
       !error.hidden ||
       body.dataset.cleanMap === "true" ||
+      Boolean(body.dataset.placeMap) ||
       body.dataset.locationPicking === "true" ||
       body.dataset.routeAvailable === "true" ||
       sidebar.classList.contains("expanded") ||
@@ -76,6 +77,7 @@ export function bindMapHud(onVisibilityChange) {
     stateChanges.observe(element, { attributeFilter, attributeOldValue: true });
   observe(body, [
     "data-clean-map",
+    "data-place-map",
     "data-location-picking",
     "data-route-available",
   ]);

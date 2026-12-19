@@ -22,6 +22,7 @@ export function bindSearch({
   state,
   navigateRoom,
   onOpen,
+  onShowMap,
   onFinishEditing,
   onLabelCategoryChange,
   onLocate,
@@ -122,6 +123,17 @@ export function bindSearch({
     return button;
   }
 
+  function showOnMap(matches, kind) {
+    close();
+    if (!onFinishEditing?.()) $("#search").blur();
+    category = null;
+    expanded = false;
+    $("#search").value = "";
+    renderCategories();
+    syncField();
+    onShowMap(matches, kind);
+  }
+
   function showNearby(matches, ranking) {
     const results = $("#results");
     placeList.replaceChildren();
@@ -131,6 +143,15 @@ export function bindSearch({
     intro.innerHTML = `<b>${ranking.nearest ? (ranking.mode === "routes" ? "Ближайшие по маршруту" : "Ближайшие по прямой") : "Места на карте"}</b><p>${!positionKnown ? "Укажите, где вы сейчас, чтобы найти ближайшее место." : !ranking.nearest ? "Расстояние от вашей точки не подтверждено. Можно открыть места на карте." : ranking.mode === "routes" ? "Пути сравниваются по данным карты; доступность на месте уточняйте." : ranking.floorContext === "view" ? "На выбранном этаже карты. Проходы и лестницы в расстоянии не учтены." : "На вашем отмеченном этаже. Расстояние по прямой, проходы не учтены."}</p>`;
     if (nextInterface)
       intro.innerHTML = `<b>${ranking.nearest ? (ranking.mode === "routes" ? "Ближайшие по пути" : "Ближайшие по прямой") : "Места на карте"}</b><p>${!positionKnown ? "Укажите своё место, чтобы сравнить расстояния." : !ranking.nearest ? "Путь от этой точки не подтверждён." : ranking.mode === "routes" ? "С учётом проходов и лестниц на карте." : "По прямой на выбранном этаже; проходы не учтены."}</p>`;
+    if (onShowMap) {
+      const kind = category || categoryForPlaceQuery($("#search").value);
+      const show = document.createElement("button");
+      show.className = "nearby-map";
+      show.type = "button";
+      show.innerHTML = `${icon("map", 17)}На карте · ${matches.length}`;
+      show.onclick = () => showOnMap(matches, kind);
+      intro.prepend(show);
+    }
     if (
       (!positionKnown || !ranking.nearest) &&
       typeof onLocate === "function"
@@ -179,7 +200,7 @@ export function bindSearch({
     onLabelCategoryChange?.(requestedMapCategory(query, category));
   }
 
-  async function searchRooms() {
+  async function searchRooms({ map = false } = {}) {
     const id = ++revision;
     const navigationRevision = state.loading;
     const results = $("#results");
@@ -211,7 +232,9 @@ export function bindSearch({
     if (!matches.length) {
       results.innerHTML = /unifood|унифуд|юнифуд/iu.test(query)
         ? '<div class="search-empty">Unifood пока отдельно не отмечен на карте. Другие места питания — в разделе «Еда».</div>'
-        : '<div class="search-empty">Ничего не найдено. Попробуйте номер аудитории или другую категорию.</div>';
+        : nearbyCategory === "cafeteria" && state.campus?.id === "mp-1"
+          ? '<div class="search-empty">В этом кампусе столовая пока не отмечена на плане. Уточните её расположение на месте.</div>'
+          : '<div class="search-empty">Ничего не найдено. Попробуйте номер аудитории или другую категорию.</div>';
       results.append(placeList);
       $("#search").setAttribute("aria-expanded", "false");
       $("#search-status").textContent = "Ничего не найдено";
@@ -219,6 +242,7 @@ export function bindSearch({
       return;
     }
     if (nearbyCategory) {
+      if (map && onShowMap) return showOnMap(matches, nearbyCategory);
       const position = getPosition ? getPosition() : state.userLocation;
       let ranking = rankNearbyPlaces(matches, {
         position,
@@ -267,7 +291,7 @@ export function bindSearch({
             "aria-pressed",
             String(category === option.dataset.category),
           );
-        searchRooms();
+        searchRooms({ map: true });
       };
   }
   $("#search-clear").onclick = () => {
@@ -294,7 +318,10 @@ export function bindSearch({
     ) {
       event.preventDefault();
       if (event.key === "Enter")
-        $("#results").querySelector('[role="option"]')?.click();
+        (
+          (onShowMap && $("#results").querySelector(".nearby-map")) ||
+          $("#results").querySelector('[role="option"]')
+        )?.click();
       else placeList.children[0]?.focus();
     }
     if (event.key === "Escape") {

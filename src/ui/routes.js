@@ -121,6 +121,7 @@ export function bindRoutes({
     });
   }
   function panel(routeMode) {
+    if (routeMode) scene.placeMap?.clear();
     if (!routeMode) {
       pausePreview(false);
       closeResults();
@@ -862,6 +863,7 @@ export function bindRoutes({
       id,
       point: transition.point,
       targetFloorId: next.floorId,
+      planLevel: !Number.isFinite(level) ? sourceLevel : null,
       label:
         level === -1
           ? "В цоколь"

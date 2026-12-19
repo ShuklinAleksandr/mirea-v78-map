@@ -550,7 +550,10 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
 
 // Registered street and courtyard context for the other mapped campuses.
 // Surface heights set paint order only. These paths never enter the routing graph.
-export function createMappedSite(data, { flatGeometry, detail = true }) {
+export function createMappedSite(
+  data,
+  { flatGeometry, detail = true, landscaped = false },
+) {
   const group = new THREE.Group();
   group.name = "Территория кампуса · OpenStreetMap";
   const layers = [
@@ -558,7 +561,9 @@ export function createMappedSite(data, { flatGeometry, detail = true }) {
       "Основание макета",
       data.base,
       -0.25,
-      [0xcfcbc1, 0x495968, 0xe0e6e6, 0x8699ad],
+      landscaped
+        ? [0x77ae87, 0x3e6258, 0xb5cdd1, 0x526d82]
+        : [0xcfcbc1, 0x495968, 0xe0e6e6, 0x8699ad],
     ],
     [
       "Зелёные участки",

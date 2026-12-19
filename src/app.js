@@ -33,6 +33,7 @@ import {
   resolveGpsFloorContext,
   resolveRouteFloorContext,
 } from "./data/floor-context.js";
+import { bindPlaceMap } from "./ui/place-map.js";
 import { bindSearch } from "./ui/search.js";
 import { bindExperience, readSaved, shareView } from "./ui/experience.js";
 import { bindRoutes } from "./ui/routes.js";
@@ -94,7 +95,7 @@ let floorContextOwner = "camera";
 $("#app").innerHTML = layout;
 initializeInterface();
 bindCampusDirectory(state, currentMapView);
-bindBuildingRooms({
+const buildingRooms = bindBuildingRooms({
   state,
   navigateRoom,
   getBuilding: () => floorContextBuilding(),
@@ -104,7 +105,9 @@ const searchUI = bindSearch({
   state,
   navigateRoom,
   floorName,
+  onShowMap: (places, category) => scene.placeMap.show(places, category),
   onOpen: () => {
+    scene?.placeMap?.clear();
     dismissRoom();
     experience?.expand(true);
   },
@@ -137,9 +140,22 @@ try {
       userPosition?.pauseFollowing();
       routes?.pauseGuidance?.();
     },
-    onFrame: () => refreshCameraFloorContext(),
+    onFrame: () => {
+      refreshCampusCutaway();
+      refreshCameraFloorContext();
+    },
     onMapTap: () => mapHud?.onMapTap(),
-    onRoom: (r) => selectRoom(r),
+    // The user has already framed this part of the map. Only search and
+    // explicit navigation should move the camera to a room.
+    onRoom: (room) => {
+      if (room.sourcePlanId) {
+        state.building = room.sourceWing;
+        if (!chooseFloor(room.sourcePlanId, { keepCamera: Boolean(room.id) }))
+          return;
+        if (!room.id || !room.label) return;
+      }
+      selectRoom(room, false);
+    },
     getStairTargets: stairTargetsFor,
     onStairTarget: (target) => openStairTarget(target, { keepCamera: true }),
     getRouteStairAction: () => routes?.getStairAction(),
@@ -162,7 +178,24 @@ try {
   openPlanFallback();
 }
 if (scene) {
-  bindCleanMap(scene, () => userPosition?.cancelPicking());
+  scene.placeMap = bindPlaceMap({
+    state,
+    scene,
+    getPadding: roomPadding,
+    navigateRoom,
+    openFloor(id) {
+      userPosition?.cancelPicking();
+      userPosition?.pauseFollowing();
+      routes?.pauseGuidance?.();
+      state.building = null;
+      revealMap();
+      return chooseFloor(id, { fit: false, showNeighbors: true });
+    },
+  });
+  bindCleanMap(scene, () => {
+    scene.placeMap.clear();
+    userPosition?.cancelPicking();
+  });
   mapView = bindMapViewSwitch(selectMapView);
   experience = bindExperience({
     findSavedPlace,
@@ -344,6 +377,44 @@ function refreshLocationFloorContext() {
   floorContextOwner = "location";
   applyFloorContext(context, "location");
 }
+function refreshCampusCutaway() {
+  if (!scene || state.campus?.id !== "v-86") return;
+  const span = scene.cameraViewDistance() * scene.cameraHalfFovTangent() * 2;
+  const previous = state.zoomSpan;
+  state.zoomSpan = span;
+  if (
+    !scene.manualCamera ||
+    scene.plan ||
+    scene.streetApproach ||
+    scene.transition ||
+    scene.locationPicking ||
+    scene.placeMap?.active ||
+    state.selected ||
+    routes?.getRoute() ||
+    state.locationTracking?.following ||
+    !Number.isFinite(previous)
+  )
+    return;
+  const threshold =
+    scene.host.clientWidth < scene.host.clientHeight ? 152 : 101;
+  if (state.mode === "overview" && span < threshold && previous - span > 0.05) {
+    // At street height, the visitor wants to inspect the facade. Tilting or
+    // panning at a constant distance should also leave the roof in place.
+    if (scene.controls.getPolarAngle() > 1.12) return;
+    if (openInterior({ returning: true })) {
+      state.cutawayFloor = state.floor;
+      toast("Открыт план. Отдалите карту, чтобы увидеть здание.");
+    }
+  } else if (
+    state.mode === "floor" &&
+    state.cutawayFloor === state.floor &&
+    span > threshold * 1.65 &&
+    span - previous > 0.05
+  ) {
+    overview({ perspective: true, keepCamera: true });
+  }
+}
+
 function refreshCameraFloorContext() {
   if (
     !scene ||
@@ -432,27 +503,90 @@ function renderFloors() {
     picker.innerHTML = `${icon("layers", 18)}<span class="floor-picker-number" aria-hidden="true">${number === -1 ? "Ц" : (number ?? "—")}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
     picker.setAttribute("aria-label", `Выбрать этаж. ${description}`);
     picker.title = description;
-    $("#next-floor-title").textContent = railBuilding
-      ? `Корпус ${railBuilding} · этажи`
-      : "Уровни карты";
-    $("#next-floor-list").innerHTML = railFloors
-      .slice()
-      .reverse()
-      .map(
-        (f) =>
-          `<button type="button" data-next-floor="${escape(f.id)}" aria-label="${railBuilding ? `${floorPhysical(f, railBuilding)} этаж корпуса ${escape(railBuilding)}` : `Уровень плана ${f.level}`}" aria-pressed="${state.floor?.id === f.id}"><span class="floor-option-number">${floorPhysical(f, railBuilding) === -1 ? "Ц" : floorPhysical(f, railBuilding)}</span><span class="floor-option-description">${railBuilding ? `${floorPhysical(f, railBuilding)} этаж` : `Уровень плана ${f.level}`}</span>${state.floor?.id === f.id ? "<small>На экране</small>" : ""}</button>`,
-      )
+    if (!$("#next-floor-dialog").open) renderFloorOptions(railBuilding);
+  }
+}
+
+// A plan may contain several different physical floors. The picker can follow
+// the camera, but its explicit choice must survive a GPS or route update.
+function renderFloorOptions(railBuilding) {
+  const selector = $("#next-floor-wing");
+  const buildings = [
+    ...new Set(
+      state.campus.floors.flatMap((f) => Object.keys(f.buildingLevels || {})),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "ru"));
+  selector.innerHTML =
+    '<option value="">Все корпуса</option>' +
+    buildings
+      .map((name) => `<option value="${escape(name)}">${escape(name)}</option>`)
       .join("");
-    $("#next-floor-rooms").hidden = !railBuilding;
-    for (const button of $("#next-floor-list").querySelectorAll("button"))
+  selector.value = railBuilding || "";
+  const list = $("#next-floor-list");
+  function show(wing) {
+    $("#next-floor-title").textContent = wing
+      ? `Корпус ${wing} · этажи`
+      : "Уровни карты";
+    $("#next-floor-rooms").hidden = !wing;
+    $("#floor-entry-tip").hidden = !(
+      state.campus.id === "v-78" && wing === "А"
+    );
+    list.className = wing ? "next-floor-list" : "next-floor-list all-wings";
+    list.innerHTML = state.campus.floors
+      .filter((f) => !wing || Object.hasOwn(f.buildingLevels || {}, wing))
+      .reverse()
+      .map((f) => {
+        const level = floorPhysical(f, wing);
+        const current =
+          state.floor?.id === f.id && (!wing || wing === railBuilding);
+        const floorLabel = level === -1 ? "Цоколь" : `${level} этаж`;
+        const heading = wing ? floorLabel : `Уровень плана ${f.level}`;
+        const byLevel = new Map();
+        for (const [building, number] of Object.entries(
+          f.buildingLevels || {},
+        )) {
+          if (!byLevel.has(number)) byLevel.set(number, []);
+          byLevel.get(number).push(building);
+        }
+        const wings =
+          f.id === "v-78-floor4"
+            ? "А, Б, В, Г, Д · 4 этаж"
+            : [...byLevel]
+                .map(
+                  ([number, names]) =>
+                    `${names.join(", ")} · ${number === -1 ? "цоколь" : number + " этаж"}`,
+                )
+                .join(" / ");
+        const hint = wing
+          ? state.campus.id === "v-78" && wing === "А" && level === 2
+            ? "Главный вход"
+            : ""
+          : wings;
+        const aria = wing
+          ? `${floorLabel} корпуса ${wing}`
+          : [heading, hint].filter(Boolean).join(", ");
+        return `<button type="button" data-next-floor="${escape(f.id)}" aria-label="${escape(aria)}" aria-pressed="${current}"><span class="floor-option-number">${level === -1 ? "Ц" : level}</span><span class="floor-option-description">${heading}${hint ? `<small>${escape(hint)}</small>` : ""}</span>${current ? '<small class="floor-current">На экране</small>' : ""}</button>`;
+      })
+      .join("");
+    for (const button of list.querySelectorAll("button"))
       button.onclick = () => {
         $("#next-floor-dialog").close();
-        const original = [...$("#floor-rail").querySelectorAll("button")].find(
-          (item) => item.dataset.railFloor === button.dataset.nextFloor,
-        );
-        original?.click();
+        const id = button.dataset.nextFloor;
+        if ((wing || null) === (railBuilding || null)) {
+          const original = [
+            ...$("#floor-rail").querySelectorAll("button"),
+          ].find((item) => item.dataset.railFloor === id);
+          original?.click();
+          return;
+        }
+        state.building = wing || null;
+        chooseFloor(id, {
+          showNeighbors: !wing || (state.neighborsPreference ?? true),
+        });
       };
   }
+  selector.onchange = () => show(selector.value);
+  show(railBuilding);
 }
 function updateUI() {
   if (
@@ -505,6 +639,18 @@ function updateUI() {
       ? "Условные единицы · не измерительные данные"
       : "Масштаб источника: метры · высоты приблизительны";
 
+  const approach = $("#entrance-view");
+  approach.hidden =
+    state.campus.id !== "v-86" ||
+    state.mode !== "overview" ||
+    !!routes?.getRoute();
+  if (!approach.hidden) {
+    const title = scene.streetApproach ? "Войти в холл" : "Главный вход";
+    approach.innerHTML =
+      icon(scene.streetApproach ? "entrance" : "pin", 18) +
+      `<span>${title}</span>`;
+    approach.setAttribute("aria-label", title);
+  }
   const mapMode = currentMapView();
   const buildingActive = mapMode === "building";
   if (!buildingActive) state.floorProjection = mapMode;
@@ -567,9 +713,11 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     const floors = await Promise.all(campus.floors.map((f) => getJSON(f.url)));
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;
+    scene.placeMap?.clear();
     if (changingCampus) userPosition?.clearLocation?.();
     state.campus = campus;
     state.floorData = floors;
+    state.zoomSpan = null;
     state.search = withConfirmedStairSearch(
       state.searchCatalog.filter((item) => item.campusId === id),
       floors,
@@ -652,10 +800,14 @@ function chooseFloor(
   busy(false);
   const floor = state.floorData.find((f) => f.id === id);
   if (!floor) return false;
+  scene.placeMap?.clear();
+  if (id === "v-78-floor4" && showNeighbors == null)
+    showNeighbors = state.neighborsPreference ?? true;
   if (typeof showNeighbors === "boolean") {
     scene.neighborsOn = showNeighbors;
     $("#neighbors").checked = showNeighbors;
   }
+  state.cutawayFloor = null;
   state.floor = mergedFloorView(
     floor,
     state.campus.floors.find((f) => f.id === id),
@@ -678,10 +830,11 @@ function chooseFloor(
   saveView();
   return true;
 }
-function overview({ building, perspective = false } = {}) {
+function overview({ building, perspective = false, keepCamera = false } = {}) {
   cancelPendingNavigation();
   userPosition?.cancelPicking();
   if (!state.campus) return;
+  scene.placeMap?.clear();
   revealMap();
   busy(false);
   state.interiorReturnView =
@@ -703,7 +856,9 @@ function overview({ building, perspective = false } = {}) {
     routes?.pauseGuidance();
     scene.setProjection(false, { rebuild: false });
   }
-  scene.setOverview(building);
+  state.cutawayFloor = null;
+  if (keepCamera) scene.setOverview(building, { fit: false });
+  else scene.setOverview(building);
   updateUI();
   saveView();
 }
@@ -802,6 +957,7 @@ function stairTargetsFor(room) {
         targetFloor,
         targetMarker,
         targetBuilding: targetLocation?.building || null,
+        planLevel: !Number.isFinite(physical) ? targetFloor?.level : null,
         buttonLabel:
           physical === -1
             ? "В цоколь"
@@ -840,6 +996,7 @@ function openStairTarget(target, { keepCamera = false } = {}) {
 }
 function selectRoom(room, focus = true) {
   if (!room || !state.floor || !state.campus || state.mode !== "floor") return;
+  scene.placeMap?.clear();
   if (scene.locationPicking) userPosition?.cancelPicking();
   room = presentPlaceIdentity(
     presentStairIdentity(
@@ -849,6 +1006,7 @@ function selectRoom(room, focus = true) {
     state.floor,
   );
   state.selected = room;
+  state.focusSelected = focus;
   floorContextOwner = "selection";
   const selectedBuilding = placeLocation(room, state.floor).building;
   if (selectedBuilding)
@@ -867,14 +1025,16 @@ function selectRoom(room, focus = true) {
       ? "Выберите этаж, чтобы посмотреть продолжение пути."
       : "Переход на другой этаж пока не указан.");
   const evidence =
-    room.shapeReviewStatus === "requires-correction" ||
-    room.shapeReviewStatus === "user-confirmed-schematic" ||
-    room.shapeReviewStatus === "user-authorized-schematic" ||
-    room.displayEvidence?.type === "user-confirmed-room-adjacency"
-      ? geometryEvidence(room, state.campus).label
-      : room.existenceStatus === "user-confirmed-existence"
-        ? "Спуск подтверждён командой · форма приблизительная"
-        : "Местоположение по плану";
+    room.placeEvidence?.type === "campus-photo"
+      ? "Ориентиры сверены с фотографиями кампуса"
+      : room.shapeReviewStatus === "requires-correction" ||
+          room.shapeReviewStatus === "user-confirmed-schematic" ||
+          room.shapeReviewStatus === "user-authorized-schematic" ||
+          room.displayEvidence?.type === "user-confirmed-room-adjacency"
+        ? geometryEvidence(room, state.campus).label
+        : room.existenceStatus === "user-confirmed-existence"
+          ? "Спуск подтверждён командой · форма приблизительная"
+          : "Местоположение по плану";
   const placeInfo = placeLocation(room, state.floor, placeLandmarks.hints);
   const nearbyStairs =
     room.kind === "stairs" && room.layoutId && room.center
@@ -893,7 +1053,7 @@ function selectRoom(room, focus = true) {
     room.kind === "stairs"
       ? stairDescription
       : room.kind === "room"
-        ? ""
+        ? room.photoHint || ""
         : placeDescription(room);
   card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(kindNames[room.kind] || "Место на карте")}</div><h2>${escape(room.label || "Без подписи")}</h2><p class="room-location">${escape(placeInfo.summary)}</p>${placeInfo.landmark ? `<p class="room-note">${escape(placeInfo.landmark)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
     availableTargets.length
@@ -1029,20 +1189,29 @@ async function navigateRoom(r) {
 }
 
 $("#campus-overview").onclick = overview;
-$("#next-floor-open").onclick = () => $("#next-floor-dialog").showModal();
+$("#next-floor-open").onclick = () => {
+  renderFloors();
+  $("#next-floor-dialog").showModal();
+};
 $("#next-floor-close").onclick = () => $("#next-floor-dialog").close();
 $("#next-floor-dialog").addEventListener("click", (event) => {
   if (event.target === $("#next-floor-dialog")) event.target.close();
 });
 $("#next-floor-rooms").onclick = () => {
   $("#next-floor-dialog").close();
-  $("#building-rooms-open").click();
+  buildingRooms.open($("#next-floor-wing").value);
 };
 $(".brand").onclick = (e) => {
   e.preventDefault();
   overview();
 };
-$("#fit").onclick = () =>
+$("#fit").onclick = () => {
+  if (scene.placeMap?.active) return scene.placeMap.fit();
+  if (state.mode === "overview" && state.campus.id === "v-86") {
+    scene.setOverview(state.building);
+    updateUI();
+    return;
+  }
   scene.fit(
     state.building && (state.mode === "floor" || scene.plan)
       ? scene.boundsForBuilding(state.building, state.floor)
@@ -1050,6 +1219,7 @@ $("#fit").onclick = () =>
     false,
     roomPadding(),
   );
+};
 $("#zoom-in").onclick = () => scene.zoom(0.75);
 $("#zoom-out").onclick = () => scene.zoom(1.33);
 $("#labels").onchange = () => {
@@ -1060,6 +1230,15 @@ $("#facades").onchange = () => {
   scene.facadesOn = $("#facades").checked;
   if (state.mode === "overview")
     scene.setOverview(state.building, { fit: false });
+};
+$("#entrance-view").onclick = () => {
+  if (!scene.streetApproach) return $("#street-view").click();
+  state.building = null;
+  if (!chooseFloor("v-86-floor1", { fit: false, showNeighbors: true })) return;
+  scene.fit([-11.5, 50, 14.5, 69], true, roomPadding(), {
+    direction: [0, 1.7, 1],
+  });
+  $("#viewport").focus({ preventScroll: true });
 };
 $("#street-view").onclick = () => {
   scene.streetView();
@@ -1081,6 +1260,7 @@ function openInterior({ returning = false } = {}) {
   const fs = availableFloors();
   const f =
     fs.find((floor) => floor.id === state.previousFloorId) ||
+    (state.campus.id === "v-86" && fs.find((floor) => floor.level === 1)) ||
     defaultBuildingFloor(fs) ||
     fs.find((floor) => floorPhysical(floor) === 2) ||
     fs.find((floor) => floor.level === 1) ||
@@ -1118,6 +1298,7 @@ function selectMapView(view) {
       return;
   } else if (entering && !openInterior({ returning: true })) return;
   updateUI();
+  if (scene.placeMap?.active) scene.placeMap.fit();
   saveView();
 }
 $("#neighbors").onchange = () => {
@@ -1133,7 +1314,12 @@ new ResizeObserver(([{ target: sidebar }]) => {
       "--compact-sheet-height",
       sidebar.offsetHeight + "px",
     );
-  if (state.selected && state.mode === "floor")
+  if (
+    state.selected &&
+    state.focusSelected &&
+    !scene.manualCamera &&
+    state.mode === "floor"
+  )
     scene.selectRoom(state.selected, { focus: true, padding: roomPadding() });
 }).observe($(".sidebar"));
 
@@ -1238,6 +1424,7 @@ export function canReloadMap() {
   const query = $("#search").value.trim();
   return !(
     routes?.getRoute() ||
+    scene.placeMap?.active ||
     state.locationTracking?.enabled ||
     document.body.dataset.locationPicking === "true" ||
     document.querySelector(
