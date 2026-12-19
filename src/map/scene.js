@@ -1,3 +1,10 @@
+import {
+  indoorOpenings,
+  cutawayBox,
+  cutawayThickness,
+  wallContactShade,
+  setWalkwayHeight,
+} from "./indoor-scale.js";
 import { vendingStops } from "../data/vending.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
@@ -424,6 +431,7 @@ export class AtlasScene {
     this.invalidate();
   }
   applyNavigationStyle() {
+    setWalkwayHeight(this.navigationWalls, Boolean(this.route));
     if (this.interfaceVariant !== "next") return;
     styleNavigationWalls(
       this.navigationWalls,
@@ -2910,11 +2918,13 @@ export class AtlasScene {
     this.openCorridorPartitions = display.appliedOverrides.length;
     this.locationFloor = { ...renderFloor, walls: stairPartitions.walls };
     this.stairPartitions = stairPartitions.partitions;
-    this.addWalls(
+    const drawn = indoorOpenings(
       peers
         ? [...stairPartitions.walls, ...peers.walls]
         : stairPartitions.walls,
+      peers ? [...display.doors, ...peers.doors] : display.doors,
     );
+    this.addWalls(drawn.walls, drawn.doors);
     if (peers) {
       const centers = [...peers.centers];
       for (const outline of floor.exteriorFootprints || []) {
@@ -2982,16 +2992,17 @@ export class AtlasScene {
     }
     if (!this.plan) {
       this.hallDetails = createIndoorHallDetails(renderFloor, display);
-      const extras = createV86Interior(renderFloor, flatGeometry);
+      const extras = createV86Interior(
+        { ...renderFloor, doors: drawn.doors },
+        flatGeometry,
+      );
       if (extras) this.hallDetails.add(extras);
       this.hallDetails.visible = this.qualityProfile?.detail !== false;
       this.model.add(this.hallDetails);
     }
     // Source doors plus explicit user-confirmed open corridor corrections.
     const doorGeoms = [];
-    for (const d of peers
-      ? [...display.doors, ...peers.doors]
-      : display.doors) {
+    for (const d of drawn.doors) {
       if (!d.a || !d.b) continue;
       const dx = d.b[0] - d.a[0],
         dz = d.b[1] - d.a[1],
@@ -3056,10 +3067,8 @@ export class AtlasScene {
       }
     }
   }
-  addWalls(walls) {
-    const wallHeight = this.route
-      ? Math.min(0.9, this.wallHeight)
-      : Math.min(this.wallHeight, 1.48);
+  addWalls(walls, doors = []) {
+    const wallHeight = Math.min(this.wallHeight, 1.2);
     const valid = walls.filter(
       (w) => w.a && w.b && Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 0.03,
     );
@@ -3075,14 +3084,27 @@ export class AtlasScene {
       this.model.add(planOutline(vertices));
       return;
     }
+    const wood = this.floor?.campusId === "s-20";
+    const framed = this.stackDisplay
+      ? []
+      : doors.filter(
+          (d) =>
+            d.source === "source-svg-door-opening" &&
+            d.a &&
+            d.b &&
+            Math.hypot(d.a[0] - d.b[0], d.a[1] - d.b[1]) >= 0.55,
+        );
     const mesh = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
+      cutawayBox(),
       new THREE.MeshStandardMaterial({
-        color: this.stackDisplay ? 0xb8c5d7 : 0x98b1c9,
-        roughness: 0.95,
+        color: this.stackDisplay ? 0xc3cfda : wood ? 0xe5ddd1 : 0xc9d5e0,
+        vertexColors: true,
+        roughness: 0.94,
       }),
-      valid.length,
+      valid.length + framed.length * 2,
     );
+    mesh.material.userData.darkColor = 0x647995;
+    mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < valid.length; i++) {
       const w = valid[i],
@@ -3096,12 +3118,27 @@ export class AtlasScene {
       dummy.scale.set(
         Math.hypot(dx, dz),
         wallHeight,
-        w.width || this.assumptions?.wallThickness || 0.2,
+        cutawayThickness(w, this.assumptions?.wallThickness),
       );
       dummy.rotation.y = -Math.atan2(dz, dx);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
+    // A slim reveal reads as a door without adding a leaf across the path.
+    const trim = new THREE.Color(wood ? 0x94674e : 0x70869a);
+    let next = valid.length;
+    for (const { a, b } of framed) {
+      dummy.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+      dummy.scale.set(0.065, wallHeight + 0.012, 0.198);
+      for (const p of [a, b]) {
+        dummy.position.set(p[0], wallHeight / 2 + 0.13, p[1]);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(next, dummy.matrix);
+        mesh.setColorAt(next++, trim);
+      }
+    }
+    if (!this.stackDisplay && valid.length)
+      this.model.add(wallContactShade(valid, this.assumptions?.wallThickness));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
@@ -3128,6 +3165,7 @@ export class AtlasScene {
         opacity: 0.75,
       }),
     );
+    caps.userData.cutaway = true;
     this.model.add(caps);
     this.navigationWalls.push(caps);
     this.applyNavigationStyle();
