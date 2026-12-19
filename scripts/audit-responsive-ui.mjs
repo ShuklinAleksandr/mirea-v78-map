@@ -73,7 +73,7 @@ async function checkAccessibility(page, stage) {
     });
     return violations.map(({ id, nodes }) => ({
       id,
-      targets: nodes.map((node) => node.target),
+      targets: nodes.map((node) => ({ target: node.target, html: node.html.slice(0, 180) })),
     }));
   });
   assert.deepEqual(violations, [], stage + ": " + JSON.stringify(violations));

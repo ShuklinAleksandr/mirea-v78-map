@@ -2708,5 +2708,66 @@ dialog::backdrop {
 .route-origin-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 0 5px;
+}
+
+.route-origin-actions .route-current-origin {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+#route-panel[data-complete="true"] .route-origin-actions {
+  display: none;
+}
+#route-show-place {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* The map reticle is centred in the unobstructed area. Changing the
+   name of the room under it must not change that area's dimensions. */
+[data-origin-picking] .sidebar {
+  visibility: hidden;
+}
+[data-origin-picking] #location-pick-validity {
+  height: 2.7em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+[data-origin-picking] .location-pick-banner {
+  bottom: calc(12px + var(--safe-bottom));
+}
+@media (width > 700px),
+  (min-width: 520px) and (max-height: 520px) and (orientation: landscape) {
+  [data-origin-picking] .location-pick-banner {
+    left: var(--landscape-left, calc(12px + var(--safe-left)));
+    width: var(--landscape-panel, var(--desktop-panel-width, 280px));
+    right: auto;
+    bottom: auto;
+    top: var(--landscape-content-top, calc(80px + var(--safe-top)));
+    max-height: calc(100dvh - 94px - var(--safe-top) - var(--safe-bottom));
+    overflow: auto;
+  }
+}
+@media (420px <= width < 520px) and (max-height: 520px) {
+  [data-origin-picking] .location-pick-banner {
+    flex-direction: row;
+    align-items: center;
+    font-size: 13px;
+    padding: 8px;
+  }
+  [data-origin-picking] .location-pick-banner b {
+    font-size: 12px;
+  }
+  [data-origin-picking] .location-pick-actions {
+    flex: none;
+    gap: 4px;
+  }
+  [data-origin-picking] .location-pick-actions button {
+    padding-inline: 10px;
+  }
 }

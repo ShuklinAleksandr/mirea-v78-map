@@ -295,6 +295,7 @@ export class AtlasScene {
     this.pointer = new THREE.Vector2();
     this.mapTapActions = bindMapTapActions(host, (e, label) => {
       if (this.locationPicking) {
+        this.callbacks.onPickTap?.(e);
         this.updateLocationPickPreview({ force: true });
         return;
       }
@@ -1400,7 +1401,7 @@ export class AtlasScene {
     else this.callbacks?.onPositionPickPreview?.(null);
     return enabled;
   }
-  getCenterLocationPick({ padding } = {}) {
+  locationPickAnchor({ padding } = {}) {
     if (!this.locationPicking || this.mode !== "floor") return null;
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
@@ -1417,10 +1418,33 @@ export class AtlasScene {
     );
     this.host?.style?.setProperty?.("--location-pick-x", `${x}px`);
     this.host?.style?.setProperty?.("--location-pick-y", `${y}px`);
-    return this.pickUserLocation({
-      clientX: rect.left + x,
-      clientY: rect.top + y,
-    });
+    return { clientX: rect.left + x, clientY: rect.top + y };
+  }
+  getCenterLocationPick(options) {
+    const event = this.locationPickAnchor(options);
+    return event ? this.pickUserLocation(event) : null;
+  }
+  centerPickOnTap(event) {
+    const tap = this.pickUserLocation(event);
+    const anchor = this.locationPickAnchor();
+    if (!tap || !anchor) return false;
+    // The reticle can initially be outside every footprint. Intersect the
+    // unbounded plane for panning only. Confirmation validates the new point.
+    const center = this.floorPlanePoint(anchor);
+    if (!center) return false;
+    const delta = new THREE.Vector3(
+      tap.point[0] - center.x,
+      0,
+      tap.point[1] - center.z,
+    );
+    this.beginMapInteraction();
+    this.moveCamera(
+      this.camera.position.clone().add(delta),
+      this.controls.target.clone().add(delta),
+      false,
+    );
+    this.camera.updateMatrixWorld();
+    return true;
   }
   updateLocationPickPreview({ force = false } = {}) {
     if (!this.locationPicking) return;
@@ -1434,9 +1458,7 @@ export class AtlasScene {
     this.lastLocationPickPreviewAt = now;
     this.callbacks?.onPositionPickPreview?.(this.getCenterLocationPick());
   }
-  pickUserLocation(event) {
-    if (this.mode !== "floor" || !this.floor || !this.locationPicking)
-      return null;
+  floorPlanePoint(event) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     this.pointer.set(
@@ -1444,10 +1466,15 @@ export class AtlasScene {
       (-(event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.ray.intersectPlane(
+    return this.raycaster.ray.intersectPlane(
       new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16),
       new THREE.Vector3(),
     );
+  }
+  pickUserLocation(event) {
+    if (this.mode !== "floor" || !this.floor || !this.locationPicking)
+      return null;
+    const hit = this.floorPlanePoint(event);
     if (
       !hit ||
       this.clipPlanes?.some((plane) => plane.distanceToPoint(hit) < 0)
@@ -3914,7 +3941,10 @@ export class AtlasScene {
         id,
       );
       button.tabIndex = 0;
-      if (target.accessibleLabel) button.ariaLabel = target.accessibleLabel;
+      if (target.accessibleLabel)
+        button.ariaLabel = target.accessibleLabel.includes(target.label)
+          ? target.accessibleLabel
+          : `${target.label}. ${target.accessibleLabel}`;
       const label = this.roomLabels.at(-1);
       label.offsetY = target.offsetY;
       label.onRoute = target.onRoute;

@@ -351,6 +351,26 @@ test("the actual route worker loads both indexed endpoint plans after no-path an
       if (from === "Главный вход") {
         assert.equal(result.routeOptions.length, 2);
         assert.ok(result.segments.some((s) => s.straightened));
+        await self.onmessage({
+          data: {
+            id: messages.length + 1,
+            from: { id: id(from), campusId: "v-78" },
+            to: { id: id(to), campusId: "v-78" },
+            walkingFloorIds: floors.map((floor) => floor.id),
+            includeGuidance: true,
+          },
+        });
+        const guided = messages.at(-1).result;
+        assert.deepEqual(guided.segments, result.segments);
+        assert.ok(guided.hasCheckpoints);
+        assert.equal(guided.routeOptions.length, 2);
+        for (const [i, option] of guided.routeOptions.entries()) {
+          assert.ok(option.route.hasCheckpoints);
+          assert.deepEqual(
+            option.route.segments,
+            result.routeOptions[i].route.segments,
+          );
+        }
       } else {
         assert.equal(result.partial, true);
       }

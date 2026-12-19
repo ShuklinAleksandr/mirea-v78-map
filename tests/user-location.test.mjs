@@ -1178,3 +1178,39 @@ test("website keeps manual position refinement but cannot start or silently reco
   assert.ok(h.state.userLocation);
   assert.equal(readGpsCalibrationSurvey(h.storage), null);
 });
+
+test("choosing a route origin does not overwrite a saved location, capture a survey or bypass confirmation", () => {
+  const h = harness();
+  h.controller.setPlace(room);
+  const marker = h.state.userLocation;
+  let start,
+    canceled = 0;
+  const options = {
+    purpose: "route-origin",
+    onPicked: (point) => {
+      start = point;
+    },
+    onCanceled: () => {
+      canceled++;
+    },
+  };
+  h.setPick(null);
+  assert.equal(h.controller.beginPicking(options), true);
+  assert.equal(h.$("#location-pick-confirm").textContent, "Отсюда");
+  h.$("#location-pick-confirm").onclick();
+  assert.equal(start, undefined);
+  h.$("#location-pick-cancel").onclick();
+  assert.equal(canceled, 1);
+  assert.equal(h.state.userLocation, marker);
+  assert.equal(h.controller.beginPicking(options), true);
+  h.setPick(corridorPick([9.75, -19.25]));
+  h.controller.previewPicking();
+  assert.equal(start, undefined);
+  h.$("#location-pick-confirm").onclick();
+  assert.deepEqual(start.point, [9.75, -19.25]);
+  assert.equal(canceled, 1);
+  assert.equal(h.scene.locationPicking, false);
+  assert.equal(h.state.userLocation, marker);
+  assert.equal(h.state.surveyLocation, undefined);
+  assert.equal(h.$("#location-pick-banner").hidden, true);
+});

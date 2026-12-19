@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Matrix4, Box3 } from "three";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
+import { findIRouteOptions } from "../src/data/i-route-options.js";
+import { withRouteCheckpoints } from "../src/map/route-guidance.js";
 import { findPlaces } from "../src/data/place-search.js";
 import {
   placeDescription,
@@ -171,4 +174,51 @@ test("V-86 furnishings respect the selected floor and remain separate from navig
     assert.equal(JSON.stringify(floor), before);
   }
   assert.equal(createV86Interior(plan("v-78", 1)), null);
+});
+
+test("walking prompts use nearby corridor-side doors, preserving the original itinerary and route alternatives", () => {
+  const graph = read("routing/v-86");
+  const dest = records.find((r) => r.label === "Л-113");
+  const entrance = records.find((r) => r.id.endsWith("--2ni"));
+  const floors = [plan("v-86", 1)];
+  const trip = findIRouteOptions(graph, entrance, dest, {
+    floors,
+    walkingFloors: floors,
+  });
+  assert.equal(trip.ok, true);
+  const baseline = withRouteCheckpoints(trip);
+  const original = structuredClone(trip.steps);
+  const result = withCheckpointCues(
+    { ...trip, routeOptions: [{ title: "Основной", route: trip }] },
+    graph,
+    floors,
+  );
+  assert.deepEqual(trip.steps, original);
+  assert.equal(result.segments, trip.segments);
+  assert.deepEqual(result.routeOptions[0].route.steps, result.steps);
+  assert.deepEqual(
+    result.steps.map((s) => s.position),
+    baseline.steps.map((s) => s.position),
+  );
+  assert.deepEqual(
+    result.steps.filter((s) => s.kind !== "checkpoint"),
+    baseline.steps.filter((s) => s.kind !== "checkpoint"),
+  );
+  const cue = result.steps.find((s) => s.landmarkRoomId);
+  assert.equal(graph.rooms[cue.landmarkRoomId].label, "Л-107");
+  assert.match(cue.text, /около 18 м.*дверь Л-107/);
+  const offPlan = withCheckpointCues(trip, graph, [plan("v-86", 2)]);
+  assert.ok(offPlan.steps.every((s) => !s.landmarkRoomId));
+  assert.match(
+    offPlan.steps.find((s) => s.kind === "checkpoint").text,
+    /около \d+ м/,
+  );
+  const noUnits = withCheckpointCues(
+    trip,
+    { ...graph, units: "pixels" },
+    floors,
+  );
+  assert.deepEqual(noUnits.steps, baseline.steps);
+  const none = { ok: false, code: "no-path" };
+  assert.equal(withCheckpointCues(none, graph, floors), none);
 });

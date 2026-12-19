@@ -1856,7 +1856,7 @@ test("co-located instructions share a step and next selects the next position", 
   h.element("#route-dock-next").dispatch("click");
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Дойдите до выделенной стрелки",
+    "Продолжайте по линии маршрута",
   );
   assert.equal(h.previewProgressCalls.at(-1).distance, 10);
 });
@@ -2378,7 +2378,7 @@ test("changing 2D/3D preserves the selected map checkpoint and its instruction",
   assert.equal(h.stepSelections.at(-1).distance, 10);
   assert.equal(
     h.element("#route-dock-instruction").textContent,
-    "Дойдите до выделенной стрелки",
+    "Продолжайте по линии маршрута",
   );
   assert.equal(h.element("#route-dock-meta").textContent, "Шаг 2 из 3");
 });

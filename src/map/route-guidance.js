@@ -237,7 +237,7 @@ export function withRouteCheckpoints(route) {
       );
       for (let i = 1; i < intervals; i++)
         addStep(
-          { kind: "checkpoint", text: "Дойдите до выделенной стрелки" },
+          { kind: "checkpoint", text: "Продолжайте по линии маршрута" },
           previous + (i * gap) / intervals,
         );
       addStep(step, distance);

@@ -160,6 +160,7 @@ try {
     onStairTarget: (target) => openStairTarget(target, { keepCamera: true }),
     getRouteStairAction: () => routes?.getStairAction(),
     onPositionPickPreview: () => userPosition?.previewPicking(),
+    onPickTap: (event) => userPosition?.tapPicking(event),
     onBuilding: (b) => chooseBuilding(b),
     onRouteFloor: (id) =>
       routes?.getRoute()
@@ -235,6 +236,9 @@ if (scene) {
       applyFloorContext(context, "route");
     },
     onConfirmFloor: (selection) => userPosition?.confirmRouteFloor(selection),
+    onShowPlace: navigateRoom,
+    onPickOrigin: (options) =>
+      userPosition?.beginPicking({ ...options, purpose: "route-origin" }),
     onRefineLocation: () =>
       userPosition?.beginPicking({
         onPicked: () => {
@@ -563,9 +567,9 @@ function renderFloorOptions(railBuilding) {
             : ""
           : wings;
         const aria = wing
-          ? `${floorLabel} корпуса ${wing}`
-          : [heading, hint].filter(Boolean).join(", ");
-        return `<button type="button" data-next-floor="${escape(f.id)}" aria-label="${escape(aria)}" aria-pressed="${current}"><span class="floor-option-number">${level === -1 ? "Ц" : level}</span><span class="floor-option-description">${heading}${hint ? `<small>${escape(hint)}</small>` : ""}</span>${current ? '<small class="floor-current">На экране</small>' : ""}</button>`;
+          ? ` aria-label="${escape(floorLabel)} корпуса ${escape(wing)}"`
+          : "";
+        return `<button type="button" data-next-floor="${escape(f.id)}"${aria} aria-pressed="${current}"><span aria-hidden="true" class="floor-option-number">${level === -1 ? "Ц" : level}</span> <span class="floor-option-description">${heading}${hint ? ` <small>${escape(hint)}</small>` : ""}</span>${current ? ' <small class="floor-current">На экране</small>' : ""}</button>`;
       })
       .join("");
     for (const button of list.querySelectorAll("button"))

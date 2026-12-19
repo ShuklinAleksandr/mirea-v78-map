@@ -185,10 +185,7 @@ export function bindPlaceMap({
       .join("");
     $("#place-map-scope").textContent =
       floorId || plans.length === 1 ? `Уровень ${plan.level}` : "Все уровни";
-    $("#place-map-list").setAttribute(
-      "aria-label",
-      `Список мест. ${title}, ${typeLabel ? typeLabel + ", " : ""}${visible.length}. ${$("#place-map-scope").textContent}`,
-    );
+    $("#place-map-list").title = `Список мест и фильтры · ${title}`;
     level.innerHTML =
       '<option value="">Все уровни</option>' +
       plans

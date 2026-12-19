@@ -31,11 +31,16 @@ export function measuredLandscapePadding(width, height, rectangles) {
   const top = ["top", "status", "floorPicker"].map(visible).filter(Boolean);
   const right = ["tools", "floors", "route"].map(visible).filter(Boolean);
   const location = visible("location");
+  // A picker in the left column replaces the sheet and reserves width only.
+  const sidePicker =
+    location && location.left < width / 4 && location.right < width / 2;
+  if (sidePicker) left.push(location);
   return {
     left: Math.max(16, ...left.map((rect) => rect.right + 12)),
     top: Math.max(16, ...top.map((rect) => rect.bottom + 12)),
     right: Math.max(16, ...right.map((rect) => width - rect.left + 12)),
-    bottom: location ? Math.max(16, height - location.top + 12) : 16,
+    bottom:
+      location && !sidePicker ? Math.max(16, height - location.top + 12) : 16,
   };
 }
 
