@@ -483,6 +483,44 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
         /^К-119/,
       );
       await accessibility(page, "destination with photographed number");
+      // Before departure the entire 37 m route should be in frame even
+      // when narrow labels and the bottom sheet reduce the available area.
+      for (const [width, height] of [
+        [412, 815],
+        [320, 568],
+        [844, 390],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(
+          () => {
+            const labels = [...document.querySelectorAll(".map-label.route")];
+            const panel = document
+              .querySelector(".sidebar")
+              .getBoundingClientRect();
+            return (
+              !window.__atlas.scene.transition &&
+              labels.length >= 2 &&
+              labels.some((node) => node.textContent.includes("К-119")) &&
+              labels.every((node) => {
+                const box = node.getBoundingClientRect();
+                return (
+                  box.width > 0 &&
+                  box.left >= 0 &&
+                  box.top >= 0 &&
+                  box.bottom <= innerHeight &&
+                  box.right <= innerWidth &&
+                  (box.bottom <= panel.top ||
+                    box.left >= panel.right ||
+                    box.right <= panel.left)
+                );
+              })
+            );
+          },
+          undefined,
+          { timeout: 5000 },
+        );
+      }
     },
   );
   console.log(

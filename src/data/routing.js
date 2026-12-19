@@ -356,7 +356,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
   if (!graph.nodes?.length || graph.status === "unavailable")
     return failure(
       "graph-unavailable",
-      "Для этой площадки нет исходного графа проходов. Можно посмотреть помещение на карте.",
+      "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
   for (const [key, endpoint] of [
     ["from", fromRoom],
@@ -383,7 +383,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
   if (!origins?.length || !destinations?.length)
     return failure(
       "endpoint-unavailable",
-      "У выбранного объекта нет подтверждённой точки в графе проходов. Выберите другую аудиторию.",
+      "Вход в одно из выбранных мест пока не отмечен. Выберите ближайшую аудиторию.",
     );
   if (
     (fromId === toId &&
@@ -431,7 +431,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   if (startIndexInGraph == null || targetIndex == null)
     return failure(
       "endpoint-unavailable",
-      "Точка отсутствует в графе проходов.",
+      "На карте не отмечен проход к этой точке. Выберите ближайшую аудиторию.",
     );
   const blockedEdgeIds = new Set(options.blockedEdgeIds || []);
   const hasClosures = blockedEdgeIds.size > 0;
@@ -526,7 +526,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       return {
         ...failure(
           "no-path",
-          `У ${to.label || "выбранного помещения"} в исходном графе нет подтверждённого входа. Помещение есть на плане, но маршрут пока недоступен.`,
+          `Помещение есть на плане. Для «${to.label || "Без названия"}» пока нет подтверждённого входа.`,
         ),
         reason: "target-isolated-source-component",
         details: {
@@ -538,7 +538,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       };
     return failure(
       "no-path",
-      "В исходных данных нет непрерывного допустимого пути между этими точками. Связь через стены не достраивается.",
+      "Между этими точками на карте отмечены не все проходы. Посмотрите место на плане или выберите другую отправную точку.",
     );
   }
   const graphNodes = [];

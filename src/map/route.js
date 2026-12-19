@@ -199,6 +199,7 @@ export function createRouteLayer(
     dark = false,
     stairPaths = [],
     overlay = false,
+    overlayEndpoints = false,
     floor = null,
     protectedAreaIds = [],
     protectedRegions = [],
@@ -335,13 +336,19 @@ export function createRouteLayer(
     const object = new THREE.Group();
     object.position.set(point[0], ROUTE_WAYPOINT_HEIGHT, point[1]);
     const turn = type === "turn";
+    // Endpoints are screen-facing pins. A wall at the door should not
+    // slice them in half. Keep the actual walking line depth-tested.
+    const pinVisibility =
+      overlayEndpoints && (type === "start" || type === "end")
+        ? { transparent: true, depthTest: false, depthWrite: false }
+        : visibility;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(turn ? 0.35 : 0.7, turn ? 0.6 : 1, 24),
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         side: THREE.DoubleSide,
         toneMapped: false,
-        ...visibility,
+        ...pinVisibility,
       }),
     );
     ring.renderOrder = 13;
@@ -351,7 +358,7 @@ export function createRouteLayer(
         color: type === "start" ? 0x172b4d : blue,
         side: THREE.DoubleSide,
         toneMapped: false,
-        ...visibility,
+        ...pinVisibility,
       }),
     );
     dot.renderOrder = 14;

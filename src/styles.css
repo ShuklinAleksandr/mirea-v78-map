@@ -2665,6 +2665,27 @@ dialog::backdrop {
   }
 }
 
+.map-label.stair-symbol {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  color: #fff;
+  background: #254465;
+  border: 1px solid #e1f1ff;
+  box-shadow: 0 1px 3px #0f24412b;
+}
+
+.map-label.stair-symbol svg {
+  display: block;
+  stroke-width: 2.4;
+}
+
+.map-label.stair-symbol::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
 .map-label.stair-action,
 .map-label.floor-level {
   background: #245ed2;

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { icon } from "../ui/icons.js";
 import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
@@ -1883,6 +1884,7 @@ export class AtlasScene {
     this.routeLayer = createRouteLayer(this.route, this.floor.id, {
       dark: this.theme === "dark",
       overlay: Boolean(this.stackDisplay),
+      overlayEndpoints: !this.plan,
       floor: routeFloor,
       protectedRegions: [
         ...mappedStairLayouts(this.floor).flatMap(({ layout }) => {
@@ -3168,7 +3170,7 @@ export class AtlasScene {
                 : marker.label
             : marker.placeEvidence
               ? marker.label
-              : "↕",
+              : "",
         p,
         labelHeight,
         "stairs",
@@ -3177,8 +3179,14 @@ export class AtlasScene {
       );
       if (stairLabel) {
         stairLabel.title = marker.label;
-        if (stairLabel.textContent === "↕")
+        if (stairLabel.textContent === "") {
+          // A Unicode up/down arrow can render as an emoji on iOS and as
+          // a pair of tiny dots in WebView. Use the same icon on every OS.
+          stairLabel.innerHTML = icon("stair", 18);
+          stairLabel.classList.add("stair-symbol");
           stairLabel.setAttribute("aria-label", marker.label || "Лестница");
+          this.roomLabels.at(-1).stairSymbol = true;
+        }
         if (
           !this.stackDisplay &&
           marker.targets?.some((target) => target.floorId !== floor.id)
@@ -4148,6 +4156,7 @@ export class AtlasScene {
         !this.buildingOverview;
       const showStairName =
         stairName &&
+        (!routeShown || !label.stairSymbol || selected) &&
         placeLabelsEnabled &&
         this.mode === "floor" &&
         !this.routeOverview &&

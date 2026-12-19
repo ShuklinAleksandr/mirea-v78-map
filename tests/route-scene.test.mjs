@@ -311,6 +311,28 @@ test("passed and remaining route fills meet without overlap, including retreat a
   }
 });
 
+test("3D endpoint pins remain visible at doors while the path respects the walls", () => {
+  const view = createRouteLayer(route, "f1", { overlayEndpoints: true });
+  try {
+    const endpoints = view.markers.filter((marker) =>
+      ["start", "end"].includes(marker.userData.routeMarker),
+    );
+    assert.ok(endpoints.length);
+    for (const pin of endpoints) {
+      for (const part of pin.children) {
+        assert.equal(part.material.depthTest, false);
+        assert.equal(part.material.transparent, true);
+        assert.equal(part.material.depthWrite, false);
+      }
+    }
+    const strokes = view.group.children.filter((item) => item.isLine2);
+    assert.ok(strokes.length);
+    assert.ok(strokes.every((item) => item.material.depthTest));
+  } finally {
+    disposeRouteLayer(view);
+  }
+});
+
 test("stacked route draws after transparent slabs, with all path cues visible through upper floors", () => {
   const stairPaths = [
     {

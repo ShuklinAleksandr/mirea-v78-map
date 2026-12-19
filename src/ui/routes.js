@@ -1358,7 +1358,19 @@ export function bindRoutes({
     keepStep = false,
     keepCamera = false,
   } = {}) {
-    const sample = sampleRouteGuidance(guide, guideSection, guideDistance);
+    // Before departure show a short section through its destination. Once
+    // guidance starts the moving camera keeps its usual 18 m look-ahead.
+    const previewSection =
+      !guiding &&
+      !automatic &&
+      !previewing &&
+      guide.sections[guideSection]?.length <= 60;
+    const sample = sampleRouteGuidance(
+      guide,
+      guideSection,
+      guideDistance,
+      previewSection ? { lookAhead: 60 } : undefined,
+    );
     if (!sample) return null;
     if (
       (scene.routeOverview ||
@@ -1537,7 +1549,14 @@ export function bindRoutes({
         );
         const place = isolated && a.id === canteen ? a : b;
         const show = $("#route-show-place");
-        if (noPath && show && onShowPlace && place?.id && place.floorId) {
+        if (
+          (noPath || result.code === "endpoint-unavailable") &&
+          show &&
+          onShowPlace &&
+          place?.kind !== "user-location" &&
+          place?.id &&
+          place.floorId
+        ) {
           show.textContent = isolated
             ? "Показать столовую на плане"
             : "Показать место на плане";
