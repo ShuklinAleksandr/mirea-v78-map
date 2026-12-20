@@ -9,7 +9,7 @@
       content="Поэтажные планы РТУ МИРЭА, поиск аудиторий и маршруты внутри кампусов. Откройте карту в браузере или скачайте приложение для Android."
     />
     <title>Навигация по кампусам · РТУ МИРЭА</title>
-    <link rel="stylesheet" href="./style.css?v=night-gallery" />
+    <link rel="stylesheet" href="./style.css?v=0.5.35" />
     <script type="module" src="./project.js?v=night-gallery"></script>
   </head>
   <body>
@@ -132,7 +132,7 @@
               >
               <a
                 class="button secondary"
-                href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.34/MIREA-V78.apk"
+                href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.35/MIREA-V78.apk"
                 ><svg class="icon" aria-hidden="true">
                   <use href="#i-down" /></svg
                 >Скачать APK</a
@@ -148,13 +148,15 @@
         >
           <div class="section-head">
             <h2 id="campus-title">Выберите кампус</h2>
-            <p>Осмотрите здание в 3D, затем переключитесь на нужный этаж.</p>
+            <p>
+              Приблизьте здание, чтобы открыть план этажа. На Вернадского, 78
+              выберите букву корпуса, чтобы рассмотреть его подробнее.
+            </p>
           </div>
           <a
             class="flagship"
             href="../#campus=v-78&amp;view=overview&amp;floor=v-78-floor2&amp;projection=building"
-            aria-labelledby="address-v78"
-            aria-describedby="caption-v78"
+            aria-labelledby="address-v78 caption-v78"
           >
             <picture>
               <source
@@ -182,8 +184,7 @@
             <a
               class="campus-card"
               href="../#campus=v-86&amp;view=overview&amp;floor=v-86-floor1&amp;projection=building"
-              aria-labelledby="address-v86"
-              aria-describedby="caption-v86"
+              aria-labelledby="address-v86 caption-v86"
             >
               <picture>
                 <source
@@ -193,8 +194,8 @@
                 />
                 <img
                   src="./media/campus-v86-day.webp"
-                  width="990"
-                  height="548"
+                  width="1320"
+                  height="732"
                   loading="lazy"
                   alt="Ступенчатые крылья здания и выступающий зал над входом"
                 />
@@ -209,8 +210,7 @@
             <a
               class="campus-card"
               href="../#campus=s-20&amp;view=overview&amp;floor=s-20-floor1&amp;projection=building"
-              aria-labelledby="address-s20"
-              aria-describedby="caption-s20"
+              aria-labelledby="address-s20 caption-s20"
             >
               <picture>
                 <source
@@ -220,8 +220,8 @@
                 />
                 <img
                   src="./media/campus-s20-day.webp"
-                  width="990"
-                  height="548"
+                  width="1320"
+                  height="732"
                   loading="lazy"
                   alt="Учебные корпуса вокруг внутреннего двора"
                 />
@@ -236,8 +236,7 @@
             <a
               class="campus-card"
               href="../#campus=mp-1&amp;view=overview&amp;floor=mp-1-floor1&amp;projection=building"
-              aria-labelledby="address-mp1"
-              aria-describedby="caption-mp1"
+              aria-labelledby="address-mp1 caption-mp1"
             >
               <picture>
                 <source
@@ -247,8 +246,8 @@
                 />
                 <img
                   src="./media/campus-mp1-day.webp"
-                  width="990"
-                  height="548"
+                  width="1320"
+                  height="732"
                   loading="lazy"
                   alt="Уличный фасад с высоким арочным окном"
                 />
@@ -267,20 +266,40 @@
             </summary>
             <div class="more-body">
               <p>
-                На 5-й улице Соколиной Горы, 22 доступна схема Студсоюза. У
-                остальных четырёх площадок в меню карты указаны адреса.
+                В меню «Кампус» можно посмотреть фасад и открыть адрес на
+                городской карте. Для Соколиной Горы также есть схема Студсоюза
+                за 2023 год.
               </p>
               <ul>
                 <li>
                   <a
                     href="https://sumirea.ru/wp-content/uploads/2023/08/Методичка-первокурсника-2023.pdf#page=86"
-                    >5-я улица Соколиной Горы, 22 · схема (PDF)</a
+                    >5-я улица Соколиной Горы, 22 <span>Схема PDF</span></a
                   >
                 </li>
-                <li>1-й Щипковский переулок, 23</li>
-                <li>Улица Усачёва, 7/1</li>
-                <li>Ставрополь, проспект Кулакова, 8, квартал 601</li>
-                <li>Фрязино, Вокзальная улица, 2а</li>
+                <li>
+                  <a
+                    href="https://www.mirea.ru/mediapage/photo-gallery/#college"
+                    >1-й Щипковский переулок, 23 <span>Фото</span></a
+                  >
+                </li>
+                <li>
+                  <a href="https://www.mirea.ru/mediapage/photo-gallery/#vuc"
+                    >Улица Усачёва, 7/1 <span>Фото</span></a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="https://www.mirea.ru/mediapage/photo-gallery/#stavropol"
+                    >Ставрополь, проспект Кулакова, 8, квартал 601
+                    <span>Фото</span></a
+                  >
+                </li>
+                <li>
+                  <a href="https://www.mirea.ru/mediapage/photo-gallery/#istok"
+                    >Фрязино, Вокзальная улица, 2а <span>Фото</span></a
+                  >
+                </li>
               </ul>
             </div>
           </details>
