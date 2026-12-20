@@ -90,3 +90,24 @@ export function fitFlatContour(points, right, up) {
     shift: right.clone().multiplyScalar(x.center).addScaledVector(up, y.center),
   };
 }
+
+// V-78 has a long bent spine. Turning it broadside too early makes
+// the whole site tiny, particularly on tablets with an open side panel.
+// Interpolate camera bearings using the actual free width and height.
+export function campusViewDirection(view, aspect) {
+  if (!view) return null;
+  if (!Array.isArray(view))
+    return (
+      view[aspect < 0.75 ? "tall" : aspect < 1.48 ? "square" : "wide"] ??
+      view.wide
+    );
+  if (aspect <= view[0][0]) return view[0][1];
+  for (let i = 1; i < view.length; i++) {
+    const [max, end] = view[i];
+    if (aspect > max) continue;
+    const [min, start] = view[i - 1];
+    const t = (aspect - min) / (max - min);
+    return start.map((value, axis) => value + (end[axis] - value) * t);
+  }
+  return view.at(-1)[1];
+}

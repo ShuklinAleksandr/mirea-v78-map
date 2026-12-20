@@ -1133,6 +1133,60 @@ summary:focus-visible {
   background: var(--paper);
   border-color: var(--muted);
 }
+/* Keep the target large and the lettering light enough to see the roof. */
+.map-label.campus-name {
+  min-height: 44px;
+  min-width: 44px;
+  background: transparent;
+  border: none;
+  padding: 0 9px;
+}
+.map-label.campus-name::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0;
+  z-index: -1;
+  background: var(--paper);
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  box-shadow: 0 2px 6px #192f5324;
+}
+.map-label.campus-name.campus-initial {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 7px;
+}
+.map-label.campus-initial::before {
+  inset: 7px;
+  border-radius: 14px;
+}
+@media (width < 356px), (height < 382px), (width < 520px) and (height < 450px) {
+  .map-label.campus-name.campus-initial {
+    min-height: 36px;
+    min-width: 36px;
+    padding-inline: 5px;
+  }
+  .map-label.campus-initial::before {
+    inset: 4px;
+  }
+}
+@media (width < 520px) and (height < 340px) {
+  .map-label.campus-name.campus-initial {
+    min-height: 32px;
+    min-width: 32px;
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  .map-label.campus-initial::before {
+    inset: 3px;
+  }
+}
+.map-label.campus-initial[data-id="ИВЦ"]::before {
+  inset-inline: 0;
+}
+.map-label.campus-name:is(:focus-visible, :hover)::before {
+  border-color: var(--green);
+}
 .map-label.room-number:not(.selected) {
   max-width: 112px;
   padding: 0 4px;

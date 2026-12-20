@@ -25,11 +25,13 @@ import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
 import { createStromynkaExterior } from "./stromynka.js";
 import { campusArrivals } from "../data/campus-arrivals.js";
 import {
+  campusViewDirection,
   fitSilhouette,
   walkViewYaw,
   fitFlatContour,
   floorCamera,
 } from "./silhouette-fit.js";
+import { prepareCampusLabels, positionCampusLabels } from "./campus-labels.js";
 import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
 import { icon } from "../ui/icons.js";
@@ -2521,11 +2523,14 @@ export class AtlasScene {
         const campusView =
           fullExterior &&
           {
-            "v-78": {
-              wide: [1, 1.1, 0.88],
-              square: [1, 1.05, 0.39],
-              tall: [1, 1.32, 0.12],
-            },
+            "v-78": [
+              [0.5, [1, 1.3, -0.105]],
+              [0.75, [1, 1.22, 0.12]],
+              [1.1, [1, 1.07, 0.44]],
+              [1.45, [1, 1.08, 0.68]],
+              [1.85, [1, 1.12, 0.94]],
+              [2.4, [0.74, 0.96, 1]],
+            ],
             "v-86": {
               wide: [0.64, 0.95, 1],
               square: [1, 1.16, 0.49],
@@ -2737,15 +2742,24 @@ export class AtlasScene {
         }),
       );
     }
-    for (const [b, p] of Object.entries(this.buildingCenters))
+    for (const [b, p] of Object.entries(this.buildingCenters)) {
+      // Keep low wings over their own roofs. Some campuses have an
+      // underground floor or a high tower on only one side of the site.
+      const topLevel = Math.max(
+        1,
+        ...this.floors.map((f) => f.buildingLevels?.[b] ?? 0),
+      );
       this.addLabel(
         b === "Основной" ? "Главный корпус" : `Корпус ${b}`,
         p,
-        this.plan ? 0.5 : this.floorHeight * this.floors.length + 1,
+        this.plan ? 0.5 : this.floorHeight * topLevel + 2,
         "building",
         () => this.callbacks.onBuilding?.(b),
         b,
+        undefined,
+        { campusName: b !== "Основной" },
       );
+    }
     if (!this.plan)
       this.exteriorDepthBounds = new THREE.Box3()
         .setFromObject(this.model)
@@ -3808,10 +3822,7 @@ export class AtlasScene {
       // turn a landscape monitor into a narrow, nearly square viewport.
       const mapAspect = (aspect * usableX) / usableY;
       const viewDirection =
-        options?.campusView?.[
-          mapAspect < 0.75 ? "tall" : mapAspect < 1.48 ? "square" : "wide"
-        ] ??
-        options?.campusView?.wide ??
+        campusViewDirection(options?.campusView, mapAspect) ??
         options?.direction;
       const preferred =
         Array.isArray(viewDirection) &&
@@ -4250,7 +4261,11 @@ export class AtlasScene {
     const el = document.createElement(interactive ? "button" : "span");
     el.className = `map-label ${kind}${options.roomNumber ? " room-number" : ""}`;
     el.textContent = text;
-    if (options.roomNumber) el.title = text;
+    if (options.roomNumber || options.campusName) el.title = text;
+    if (options.campusName) {
+      el.classList.add("campus-name");
+      el.setAttribute("aria-label", text);
+    }
     if (interactive) {
       el.tabIndex = -1;
       el.onclick = onclick;
@@ -4265,6 +4280,7 @@ export class AtlasScene {
       kind,
       id,
       roomRadius,
+      campusName: options.campusName ? text : null,
       roomNumber: options.roomNumber,
       detailNumber: options.detailNumber,
       category: options.category,
@@ -4516,6 +4532,10 @@ export class AtlasScene {
         count: this.roomLabels.length,
         selectedId: this.selectedId,
         category: this.placeLabelCategory,
+        campusNames:
+          this.mode === "overview"
+            ? this.roomLabels.filter((label) => label.campusName)
+            : [],
         labels: [...this.roomLabels].sort(
           (a, b) =>
             Number(Boolean(b.activeFloor)) - Number(Boolean(a.activeFloor)) ||
@@ -4542,7 +4562,15 @@ export class AtlasScene {
         ),
       };
     }
+    const campusLayout = prepareCampusLabels(
+      this.labelOrder.campusNames,
+      this.camera,
+      width,
+      height,
+    );
+    if (campusLayout?.changed) this.measuredLabelOrder = null;
     this.measureLabelBoxes();
+    if (campusLayout?.points) positionCampusLabels(campusLayout.points);
     let contextCount = 0;
     const p = new THREE.Vector3();
     const forward = this.camera.getWorldDirection(new THREE.Vector3());
@@ -4647,6 +4675,10 @@ export class AtlasScene {
       }
       let x = (p.x * 0.5 + 0.5) * width,
         y = (-p.y * 0.5 + 0.5) * height + (label.offsetY || 0);
+      if (label.shortName) {
+        x += label.nudgeX;
+        y += label.nudgeY;
+      }
       if (compact) {
         label.inRoomFocus = roomNumberInFocus(
           label.inRoomFocus,
@@ -4683,22 +4715,24 @@ export class AtlasScene {
       // repeatedly adding and removing a neighbour.
       const returnGap = compact && label.el.style.display === "none" ? 5 : 0;
       // Each wing already reserves a transparent 7px tap margin.
-      const labelGapX = wingBadge
-        ? 0
-        : compact
-          ? 7 + returnGap
-          : roomLabel
-            ? 4
-            : routeLabel || stairName
-              ? 6
-              : 16;
-      const labelGapY = wingBadge
-        ? 0
-        : compact
-          ? 6 + returnGap
-          : roomLabel || routeLabel || stairName
-            ? 4
-            : 10;
+      const labelGapX =
+        wingBadge || label.campusName
+          ? 0
+          : compact
+            ? 7 + returnGap
+            : roomLabel
+              ? 4
+              : routeLabel || stairName
+                ? 6
+                : 16;
+      const labelGapY =
+        wingBadge || label.campusName
+          ? 0
+          : compact
+            ? 6 + returnGap
+            : roomLabel || routeLabel || stairName
+              ? 4
+              : 10;
       const collides = (cx, cy) =>
         obstacles.some(
           (r) =>

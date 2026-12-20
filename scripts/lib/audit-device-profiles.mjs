@@ -132,6 +132,41 @@ async function inspect(page, stage) {
         )
       )
         errors.push("unrelated stair actions on a same-floor walk");
+      if (stage === "campus overview") {
+        const { scene } = window.__atlas;
+        const badges = document.querySelectorAll(".map-label.building");
+        const buildings = Object.keys(scene.buildingCenters);
+        if (!buildings.length || badges.length !== buildings.length)
+          errors.push("incomplete campus overview");
+        for (const badge of badges) {
+          const { x, y, width, height } = badge.getBoundingClientRect();
+          const name = "Корпус " + badge.dataset.id;
+          if ((badge.getAttribute("aria-label") || badge.textContent) !== name)
+            errors.push(name + " lost its accessible name");
+          const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+          if (!badge.contains(hit) || Math.min(width, height) < 32)
+            errors.push(name + " hidden or blocked");
+        }
+        const { left, top, right, bottom } = scene.lastFitPadding;
+        const point = scene.camera.position.clone();
+        const pts = scene.lastFitOptions?.fitPoints || [];
+        if (!pts.length) errors.push("missing campus silhouette");
+        for (const p of pts) {
+          point.set(...p).project(scene.camera);
+          const x = ((1 + point.x) * innerWidth) / 2,
+            y = ((1 - point.y) * innerHeight) / 2;
+          if (
+            Math.abs(point.z) >= 1 ||
+            x < left - 1 ||
+            x > innerWidth - right + 1 ||
+            y < top - 1 ||
+            y > innerHeight - bottom + 1
+          ) {
+            errors.push("campus clipped by map controls");
+            break;
+          }
+        }
+      }
       if (stage === "floor") {
         const { scene } = window.__atlas;
         const viewport = scene.renderer.domElement.getBoundingClientRect();
@@ -276,7 +311,10 @@ async function throughProfile(page, url, name, theme, check) {
       () => window.__atlas.scene.viewportWidth === innerWidth,
     );
   }
-  await open("campus=v-78&projection=building&view=overview");
+  for (const campus of ["mp-1", "v-86", "v-78"]) {
+    await open("campus=" + campus + "&projection=building&view=overview");
+    await check("campus overview");
+  }
   await tap("#entrance-view");
   await check("main entrance");
   await assertV78Approach(page, name);
