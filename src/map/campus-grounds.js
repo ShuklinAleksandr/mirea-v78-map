@@ -1,8 +1,9 @@
+import { finishGround } from "./site-finish.js";
 import { stromynkaGarden } from "./stromynka.js";
 import polygonClipping from "polygon-clipping";
 import { pointInLocationPolygon } from "../location.js";
 import { createV78Landmarks } from "./vernadsky78.js";
-import { siteShade } from "./site-landscape.js";
+import { addTrees, siteShade } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -35,6 +36,10 @@ function addSurface(group, name, polygons, elevation, palette, flatGeometry) {
   material.userData = { darkColor, winterLight, winterDark };
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.snowSurface = elevation <= -0.2;
+  finishGround(
+    mesh,
+    mesh.userData.snowSurface && material.color.g > material.color.r,
+  );
   mesh.renderOrder = elevation;
   mesh.name = name;
   group.add(mesh);
@@ -90,7 +95,6 @@ function makeBatches(group) {
     post: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 7),
     crown: () => new THREE.IcosahedronGeometry(1, 0),
     globe: () => new THREE.SphereGeometry(1, 8, 6),
-    conifer: () => new THREE.ConeGeometry(1, 1, 7),
   };
   function add(
     shape,
@@ -260,7 +264,8 @@ function furniture({ add }, detail) {
   }
 }
 
-function trees({ add, branch }, sites, detail) {
+function trees(group, { add, branch }, sites, detail) {
+  const firs = [];
   for (const [i, [x, z, s]] of sites.entries()) {
     add(
       "shadow",
@@ -276,35 +281,7 @@ function trees({ add, branch }, sites, detail) {
     const h = (5.6 + ((i * 13) % 23) * 0.095) * s;
     // Evergreen accents alternate with the deciduous canopy seen at the gate.
     if (i >= 28 && i % 9 === 0) {
-      add("post", 0x695646, x, 0.6, z, 0.35, 1.6, 0.35);
-      for (let k = 0; k < 3; k++) {
-        const width = s * (2.15 - k * 0.47),
-          y = h * (0.33 + k * 0.19);
-        add(
-          "conifer",
-          0x53745f + k * 0x060602,
-          x,
-          y,
-          z,
-          width,
-          h * 0.49,
-          width,
-          i,
-          "summer",
-        );
-        add(
-          "conifer",
-          [0xb8c5d1, 0xcbd7e0, 0xe3ebf0][k],
-          x,
-          y + h * 0.025,
-          z,
-          width,
-          h * 0.5,
-          width,
-          i,
-          "winter",
-        );
-      }
+      firs.push([x, z, h]);
       continue;
     }
     const birch = i < 26 ? i % 3 !== 2 : i % 5 === 0;
@@ -398,11 +375,12 @@ function trees({ add, branch }, sites, detail) {
         );
     }
   }
+  addTrees(group, firs);
 }
 
 export function addStreetTrees(group, sites, detail) {
   const batches = makeBatches(group);
-  trees(batches, sites, detail);
+  trees(group, batches, sites, detail);
   batches.finish();
 }
 
@@ -600,7 +578,7 @@ export function createCampusGrounds(
   );
   const batches = makeBatches(group);
   furniture(batches, detail);
-  trees(batches, data.trees, detail);
+  trees(group, batches, data.trees, detail);
   parking(batches, data.spaces, detail);
   if (facades) group.add(createV78Landmarks(data.gate, { detail }));
   else {
@@ -610,7 +588,12 @@ export function createCampusGrounds(
     batches.add("box", 0xabb9c5, x, 2, z, 18, 4, 8, 0.073);
   }
   if (shells.length) {
-    const shade = siteShade("v-78", [], detail, shells);
+    const shade = siteShade(
+      "v-78",
+      data.trees.map(([x, z, s]) => [x, z, s * 5.7]),
+      detail,
+      shells,
+    );
     if (shade) group.add(shade);
   }
   batches.finish();

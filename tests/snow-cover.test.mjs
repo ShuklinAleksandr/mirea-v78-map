@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import sites from "../src/data/campus-sites.json" with { type: "json" };
+import { finishGround } from "../src/map/site-finish.js";
 import { createSnowbanks, setSnowCover } from "../src/map/snow-cover.js";
 
 for (const [id, site] of Object.entries(sites)) {
@@ -78,3 +79,38 @@ test("the hall membrane returns with the correct UVs after a thaw and is release
   mesh.geometry.dispose();
   assert.equal(releases, 1);
 });
+
+for (const grass of [true, false]) {
+  test(
+    (grass ? "lawn" : "pavement") +
+      " keeps its texture and orientation through each season",
+    () => {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 4).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial(),
+      );
+      finishGround(mesh, grass);
+      const surface = mesh.material.map,
+        uv = mesh.geometry.getAttribute("uv");
+      assert.ok(surface.generateMipmaps);
+      assert.equal(surface.wrapS, THREE.RepeatWrapping);
+      assert.ok(uv.array.every(Number.isFinite));
+      let releases = 0;
+      surface.addEventListener("dispose", () => releases++);
+      for (let i = 0; i < 3; i++) {
+        setSnowCover(mesh, true);
+        assert.ok(mesh.material.map.userData.snowCover);
+        assert.notDeepEqual(mesh.geometry.getAttribute("uv").array, uv.array);
+        setSnowCover(mesh, false);
+        assert.equal(mesh.material.map, surface);
+        assert.equal(mesh.geometry.getAttribute("uv"), uv);
+        assert.equal(releases, 0);
+      }
+      setSnowCover(mesh, true);
+      mesh.material.map.dispose();
+      mesh.material.dispose();
+      mesh.geometry.dispose();
+      assert.equal(releases, 1);
+    },
+  );
+}

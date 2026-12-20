@@ -1,29 +1,10 @@
+import { field, random } from "./surface-noise.js";
 import * as THREE from "three";
 
 // A tile of wind-packed snow. All levels wrap, including the samples taken
 // across the last texel. Generate it once, without network or canvas access.
 const size = 256;
 let pixels;
-function random(i) {
-  let n = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b);
-  n = Math.imul(n ^ (n >>> 16), 0xc2b2ae35);
-  return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
-}
-
-function field(x, y, nx, ny) {
-  const u = Math.floor(x),
-    v = Math.floor(y);
-  const a = x - u,
-    b = y - v;
-  const blend = (p, q, t) => p + (q - p) * t * t * (3 - 2 * t);
-  const sample = (i, j) => random((i % nx) + 323 * (j % ny) + 41 * nx);
-  return blend(
-    blend(sample(u, v), sample(u + 1, v), a),
-    blend(sample(u, v + 1), sample(u + 1, v + 1), a),
-    b,
-  );
-}
-
 function snowTile() {
   if (pixels) return pixels;
   pixels = new Uint8Array(size * size * 4);
@@ -67,7 +48,12 @@ export function setSnowCover(mesh, active) {
     return;
   }
   if (material.map?.userData.snowCover) return;
-  if (material.map && mesh.userData.exteriorRole !== "roof") return;
+  if (
+    material.map &&
+    !material.map.userData.groundFinish &&
+    mesh.userData.exteriorRole !== "roof"
+  )
+    return;
   const original = { map: material.map, uv: geometry.getAttribute("uv") };
   if (original.map) {
     original.release = () => {

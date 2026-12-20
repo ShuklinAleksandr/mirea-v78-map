@@ -1,3 +1,5 @@
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+import { finishRoof } from "./site-finish.js";
 import { cladStone } from "./facade-finishes.js";
 import * as THREE from "three";
 import massing from "../data/campus-massing.json" with { type: "json" };
@@ -662,7 +664,12 @@ export function createCampusExterior(
       "position",
       new THREE.Float32BufferAttribute(positions, 3),
     );
-    geometry.computeVertexNormals();
+    const pitched =
+      profile.roof.type === "pitched" && (role === "roof" || role === "snow");
+    // The survey outlines form long triangles in the hips. Smooth only
+    // adjacent facets of a single pitch, keeping ridges and eaves sharp.
+    if (pitched) toCreasedNormals(geometry, Math.PI / 9);
+    else geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
     const color = new THREE.Color(paint[role]);
     const material = new THREE.MeshStandardMaterial({
@@ -692,7 +699,10 @@ export function createCampusExterior(
     mesh.userData.exteriorRole = role;
     if (role === "wall" && campusId === "v-86" && detail && facades)
       cladStone(mesh);
-    if (role === "roof") mesh.userData.separateSnow = true;
+    if (role === "roof") {
+      mesh.userData.separateSnow = true;
+      if (pitched && facades && detail) finishRoof(mesh);
+    }
     if (role === "snow") {
       mesh.userData.groundsSeason = "winter";
       material.userData.winterLight = 0xe0eaf2;
