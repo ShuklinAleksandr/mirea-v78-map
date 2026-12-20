@@ -957,6 +957,7 @@ test("desktop planning between rooms opens manual steps without requesting GPS",
   assert.match(h.element("#route-dock-next").innerHTML, /Посмотреть шаги/);
   h.element("#route-dock-next").dispatch("click");
   assert.equal(h.document.body.dataset.routeNavigation, "true");
+  assert.equal(h.element("#route-dock-progress").hidden, false);
   assert.equal(h.element("#route-dock-progress-bar").value, 0);
   h.element("#route-dock-next").dispatch("click");
   assert.match(h.element("#route-dock-meta").textContent, /шаг 2/);
@@ -2713,6 +2714,7 @@ test("ambiguous GPS holds dock and map progress, and step correction keeps keybo
   h.emitGps([3, 0]);
   h.emitGps([5, 0]);
   const progress = h.element("#route-dock-progress-bar");
+  assert.equal(h.element("#route-dock-progress").hidden, false);
   assert.ok(progress.value > 0);
   const confirmed = h.routeProgressCalls.at(-1);
   assert.equal(confirmed.nextStepIndex, 1);
@@ -2893,6 +2895,14 @@ test("live GPS advances to upcoming instructions and arrival without opening the
   assert.deepEqual(h.state.userLocation.point, [12, 16]);
   h.element("#route-dock-next").dispatch("click");
   assert.equal(h.getRoute(), null);
+});
+
+test("before the first usable position the navigation bar omits empty distance labels", async () => {
+  const h = await liveRouteHarness({ nextInterface: true });
+  assert.equal(h.element("#route-dock-progress").hidden, true);
+  h.emitGps([0, 0]);
+  h.emitGps([3, 0]);
+  assert.equal(h.element("#route-dock-progress").hidden, false);
 });
 
 test("live navigation holds poor or stale positions and retains actual GPS coordinates", async () => {

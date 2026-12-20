@@ -1217,7 +1217,11 @@ export function bindRoutes({
       if (recenter) recenter.hidden = !view.showRecenter;
       const progress = $("#route-dock-progress");
       if (progress) {
-        progress.hidden = !view.progress;
+        // A live walk may start before permission or a usable fix. During
+        // this interval the status line already explains how to continue.
+        // Keep the manual step counter independent of GPS.
+        progress.hidden =
+          !view.progress || (automatic && !previewing && !acceptedProgress);
         progress.dataset.measured = String(
           Boolean(acceptedProgress) || previewing,
         );

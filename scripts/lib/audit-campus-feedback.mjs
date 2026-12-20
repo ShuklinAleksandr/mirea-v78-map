@@ -381,6 +381,10 @@ async function checkFood(browser, url, axePath, accessibility) {
         0,
         "stay on the same floor to reach the vending machines",
       );
+      assert.ok(
+        await page.locator("#route-dock-progress").isHidden(),
+        "without location data there are no empty distance labels",
+      );
     },
   );
   for (const [campus, query, level] of [
