@@ -7,6 +7,7 @@ import {
   variantStorageKey,
 } from "../src/ui/variant.js";
 import { resolveAssetUrl } from "../src/data/client.js";
+import { createMapLinks } from "../src/ui/map-links.js";
 
 // The production shell runs here with native APIs and DOM as boundaries.
 // Real keyboard/safe-area rendering still requires a device or emulator.
@@ -384,8 +385,104 @@ test("a new deep link received during startup wins over an older launch URL", as
   resolveLaunch({ url: "mireamap://map#campus=v-78&room=old" });
   await boot;
   assert.equal(h.location.hash, "#campus=v-78&room=new");
-  assert.equal(h.location.reloads, 1);
+  assert.equal(h.location.reloads, 0, "use the new destination at first boot");
   assert.equal(h.timers.size, 0);
+});
+
+test("the launch intent delivered by both Android callbacks loads only once", async () => {
+  const url = "mireamap://map#campus=v-78&view=overview&projection=building";
+  const h = shell({ launch: url, currentSaved: "#campus=mp-1&room=old" });
+  const frames = [];
+  h.window.requestAnimationFrame = (fn) => frames.push(fn);
+  const boot = h.initMobileShell({ navigate: assert.fail });
+  h.callbacks.get("appUrlOpen")({ url });
+  await boot;
+  assert.equal(h.location.hash, new URL(url).hash);
+  assert.equal(h.location.reloads, 0);
+  assert.equal(frames.length, 0);
+});
+
+test("open links use the live map even while the previous campus is loading", async () => {
+  const h = shell({ hash: "#campus=v-78" });
+  const calls = [];
+  let release;
+  const links = createMapLinks(async ({ hash }) => {
+    calls.push(hash);
+    if (hash === "#campus=s-20")
+      await new Promise((resolve) => {
+        release = resolve;
+      });
+    h.location.hash = hash;
+  }, assert.fail);
+  await h.initMobileShell({
+    navigate(hash, same) {
+      links.open(hash, same);
+      return true;
+    },
+  });
+  await links.start(h.location.hash, false);
+  const open = h.callbacks.get("appUrlOpen");
+  open({ url: "mireamap://map#campus=v-78" });
+  open({ url: "mireamap://map#campus=s-20" });
+  open({ url: "mireamap://map#campus=v-86" });
+  open({ url: "mireamap://map#campus=mp-1&floor=mp-1-floor4&server=bad" });
+  open({ url: "https://example.test/#campus=v-78" });
+  assert.deepEqual(calls, ["#campus=v-78", "#campus=s-20"]);
+  release();
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [
+    "#campus=v-78",
+    "#campus=s-20",
+    "#campus=mp-1&floor=mp-1-floor4",
+  ]);
+  assert.equal(h.location.hash, calls.at(-1));
+  assert.equal(h.location.reloads, 0);
+});
+
+test("the last link received before the catalogue is ready replaces the saved camera", async () => {
+  const requests = [];
+  const links = createMapLinks((view) => requests.push(view), assert.fail);
+  links.open("#campus=s-20", false);
+  links.open("#campus=mp-1", false);
+  assert.equal(requests.length, 0);
+  await links.start("#campus=v-78", true);
+  assert.deepEqual(requests, [
+    { hash: "#campus=mp-1", resumeMainEntrance: false },
+  ]);
+});
+
+test("a link back to the currently visible campus cancels a pending switch", async () => {
+  const requests = [];
+  let finish;
+  const links = createMapLinks(async ({ hash }) => {
+    requests.push(hash);
+    if (requests.length === 1)
+      await new Promise((resolve) => {
+        finish = resolve;
+      });
+  }, assert.fail);
+  const run = links.start("#campus=v-78", false);
+  links.open("#campus=s-20", false);
+  links.open("#campus=v-78", true);
+  finish();
+  await run;
+  assert.deepEqual(requests, ["#campus=v-78", "#campus=v-78"]);
+  await links.open("#campus=v-78", true);
+  assert.equal(requests.length, 2, "reopening the idle map preserves progress");
+});
+
+test("a failed view cannot prevent the next valid link from opening", async () => {
+  const errors = [];
+  const links = createMapLinks(
+    ({ hash }) => {
+      if (hash === "#failed") throw Error("load failed");
+      errors.push(hash);
+    },
+    (e) => errors.push(e.message),
+  );
+  await links.start("#failed", false);
+  await links.open("#campus=v-86", false);
+  assert.deepEqual(errors, ["load failed", "#campus=v-86"]);
 });
 
 test("an Android WebView reload keeps the second map link instead of replaying the Activity's launch intent", async () => {

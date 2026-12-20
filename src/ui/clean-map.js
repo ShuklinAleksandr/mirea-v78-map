@@ -34,4 +34,9 @@ export function bindCleanMap(scene, cancelPicking) {
     true,
   );
   window.addEventListener("atlas:back", closeCleanMap, true);
+  return {
+    close() {
+      if (!exit.hidden) setEnabled(false);
+    },
+  };
 }

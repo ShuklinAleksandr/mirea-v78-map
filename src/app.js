@@ -51,6 +51,7 @@ import { bindExperience, readSaved, shareView } from "./ui/experience.js";
 import { bindRoutes } from "./ui/routes.js";
 import { bindLocation } from "./ui/location.js";
 import { bindCleanMap } from "./ui/clean-map.js";
+import { createMapLinks } from "./ui/map-links.js";
 import { bindMapHud } from "./ui/map-hud.js";
 import { bindMapViewSwitch } from "./ui/map-view-switch.js";
 import "./ui/map-view-switch.css";
@@ -114,7 +115,7 @@ let lastCameraFloorProbe = null;
 let floorContextOwner = "camera";
 $("#app").innerHTML = layout;
 initializeInterface();
-bindCampusDirectory(state, currentMapView);
+const campusDirectory = bindCampusDirectory(state, currentMapView);
 const buildingRooms = bindBuildingRooms({
   state,
   navigateRoom,
@@ -159,7 +160,7 @@ const searchUI = bindSearch({
       : userPosition?.locate(),
   getPosition: () => userPosition?.nearbyOrigin(),
 });
-let scene, experience, routes, userPosition, mapHud, mapView;
+let scene, experience, routes, userPosition, mapHud, mapView, cleanMap;
 try {
   scene = new AtlasScene($("#viewport"), {
     interfaceVariant: getInterfaceVariant(),
@@ -234,7 +235,7 @@ if (scene) {
       return chooseFloor(id, { fit: false, showNeighbors: true });
     },
   });
-  bindCleanMap(scene, () => {
+  cleanMap = bindCleanMap(scene, () => {
     scene.placeMap.clear();
     userPosition?.cancelPicking();
   });
@@ -1487,7 +1488,7 @@ function restoreInitialCamera(view) {
 
 async function boot() {
   try {
-    const initial = new URLSearchParams(location.hash.slice(1));
+    const hash = location.hash;
     const resumeMainEntrance = history.state?.atlasMainEntrance === true;
     const data = await loadBootstrapData();
     const {
@@ -1517,45 +1518,89 @@ async function boot() {
       nearbyRoads,
       data.campusGrounds,
     );
-    const restored = resolveInitialView(initial, manifest, {
-      resumeMainEntrance,
-    });
-    if (!restored || !(await loadCampus(restored.campusId))) return;
-    state.building = restored.building;
-    const showExterior = restored.projection === "building";
-    const mainEntrance = !showExterior && restoreInitialCamera(restored);
-    updateUI();
-    searchUI.renderCategories();
-    experience.renderSaved();
-    const initialRoom = findSavedPlace(initial.get("room"));
-    await routes.restore(initial);
-    if (initialRoom) await navigateRoom(initialRoom);
-    if (showExterior) {
-      const previousFloor = restored.floorId || initial.get("floor");
-      if (state.campus.floors.some(({ id }) => id === previousFloor))
-        state.previousFloorId = previousFloor;
-      state.floorProjection =
-        initial.get("floorProjection") === "2d" ? "2d" : "3d";
-      overview({ building: restored.building, perspective: true });
-    }
-    saveView({ mainEntrance });
+    await mapLinks.start(hash, resumeMainEntrance);
+    if (!state.campus) return;
     if (data.unavailable.length)
       toast(
         "Часть дополнительных материалов недоступна. Поиск и карта этажей работают.",
       );
-    window.__atlas = {
-      state,
-      scene,
-      routes,
-      getStats: () => scene.stats(),
-      navigateRoom,
-      chooseFloor,
-      chooseBuilding,
-      overview,
-    };
   } catch (e) {
+    bootstrapFailed = true;
     showError(e.message, e);
   }
+}
+
+let bootstrapFailed = false;
+const mapLinks = createMapLinks(
+  restoreMapView,
+  (e) => showError(e.message, e),
+  cancelPendingNavigation,
+);
+
+export function openLinkedView(hash, sameView) {
+  if (!scene || bootstrapFailed) return false;
+  mapLinks.open(hash, sameView);
+  return true;
+}
+
+function dismissPreviousView() {
+  for (const dialog of document.querySelectorAll("dialog[open]"))
+    dialog.close();
+  campusDirectory.close();
+  cleanMap.close();
+  mapHud.onMapTap();
+  experience.finishInputEditing({ focusHandle: false });
+  document.activeElement?.blur?.();
+  userPosition.cancelPicking();
+  userPosition.pauseFollowing();
+  scene.placeMap.clear();
+  searchUI.reset();
+  routes.clear();
+  scene.setProjection(false, { rebuild: false });
+  state.floorProjection = "3d";
+}
+
+// Use the very same catalogue, camera and route validation for a launch URL
+// and for links opened while Capacitor is running. Reloading the WebView can
+// lose the next intent before the new document registers its listeners.
+async function restoreMapView({ hash, resumeMainEntrance }, superseded) {
+  const initial = new URLSearchParams(hash.slice(1));
+  const restored = resolveInitialView(initial, state.manifest, {
+    resumeMainEntrance,
+  });
+  if (!restored) return;
+  if (state.campus) dismissPreviousView();
+  if (!(await loadCampus(restored.campusId)) || superseded()) return;
+  state.building = restored.building;
+  const showExterior = restored.projection === "building";
+  const mainEntrance = !showExterior && restoreInitialCamera(restored);
+  updateUI();
+  searchUI.renderCategories();
+  experience.renderSaved();
+  const initialRoom = findSavedPlace(initial.get("room"));
+  await routes.restore(initial);
+  if (superseded()) return;
+  if (initialRoom) await navigateRoom(initialRoom);
+  if (superseded()) return;
+  if (showExterior) {
+    const previousFloor = restored.floorId || initial.get("floor");
+    if (state.campus.floors.some(({ id }) => id === previousFloor))
+      state.previousFloorId = previousFloor;
+    state.floorProjection =
+      initial.get("floorProjection") === "2d" ? "2d" : "3d";
+    overview({ building: restored.building, perspective: true });
+  }
+  saveView({ mainEntrance });
+  window.__atlas = {
+    state,
+    scene,
+    routes,
+    getStats: () => scene.stats(),
+    navigateRoom,
+    chooseFloor,
+    chooseBuilding,
+    overview,
+  };
 }
 export function startApp() {
   if (scene) boot();

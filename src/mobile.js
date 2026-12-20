@@ -68,16 +68,20 @@ function comparableView(hash) {
   return params.toString();
 }
 
-function openNativeView(hash) {
+function openNativeView(hash, navigate) {
   // The map rewrites the share parameters in its own order on startup.
-  if (!hash || comparableView(hash) === comparableView(location.hash)) return;
+  if (!hash) return;
+  const sameView = comparableView(hash) === comparableView(location.hash);
+  // Keep the WebView and its Capacitor listeners alive while switching views.
+  // Even the current URL can supersede an earlier link still being processed.
+  if (navigate?.(hash, sameView) || sameView) return;
   history.replaceState(null, "", hash);
-  // Reload bundled assets so the normal validated boot path handles links.
+  // No active 3D scene, for example when running the fallback viewer.
   location.reload();
 }
 
 /** Give launch links a bounded head start before loading the offline map. */
-export async function initMobileShell() {
+export async function initMobileShell({ navigate } = {}) {
   const platform = Capacitor.getPlatform();
   document.documentElement.dataset.platform = platform;
   if (!Capacitor.isNativePlatform()) return;
@@ -101,15 +105,22 @@ export async function initMobileShell() {
   }
 
   let receivedLink = false;
+  let starting = true;
   let pendingView = null;
   nativeAttempt(() =>
     App.addListener("appUrlOpen", ({ url }) => {
       const hash = nativeLinkHash(url);
       if (!hash) return;
       receivedLink = true;
-      // Android delivers the intent between pause and resume. Give Capacitor
-      // a frame to finish its callbacks against the current document before
-      // reloading the WebView, coalescing any further links in that interval.
+      // Android can report the same initial intent via both appUrlOpen and
+      // getLaunchUrl. Set the target before boot reads it, without a reload.
+      if (starting) {
+        if (comparableView(hash) !== comparableView(location.hash))
+          history.replaceState(null, "", hash);
+        return;
+      }
+      // Android delivers the intent between pause and resume. Let Capacitor
+      // finish resuming and coalesce links delivered during those two frames.
       const scheduled = !!pendingView;
       pendingView = hash;
       if (scheduled) return;
@@ -117,7 +128,7 @@ export async function initMobileShell() {
         window.requestAnimationFrame(() => {
           const target = pendingView;
           pendingView = null;
-          openNativeView(target);
+          openNativeView(target, navigate);
         }),
       );
     }),
@@ -184,7 +195,10 @@ export async function initMobileShell() {
     );
   }
 
-  if (reloadingView || receivedLink) return;
+  if (reloadingView || receivedLink) {
+    starting = false;
+    return;
+  }
   const waitingHash = location.hash;
   const waitingUrl = location.href;
   const locationUnchanged = () =>
@@ -203,13 +217,15 @@ export async function initMobileShell() {
       }, NATIVE_LAUNCH_WAIT_MS);
     }),
   ]);
+  starting = false;
   clearTimeout(timeout);
   if (timedOut) {
     // A delayed deep link remains usable, but never moves somebody away from
     // a view they have opened since startup (including an interface switch).
     nativeAttempt(async () => {
       const result = await launch;
-      if (locationUnchanged()) openNativeView(nativeLinkHash(result?.url));
+      if (locationUnchanged())
+        openNativeView(nativeLinkHash(result?.url), navigate);
     });
   } else {
     const initialHash = nativeLinkHash(initial?.url);
