@@ -1,3 +1,5 @@
+import { seasonalLobby } from "./seasonal-lobby.js";
+import { withContactShadows } from "./interior-furniture.js";
 import { kLanding } from "./indoor-scale.js";
 import { vendingStops } from "../data/vending.js";
 import * as THREE from "three";
@@ -97,16 +99,18 @@ function rail({ box, beam }, x1, z1, x2, z2, y1 = 0, y2 = 0) {
     );
   }
 }
-function bench({ box }, x, z) {
+function bench({ box, shade }, x, z) {
+  shade(x, z, 0.54, 2.78);
   for (const dz of [-1.12, 1.12]) box(x, 0.2, z + dz, 0.47, 0.39, 0.11, slate);
   for (let i = -1; i <= 1; i++)
     box(x + i * 0.17, 0.43, z, 0.155, 0.091, 2.77, 0x76513b);
 }
 // Two cabinet fronts share a frame of reference. +v points out into the
 // corridor. The diagram keeps the passage and the nearest doors clear.
-function machines({ box, round }, stop) {
+function machines({ box, round, shade }, stop) {
   const [x, z] = stop.machine;
   const angle = stop.building === "К" ? Math.PI / 2 : Math.PI;
+  shade(x, z, 1.98, 0.83, angle);
   const panel = (u, y, v, w, h, d, tint, material = "stone") => {
     box(
       x + Math.cos(angle) * u + Math.sin(angle) * v,
@@ -277,19 +281,98 @@ function auditoriumDoors(kit, floor) {
     box(x, 0.054, z, length, 0.03, 0.24, wc ? slate : oak, angle);
   }
 }
-function upperLobby(kit) {
-  const { box, round, beam } = kit;
+// Two portals, five brushed steel turnstile stands and glazed door leaves.
+// Leave the middle lane clear and frame the existing entrance on the plan.
+function vestibule({ box, beam, dot, shade }) {
+  const silver = 0xb5c4c9;
   for (let i = 0; i < 5; i++) {
     const x = -0.61 + i * 1.17;
-    box(x, 0.45, 66.2, 0.22, 0.9, 1.3, steel);
-    box(x, 0.93, 66.2, 0.24, 0.082, 1.33, slate);
-    box(x, 0.98, 65.72, 0.133, 0.024, 0.146, 0x57f4ae);
-    if (i < 4) beam([x, 0.72, 66.2], [x + 0.77, 0.72, 66.2], 0.035, steel);
+    shade(x, 66.2, 0.23, 1.29);
+    for (const z of [65.68, 66.72]) {
+      box(x, 0.431, z, 0.209, 0.862, 0.234, silver);
+      box(
+        x,
+        0.417,
+        z + (z > 66.2 ? 0.118 : -0.118),
+        0.129,
+        0.827,
+        0.012,
+        slate,
+      );
+      box(x, 0.038, z, 0.25, 0.076, 0.257, steel);
+    }
+    box(x, 0.84, 66.2, 0.252, 0.193, 1.33, steel);
+    box(x, 0.95, 66.2, 0.247, 0.043, 1.32, silver);
+    for (const side of [-1, 1]) {
+      const z = 66.2 + 0.519 * side;
+      box(x, 0.961, z, 0.25, 0.057, 0.306, slate);
+      box(x, 0.994, z, 0.063, 0.012, 0.076, side < 0 ? 0x5ef1a8 : 0xffc66b);
+    }
+    if (i < 4) {
+      box(x + 0.132, 0.655, 66.2, 0.09, 0.149, 0.158, slate);
+      for (const dz of [-0.47, 0.47])
+        beam(
+          [x + 0.149, 0.675, 66.2],
+          [x + 0.56, 0.173, 66.2 + dz],
+          0.034,
+          silver,
+        );
+      beam([x + 0.149, 0.683, 66.2], [x + 0.816, 0.683, 66.2], 0.036, silver);
+    }
   }
-  for (const x of [-0.64, 3.98]) {
-    for (const dx of [-0.47, 0.47]) box(x + dx, 1, 67.43, 0.1, 2, 0.15, steel);
-    box(x, 2, 67.43, 1.07, 0.2, 0.16, steel);
+  for (const x of [-0.025, 3.485]) {
+    for (const dx of [-0.46, 0.46]) {
+      box(x + dx, 1.02, 67.48, 0.093, 2.04, 0.341, silver);
+      box(x + dx, 1.58, 67.302, 0.041, 0.106, 0.017, 0xdefdf6, 0, "light");
+    }
+    box(x, 2.008, 67.48, 1.02, 0.185, 0.366, silver);
+    box(x + 0.21, 2.02, 67.29, 0.21, 0.094, 0.021, 0x84e4ff, 0, "light");
   }
+  for (const x of [-0.44, 0.42, 2.83, 3.75]) {
+    box(x, 1.004, 68.105, 0.834, 2.008, 0.052, 0x8db7c7);
+    box(x, 1.63, 68.067, 0.735, 0.64, 0.018, 0xc0d9e2);
+    for (const side of [-1, 1]) {
+      box(x + 0.402 * side, 1.01, 68.065, 0.047, 2.02, 0.054, steel);
+      dot(x, 1.36, 68.105 + 0.052 * side, 0.095, 0xf7cb36);
+    }
+    box(x, 0.86, 68.105, 0.844, 0.062, 0.105, steel);
+    box(x + (x < 1 ? 0.29 : -0.29), 0.993, 68.018, 0.036, 0.34, 0.04, ivory);
+  }
+  box(1.73, 2.057, 68.106, 5.51, 0.086, 0.091, steel);
+}
+
+// Wall panels and the white bust between К-101 and К-124. The display is
+// static and has no campus service or location associated with it.
+function gallery({ box, round, sphere, shade }) {
+  const x = 1.67,
+    z = 53.98;
+  shade(x, z, 0.87, 0.61);
+  box(x, 0.095, z, 0.91, 0.19, 0.67, 0x796857);
+  box(x, 0.566, z, 0.679, 0.888, 0.54, stoneColor);
+  box(x, 1.034, z, 0.75, 0.093, 0.56, 0xc8b6a1);
+  box(x, 0.71, z + 0.276, 0.34, 0.138, 0.016, 0xe5ca84);
+  round(x, 1.145, z, 0.167, 0.154, ivory);
+  round(x, 1.288, z, 0.235, 0.182, ivory);
+  for (const dx of [-0.169, 0.169]) sphere(x + dx, 1.33, z, 0.122, ivory);
+  round(x, 1.43, z, 0.111, 0.2, ivory);
+  sphere(x, 1.591, z, 0.171, 0xfffaf0);
+  box(x, 1.545, z + 0.092, 0.199, 0.158, 0.149, ivory);
+  for (const X of [
+    -15.4, -12.75, -8.22, -7.12, -4.59, -3.49, -2.39, 5.44, 6.53, 7.36, 9.33,
+    14.61, 15.71, 16.81, 17.91,
+  ]) {
+    const Z = X < -10 ? 53.27 : X < 0 ? 53.46 : X < 10 ? 53.59 : 53.288;
+    box(X, 0.752, Z, 0.791, 0.753, 0.043, steel);
+    box(X, 0.754, Z + 0.026, 0.754, 0.706, 0.019, 0xf1f6fc);
+    box(X, 0.559, Z + 0.04, 0.731, 0.298, 0.012, 0x4a8ba9);
+    box(X - 0.181, 0.916, Z + 0.04, 0.321, 0.212, 0.018, 0xb3c9d8);
+  }
+}
+
+function upperLobby(kit) {
+  const { box, shade } = kit;
+  vestibule(kit);
+  gallery(kit);
   // Schematic half-flight. The landing belongs to this view only.
   for (let i = 0; i < 12; i++) {
     const h = (i + 1) * 0.088;
@@ -303,6 +386,10 @@ function upperLobby(kit) {
       i % 2 ? ivory : 0xd9d3c8,
     );
   }
+  shade(1.74, 60.09, 4.234, 3.69);
+  for (const x of [-0.333, 3.825]) {
+    box(x, 0.019, 63.443, 0.079, 0.025, 2.88, 0xe4d9c2);
+  }
   for (const x of [-0.32, 3.8]) rail(kit, x, 61.8, x, 58.4, 0, 1.05);
   for (const [a, b] of [
     [-18.2, -0.48],
@@ -312,32 +399,40 @@ function upperLobby(kit) {
     for (let i = a + 0.7; i < b; i += 4.4)
       box(i, 0.78, 57.85, 0.34, 1.56, 0.36, ivory);
   }
-  for (const z of [55.44, 55.55, 55.66])
-    box(1.6, 0.017, z, 39.3, 0.018, 0.056, amber);
+  // The eastern end bends slightly to clear the jamb at the K gallery.
+  for (const dz of [-0.11, 0, 0.11]) {
+    box(1.505, 0.017, 55.55 + dz, 39.11, 0.018, 0.056, amber);
+    kit.beam(
+      [21.06, 0.017, 55.55 + dz],
+      [21.92, 0.017, 55.405 + dz],
+      0.05,
+      amber,
+    );
+    box(22.77, 0.017, 55.405 + dz, 1.7, 0.018, 0.056, amber);
+  }
+  for (const dx of [-0.11, 0, 0.11])
+    box(1.73 + dx, 0.018, 56.9, 0.052, 0.019, 2.72, amber);
+  box(1.73, 0.024, 58.1, 1.46, 0.027, 0.338, amber);
   for (const dz of [-0.11, 0, 0.11])
     box(23.62 + dz, 0.017, 35.42, 0.056, 0.018, 39.96, amber);
-  for (const z of [49.5, 52.26]) {
+  for (const z of [49.11, 52.11]) {
     box(26.1, 0.025, z, 0.54, 0.035, 0.68, amber);
     box(24.76, 0.016, z, 2.22, 0.017, 0.089, amber);
   }
-  for (const x of [1.73, 21.06, 23.62])
-    box(x, 0.028, 55.57, 0.48, 0.035, 0.48, amber);
+  for (const x of [1.73, 23.62])
+    box(x, 0.028, x === 1.73 ? 55.55 : 55.405, 0.48, 0.035, 0.48, amber);
   for (const z of [18.1, 22.2, 26.8, 34.4, 38.2, 41.9]) bench(kit, 22.29, z);
-  box(-7.48, 0.77, 54.1, 1.01, 1.53, 0.67, 0x16865f);
-  box(-7.48, 1.12, 54.45, 0.62, 0.42, 0.045, 0x7adac0);
-  // Wall clock and a plinth opposite the top of the flight.
-  box(1.67, 0.54, 53.97, 0.83, 1.06, 0.65, stoneColor);
-  round(1.67, 1.25, 53.97, 0.27, 0.39, ivory);
-  kit.sphere(1.67, 1.55, 53.97, 0.23, ivory);
+  // Red LED clock at the far end of the gallery.
   box(-17.16, 1.62, 55.87, 0.13, 0.46, 1.22, slate);
   for (const z of [55.47, 55.7, 56.04, 56.27])
     box(-17.08, 1.62, z, 0.034, 0.22, 0.13, 0xe64667);
 }
 const stoneColor = 0x9d8b7b;
 function lowerLobby(kit) {
-  const { box } = kit;
+  const { box, shade } = kit;
   for (let x = -6.8; x < 22; x += 4.4) box(x, 1, 58.03, 0.42, 2, 0.42, ivory);
   for (const x of [7, 12.4, 17.8]) {
+    shade(x, 60.46, 2.78, 1.67);
     box(x, 0.73, 60.46, 2.74, 0.095, 1.53, 0x3676a7);
     box(x, 0.86, 60.46, 0.04, 0.16, 1.58, slate);
     box(x, 0.787, 60.46, 2.75, 0.016, 0.028, ivory);
@@ -378,10 +473,12 @@ function foodHall({ box, round }) {
   box(4.5, 1.06, -3.43, 3.59, 0.094, 0.72, ivory);
 }
 
-export function createV86Interior(floor, flatGeometry) {
+export function createV86Interior(floor, flatGeometry, sharedKit = null) {
   if (!["v-86-floor0", "v-86-floor1", "v-86-floor2"].includes(floor.id))
     return null;
-  const kit = landmarkKit("В-86 · ориентиры внутри", 0.14);
+  const kit =
+    sharedKit ||
+    withContactShadows(landmarkKit("В-86 · ориентиры внутри", 0.14));
   const ids = new Set(floor.polygons.map((p) => p.id));
   if (ids.has("v-86-floor0-area-39")) lowerLobby(kit);
   for (const stop of vendingStops)
@@ -389,8 +486,34 @@ export function createV86Interior(floor, flatGeometry) {
   if (ids.has("v-86--floor-3--2ni")) upperLobby(kit);
   if (ids.has("v-86--floor-3--2r3")) foodHall(kit);
   if (floor.level > 0) auditoriumDoors(kit, floor);
-  const group = kit.finish();
-  if (ids.has("v-86--floor-3--2ni")) group.add(createV86Court());
+  const group = sharedKit ? new THREE.Group() : kit.finish();
+  if (ids.has("v-86--floor-3--2ni")) {
+    group.add(
+      createV86Court(),
+      seasonalLobby(
+        [
+          [0.38, 54.026, 0.71],
+          [2.99, 54.026, 0.71],
+        ],
+        [
+          [
+            [-18.2, 0.961, 57.81],
+            [-0.48, 0.961, 57.81],
+          ],
+          [
+            [4.05, 0.961, 57.81],
+            [21.5, 0.961, 57.81],
+          ],
+          ...[-0.32, 3.8].map((x) => [
+            [x, 0.952, 61.8],
+            [x, 2.002, 58.4],
+          ]),
+        ],
+      ),
+    );
+  }
+  if (ids.has("v-86-floor0-area-39"))
+    group.add(seasonalLobby([[20.73, 61.68, 1.12]]));
   if (floor.level <= 1) {
     const floorTexture = mosaic(floor, flatGeometry);
     if (floorTexture) {

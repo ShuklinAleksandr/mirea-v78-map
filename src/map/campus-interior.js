@@ -150,15 +150,13 @@ export function createCampusInterior(
     desks(kit, p, layout);
     rooms.push(p.id);
   }
+  // Pool the small lobby fixtures with the other furniture. Separate
+  // surfaces and seasonal groups still keep independent visibility.
+  const v86 =
+    id === "v-86" ? createV86Interior(floor, flatGeometry, kit) : null;
   const group = kit.finish();
   for (const finish of finishes) group.add(finish);
-  if (id === "v-86") {
-    const v86 = createV86Interior(floor, flatGeometry);
-    if (v86?.children.length) {
-      v86.position.y -= group.position.y;
-      group.add(v86);
-    }
-  }
+  if (v86?.children.length) group.add(v86);
   group.userData = {
     approximate: true,
     roomIds: rooms,

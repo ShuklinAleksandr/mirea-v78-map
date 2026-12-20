@@ -171,6 +171,16 @@ test("V-86 furnishings respect the selected floor and remain separate from navig
       Boolean(group.getObjectByName("В-86 · внутренний двор")),
       level === 1,
     );
+    const winter = group.getObjectByName("Новогоднее оформление холла");
+    if (level <= 1) {
+      assert.equal(winter.userData.groundsSeason, "winter");
+      assert.equal(winter.visible, false);
+      assert.equal(
+        winter.getObjectByName("cone-stone").count,
+        level === 1 ? 10 : 5,
+      );
+      assert.ok(group.getObjectByName("Тени у пола").count > 0);
+    } else assert.equal(winter, undefined);
     assert.equal(JSON.stringify(floor), before);
   }
   assert.equal(createV86Interior(plan("v-78", 1)), null);

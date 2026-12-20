@@ -284,7 +284,18 @@ function tiers(kit, detail) {
       "paving",
     );
     if (detail)
-      box(1.93, rise - 0.06, 13.65 + i * 0.84, 34.25, 0.075, 0.045, steel);
+      // The riser edges use the same seasonal finish as the treads.
+      box(
+        1.93,
+        rise - 0.06,
+        13.65 + i * 0.84,
+        34.25,
+        0.075,
+        0.045,
+        0x65727c,
+        0,
+        "paving",
+      );
   }
   spruce(kit, 2.42, 27.28, 10.85);
 }

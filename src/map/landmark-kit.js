@@ -45,6 +45,9 @@ export function landmarkKit(name, baseY = 0) {
   function round(x, y, z, r, h, color, style = "stone") {
     add("round", x, y, z, r, h, r, color, 0, 0, style);
   }
+  function cone(x, y, z, r, h, color, angle = 0) {
+    add("cone", x, y, z, r, h, r, color, angle);
+  }
   function sphere(x, y, z, r, color, style = "stone") {
     add("sphere", x, y, z, r, r, r, color, 0, 0, style);
   }
@@ -116,7 +119,9 @@ export function landmarkKit(name, baseY = 0) {
           ? new THREE.BoxGeometry()
           : shape === "round"
             ? new THREE.CylinderGeometry(1, 1, 1, 12)
-            : new THREE.IcosahedronGeometry(1, 1);
+            : shape === "cone"
+              ? new THREE.ConeGeometry(1, 1, 9)
+              : new THREE.IcosahedronGeometry(1, 1);
       const [color, darkColor, winterLight, winterDark] = materials[style];
       const material =
         style === "light" || style === "blue"
@@ -140,5 +145,5 @@ export function landmarkKit(name, baseY = 0) {
     }
     return group;
   }
-  return { box, round, sphere, beam, sign, dot, finish };
+  return { box, round, cone, sphere, beam, sign, dot, finish };
 }
