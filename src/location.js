@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import registration from "./data/gps-registration.json" with { type: "json" };
+import registration from "./data/gps-registration.js";
 
 export const GPS_MAX_AGE_MS = 60_000;
 const GPS_TIMEOUT_MS = 15_000;

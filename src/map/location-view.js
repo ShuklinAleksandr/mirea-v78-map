@@ -3,7 +3,7 @@ import {
   pointInLocationPolygon,
   projectGpsToMap,
 } from "../location.js";
-import registration from "../data/gps-registration.json" with { type: "json" };
+import registration from "../data/gps-registration.js";
 
 export const USER_HEADING_MAX_AGE_MS = 5_000;
 
