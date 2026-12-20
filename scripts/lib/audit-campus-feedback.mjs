@@ -12,6 +12,7 @@ const catalog = JSON.parse(
 catalog.push(...vendingStops);
 const pinSizes = [
   [440, 763],
+  [322, 308],
   [945, 396],
   [448, 921],
   [956, 440],
@@ -164,6 +165,14 @@ async function checkPins(page, records, stage) {
     await page.waitForTimeout(100);
   }
   assert.deepEqual(actual, expected, stage);
+}
+
+export async function checkCategoryPins(page, campus, kind, stage) {
+  const records = catalog.filter(
+    (r) => r.campusId === campus && placeCategory(r) === kind,
+  );
+  assert.ok(records.length, "Empty reference set: " + kind);
+  await checkPins(page, records, stage);
 }
 
 async function checkCategories(browser, url, axePath, accessibility, extended) {

@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import { groupPlacePins, placeBounds } from "../map/place-pins.js";
 import { PLACE_CATEGORIES } from "../data/place-search.js";
+import { planLabel } from "../data/wayfinding-labels.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
 import { viewportLayout } from "./map-viewport.js";
@@ -205,19 +206,21 @@ export function bindPlaceMap({
       .map(([id, name]) => `<option value="${id}">${name}</option>`)
       .join("");
     $("#place-map-scope").textContent =
-      floorId || plans.length === 1 ? `Уровень ${plan.level}` : "Все уровни";
+      floorId || plans.length === 1 ? planLabel(plan, true) : "Все уровни";
     $("#place-map-list").title = `Список мест и фильтры · ${title}`;
     level.innerHTML =
       '<option value="">Все уровни</option>' +
       plans
         .map(
           (f) =>
-            `<option value="${escape(f.id)}">Уровень ${f.level} · ${records.filter((r) => r.floorId === f.id).length}</option>`,
+            `<option value="${escape(f.id)}">${escape(planLabel(f, true))} · ${records.filter((r) => r.floorId === f.id).length}</option>`,
         )
         .join("");
     toolbar.hidden = false;
+    // Measure the bar before the tools' next layout pass. A frame at the
+    // default (0,0) would force a temporary row that can cover a food pin.
+    fit();
     $("#place-map-list").focus({ preventScroll: true });
-    refit();
   }
 
   // Reuse a button for each anchor so a pending tap and keyboard focus

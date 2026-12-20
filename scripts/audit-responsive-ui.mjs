@@ -1,3 +1,4 @@
+import { checkDeviceProfiles } from "./lib/audit-device-profiles.mjs";
 import { checkCampusFeedback } from "./lib/audit-campus-feedback.mjs";
 import { checkCampusSwitcher } from "./lib/audit-campus-switcher.mjs";
 import { checkControlLayout } from "./lib/audit-control-layout.mjs";
@@ -33,8 +34,15 @@ import {
 
 const engines = { chromium, firefox, webkit };
 const extended = process.argv.includes("--product");
-const requested = process.argv.slice(2).filter((name) => name !== "--product");
-const selected = requested.length ? requested : ["chromium"];
+const mobileProfiles = process.argv.includes("--devices");
+const requested = process.argv
+  .slice(2)
+  .filter((name) => name !== "--product" && name !== "--devices");
+const selected = requested.length
+  ? requested
+  : mobileProfiles
+    ? ["chromium", "webkit"]
+    : ["chromium"];
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const phones = [
   [280, 653],
@@ -613,6 +621,10 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    if (mobileProfiles) {
+      await checkDeviceProfiles(browser, engine, url);
+      return;
+    }
     await checkCampusFeedback(
       browser,
       url,
@@ -758,7 +770,7 @@ try {
   }
   for (const name of selected) {
     await run(name, url);
-    if (!extended && name === "chromium") {
+    if (!extended && !mobileProfiles && name === "chromium") {
       await checkStaticPlans(url);
       await checkChromiumZoomBreakpoints(
         chromium,

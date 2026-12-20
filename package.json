@@ -20,6 +20,7 @@
     "mobile:build:android": "npm run mobile:sync && node scripts/build-android.mjs",
     "mobile:check": "node scripts/check-mobile-package.mjs",
     "test:ui": "node scripts/audit-responsive-ui.mjs",
+    "test:devices": "node scripts/audit-responsive-ui.mjs --devices",
     "test:product": "node scripts/audit-responsive-ui.mjs --product"
   },
   "dependencies": {

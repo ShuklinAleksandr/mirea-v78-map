@@ -1,14 +1,14 @@
 :root {
-  --glass-tint: #d5e9f4;
+  --glass-tint: #e1f1fc;
   --glass-edge: #faffffed;
   --glass-glint: #ffffff96;
   --glass-reflection: #5793ab29;
   --glass-shadow:
     0 6px 22px #263f5926, 0 1px 3px #29476436, inset 0 1px 1px #ffffffed,
     inset -1px -1.5px 1px #57849c69;
-  --glass-panel-opacity: 72%;
-  --glass-control-opacity: 75%;
-  --glass-muted: #344459;
+  --glass-panel-opacity: 68%;
+  --glass-control-opacity: 69%;
+  --glass-muted: #263648;
   --glass-easing: cubic-bezier(0.2, 0.76, 0.25, 1);
 }
 
@@ -19,10 +19,10 @@
   --glass-glint: #c3dcff27;
   --glass-shadow:
     0 8px 24px #0005, inset 0 1px #d6e6ff34, inset 0 -1px #060e2142;
-  --glass-panel-opacity: 82%;
-  --glass-control-opacity: 77%;
+  --glass-panel-opacity: 69%;
+  --glass-control-opacity: 68%;
   --glass-muted: #dce5f2;
-  --glass-backdrop-brightness: 0.86;
+  --glass-backdrop-brightness: 0.73;
 }
 
 /* Only the panels and instruments floating above the map use blur. */
