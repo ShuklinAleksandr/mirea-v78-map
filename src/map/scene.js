@@ -3812,6 +3812,12 @@ export class AtlasScene {
     // on narrow foldables). Measure the settled layout for the whole campus
     // as well as a full floor. Preserve any chosen room, approach or gesture.
     const floor = this.mode === "floor" && this.lastFitOptions?.floorView;
+    const preview =
+      this.mode === "floor" &&
+      this.route &&
+      this.guidanceAnchor &&
+      !this.navigationMode &&
+      !this.routeOverview;
     const exterior =
       this.mode === "overview" &&
       this.lastFitOptions?.campusView &&
@@ -3819,10 +3825,10 @@ export class AtlasScene {
       !this.streetApproach;
     if (
       this.manualCamera ||
-      (!floor && !exterior) ||
+      (!floor && !exterior && !preview) ||
       !this.lastBounds ||
       !this.lastFitPadding ||
-      this.route ||
+      (this.route && !preview) ||
       this.placeMap?.active ||
       this.selectedId ||
       this.locationPicking
@@ -4590,6 +4596,38 @@ export class AtlasScene {
             Math.abs(cx - r.x) < (w + r.w) / 2 + labelGapX &&
             Math.abs(cy - r.y) < (h + r.h) / 2 + labelGapY,
         );
+      // Route labels normally sit directly above their marker. If the end
+      // of a name touches the toolbar, allow a small horizontal adjustment
+      // while keeping the marker inside the label's horizontal span.
+      if (
+        label.kind === "route" &&
+        label.offsetY < 0 &&
+        Math.abs(p.x) < 1 &&
+        Math.abs(p.y) < 1 &&
+        (x <= w / 2 || x >= width - w / 2 || y <= inset || collides(x, y))
+      ) {
+        const shift = Math.min(42, Math.max(0, w / 2 - 8));
+        const offsets = [
+          0,
+          -shift / 3,
+          shift / 3,
+          (-shift * 2) / 3,
+          (shift * 2) / 3,
+          -shift,
+          shift,
+        ];
+        endpoint: for (const cy of [y, y - 2 * label.offsetY]) {
+          if (cy <= inset || cy >= height - inset) continue;
+          for (const dx of offsets) {
+            const cx = x + dx;
+            if (cx < w / 2 + 4 || cx > width - w / 2 - 4 || collides(cx, cy))
+              continue;
+            x = cx;
+            y = cy;
+            break endpoint;
+          }
+        }
+      }
       if ((levelLabel || stairName || stairAction) && p.z > -1 && p.z < 1) {
         const anchored = stairName || (stairAction && !label.onRoute);
         const horizontal =

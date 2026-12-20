@@ -253,8 +253,7 @@ export function nextRouteReadout({
           : locationHeld
             ? "Уточняем положение · показана последняя подтверждённая точка"
             : notes[status] || notes.waiting
-      : routePreviewInfo(route)?.note ||
-        "Путь по карте · расстояние и время приблизительные",
+      : routePreviewInfo(route)?.note || "Расстояние и время приблизительные",
     nextLabel: !guiding
       ? "В путь"
       : finalStep
