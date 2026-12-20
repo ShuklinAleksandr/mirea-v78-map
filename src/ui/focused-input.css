@@ -149,6 +149,62 @@ body[data-input-editing="true"] #route-open {
   padding: 6px 8px;
 }
 
+/* Keep the campus in view behind a compact result sheet. The canvas
+   itself is passive and its controls stay out of the tab order. On very
+   short viewports the editor still gets the entire visible area. */
+#editor-shade {
+  display: none;
+}
+body:has(.sidebar[data-floating-editor="true"]) #editor-shade {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 13;
+  pointer-events: auto;
+  touch-action: manipulation;
+  background: rgb(17 33 51 / 23%);
+}
+body:has(.sidebar[data-floating-editor="true"]) #viewport > canvas {
+  visibility: visible;
+  pointer-events: none;
+}
+.sidebar[data-floating-editor="true"] {
+  bottom: auto;
+  margin-inline: auto;
+  max-width: 580px;
+  max-height: calc(
+    var(--sheet-viewport-height, 100dvh) - 2 * var(--editor-gap) -
+      max(0px, var(--safe-top) - var(--sheet-viewport-top, 0px)) -
+      max(0px, var(--safe-bottom) - var(--sheet-viewport-bottom, 0px))
+  );
+}
+.sidebar[data-floating-editor="true"]
+  :is(
+    .sidebar-scroll,
+    #explore-panel,
+    .search-wrap,
+    #route-panel,
+    .search-results,
+    .route-results
+  ) {
+  flex: 0 1 auto;
+}
+.sidebar[data-editing-field="search"][data-floating-editor="true"]
+  :is(#campus-overview, #search-status) {
+  display: none;
+}
+/* When picking a point, the campus switcher is hidden so the Done
+   control shares a row with the search field instead. */
+body:not([data-location-picking="true"])
+  .sidebar[data-editing-field="search"][data-floating-editor="true"]:not(
+    [data-place="true"]
+  ):has(#campus-directory-open:not([hidden]))
+  .search-box {
+  width: 100%;
+}
+.sidebar[data-floating-editor="true"] .search-wrap:has(#results[hidden]) {
+  flex: 0 0 auto;
+}
 /* Some keyboard toolbars leave only one visible row in landscape. Put the
    input beside the results so each remains usable in that space. */
 .sidebar[data-input-editing="true"][data-short-viewport="true"] {

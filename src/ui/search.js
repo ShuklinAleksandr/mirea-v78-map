@@ -8,7 +8,6 @@ import {
   placeSuggestions,
   vendingQuery,
   PLACE_CATEGORIES,
-  PLACE_CATEGORY_COLORS,
   categoryForPlaceQuery,
   placeCategory,
   requestedMapCategory,
@@ -211,7 +210,7 @@ export function bindSearch({
     $("#search-clear").hidden = !query.length && !category;
     $("#search").placeholder =
       PLACE_CATEGORIES.find((item) => item.id === category)?.label ??
-      "Поиск по карте";
+      "Аудитория или место";
     onLabelCategoryChange?.(requestedMapCategory(query, category));
   }
 
@@ -335,7 +334,7 @@ export function bindSearch({
     )
       .map(
         (item) =>
-          `<button type="button" data-category="${item.id}" style="--place-category-color: ${PLACE_CATEGORY_COLORS[item.id]}" aria-pressed="${category === item.id}">${item.label}</button>`,
+          `<button type="button" data-category="${item.id}" aria-pressed="${category === item.id}">${icon(item.id, 18)}${item.label}</button>`,
       )
       .join("");
     for (const button of $("#place-categories").querySelectorAll("button"))

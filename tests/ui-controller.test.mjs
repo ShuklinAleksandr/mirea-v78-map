@@ -3527,6 +3527,45 @@ test("Done, Escape and Android Back exit focused editing without rewriting the f
   }
 });
 
+test("floating search responds to keyboard and viewport zoom and closes on the shade", () => {
+  const viewport = Object.assign(new EventTarget(), {
+    scale: 1,
+    height: 956,
+    offsetTop: 0,
+  });
+  const h = experienceHarness(undefined, viewport, { width: 440, height: 956 });
+  const input = h.element("#search");
+  const sidebar = h.element(".sidebar");
+  const shade = h.element("#editor-shade");
+  input.value = "Г-209";
+  input.dispatch("focus");
+  assert.equal(sidebar.dataset.floatingEditor, "true");
+  for (const [height, scale, floating] of [
+    [455, 1, true],
+    [265, 1, false],
+    [130, 1, false],
+    [455, 1.5, false],
+    [455, 1, true],
+  ]) {
+    Object.assign(viewport, { height, scale });
+    viewport.dispatchEvent(new Event("resize"));
+    assert.equal(sidebar.dataset.floatingEditor, String(floating));
+    assert.equal(sidebar.dataset.editingField, "search");
+  }
+  let prevented = false;
+  shade.dispatch("pointerdown", {
+    preventDefault: () => {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, true);
+  shade.dispatch("click");
+  assert.equal(sidebar.dataset.floatingEditor, "false");
+  assert.equal(h.document.body.dataset.inputEditing, "false");
+  assert.equal(h.getSheetState(), "peek");
+  assert.equal(input.value, "Г-209");
+});
+
 test("a tap on Done stays in place until click when Safari blurs the input", () => {
   const viewport = Object.assign(new EventTarget(), {
     scale: 1,

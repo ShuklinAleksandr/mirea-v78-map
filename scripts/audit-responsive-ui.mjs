@@ -53,6 +53,9 @@ const phones = [
   [320, 568],
   [360, 640],
   [375, 812],
+  [412, 915],
+  [440, 956],
+  [915, 412],
   [512, 300],
   [568, 320],
   [667, 375],
@@ -670,6 +673,7 @@ async function run(engine, url) {
       ? phones
       : [
           [320, 480],
+          [440, 956],
           [667, 375],
         ])
       cases.push({ name: "phone", size, check: checkPhoneLayout, touch: true });

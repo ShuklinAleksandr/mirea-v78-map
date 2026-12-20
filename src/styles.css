@@ -507,30 +507,53 @@ summary:focus-visible {
   display: none;
 }
 .place-categories {
+  container: categories / inline-size;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
 .place-categories button {
-  min-height: 44px;
-  padding: 9px 12px;
+  display: flex;
+  flex: 1 1 27%;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 5px;
   background: var(--surface);
   border-radius: 12px;
-  font-size: 12px;
 }
-.place-categories button::before {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-inline-end: 0.35em;
-  border-radius: 50%;
-  background: var(--place-category-color);
+.place-categories button svg {
+  flex: none;
+  color: var(--pin-color);
+  stroke-width: 2;
+}
+[data-theme="dark"] .place-categories button svg {
+  color: color-mix(in srgb, var(--pin-color), white 54%);
+}
+/* Keep a four-item set in two balanced rows. Fit all icons on one
+   line when the sheet has room, including after device rotation. */
+.place-categories:has(> :nth-child(4):last-child) button {
+  flex-basis: 40%;
+}
+@container categories (min-width: 510px) {
+  .place-categories button[data-category] {
+    flex-basis: auto;
+  }
+}
+@container categories (max-width: 285px) {
+  .place-categories button {
+    flex-direction: column;
+    padding: 6px 3px;
+    gap: 3px;
+  }
 }
 .place-categories button[aria-pressed="true"] {
   background: var(--green);
-  color: #fff;
+  color: var(--on-accent);
+}
+.place-categories button[aria-pressed="true"] svg {
+  color: currentColor;
 }
 .sidebar[data-place="true"] #explore-panel,
 .sidebar[data-place="true"] #route-panel {
@@ -1661,13 +1684,6 @@ dialog::backdrop {
   }
   .sidebar:not(.expanded)[data-place="true"] .sidebar-scroll {
     max-height: 60dvh;
-  }
-  .place-categories {
-    gap: 5px;
-  }
-  .place-categories button {
-    font-size: 12px;
-    padding: 8px 10px;
   }
   .route-summary-head b {
     font-size: 22px;

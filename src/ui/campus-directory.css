@@ -95,7 +95,9 @@
   #campus-directory-open,
 body[data-location-picking="true"] #campus-directory-open,
 .sidebar[data-short-viewport="true"] #campus-directory-open,
-.sidebar[data-editing-field="search"]:has(#search-clear:not([hidden]))
+.sidebar[data-editing-field="search"]:not([data-floating-editor="true"]):has(
+    #search-clear:not([hidden])
+  )
   #campus-directory-open {
   display: none;
 }
