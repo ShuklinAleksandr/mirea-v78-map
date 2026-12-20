@@ -202,7 +202,7 @@ function court(kit, detail) {
   }
 }
 
-export function createStromynkaExterior({ detail = true } = {}) {
+export function createStromynkaExterior({ detail = true, site } = {}) {
   const kit = landmarkKit("Стромынка · стеклянный тамбур и сквер");
   porch(kit, detail);
   court(kit, detail);
@@ -222,7 +222,8 @@ export function createStromynkaExterior({ detail = true } = {}) {
   const group = kit.finish();
   if (detail) finishEntryGlass(group);
   addTrees(group, trees);
-  const shade = siteShade("s-20", trees, detail);
+  const plantings = site ? [...site.trees, ...stromynkaGarden(site).trees] : [];
+  const shade = siteShade("s-20", trees, detail, { plantings });
   if (shade) group.add(shade);
   return group;
 }
@@ -244,7 +245,9 @@ const grove = [
     holes: [],
   },
 ];
+const gardens = new WeakMap();
 export function stromynkaGarden(site) {
+  if (gardens.has(site)) return gardens.get(site);
   const { paths, drives, contact, pitch } = site.surfaces;
   const occupied = [
     ...site.footprint,
@@ -278,5 +281,7 @@ export function stromynkaGarden(site) {
       continue;
     trees.push([x, z, scale]);
   }
-  return { grove, trees };
+  const garden = { grove, trees };
+  gardens.set(site, garden);
+  return garden;
 }

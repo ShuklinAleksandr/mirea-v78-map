@@ -135,7 +135,7 @@ export function createPirogovskayaExterior({ detail = true } = {}) {
     [43, 5, 1.51],
   ];
   addStreetTrees(group, trees, detail);
-  const shade = siteShade("mp-1", [], detail);
+  const shade = siteShade("mp-1", [], detail, { plantings: trees });
   if (shade) group.add(shade);
   return group;
 }

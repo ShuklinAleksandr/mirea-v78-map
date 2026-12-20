@@ -5,7 +5,7 @@ import { stromynkaGarden } from "./stromynka.js";
 import polygonClipping from "polygon-clipping";
 import { pointInLocationPolygon } from "../location.js";
 import { createV78Landmarks } from "./vernadsky78.js";
-import { addTrees, siteShade } from "./site-landscape.js";
+import { addTrees, siteShade, streetTreeProfile } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -290,8 +290,8 @@ function trees(group, { add, branch }, sites, detail) {
       2.67 * s,
       i,
     );
-    const h = (5.6 + ((i * 13) % 23) * 0.095) * s;
-    if (s > 0.6 && i >= 28 && i % 9 === 0) {
+    const { height: h, fir } = streetTreeProfile(i, s);
+    if (fir) {
       firs.push([x, z, h]);
       continue;
     }
@@ -714,12 +714,10 @@ export function createCampusGrounds(
     batches.add("box", 0xabb9c5, x, 2, z, 18, 4, 8, 0.073);
   }
   if (shells.length) {
-    const shade = siteShade(
-      "v-78",
-      data.trees.map(([x, z, s]) => [x, z, s * 5.7]),
-      detail,
+    const shade = siteShade("v-78", [], detail, {
       shells,
-    );
+      plantings: data.trees,
+    });
     if (shade) group.add(shade);
   }
   batches.finish();

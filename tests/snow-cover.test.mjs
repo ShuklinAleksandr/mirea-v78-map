@@ -1,3 +1,4 @@
+import { shadowProjection } from "../src/map/site-landscape.js";
 import context from "../public/data/exterior-context.json" with { type: "json" };
 import { pointInLocationPolygon } from "../src/location.js";
 import test from "node:test";
@@ -156,3 +157,35 @@ for (const grass of [true, false]) {
     },
   );
 }
+
+test("sunlight passes through courtyard cuts and below elevated connectors", () => {
+  const rectangle = (left, top, right, bottom) => [
+    [left, top],
+    [right, top],
+    [right, bottom],
+    [left, bottom],
+  ];
+  const covered = ({ roof: [points, ...holes], walls }, p) =>
+    pointInLocationPolygon(p, { points, holes }) ||
+    walls.some((ring) => pointInLocationPolygon(p, { points: ring }));
+  // The 10 m projection of a two-metre wing used to leave an 8 m gap.
+  const wing = [rectangle(0, 0, 2, 28)];
+  const shade = shadowProjection(wing, 0, 16);
+  for (let x = 2; x < 12; x += 0.25)
+    assert.ok(covered(shade, [x, 10]), String(x));
+  assert.ok(!covered(shade, [12.2, 10]));
+  const overpass = shadowProjection(wing, 7.2, 10.8);
+  assert.ok(!covered(overpass, [2.1, 10]));
+  assert.ok(covered(overpass, [5, 10]));
+  const outer = rectangle(0, 0, 50, 50);
+  for (const hole of [
+    rectangle(5, 5, 45, 45),
+    rectangle(5, 5, 45, 45).reverse(),
+  ]) {
+    const court = shadowProjection([outer, hole], 0, 16);
+    assert.ok(covered(court, [8, 17]));
+    assert.ok(!covered(court, [24, 24]));
+    assert.ok(covered(court, [29, 42]));
+    assert.ok(!covered(court, [-1, 20]));
+  }
+});

@@ -2657,6 +2657,7 @@ export class AtlasScene {
         if (this.campus.id === "s-20" && this.facadesOn !== false)
           staging.add(
             createStromynkaExterior({
+              site: campusSites[this.campus.id],
               detail: this.qualityProfile?.detail !== false,
             }),
           );
