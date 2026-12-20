@@ -51,7 +51,12 @@ export function numberedDestinations(records) {
 }
 
 function choiceFor(room) {
-  if (room?.kind !== "room") return null;
+  // Hints are generated from the source plan before verified sections merge.
+  if (
+    room?.kind !== "room" ||
+    room.geometryStatus === "user-confirmed-single-classroom"
+  )
+    return null;
   const data = choices[room.roomId || room.id];
   return Array.isArray(data) && data[0] === room.label ? data : null;
 }

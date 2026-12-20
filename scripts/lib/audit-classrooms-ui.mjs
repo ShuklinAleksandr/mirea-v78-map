@@ -146,6 +146,19 @@ export async function checkClassroomsUI(browser, engine, url) {
       await show("А-13", "a13", 1, 0.33, 1.15, 25.9);
       await show("А-311", "a311", -0.34, 1, 1.18, 11.6);
     }
+    // A link saved before the partitions were removed opens the same card.
+    await page.goto("about:blank");
+    await page.goto(
+      url +
+        "#campus=v-78&view=floor&projection=3d&building=%D0%93&floor=v-78-floor2&room=v-78--floor-2--a40",
+    );
+    const card = page.locator("#room-card");
+    await card.getByRole("heading", { name: "Г-309", exact: true }).waitFor();
+    assert.equal(
+      await card.locator(".room-note").first().textContent(),
+      "Вход из коридора со стороны Г-326",
+    );
+    assert.doesNotMatch(await card.textContent(), /из 3 на плане/);
     assert.deepEqual(errors, []);
     console.log("PASS", engine, "V-78 3D lecture rooms, projection roundtrip");
   } finally {

@@ -285,7 +285,7 @@ export function placeLocation(room, floor, landmarks = null) {
       ? `До двери ${landing.label} около ${landing.distanceMeters} м`
       : landmark
         ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
-        : numberedChoice(room),
+        : room?.entranceLandmark || numberedChoice(room),
     landmarkEvidence: landing || landmark || null,
     locationEvidence: observed
       ? observed.evidence || { type: "campus-photo", date: "2026-12-19" }
