@@ -109,11 +109,14 @@ function bench({ box, shade }, x, z) {
 function machines(kit, stop) {
   const { box, round } = kit;
   const kWing = stop.building === "К";
+  // The K corridor has a lime cabinet and a black coffee machine. By the
+  // cash machine the coffee unit is on the other side of a wood surround.
   vendingMachine(
     kit,
-    stop.machine,
-    kWing ? Math.PI / 2 : Math.PI,
-    kWing ? 0x4c879d : 0x8c643e,
+    stop,
+    kWing
+      ? { snack: 0x96b139, coffee: 0x261f20, trim: 0x976333 }
+      : { snack: 0x634938, coffee: 0x4b372a, coffeeLeft: true },
   );
   if (kWing) {
     // Benches back onto low window sills overlooking the central court.

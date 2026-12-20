@@ -11,6 +11,7 @@ const vernadsky86 = [
     building: "К",
     center: [23.6745, 30.5055],
     machine: [22.36, 30.75],
+    machineAngle: Math.PI / 2,
     approach: {
       area: "v-86-floor1-area-32",
       edge: "v-86:edge:695",
@@ -26,6 +27,7 @@ const vernadsky86 = [
     building: null,
     center: [30.0555, 60.7965],
     machine: [30.39, 62.36],
+    machineAngle: Math.PI,
     approach: {
       area: "v-86-floor1-area-31",
       node: "v-86:floor-3:2ng:n5",
@@ -56,6 +58,7 @@ export const cyberVending = {
   label: "Автоматы в холле И",
   center: [-49.291, 45.23843],
   machine: [-45.787, 47.329],
+  machineAngle: 0.303 - Math.PI / 2,
   approach: { area: "v-78-floor1-area-466", node: "v-78:floor-1:6jm:n3" },
   landmark: "У стеклянных дверей между галереей и лестницей",
   description:

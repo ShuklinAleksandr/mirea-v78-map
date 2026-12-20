@@ -272,7 +272,7 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     if (areas.has(cyberVending.approach.area)) {
       tile([cyberVending.approach.area], { tint: 0xe7dcca, repeat: 3.64 });
       billiardsHall(kit, false);
-      vendingMachine(kit, cyberVending.machine, 0.303 - Math.PI / 2, 0x596573);
+      vendingMachine(kit, cyberVending, { snack: 0x8c939b, coffee: 0x413b3f });
     }
     if (areas.has("v-78--floor-1--6h2")) {
       tile(["v-78--floor-1--6h2"], {

@@ -19,6 +19,7 @@ import { manualPlaceLocation } from "../src/data/user-location.js";
 import { rankNearbyPlaces } from "../src/data/nearby-places.js";
 import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
+import { vendingFocus } from "../src/map/vending-machine.js";
 
 const read = (file) =>
   JSON.parse(
@@ -117,6 +118,41 @@ test("Both cabinet banks and their approach points are in the photographed corri
     assert.equal(placeLocation(stop, floor).physicalLevel, 1);
     assert.match(placeLocation(stop, floor).landmark, /примерно/);
     assert.match(placeDescription(stop), /коридоре/);
+  }
+});
+
+test("vending close-ups face the controls and keep both the bank and walking point in frame", () => {
+  for (const stop of allStops) {
+    const {
+      bounds: [left, near, right, far],
+      direction: [x, , z],
+    } = vendingFocus(stop);
+    const { machineAngle, center, machine } = stop;
+    const c = Math.cos(machineAngle),
+      s = Math.sin(machineAngle);
+    assert.ok((s * x + c * z) / Math.hypot(x, z) > 0.9, stop.id);
+    for (const [point, margin] of [
+      [center, 0.6],
+      [machine, 1.1],
+    ]) {
+      assert.ok(
+        point[0] - left >= margin && right - point[0] >= margin,
+        stop.id,
+      );
+      assert.ok(point[1] - near >= margin && far - point[1] >= margin, stop.id);
+    }
+    // The displayed footprints must not span a doorway or cut through a wall.
+    const floor = read(`campuses/${stop.campusId}/${stop.floorId}`);
+    const poly = floor.polygons.find((p) => p.id === stop.approach.area);
+    for (const u of [-0.95, 0, 0.95])
+      for (const v of [-0.34, 0.45])
+        assert.ok(
+          pointInLocationPolygon(
+            [machine[0] + u * c + v * s, machine[1] - u * s + v * c],
+            poly,
+          ),
+          stop.id,
+        );
   }
 });
 

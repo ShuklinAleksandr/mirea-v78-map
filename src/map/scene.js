@@ -18,7 +18,8 @@ import {
   wallContactShade,
   setWalkwayHeight,
 } from "./indoor-scale.js";
-import { vendingStops } from "../data/vending.js";
+import { vendingStop, vendingStops } from "../data/vending.js";
+import { vendingFocus } from "./vending-machine.js";
 import { isGalleryRail } from "./pirogovskaya-interior.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
@@ -3145,7 +3146,8 @@ export class AtlasScene {
         this.addLabel(
           stop.label,
           stop.machine,
-          this.plan ? 0.34 : 2.56,
+          // In И the wall-mounted screen sits above the machines.
+          this.plan ? 0.34 : stop.campusId === "v-78" ? 3.24 : 2.56,
           "room",
           () => this.callbacks.onRoom?.(stop),
           stop.id,
@@ -4157,8 +4159,14 @@ export class AtlasScene {
       this.selection.add(ring);
       if (focus) {
         const layout = selectedStairLayout;
-        const machine = !this.plan && room.kind === "vending";
-        const radius = machine ? 2.6 : room.kind === "vending" ? 7 : 8;
+        const machine =
+          !this.plan && room.kind === "vending" && vendingStop(room);
+        if (machine) {
+          const { bounds, ...view } = vendingFocus(machine);
+          this.fit(bounds, true, padding, view);
+          return;
+        }
+        const radius = room.kind === "vending" ? 7 : 8;
         const stairPoints = layout?.footprint.map(([u, v]) => [
           layout.frame.origin[0] +
             layout.frame.axisU[0] * u * layout.frame.size[0] +
@@ -4194,21 +4202,7 @@ export class AtlasScene {
           : !this.plan && this.camera && this.controls
             ? this.camera.position.clone().sub(this.controls.target).toArray()
             : null;
-        this.fit(
-          bounds,
-          true,
-          padding,
-          machine
-            ? {
-                direction:
-                  room.building === "К" ? [1, 0.95, 0.28] : [0.26, 0.92, -1],
-                verticalBounds: [0, 2.65],
-                targetY: 0.83,
-              }
-            : direction
-              ? { direction }
-              : null,
-        );
+        this.fit(bounds, true, padding, direction ? { direction } : null);
       }
     }
   }

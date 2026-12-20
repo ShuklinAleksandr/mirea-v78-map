@@ -360,6 +360,46 @@ function entranceTap() {
   return [event.clientX, event.clientY, scene.pickUserLocation(event)?.roomId];
 }
 
+// A reachable route endpoint can be several metres away from the cabinets.
+// Check the projected front panels too, including the corners nearest the UI.
+async function checkVendingView(page, id) {
+  const stop = vendingStops.find((v) => v.id === id);
+  await page.waitForFunction((id) => {
+    const scene = window.__atlas.scene;
+    return scene.selectedId === id && !scene.transition;
+  }, id);
+  const result = await page.evaluate(({ machine, machineAngle, center }) => {
+    const { scene } = window.__atlas;
+    const { camera } = scene;
+    const canvas = scene.renderer.domElement;
+    const r = canvas.getBoundingClientRect();
+    const s = Math.sin(machineAngle),
+      c = Math.cos(machineAngle);
+    const dx = camera.position.x - machine[0],
+      dz = camera.position.z - machine[1];
+    const points = [[center[0], 0.26, center[1]]];
+    for (const u of [-0.91, 0.91])
+      for (const y of [0.2, 1.86])
+        points.push([
+          machine[0] + u * c + 0.37 * s,
+          y,
+          machine[1] - u * s + 0.37 * c,
+        ]);
+    const hidden = points.filter(([x, y, z]) => {
+      const p = scene.controls.target.clone().set(x, y, z).project(camera);
+      return (
+        document.elementFromPoint(
+          r.left + ((p.x + 1) * r.width) / 2,
+          r.top + ((1 - p.y) * r.height) / 2,
+        ) !== canvas
+      );
+    });
+    return { hidden, facing: (dx * s + dz * c) / Math.hypot(dx, dz) };
+  }, stop);
+  assert.ok(result.facing > 0.6, id + " must show the front of the machines");
+  assert.deepEqual(result.hidden, [], id + " and its walking point must fit");
+}
+
 async function checkFood(browser, url, axePath, accessibility) {
   const campusView = (id) =>
     `campus=${id}&view=floor&floor=${id}-floor1&projection=3d`;
@@ -384,6 +424,7 @@ async function checkFood(browser, url, axePath, accessibility) {
       );
       await press('#place-pins [data-id="v-86-vending-k"]');
       await page.waitForSelector("#room-favorite");
+      await checkVendingView(page, "v-86-vending-k");
       assert.match(await page.innerText(".sidebar"), /примерно/);
       await press("#room-favorite");
       assert.match(await page.innerText("#room-favorite"), /В избранном/);
@@ -416,6 +457,17 @@ async function checkFood(browser, url, axePath, accessibility) {
         await page.locator("#route-dock-progress").isHidden(),
         "without location data there are no empty distance labels",
       );
+    },
+  );
+  await visit(
+    browser,
+    url,
+    campusView("v-86") + "&room=v-86-vending-l",
+    [393, 852],
+    axePath,
+    async (page) => {
+      await page.waitForSelector("#room-to");
+      await checkVendingView(page, "v-86-vending-l");
     },
   );
   await checkCyberVending(browser, url, axePath, accessibility);
@@ -1018,6 +1070,7 @@ export async function checkCyberVending(browser, url, axePath, accessibility) {
         );
         await press('#place-pins [data-id="' + id + '"]');
         await page.waitForSelector("#room-to");
+        await checkVendingView(page, id);
         assert.match(await page.innerText("#room-card"), /Автоматы в холле И/);
         assert.match(await page.innerText("#room-card"), /примерно/);
         await press("#room-to");
