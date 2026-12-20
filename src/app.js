@@ -417,6 +417,8 @@ function refreshLocationFloorContext() {
   floorContextOwner = "location";
   applyFloorContext(context, "location");
 }
+const cutawayHint = "Отдалите карту, чтобы увидеть здание";
+let cutawayHintShown = false;
 function refreshCampusCutaway() {
   // Compare settled views. The final frames of an eased zoom are separated
   // by a fraction of a pixel, even after a large change in scale.
@@ -444,7 +446,10 @@ function refreshCampusCutaway() {
     if (scene.controls.getPolarAngle() > 1.12) return;
     if (openInterior({ returning: true })) {
       state.cutawayFloor = state.floor;
-      toast("Открыт план. Отдалите карту, чтобы увидеть здание.");
+      if (!cutawayHintShown) {
+        toast(cutawayHint);
+        cutawayHintShown = true;
+      }
     }
   } else if (
     state.mode === "floor" &&
@@ -452,6 +457,7 @@ function refreshCampusCutaway() {
     span > threshold * 1.65 &&
     span - previous > 0.05
   ) {
+    if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
     overview({ perspective: true, keepCamera: true });
   }
 }

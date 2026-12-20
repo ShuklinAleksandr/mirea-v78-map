@@ -65,6 +65,19 @@ export function bindMapTools(onChange) {
         .filter(visible)
         .map((el) => el.getBoundingClientRect().top - 6),
     );
+    const toast = $("#toast");
+    if (toast) {
+      if (portrait) {
+        const clearance = Math.min(
+          innerHeight - top - 60,
+          innerHeight - bottom + 4,
+        );
+        toast.style.setProperty(
+          "--toast-bottom",
+          Math.max(12, clearance) + "px",
+        );
+      } else toast.style.removeProperty("--toast-bottom");
+    }
     const { layout, y } = toolPlacement({
       top,
       bottom,

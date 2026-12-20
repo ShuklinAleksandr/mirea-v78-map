@@ -634,42 +634,91 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
 }
 
 async function checkZoom(browser, url, axePath) {
-  for (const motion of ["reduce", "no-preference"]) {
-    await visit(
-      browser,
-      url,
-      "campus=v-86&projection=building&view=overview",
-      [390, 844],
-      axePath,
-      async (page, press) => {
-        const settle = () =>
-          page.waitForFunction(
-            () =>
-              !window.__atlas.scene.transition &&
-              Number.isFinite(window.__atlas.state.zoomSpan),
-          );
-        await settle();
-        for (const [direction, mode] of [
-          ["in", "floor"],
-          ["out", "overview"],
-        ]) {
-          for (let i = 0; i < 9; i++) {
-            await press("#zoom-" + direction);
-            await settle();
-            if ((await page.evaluate(() => window.__atlas.state.mode)) === mode)
-              break;
+  for (const campus of ["v-86", "s-20", "mp-1", "v-78"]) {
+    for (const motion of ["reduce", "no-preference"]) {
+      await visit(
+        browser,
+        url,
+        "campus=" +
+          campus +
+          "&projection=building&view=overview&floor=" +
+          campus +
+          "-floor1",
+        campus === "v-86" ? [390, 844] : [440, 956],
+        axePath,
+        async (page, press) => {
+          const settle = () =>
+            page.waitForFunction(
+              () =>
+                !window.__atlas.scene.transition &&
+                Number.isFinite(window.__atlas.state.zoomSpan),
+            );
+          await settle();
+          for (const [direction, mode] of [
+            ["in", "floor"],
+            ["out", "overview"],
+          ]) {
+            for (let i = 0; i < 9; i++) {
+              await press("#zoom-" + direction);
+              await settle();
+              if (
+                (await page.evaluate(() => window.__atlas.state.mode)) === mode
+              )
+                break;
+            }
+            assert.equal(
+              await page.evaluate(() => window.__atlas.state.mode),
+              mode,
+              campus + " " + motion + " " + direction,
+            );
+            assert.equal(
+              await page.evaluate(() => window.__atlas.scene.plan),
+              false,
+            );
+            if (mode === "floor") {
+              await page.waitForFunction(
+                () => {
+                  const toast = document.querySelector("#toast");
+                  const sheet = document.querySelector(".sidebar");
+                  return (
+                    toast.hidden ||
+                    toast.getBoundingClientRect().bottom <=
+                      sheet.getBoundingClientRect().top
+                  );
+                },
+                undefined,
+                { timeout: 1500 },
+              );
+              if (campus === "s-20") {
+                assert.ok(
+                  await page.evaluate(() => {
+                    const { ground, context } = window.__atlas.scene;
+                    const garden = context.children.find(
+                      (n) => n.userData.cutawayCourt,
+                    );
+                    return (
+                      garden &&
+                      ground.renderOrder <
+                        garden.getObjectByName("Двор").renderOrder &&
+                      !ground.material.depthWrite
+                    );
+                  }),
+                  "courtyard paving is painted above the grid",
+                );
+              }
+            } else {
+              assert.ok(
+                await page.locator("#toast").isHidden(),
+                "the floor hint must disappear with the floor",
+              );
+            }
           }
-          assert.equal(
-            await page.evaluate(() => window.__atlas.state.mode),
-            mode,
-            motion + " " + direction,
-          );
-        }
-      },
-      motion,
-    );
+        },
+        motion,
+      );
+    }
   }
   console.log(
-    `PASS ${browser.browserType().name()} exterior cutaway and zoom out, ordinary and reduced motion`,
+    `PASS ${browser.browserType().name()} four-campus exterior cutaway and zoom out, ordinary and reduced motion`,
   );
 }

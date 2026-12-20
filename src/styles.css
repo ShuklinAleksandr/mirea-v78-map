@@ -1408,8 +1408,10 @@ dialog::backdrop {
 }
 #toast {
   position: fixed;
+  pointer-events: none;
+  overflow-wrap: anywhere;
   z-index: 50;
-  bottom: calc(24px + var(--safe-bottom));
+  bottom: var(--toast-bottom, calc(24px + var(--safe-bottom)));
   left: 50%;
   transform: translateX(-50%);
   max-width: 90vw;
@@ -1702,7 +1704,7 @@ dialog::backdrop {
     padding: 4px 18px 18px;
   }
   #toast {
-    bottom: calc(12px + var(--safe-bottom));
+    bottom: var(--toast-bottom, var(--portrait-over-sheet));
     max-width: 94vw;
     width: max-content;
   }
