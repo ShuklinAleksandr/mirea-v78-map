@@ -742,7 +742,11 @@ export function bindRoutes({
         fit: false,
         keepCamera,
         showNeighbors,
-        ...(upperSportsSegment(segment) ? { sportsUpper: true } : {}),
+        ...(upperSportsSegment(segment)
+          ? { sportsUpper: true }
+          : sportsSegmentTitle(segment)
+            ? { sportsFocus: true }
+            : {}),
       }) === false
     ) {
       state.building = previousBuilding;

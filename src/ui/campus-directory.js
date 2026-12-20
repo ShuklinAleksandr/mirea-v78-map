@@ -113,11 +113,17 @@ function campusMaterials(entry, campus, inMenu) {
 
 export function updateCampusDirectory(campus) {
   const entry = campusDirectory.find((item) => item.id === campus.id);
-  $("#campus-directory-label").textContent =
+  const address =
     entry?.address ||
     campus.address?.replace(/^Москва,\s*/u, "") ||
     campus.title;
-  $("#campus-directory-open").disabled = false;
+  const trigger = $("#campus-directory-open");
+  $("#campus-directory-label").textContent = address;
+  $("#campus-address-short").textContent = entry?.shortAddress || address;
+  $("#campus-code").textContent = entry?.code || campus.title;
+  trigger.setAttribute("aria-label", "Выбрать кампус, " + address);
+  trigger.title = address;
+  trigger.disabled = false;
   $("#settings-campus-links").hidden = !entry;
   $("#settings-campus-materials").innerHTML = entry
     ? campusMaterials(entry, campus, false)
@@ -312,7 +318,27 @@ export function bindCampusDirectory(state, getView) {
     },
     true,
   );
-  new ResizeObserver(position).observe(trigger);
+  // Label widths also change with font loading and phone text scaling.
+  // Read them only on a resize, independently of the 3D render loop.
+  const labels = [...trigger.querySelectorAll(".campus-choice > span")];
+  const pin = trigger.querySelector(".campus-pin");
+  const chevron = trigger.querySelector(".campus-chevron");
+  const resize = new ResizeObserver(() => {
+    const space = trigger.clientWidth - 8;
+    const widths = labels.map((label) => label.offsetWidth);
+    const arrow = 16 + 5;
+    const marker = 17 + 5;
+    const index = widths.findIndex((width) => width && width + arrow <= space);
+    const current = index < 0 ? labels.length - 1 : index;
+    labels.forEach((label, i) =>
+      label.toggleAttribute("data-current", i === current),
+    );
+    pin.toggleAttribute("hidden", widths[current] + marker + arrow > space);
+    chevron.toggleAttribute("hidden", index < 0);
+    position();
+  });
+  resize.observe(trigger);
+  for (const label of labels) resize.observe(label);
   window.addEventListener("resize", position);
   visual?.addEventListener("resize", position);
   visual?.addEventListener("scroll", position);

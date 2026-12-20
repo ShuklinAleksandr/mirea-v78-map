@@ -8,6 +8,8 @@ export const campusSources = {
 export const campusDirectory = [
   {
     id: "v-78",
+    code: "В-78",
+    shortAddress: "Вернадского, 78",
     gallery: "v78",
     entranceId: "v-78--floor-2--9yb",
     officialMap:
@@ -19,6 +21,8 @@ export const campusDirectory = [
   },
   {
     id: "v-86",
+    code: "В-86",
+    shortAddress: "Вернадского, 86",
     gallery: "v86",
     entranceId: "v-86--floor-3--2ni",
     officialMap:
@@ -30,6 +34,8 @@ export const campusDirectory = [
   },
   {
     id: "s-20",
+    code: "С-20",
+    shortAddress: "Стромынка, 20",
     gallery: "s20",
     entranceId: "s-20--floor-0--11j",
     officialMap:
@@ -41,6 +47,8 @@ export const campusDirectory = [
   },
   {
     id: "mp-1",
+    code: "МП-1",
+    shortAddress: "М. Пироговская, 1",
     gallery: "mp5",
     entranceId: "mp-1-main-entrance",
     metro: "Фрунзенская",

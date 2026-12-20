@@ -40,12 +40,15 @@ const engines = { chromium, firefox, webkit };
 const extended = process.argv.includes("--product");
 const mobileProfiles = process.argv.includes("--devices");
 const projectPage = process.argv.includes("--project");
+const campusOnly = process.argv.includes("--campus");
 const sportsOnly = process.argv.includes("--sports");
 const requested = process.argv
   .slice(2)
   .filter(
     (name) =>
-      !["--product", "--devices", "--project", "--sports"].includes(name),
+      !["--product", "--devices", "--project", "--sports", "--campus"].includes(
+        name,
+      ),
   );
 const selected = requested.length
   ? requested
@@ -482,6 +485,7 @@ async function checkCutouts(browser, url) {
         "mode-toggle",
         "building-view-toggle",
         "settings-open",
+        "campus-directory-open",
         "next-floor-open",
         "fit",
         "locate-open",
@@ -633,6 +637,10 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    if (campusOnly) {
+      await checkCampusSwitcher(browser, url);
+      return;
+    }
     if (sportsOnly) {
       await checkSportsUI(browser, engine, url);
       return;
@@ -800,6 +808,7 @@ try {
       !extended &&
       !mobileProfiles &&
       !projectPage &&
+      !campusOnly &&
       !sportsOnly &&
       name === "chromium"
     ) {

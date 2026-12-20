@@ -158,7 +158,7 @@
     display: none;
   }
   .topbar {
-    left: var(--desktop-left);
+    left: var(--desktop-map-left);
     right: var(--desktop-right);
   }
   .map-top,
@@ -176,6 +176,7 @@
   }
   #entrance-view,
   [data-interface="next"] #next-floor-open:not([hidden]) {
+    position: fixed;
     left: auto;
     right: var(--desktop-right);
     top: calc(82px + var(--safe-top));

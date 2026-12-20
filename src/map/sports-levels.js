@@ -1,5 +1,11 @@
 import * as THREE from "three";
-import { D_PLAN, SPORTS_PLAN, sportsGallery } from "../data/sports-passage.js";
+import { getBuildingFloorComponentScopes } from "./building-view.js";
+import {
+  D_PLAN,
+  SPORTS_PLAN,
+  SPORTS_EDGE,
+  sportsGallery,
+} from "../data/sports-passage.js";
 import {
   HALL_STAIR_EDGE,
   hallStairFrame,
@@ -98,28 +104,66 @@ function split(floor) {
     return null;
   const result = { wing };
   if (floor.id === D_PLAN) {
-    const campus = link(false);
+    const campusBase = link(false);
+    const campus = { ...campusBase };
     // Keep the extension towards the stair. Only remove the upper hall.
     campus.footprints = floor.footprints.filter((p) => !inHall(p));
     campus.exteriorFootprints = floor.exteriorFootprints.filter(
       (p) => !inHall(p),
     );
     result.campus = campus;
+    // When the lower sports floor is active, it owns the whole stair.
+    // The upper end in Д must stay open but must not build the stair twice.
+    result.above = {
+      ...campusBase,
+      polygons: campusBase.polygons.filter(
+        (p) => p.id !== floor.sportsPassage.id,
+      ),
+      walls: campusBase.walls.filter(
+        (w) => w.source !== "sports-gallery" || w.part === "jamb",
+      ),
+      markers: campusBase.markers.filter((m) => m.id !== SPORTS_EDGE),
+      transitions: campusBase.transitions.filter((m) => m.id !== SPORTS_EDGE),
+    };
+  } else {
+    // The saved lower plan also contains Д1. Keep only the sports wing
+    // and its own end of the gallery when entered from the stairs or search.
+    const onWing = (p) => inHall(p.sportsBase || p);
+    const onLink = (m) => m.id === SPORTS_EDGE || m.id === HALL_STAIR_EDGE;
+    result.entrance = {
+      ...wing,
+      footprints: floor.footprints.filter(onWing),
+      exteriorFootprints: floor.exteriorFootprints.filter(onWing),
+      polygons: [...wing.polygons, floor.sportsPassage],
+      walls: floor.walls.filter(
+        (w) => inSportsWing(w.a) || w.source === "sports-gallery",
+      ),
+      markers: floor.markers.filter(onLink),
+      transitions: floor.transitions.filter(onLink),
+    };
   }
   parts.set(floor, result);
   return result;
 }
 
 export function pairedSportsLevel(floor, floors, building) {
-  if (
-    (building && building !== "Д") ||
-    floor?.campusId !== "v-78" ||
-    floor.sportsUpper
-  )
-    return null;
+  if (floor?.campusId !== "v-78" || floor.sportsUpper) return null;
   const lower = floor.id === D_PLAN && floor.buildingLevels?.Д === 2;
   const upper = floor.id === "v-78-floor2" && floor.buildingLevels?.Д === 3;
   if (!lower && !upper) return null;
+  // The main entrance opens А2, on the same continuous plan as Д3.
+  // Match the visible building component, even before Д is selected.
+  if (
+    building &&
+    building !== "Д" &&
+    !(
+      upper &&
+      getBuildingFloorComponentScopes(floor, building).some(
+        ({ owners }) => owners.includes(building) && owners.includes("Д"),
+      )
+    )
+  )
+    return null;
   const wing = split(
     floors?.find((f) => f.id === (lower ? SPORTS_PLAN : D_PLAN)),
   )?.wing;
@@ -127,13 +171,36 @@ export function pairedSportsLevel(floor, floors, building) {
   return wing && main ? { main, wing, lower } : null;
 }
 
-// Independent, small, detached cutaway at its actual display height.
+// Source plan 1 is used by both Д2 and the big hall, plan 0 by both
+// Д1 and the changing rooms. A sports visit keeps its own route, camera
+// and picking plane at zero, with the corresponding campus plan beside it.
+export function focusedSportsLevel(floor, floors) {
+  if (!floor?.sportsUpper && !floor?.sportsLower) return null;
+  const lower = Boolean(floor.sportsLower);
+  const sports = split(floor);
+  const campus = floors?.find(
+    (f) =>
+      f.campusId === "v-78" &&
+      f.id === (lower ? D_PLAN : "v-78-floor2") &&
+      f.buildingLevels?.Д === (lower ? 2 : 3),
+  );
+  const main = lower ? sports?.entrance : sports?.wing;
+  const wing = lower ? split(campus)?.above : campus;
+  return main && wing ? { main, wing, lower, fromSports: true } : null;
+}
+
+// Separate cutaway at its actual display height.
 // Keep the original plan id on label clicks, ray hits and stair buttons.
 // The ordinary room/stair builder owns the geometries exactly once.
 export function addSportsWing(parent, pair) {
   const floor = pair.wing;
-  const height = pair.lower && !parent.plan ? -3.6 : 0;
-  const source = (p) => ({ ...p, sourcePlanId: floor.id, sourceWing: null });
+  const height =
+    pair.lower && !parent.plan ? (pair.fromSports ? 3.6 : -3.6) : 0;
+  const source = (p) => ({
+    ...p,
+    sourcePlanId: floor.id,
+    sourceWing: pair.fromSports ? p.building || null : null,
+  });
   const local = Object.create(parent);
   Object.assign(local, {
     floor,
@@ -153,18 +220,22 @@ export function addSportsWing(parent, pair) {
     },
   });
   local.buildFloorModel(floor, null, null);
-  local.model.name = pair.lower
-    ? "Спорткомплекс · нижний этаж"
-    : "Спорткомплекс · большой зал";
+  if (pair.fromSports && local.hallDetails)
+    parent.hallDetails = local.hallDetails;
+  local.model.name = pair.fromSports
+    ? "Кампус · Д" + floor.buildingLevels.Д
+    : pair.lower
+      ? "Спорткомплекс · нижний этаж"
+      : "Спорткомплекс · большой зал";
   local.model.position.y = height;
   parent.model.add(local.model);
   if (local.context.children.length) parent.context.add(local.context);
-  // The connecting walkway is drawn by the parent only. Its lower, flat
-  // section nevertheless belongs to the lower floor for manual start pins.
+  // The active plan draws both decks. Pins on the opposite flat deck
+  // belong to its own plan in either direction.
   const surface = local.locationFloor;
   const deck = pair.lower && {
     ...surface.sportsPassage,
-    ...sportsGallery.baseDeck,
+    ...(pair.fromSports ? sportsGallery.topDeck : sportsGallery.baseDeck),
   };
   const pickFloor = deck
     ? {
@@ -174,7 +245,7 @@ export function addSportsWing(parent, pair) {
         walls: [
           ...surface.walls,
           ...parent.floors
-            .find((f) => f.id === SPORTS_PLAN)
+            .find((f) => f.id === floor.id)
             .walls.filter(
               (w) => w.source === "sports-gallery" && w.part === "rail",
             ),
@@ -183,6 +254,7 @@ export function addSportsWing(parent, pair) {
     : surface;
   parent.sportsCompanion = {
     floor: pickFloor,
+    campusSide: Boolean(pair.fromSports),
     cutouts: local.locationCutouts,
     height,
   };

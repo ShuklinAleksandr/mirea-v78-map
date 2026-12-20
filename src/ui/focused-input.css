@@ -193,15 +193,6 @@ body:has(.sidebar[data-floating-editor="true"]) #viewport > canvas {
   :is(#campus-overview, #search-status) {
   display: none;
 }
-/* When picking a point, the campus switcher is hidden so the Done
-   control shares a row with the search field instead. */
-body:not([data-location-picking="true"])
-  .sidebar[data-editing-field="search"][data-floating-editor="true"]:not(
-    [data-place="true"]
-  ):has(#campus-directory-open:not([hidden]))
-  .search-box {
-  width: 100%;
-}
 .sidebar[data-floating-editor="true"] .search-wrap:has(#results[hidden]) {
   flex: 0 0 auto;
 }

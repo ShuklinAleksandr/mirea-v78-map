@@ -16,6 +16,8 @@ import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
 import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import {
   isUpperSportsPlace,
+  isLowerSportsPlace,
+  withLowerSportsView,
   withUpperSportsView,
   sportsSegmentTitle,
   upperSportsSegment,
@@ -351,6 +353,8 @@ function harness({
     sportsDescription,
     sportsSupport,
     isUpperSportsPlace,
+    isLowerSportsPlace,
+    withLowerSportsView,
     withUpperSportsView,
     sportsSegmentTitle,
     upperSportsSegment,

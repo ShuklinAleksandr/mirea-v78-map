@@ -3,6 +3,55 @@ import { D_PLAN, sportsGallery } from "../data/sports-passage.js";
 
 const { topDeck, baseDeck } = sportsGallery;
 
+// On Д3 the real entrance is one storey below. Project the gallery's
+// outline only, without adding a slab, stair, hit area or routing portal.
+export function addPassageBelow(scene, flat) {
+  const { plan, first, second } = sportsGallery;
+  const y = scene.plan ? -0.02 : -scene.floorHeight;
+  const fill = new THREE.MeshBasicMaterial({
+    color: 0x6184a4,
+    transparent: true,
+    opacity: 0.29,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  fill.userData.darkColor = 0x84a8c8;
+  const hint = new THREE.Mesh(flat(plan, y), fill);
+  hint.name = "Переход этажом ниже";
+  const boundary = new THREE.BufferGeometry().setFromPoints(
+    [...plan.points, plan.points[0]].map(
+      ([x, z]) => new THREE.Vector3(x, y, z),
+    ),
+  );
+  const dash = new THREE.LineDashedMaterial({
+    color: 0x385979,
+    dashSize: 1.15,
+    gapSize: 0.72,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+  });
+  dash.userData.darkColor = 0xacc7dd;
+  const outline = new THREE.Line(boundary, dash);
+  outline.computeLineDistances();
+  outline.renderOrder = 1;
+  hint.add(outline);
+  scene.model.add(hint);
+  const middle = first.map((c, i) => (c + second[i]) / 2);
+  const label = scene.addLabel(
+    "Переход на 2-м этаже",
+    middle,
+    y,
+    "room",
+    null,
+    "sports-passage-below",
+    undefined,
+    { interactive: false },
+  );
+  if (label)
+    scene.roomLabels.at(-1).passageBoundary = boundary.attributes.position;
+}
+
 // Only the active level remains interactive. The adjacent deck is context,
 // at its own elevation, without creating an extra floor or route surface.
 export function sportsWalkway(floor, plan, solid, flat, linked = false) {

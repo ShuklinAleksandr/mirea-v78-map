@@ -8,12 +8,24 @@ export const layout = `
 <header class="topbar">
   <a href="#" class="brand" style="display: none;" aria-label="..."></a>
 
-<button class="icon-button" id="settings-open" aria-label="Настройки">${icon("settings")}</button></header>
+  <nav class="map-top" aria-label="Режим карты">
+    <div class="breadcrumb" id="breadcrumb">Вернадского, 78 <span>/</span> Общий вид</div>
+    <div class="map-view-controls">
+      <button id="mode-toggle" type="button" role="switch" aria-label="Трёхмерный вид этажа" title="Переключить на 2D" aria-checked="true" data-map-view-selected="3d"><span aria-hidden="true">3D</span></button>
+      <button id="building-view-toggle" type="button" title="Трёхмерное здание" aria-label="Трёхмерное здание" aria-pressed="false">${icon("building")}</button>
+    </div>
+  </nav>
+  <button type="button" id="campus-directory-open" disabled aria-haspopup="menu" aria-controls="campus-switcher-menu" aria-expanded="false">
+    <span class="campus-pin">${icon("pin", 17)}</span>
+    <span class="campus-choice"><span id="campus-directory-label">Выбрать кампус</span><span id="campus-address-short"></span><span id="campus-code"></span></span>
+    <span class="campus-chevron">${icon("down", 16)}</span>
+  </button>
+  <button type="button" id="entrance-view" hidden>${icon("entrance", 18)}<span>Главный вход</span></button>
+  <button type="button" id="next-floor-open" aria-haspopup="dialog" aria-controls="next-floor-dialog" hidden>Выбрать этаж</button>
+  <button class="icon-button" id="settings-open" aria-label="Настройки">${icon("settings")}</button>
+</header>
 <div id="editor-shade" aria-hidden="true"></div>
 <aside class="sidebar" aria-label="Поиск и навигация">
-  <button type="button" id="campus-directory-open" disabled aria-haspopup="menu" aria-controls="campus-switcher-menu" aria-expanded="false">
-    <span class="campus-pin">${icon("pin", 18)}</span><span class="campus-choice"><span>Кампус</span><strong id="campus-directory-label">Выбрать кампус</strong></span><span class="campus-chevron">${icon("down", 20)}</span>
-  </button>
   <button class="sheet-handle" id="sheet-toggle" aria-controls="sheet-content" aria-label="Развернуть панель" aria-expanded="false"><span class="sheet-grip"></span><span class="sheet-finish-label" aria-hidden="true">Готово</span><span class="sheet-route-return" aria-hidden="true">К навигации</span><span class="sheet-search-icon" aria-hidden="true">${icon("search")}</span><span class="sheet-collapsed-title">Аудитория или место</span></button>
   <div class="desktop-sidebar-header"><button id="desktop-search" type="button" aria-keyshortcuts="Control+k Meta+k /" aria-label="Поиск по карте" aria-controls="sheet-content" aria-expanded="true" title="Поиск · Ctrl K / ⌘ K">${icon("search", 18)}<span>Поиск по карте</span><kbd aria-hidden="true">/</kbd></button><button id="desktop-collapse" class="icon-button" type="button" aria-label="Свернуть панель" title="Свернуть панель">${icon("close", 18)}</button></div>
   <div class="sidebar-scroll" id="sheet-content">
@@ -43,8 +55,6 @@ export const layout = `
     <button id="place-map-list" type="button" aria-haspopup="dialog" aria-controls="place-map-dialog">${icon("list", 19)}<span><b id="place-map-count"></b><small id="place-map-scope"></small></span></button>
     <button id="place-map-clear" type="button" title="Убрать отметки" aria-label="Убрать отметки">${icon("close", 19)}</button>
   </div>
-  <button type="button" id="entrance-view" hidden>${icon("entrance", 18)}<span>Главный вход</span></button>
-  <button type="button" id="next-floor-open" aria-haspopup="dialog" aria-controls="next-floor-dialog" hidden>Выбрать этаж</button>
   <div class="focus-floor-status"><div id="focus-floor-status" aria-live="polite"></div><button id="building-rooms-open" type="button" title="Аудитории корпуса" aria-label="Аудитории корпуса" aria-haspopup="dialog" aria-controls="building-rooms-dialog" hidden><span class="landscape-button-icon">${icon("search")}</span><span>Аудитории</span></button></div>
   <div class="map-title"><div class="eyebrow" id="view-eyebrow">ПРОСТРАНСТВО УНИВЕРСИТЕТА</div><h1 id="view-title">Весь кампус.<br><span>Каждый поворот.</span></h1><p id="view-description">Выберите корпус, чтобы заглянуть внутрь</p><div class="exterior-actions" id="exterior-actions"><button id="street-view">${icon("pin", 14)} Вид с улицы</button><button id="open-interior">${icon("layers", 14)} Открыть этаж</button><button id="aerial-view">${icon("cube", 14)} С высоты</button></div></div>
   <div id="floor-rail" class="floor-rail" role="group" aria-label="Переключение этажей"></div>
@@ -59,13 +69,6 @@ export const layout = `
   <div class="loading" id="loading"><span class="loader"></span><b>Собираем пространство</b><small id="load-message">Читаем планы кампуса</small></div>
   <div class="error-state" id="error" hidden></div>
 </main>
-<nav class="map-top" aria-label="Режим карты">
-  <div class="breadcrumb" id="breadcrumb">Вернадского, 78 <span>/</span> Общий вид</div>
-  <div class="map-view-controls">
-    <button id="mode-toggle" type="button" role="switch" aria-label="Трёхмерный вид этажа" title="Переключить на 2D" aria-checked="true" data-map-view-selected="3d"><span aria-hidden="true">3D</span></button>
-    <button id="building-view-toggle" type="button" title="Трёхмерное здание" aria-label="Трёхмерное здание" aria-pressed="false">${icon("building")}</button>
-  </div>
-</nav>
 <dialog id="desktop-help-dialog" aria-labelledby="desktop-help-title"><div class="dialog-heading"><h2 id="desktop-help-title">Управление на компьютере</h2><button id="desktop-help-close" class="icon-button" type="button" aria-label="Закрыть подсказки">${icon("close")}</button></div><div class="desktop-help-content"><dl><dt>Перемещение</dt><dd>Зажмите левую кнопку мыши и двигайте карту.</dd><dt>Поворот и наклон 3D</dt><dd>Зажмите правую кнопку мыши или Shift и левую кнопку.</dd><dt>Масштаб</dt><dd>Колесо мыши, прокрутка трекпада или клавиши + и −.</dd><dt>Быстрый поиск</dt><dd>Ctrl K на Windows, ⌘ K на Mac или /.</dd><dt>Выбор подсказки</dt><dd>Стрелки ↑ ↓ и Enter.</dd><dt>Перемещение с клавиатуры</dt><dd>Нажмите на карту, затем используйте стрелки.</dd><dt>Показать целиком</dt><dd>Клавиша 0.</dd><dt>Закрыть окно или подсказки</dt><dd>Escape.</dd></dl><p>При вводе текста клавиши работают в поле. Кнопки маршрута «Назад» и «Далее» находятся в левой колонке.</p></div></dialog>
 <button id="clean-map-exit" type="button" hidden>Вернуть интерфейс</button>
 <button id="map-hud-reveal" type="button" class="sr-only" hidden>Показать кнопки карты</button>
