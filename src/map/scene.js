@@ -38,6 +38,7 @@ import { createEntranceHall, createIndoorHallDetails } from "./hall.js";
 import { createEntranceDetails } from "./entrance-details.js";
 import { presentPlaceIdentity } from "../data/place-location.js";
 import {
+  roomFocusBounds,
   roomLabelAnchor,
   detailLabelVisibleAtScale,
   roomNumberFocus,
@@ -3895,7 +3896,7 @@ export class AtlasScene {
       if (focus) {
         const layout = selectedStairLayout;
         const machine = !this.plan && room.kind === "vending";
-        const radius = machine ? 2.6 : room.kind === "vending" ? 7 : 20;
+        const radius = machine ? 2.6 : room.kind === "vending" ? 7 : 8;
         const stairPoints = layout?.footprint.map(([u, v]) => [
           layout.frame.origin[0] +
             layout.frame.axisU[0] * u * layout.frame.size[0] +
@@ -3911,13 +3912,8 @@ export class AtlasScene {
               Math.max(...stairPoints.map((p) => p[0])) + 2.5,
               Math.max(...stairPoints.map((p) => p[1])) + 2.5,
             ]
-          : polygon.points
-            ? [
-                Math.min(...polygon.points.map((p) => p[0])) - 12,
-                Math.min(...polygon.points.map((p) => p[1])) - 12,
-                Math.max(...polygon.points.map((p) => p[0])) + 12,
-                Math.max(...polygon.points.map((p) => p[1])) + 12,
-              ]
+          : polygon.points?.length
+            ? roomFocusBounds(polygon.points)
             : [
                 room.center[0] - radius,
                 room.center[1] - radius,
