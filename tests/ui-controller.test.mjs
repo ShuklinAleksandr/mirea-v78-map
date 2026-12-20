@@ -48,6 +48,7 @@ import {
 } from "../src/ui/variant.js";
 import {
   viewportLayout,
+  shouldFocusRouteInput,
   measuredPortraitPadding,
   measuredLandscapePadding,
 } from "../src/ui/map-viewport.js";
@@ -226,6 +227,10 @@ function harness(file, exports, saved = {}, options = {}) {
     }
     terminate() {}
   }
+  const viewport = () => ({
+    innerWidth: sandbox.innerWidth,
+    innerHeight: sandbox.innerHeight,
+  });
   const sandbox = {
     $: element,
     escape: String,
@@ -301,11 +306,8 @@ function harness(file, exports, saved = {}, options = {}) {
     },
     innerWidth: options.width ?? 390,
     innerHeight: options.height ?? 844,
-    viewportLayout: () =>
-      viewportLayout({
-        innerWidth: sandbox.innerWidth,
-        innerHeight: sandbox.innerHeight,
-      }),
+    viewportLayout: () => viewportLayout(viewport()),
+    shouldFocusRouteInput: (event) => shouldFocusRouteInput(event, viewport()),
     portraitMapPadding: () =>
       measuredPortraitPadding(
         sandbox.innerWidth,
@@ -935,6 +937,16 @@ test("opening a new route shows destination suggestions with both fields availab
   assert.match(list.innerHTML, /Г-209/);
   assert.match(list.innerHTML, /Г-210/);
   assert.doesNotMatch(list.innerHTML, /data-current-origin/);
+});
+
+test("tapping the route button on a tablet keeps suggestions visible without a keyboard", () => {
+  const h = routeHarness();
+  h.clear();
+  h.setViewport(1032, 1244);
+  h.element("#route-to").focus = () => assert.fail("unexpected focus");
+  h.element("#route-open").onclick({ pointerType: "touch", detail: 1 });
+  assert.equal(h.element("#route-results").hidden, false);
+  assert.deepEqual({ ...h.getEndpoints() }, { from: null, to: null });
 });
 
 test("desktop route opening focuses the required field without changing the endpoints", () => {
