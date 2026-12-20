@@ -6,6 +6,8 @@ from pathlib import Path
 from shapely import Polygon, Point, box, set_precision, union_all
 from shapely.geometry.polygon import orient
 
+from lib.map_output import write_map_text
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data'
 STOREY = 3.6  # Display height; MP-1 has uncalibrated plan units.
@@ -141,7 +143,7 @@ def main():
     result = {c['id']: make_campus(c, sites[c['id']]) for c in manifest['campuses']
               if c['id'] in sites}
     path = ROOT / 'src/data/campus-massing.json'
-    path.write_text(json.dumps(result, separators=(',', ':'), allow_nan=False) + '\n')
+    write_map_text(path, json.dumps(result, separators=(',', ':'), allow_nan=False) + '\n')
     print(f'{len(result)} campus exteriors, {path.stat().st_size:,} bytes')
 
 

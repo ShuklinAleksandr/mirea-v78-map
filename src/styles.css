@@ -50,6 +50,10 @@ button {
   color: inherit;
   border: 0;
   background: none;
+  /* A held tap in Android WebView can select a label and cover the
+     navigation controls with the copy menu. Keep instructions selectable. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 button:disabled {
   opacity: 0.5;
@@ -507,30 +511,53 @@ summary:focus-visible {
   display: none;
 }
 .place-categories {
+  container: categories / inline-size;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
 .place-categories button {
-  min-height: 44px;
-  padding: 9px 12px;
+  display: flex;
+  flex: 1 1 27%;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 5px;
   background: var(--surface);
   border-radius: 12px;
-  font-size: 12px;
 }
-.place-categories button::before {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-inline-end: 0.35em;
-  border-radius: 50%;
-  background: var(--place-category-color);
+.place-categories button svg {
+  flex: none;
+  color: var(--pin-color);
+  stroke-width: 2;
+}
+[data-theme="dark"] .place-categories button svg {
+  color: color-mix(in srgb, var(--pin-color), white 54%);
+}
+/* Keep a four-item set in two balanced rows. Fit all icons on one
+   line when the sheet has room, including after device rotation. */
+.place-categories:has(> :nth-child(4):last-child) button {
+  flex-basis: 40%;
+}
+@container categories (min-width: 510px) {
+  .place-categories button[data-category] {
+    flex-basis: auto;
+  }
+}
+@container categories (max-width: 285px) {
+  .place-categories button {
+    flex-direction: column;
+    padding: 6px 3px;
+    gap: 3px;
+  }
 }
 .place-categories button[aria-pressed="true"] {
   background: var(--green);
-  color: #fff;
+  color: var(--on-accent);
+}
+.place-categories button[aria-pressed="true"] svg {
+  color: currentColor;
 }
 .sidebar[data-place="true"] #explore-panel,
 .sidebar[data-place="true"] #route-panel {
@@ -1087,7 +1114,7 @@ summary:focus-visible {
 .map-label,
 .map-label-font-probe,
 .user-location-label {
-  font: 600 12px / 16px var(--font-ui);
+  font: 600 12px / 1.333333 var(--font-ui);
 }
 .map-label,
 .user-location-label {
@@ -1100,8 +1127,8 @@ summary:focus-visible {
   position: absolute;
   pointer-events: auto;
   min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
+  min-height: 24px;
+  padding: 3px 7px;
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }
@@ -1109,6 +1136,60 @@ summary:focus-visible {
   color: var(--ink);
   background: var(--paper);
   border-color: var(--muted);
+}
+/* Keep the target large and the lettering light enough to see the roof. */
+.map-label.campus-name {
+  min-height: 44px;
+  min-width: 44px;
+  background: transparent;
+  border: none;
+  padding: 0 9px;
+}
+.map-label.campus-name::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0;
+  z-index: -1;
+  background: var(--paper);
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  box-shadow: 0 2px 6px #192f5324;
+}
+.map-label.campus-name.campus-initial {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 7px;
+}
+.map-label.campus-initial::before {
+  inset: 7px;
+  border-radius: 14px;
+}
+@media (width < 356px), (height < 382px), (width < 520px) and (height < 450px) {
+  .map-label.campus-name.campus-initial {
+    min-height: 36px;
+    min-width: 36px;
+    padding-inline: 5px;
+  }
+  .map-label.campus-initial::before {
+    inset: 4px;
+  }
+}
+@media (width < 520px) and (height < 340px) {
+  .map-label.campus-name.campus-initial {
+    min-height: 32px;
+    min-width: 32px;
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  .map-label.campus-initial::before {
+    inset: 3px;
+  }
+}
+.map-label.campus-initial[data-id="ИВЦ"]::before {
+  inset-inline: 0;
+}
+.map-label.campus-name:is(:focus-visible, :hover)::before {
+  border-color: var(--green);
 }
 .map-label.room-number:not(.selected) {
   max-width: 112px;
@@ -1118,7 +1199,7 @@ summary:focus-visible {
   border-radius: 7px;
   color: #233751;
   background: #f9fcfff0 padding-box;
-  font: 600 11px / 18px var(--font-ui);
+  font: 600 11px / 1.4 var(--font-ui);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1662,13 +1743,6 @@ dialog::backdrop {
   .sidebar:not(.expanded)[data-place="true"] .sidebar-scroll {
     max-height: 60dvh;
   }
-  .place-categories {
-    gap: 5px;
-  }
-  .place-categories button {
-    font-size: 12px;
-    padding: 8px 10px;
-  }
   .route-summary-head b {
     font-size: 22px;
   }
@@ -1726,6 +1800,20 @@ dialog::backdrop {
 
 .map-label.route {
   pointer-events: none;
+}
+.map-label.route.route-room {
+  color: #80390e;
+  background: #fff3da;
+  border: 1px solid #d5a469;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 12px;
+  box-shadow: 0 1px 3px #55320c25;
+}
+[data-theme="dark"] .map-label.route.route-room {
+  color: #ffe4b2;
+  background: #492e1c;
+  border-color: #b38d62;
 }
 .current-instruction {
   display: block;
@@ -2644,6 +2732,14 @@ dialog::backdrop {
   }
 }
 
+.map-label.plan-entrance {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #075749;
+  background: #e7fbf5;
+  border-color: #9acfbf;
+}
 .map-label.stair-symbol {
   width: 30px;
   height: 30px;

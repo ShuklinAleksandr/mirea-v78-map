@@ -78,6 +78,78 @@ export async function checkHingedRouteDock(browser, url) {
   }
 }
 
+// A short search must leave the campus visible. A tap outside dismisses
+// the editor without following the tap into a room on the WebGL canvas.
+export async function checkCompactSearch(page, { width, height }) {
+  const sidebar = page.locator(".sidebar");
+  const shade = page.locator("#editor-shade");
+  const toggle = page.locator("#sheet-toggle");
+  const search = page.locator("#search");
+  const results = page.locator("#results");
+  const previous = page.url();
+  await toggle.tap();
+  await shade.waitFor({ state: "visible" });
+  const box = await sidebar.boundingBox();
+  assert.ok(
+    box.y + box.height < height - 44,
+    "empty search leaves space for the map",
+  );
+  assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
+  assert.equal(
+    await page.locator("#viewport > canvas").first().isVisible(),
+    true,
+  );
+  const items = await page
+    .locator("#place-categories button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const r = button.getBoundingClientRect();
+        return {
+          top: Math.round(r.top),
+          fits: r.height >= 44 && button.scrollWidth <= button.clientWidth + 1,
+          icon: !!button.querySelector('svg[aria-hidden="true"]'),
+        };
+      }),
+    );
+  assert.equal(items.length, 5);
+  assert.ok(items.every((item) => item.fits && item.icon));
+  assert.ok(
+    new Set(items.map((item) => item.top)).size <= 2,
+    "balanced category rows",
+  );
+  await search.fill("Г-209");
+  await results.locator(".place-result").first().waitFor();
+  const typed = await sidebar.boundingBox();
+  assert.ok(
+    typed.y + typed.height < height - 44,
+    "one match keeps the campus in view",
+  );
+  await page.touchscreen.tap(Math.floor(width / 2), height - 30);
+  await shade.waitFor({ state: "hidden" });
+  assert.equal(await results.isVisible(), false);
+  assert.equal(await search.inputValue(), "Г-209");
+  assert.equal(await page.locator("#room-card").isVisible(), false);
+  assert.equal(page.url(), previous);
+  await toggle.tap();
+  await search.fill("Г-");
+  await page.waitForFunction(() => {
+    const list = document.querySelector("#results");
+    return list.clientHeight > 0 && list.scrollHeight > list.clientHeight;
+  });
+  const field = await search.boundingBox();
+  await results.evaluate((list) => {
+    list.scrollTop = list.scrollHeight;
+  });
+  assert.ok(
+    await results.evaluate((list) => list.scrollTop > 0),
+    "the long list scrolls",
+  );
+  assert.equal((await search.boundingBox()).y, field.y);
+  await page.locator("#search-clear").tap();
+  await toggle.tap();
+  await shade.waitFor({ state: "hidden" });
+}
+
 // A real phone keyboard with adjustResize reduces the CSS viewport. Use the
 // same geometry without depending on a particular keyboard being installed.
 export async function checkPhoneLayout(page, { width, height }) {
@@ -117,6 +189,7 @@ export async function checkPhoneLayout(page, { width, height }) {
     }
   };
 
+  await checkCompactSearch(page, { width, height });
   await page.addStyleTag({
     content:
       ":root { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important }",
@@ -141,7 +214,10 @@ export async function checkPhoneLayout(page, { width, height }) {
     content.scrollTop = 0;
     return result;
   });
-  assert.ok(!scroll.scrollable || scroll.scrolled, "settings scroll inside the panel");
+  assert.ok(
+    !scroll.scrollable || scroll.scrolled,
+    "settings scroll inside the panel",
+  );
   assert.equal(scroll.outer, 0);
   assert.ok(scroll.outerOverflow <= 1, "the dialog frame does not scroll");
   assert.ok(Math.abs(scroll.headingShift) <= 1, "settings close stays in view");

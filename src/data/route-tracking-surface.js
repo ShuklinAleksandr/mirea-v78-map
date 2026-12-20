@@ -21,7 +21,50 @@ const finitePoint = (point) =>
   point.slice(0, 2).every(Number.isFinite);
 const cross = (a, b, c) =>
   (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-const edges = (ring) => ring.map((a, i) => [a, ring[(i + 1) % ring.length]]);
+// Source floors are immutable. Reuse edges for the many line-of-sight
+// queries of a route, without retaining a discarded floor or GPS points.
+const edgeCache = new WeakMap();
+function edges(ring) {
+  if (!edgeCache.has(ring))
+    edgeCache.set(
+      ring,
+      ring.map((a, i) => [a, ring[(i + 1) % ring.length]]),
+    );
+  return edgeCache.get(ring);
+}
+
+// Conservative broad phase only. Intersections, endpoints and wall
+// thickness are still tested exactly on the candidates in source order.
+function indexBounds(items, points, padding = () => 0) {
+  const bounds = items.map((item) => {
+    let x = Infinity,
+      z = Infinity,
+      X = -Infinity,
+      Z = -Infinity;
+    for (const [u, v] of points(item)) {
+      x = Math.min(x, u);
+      z = Math.min(z, v);
+      X = Math.max(X, u);
+      Z = Math.max(Z, v);
+    }
+    const pad = padding(item) + EPSILON;
+    return { item, x: x - pad, z: z - pad, X: X + pad, Z: Z + pad };
+  });
+  return (a, b) => {
+    const x = Math.min(a[0], b[0]),
+      z = Math.min(a[1], b[1]);
+    const X = Math.max(a[0], b[0]),
+      Z = Math.max(a[1], b[1]);
+    const result = [];
+    for (const box of bounds)
+      if (box.X >= x && box.Z >= z && box.x <= X && box.z <= Z)
+        result.push(box.item);
+    return result;
+  };
+}
+
+const wallRadius = (wall) =>
+  (Number.isFinite(wall.width) && wall.width > 0 ? wall.width : 0.2) / 2;
 const validRing = (ring) =>
   Array.isArray(ring) &&
   ring.length >= 3 &&
@@ -147,30 +190,38 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
     )
   )
     return () => false;
-  const holes = [...polygons, ...footprints].flatMap(
-    (polygon) => polygon.holes || [],
+  const nearPolygons = indexBounds(polygons, (p) => p.points);
+  const nearCutouts = indexBounds(cutouts, (p) => p.points);
+  const nearHoles = indexBounds(
+    [...polygons, ...footprints].flatMap((p) => p.holes || []),
+    (ring) => ring,
   );
-  const protectedAreas = polygons.filter((polygon) =>
-    protectedKinds.has(polygon.kind),
-  );
+  const nearWalls = indexBounds(walls, (w) => [w.a, w.b], wallRadius);
+  const nearDoors = indexBounds(doors, (d) => [d.a, d.b]);
   return (point, projectedPoint, requiredAreaId) => {
     if (!finitePoint(point) || !finitePoint(projectedPoint)) return false;
+    const polygons = nearPolygons(point, projectedPoint);
+    const cutouts = nearCutouts(point, projectedPoint);
+    const walls = nearWalls(point, projectedPoint);
+    // Keep every footprint. An empty footprint list has a specific
+    // meaning to pickLocationSurface, unlike an empty room list.
+    const surface = { polygons, walls, footprints };
     const same =
       Math.hypot(point[0] - projectedPoint[0], point[1] - projectedPoint[1]) <=
       EPSILON;
     if (
-      !pickLocationSurface(floor, point, { cutouts }) ||
-      !pickLocationSurface(floor, projectedPoint, { cutouts })
+      !pickLocationSurface(surface, point, { cutouts }) ||
+      !pickLocationSurface(surface, projectedPoint, { cutouts })
     )
       return false;
     if (
-      [...cutouts, ...protectedAreas].some(
+      [...cutouts, ...polygons.filter((p) => protectedKinds.has(p.kind))].some(
         (polygon) =>
           inside(point, polygon) ||
           inside(projectedPoint, polygon) ||
           (!same && crossesRing(point, projectedPoint, polygon.points)),
       ) ||
-      holes.some(
+      nearHoles(point, projectedPoint).some(
         (hole) =>
           inRing(point, hole) ||
           inRing(projectedPoint, hole) ||
@@ -182,11 +233,11 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
       walls.some(
         (wall) =>
           segmentDistance(point, projectedPoint, wall.a, wall.b) <=
-          (Number.isFinite(wall.width) && wall.width > 0 ? wall.width : 0.2) /
-            2 +
-            EPSILON,
+          wallRadius(wall) + EPSILON,
       ) ||
-      doors.some((door) => intersects(point, projectedPoint, door.a, door.b))
+      nearDoors(point, projectedPoint).some((door) =>
+        intersects(point, projectedPoint, door.a, door.b),
+      )
     )
       return false;
     const pointAreas = polygons.filter((polygon) => inside(point, polygon));

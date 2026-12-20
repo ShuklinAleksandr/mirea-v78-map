@@ -8,17 +8,16 @@ import {
   placeSuggestions,
   vendingQuery,
   PLACE_CATEGORIES,
-  PLACE_CATEGORY_COLORS,
   categoryForPlaceQuery,
   placeCategory,
   requestedMapCategory,
 } from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import {
-  rankNearbyPlaces,
+  nearbyFallback as rankNearbyPlaces,
   nearbyDistanceLabel,
   canRankNearbyRoutes,
-} from "../data/nearby-places.js";
+} from "../data/nearby-results.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
 import { isNextInterface } from "./variant.js";
 import { findNextPlaces } from "../data/next-place-search.js";
@@ -101,6 +100,7 @@ export function bindSearch({
           records,
           position,
           manifest: state.manifest,
+          walkingFloorIds: state.floorData?.map((floor) => floor.id) || [],
           interfaceMode,
         });
       } catch {
@@ -210,7 +210,7 @@ export function bindSearch({
     $("#search-clear").hidden = !query.length && !category;
     $("#search").placeholder =
       PLACE_CATEGORIES.find((item) => item.id === category)?.label ??
-      "Поиск по карте";
+      "Аудитория или место";
     onLabelCategoryChange?.(requestedMapCategory(query, category));
   }
 
@@ -334,7 +334,7 @@ export function bindSearch({
     )
       .map(
         (item) =>
-          `<button type="button" data-category="${item.id}" style="--place-category-color: ${PLACE_CATEGORY_COLORS[item.id]}" aria-pressed="${category === item.id}">${item.label}</button>`,
+          `<button type="button" data-category="${item.id}" aria-pressed="${category === item.id}">${icon(item.id, 18)}${item.label}</button>`,
       )
       .join("");
     for (const button of $("#place-categories").querySelectorAll("button"))

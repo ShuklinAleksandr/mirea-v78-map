@@ -6,6 +6,7 @@ import {
   measuredLandscapePadding,
   measuredPortraitPadding,
   portraitMapPadding,
+  shouldFocusRouteInput,
 } from "../src/ui/map-viewport.js";
 
 import { toolPlacement } from "../src/ui/map-tools.js";
@@ -17,6 +18,36 @@ const rect = (left, top, width, height) => ({
   height,
   right: left + width,
   bottom: top + height,
+});
+
+test("the route editor keeps origin shortcuts in reach after tapping on a wide screen", () => {
+  const tablet = {
+    matchMedia: (query) => ({ matches: query === "(pointer: coarse)" }),
+  };
+  for (const pointerType of ["touch", "pen", "mouse", undefined])
+    assert.equal(
+      shouldFocusRouteInput({ pointerType, detail: 1 }, tablet),
+      false,
+    );
+  assert.equal(shouldFocusRouteInput({ detail: 0 }, tablet), true);
+  const laptop = { innerWidth: 1280, innerHeight: 800 };
+  assert.equal(
+    shouldFocusRouteInput({ pointerType: "mouse", detail: 1 }, laptop),
+    true,
+  );
+  assert.equal(shouldFocusRouteInput({ detail: 1 }, laptop), true);
+  assert.equal(
+    shouldFocusRouteInput({ pointerType: "touch", detail: 1 }, laptop),
+    false,
+  );
+  for (const [innerWidth, innerHeight] of [
+    [420, 912],
+    [912, 420],
+  ])
+    assert.equal(
+      shouldFocusRouteInput({ detail: 1 }, { innerWidth, innerHeight }),
+      false,
+    );
 });
 
 test("a collapsed landscape search frees map width and the vertical floor rail does not consume map height", () => {
@@ -117,6 +148,16 @@ test("a Flip cover frames a route to the left of the horizontal controls", () =>
     dock: rect(8, 130, 306, 170),
   });
   assert.deepEqual(padding, { left: 16, right: 210, top: 64, bottom: 190 });
+});
+
+test("the horizontal toolbar leaves space beside a tall campus selector on a cover screen", () => {
+  const padding = measuredPortraitPadding(320, 278, {
+    top: rect(8, 8, 204, 44),
+    settings: rect(268, 8, 44, 44),
+    tools: rect(122, 102, 188, 44),
+    sidebar: rect(8, 152, 248, 118),
+  });
+  assert.deepEqual(padding, { left: 16, right: 210, top: 64, bottom: 138 });
 });
 
 test("portrait camera fits above the actual open card, route dock or point confirmation", () => {

@@ -1,15 +1,18 @@
+import { publicStops, lowerHallStops } from "../../src/data/hall-stops.js";
+import { presentPlaceIdentity } from "../../src/data/place-location.js";
 import { vendingStops } from "../../src/data/vending.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { placeCategory } from "../../src/data/place-search.js";
+import { checkControlLayout } from "./audit-control-layout.mjs";
 
 const catalog = JSON.parse(
   readFileSync(
     new URL("../../public/data/search-index.json", import.meta.url),
     "utf8",
   ),
-);
-catalog.push(...vendingStops);
+).map((room) => presentPlaceIdentity(room));
+catalog.push(...publicStops);
 const pinSizes = [
   [440, 763],
   [322, 308],
@@ -41,6 +44,21 @@ const routeSizes = [
   [701, 640],
 ];
 
+export async function revealMapControlsOnIdle(page) {
+  // Screenshots and software WebGL can take longer than the six-second
+  // timeout. Use the same accessible action as a keyboard user, then
+  // still require the real control to be stable and hittable.
+  await page.addLocatorHandler(
+    page.locator("#map-hud-reveal:not([hidden])"),
+    async (reveal) => {
+      await reveal.press("Enter");
+      await page.waitForFunction(
+        () => document.body.dataset.mapHudHidden !== "true",
+      );
+    },
+  );
+}
+
 async function visit(
   browser,
   url,
@@ -49,8 +67,9 @@ async function visit(
   axePath,
   test,
   motion = "reduce",
+  touchscreen = width <= 700,
 ) {
-  const touch = width <= 700 && browser.browserType().name() !== "firefox";
+  const touch = touchscreen && browser.browserType().name() !== "firefox";
   const page = await browser.newPage({
     viewport: { width, height },
     reducedMotion: motion,
@@ -61,18 +80,7 @@ async function visit(
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(15000);
   await page.addInitScript({ path: axePath });
-  // On slow renderers the mobile controls may time out between navigation
-  // and a tap. Activate the existing accessible reveal button, then keep
-  // Playwright's normal hit testing and stability checks for the real tap.
-  await page.addLocatorHandler(
-    page.locator("#map-hud-reveal:not([hidden])"),
-    async (reveal) => {
-      await reveal.press("Enter");
-      await page.waitForFunction(
-        () => document.body.dataset.mapHudHidden !== "true",
-      );
-    },
-  );
+  await revealMapControlsOnIdle(page);
   const press = (selector) =>
     touch
       ? page.locator(selector).first().tap()
@@ -207,6 +215,7 @@ async function checkCategories(browser, url, axePath, accessibility, extended) {
     ["s-20", "cafeteria", "2d"],
     ["mp-1", "toilet", "2d"],
     ["v-86", "toilet", "2d"],
+    ["v-86", "medical", "3d"],
   ];
   for (const [campus, kind, view] of cases) {
     const records = catalog.filter(
@@ -358,6 +367,46 @@ function entranceTap() {
   return [event.clientX, event.clientY, scene.pickUserLocation(event)?.roomId];
 }
 
+// A reachable route endpoint can be several metres away from the cabinets.
+// Check the projected front panels too, including the corners nearest the UI.
+async function checkVendingView(page, id) {
+  const stop = vendingStops.find((v) => v.id === id);
+  await page.waitForFunction((id) => {
+    const scene = window.__atlas.scene;
+    return scene.selectedId === id && !scene.transition;
+  }, id);
+  const result = await page.evaluate(({ machine, machineAngle, center }) => {
+    const { scene } = window.__atlas;
+    const { camera } = scene;
+    const canvas = scene.renderer.domElement;
+    const r = canvas.getBoundingClientRect();
+    const s = Math.sin(machineAngle),
+      c = Math.cos(machineAngle);
+    const dx = camera.position.x - machine[0],
+      dz = camera.position.z - machine[1];
+    const points = [[center[0], 0.26, center[1]]];
+    for (const u of [-0.91, 0.91])
+      for (const y of [0.2, 1.86])
+        points.push([
+          machine[0] + u * c + 0.37 * s,
+          y,
+          machine[1] - u * s + 0.37 * c,
+        ]);
+    const hidden = points.filter(([x, y, z]) => {
+      const p = scene.controls.target.clone().set(x, y, z).project(camera);
+      return (
+        document.elementFromPoint(
+          r.left + ((p.x + 1) * r.width) / 2,
+          r.top + ((1 - p.y) * r.height) / 2,
+        ) !== canvas
+      );
+    });
+    return { hidden, facing: (dx * s + dz * c) / Math.hypot(dx, dz) };
+  }, stop);
+  assert.ok(result.facing > 0.6, id + " must show the front of the machines");
+  assert.deepEqual(result.hidden, [], id + " and its walking point must fit");
+}
+
 async function checkFood(browser, url, axePath, accessibility) {
   const campusView = (id) =>
     `campus=${id}&view=floor&floor=${id}-floor1&projection=3d`;
@@ -375,9 +424,14 @@ async function checkFood(browser, url, axePath, accessibility) {
       assert.equal(await page.locator("#place-map-items button").count(), 2);
       await accessibility(page, "food and vending");
       await press("#place-map-apply");
-      await checkPins(page, vendingStops, "filtered food");
+      await checkPins(
+        page,
+        vendingStops.filter((v) => v.campusId === "v-86"),
+        "filtered food",
+      );
       await press('#place-pins [data-id="v-86-vending-k"]');
       await page.waitForSelector("#room-favorite");
+      await checkVendingView(page, "v-86-vending-k");
       assert.match(await page.innerText(".sidebar"), /примерно/);
       await press("#room-favorite");
       assert.match(await page.innerText("#room-favorite"), /В избранном/);
@@ -412,16 +466,33 @@ async function checkFood(browser, url, axePath, accessibility) {
       );
     },
   );
+  await visit(
+    browser,
+    url,
+    campusView("v-86") + "&room=v-86-vending-l",
+    [393, 852],
+    axePath,
+    async (page) => {
+      await page.waitForSelector("#room-to");
+      await checkVendingView(page, "v-86-vending-l");
+    },
+  );
+  await checkCyberVending(browser, url, axePath, accessibility);
+  await checkMedicalRoute(browser, url, axePath, accessibility);
+  await checkLowerHall(browser, url, axePath, accessibility);
   for (const [campus, query, level, total = 1, selected = 1] of [
     ["mp-1", "столовая", 2, 2, 2],
     ["v-78", "юнифуд", 1, 2],
-    ["v-86", "гардероб", 0],
     ["v-86", "банкомат", 1],
     ["s-20", "зона отдыха", 4],
     ["s-20", "Студсоюз", 4],
     ["s-20", "Профсоюз", 4],
-    ["v-86", "пианино", 0],
+    ["v-86", "Студсоюз", 1],
+    ["v-78", "кафе у Киберзоны", 1],
     ["v-78", "настольный теннис", 1],
+    ["v-78", "бильярд", 2, 2, 2],
+    ["v-78", "библиотека", 1, 2],
+    ["v-78", "читальный зал", 2],
     ["mp-1", "гардероб", 1],
   ]) {
     await visit(
@@ -544,11 +615,70 @@ export async function checkCampusFeedback(
   await checkCategories(browser, url, axePath, accessibility, extended);
   await checkOrigin(browser, url, axePath, accessibility, extended);
   await checkFloorAndRecovery(browser, url, axePath, accessibility);
+  await checkTabletRouteStart(browser, url, axePath);
   if (extended) {
     await checkFood(browser, url, axePath, accessibility);
     await checkLongSearch(browser, url, axePath, accessibility);
     await checkZoom(browser, url, axePath);
     await checkPlanWing(browser, url, axePath);
+  }
+}
+
+// On an iPad the desktop sidebar is visible, but focusing a text box can
+// open the system keyboard and replace the quick origin buttons with a list.
+export async function checkTabletRouteStart(browser, url, axePath) {
+  const hash =
+    "campus=v-78&view=floor&projection=3d&floor=v-78-floor1&room=v-78-vending-i";
+  const onTouch = browser.browserType().name() !== "firefox";
+  for (const touchscreen of onTouch ? [true, false] : [false]) {
+    await visit(
+      browser,
+      url,
+      hash,
+      [1032, 1244],
+      axePath,
+      async (page, press) => {
+        await page.waitForSelector("#room-to");
+        await press("#room-to");
+        await page.waitForSelector("#route-use-entrance");
+        assert.equal(
+          await page.evaluate(
+            () => document.activeElement?.id === "route-from",
+          ),
+          !touchscreen,
+          "touch must leave quick actions available, mouse should focus the origin",
+        );
+        if (touchscreen) {
+          await press("#route-use-entrance");
+          await page.waitForSelector("#route-choice-dialog[open]");
+          assert.equal(
+            await page.locator("#route-choice-list button").count(),
+            2,
+          );
+          await page.goto(
+            url + "#campus=v-86&projection=building&view=overview",
+          );
+          await page.waitForFunction(
+            () => window.__atlas?.state?.campus?.id === "v-86",
+          );
+          await press("#route-open");
+          await page.waitForSelector("#route-to");
+          assert.equal(
+            await page.evaluate(
+              () => document.activeElement?.tagName === "INPUT",
+            ),
+            false,
+          );
+          await press("#route-to");
+          assert.equal(
+            await page.evaluate(() => document.activeElement?.id),
+            "route-to",
+          );
+        }
+      },
+      "reduce",
+      touchscreen,
+    );
   }
 }
 
@@ -891,6 +1021,175 @@ async function checkPlanWing(browser, url, axePath) {
   );
 }
 
+export async function checkMedicalRoute(browser, url, axePath, accessibility) {
+  // The second room is omitted from the result list, but old bookmarks
+  // keep it as their destination. Do not send visitors to room 101, 103.
+  const annex = "s-20--floor-0--11l";
+  await visit(
+    browser,
+    url,
+    "campus=s-20&view=floor&projection=3d&from=s-20--floor-0--11j&to=" + annex,
+    [412, 915],
+    axePath,
+    async (page) => {
+      const endpoints = await page.evaluate(() => {
+        const r = window.__atlas.routes.getRoute();
+        return [r?.requestedDestination?.roomId, r?.end?.roomId, r?.partial];
+      });
+      assert.deepEqual(endpoints, [annex, "s-20--floor-0--14q", true]);
+      assert.match(
+        await page.innerText("#route-guidance-dock"),
+        /между комнатами/,
+      );
+      await checkControlLayout(page, "Stromynka clinic door");
+    },
+  );
+  const target = "v-86--floor-0--hz";
+  const hash = "campus=v-86&projection=3d&from=v-86--floor-3--2ni&to=" + target;
+  await visit(browser, url, hash, [440, 956], axePath, async (page, press) => {
+    await page.waitForFunction(() => window.__atlas?.routes.getRoute()?.ok);
+    const meta = await page.evaluate(() => {
+      const r = window.__atlas.routes.getRoute();
+      return [
+        r.partial,
+        r.requestedDestination.roomId,
+        r.end.endpointKind,
+        r.steps.length,
+      ];
+    });
+    assert.deepEqual(meta.slice(0, 3), [true, target, "stairs"]);
+    for (const [width, height] of [
+      [440, 956],
+      [932, 430],
+      [320, 568],
+      [1280, 800],
+      [412, 915],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(
+        ([expectedWidth, expectedHeight]) => {
+          const { routes, scene } = window.__atlas;
+          const box = scene.host.getBoundingClientRect();
+          if (
+            scene.transition ||
+            Math.abs(innerWidth - expectedWidth) > 1 ||
+            Math.abs(innerHeight - expectedHeight) > 1
+          )
+            return false;
+          const dock = document
+            .querySelector("#route-guidance-dock")
+            .getBoundingClientRect();
+          const labels = [
+            ...document.querySelectorAll(".map-label.route"),
+          ].filter((el) => el.getClientRects().length);
+          if (labels.length < 2) return false;
+          const visible = (x, y) =>
+            x >= 0 &&
+            y >= 0 &&
+            x <= innerWidth &&
+            y <= innerHeight &&
+            (x < dock.left ||
+              x > dock.right ||
+              y < dock.top ||
+              y > dock.bottom);
+          return routes.getRoute().segments[0].points.every(([x, z]) => {
+            const p = scene.camera.position
+              .clone()
+              .set(x, 0.3, z)
+              .project(scene.camera);
+            return visible(
+              box.left + ((p.x + 1) * box.width) / 2,
+              box.top + ((1 - p.y) * box.height) / 2,
+            );
+          });
+        },
+        [width, height],
+        { timeout: 5500 },
+      );
+    }
+    for (let i = 0; i < meta[3]; i++) await press("#route-dock-next");
+    await page.waitForSelector(".map-label.route-room:visible");
+    assert.equal(await page.innerText(".map-label.route-room"), "Л-036");
+    assert.match(await page.innerText("#route-dock-instruction"), /справа/);
+    assert.match(await page.innerText("#route-dock-note"), /не отмечен/);
+    assert.doesNotMatch(
+      await page.innerText("#route-guidance-dock"),
+      /Вы пришли|\.\.|до Лестница|0 этаж/,
+    );
+    await accessibility(page, "lower landing before the health centre");
+    await press("#route-dock-previous");
+    await page.waitForFunction(
+      () => window.__atlas.state.floor.id === "v-86-floor1",
+    );
+    assert.equal(
+      await page.locator(".map-label.route-room:visible").count(),
+      0,
+    );
+  });
+}
+
+export async function checkCyberVending(browser, url, axePath, accessibility) {
+  const id = "v-78-vending-i";
+  for (const [choice, viewport] of [
+    ["library", [440, 956]],
+    ["street", [915, 412]],
+  ]) {
+    await visit(
+      browser,
+      url,
+      "campus=v-78&view=floor&floor=v-78-floor1&projection=3d",
+      viewport,
+      axePath,
+      async (page, press) => {
+        if (await page.locator(".sidebar.minimized").isVisible())
+          await press("#sheet-toggle");
+        await page.fill("#search", "автоматы");
+        await page.waitForSelector(
+          '#results [role=option][data-id="' + id + '"]',
+        );
+        assert.equal(await page.locator("#results [role=option]").count(), 1);
+        await press("#results .nearby-map");
+        await page.waitForSelector("#place-map-bar");
+        await checkPins(
+          page,
+          vendingStops.filter((v) => v.campusId === "v-78"),
+          "automata in И",
+        );
+        await press('#place-pins [data-id="' + id + '"]');
+        await page.waitForSelector("#room-to");
+        await checkVendingView(page, id);
+        assert.match(await page.innerText("#room-card"), /Автоматы в холле И/);
+        assert.match(await page.innerText("#room-card"), /примерно/);
+        await press("#room-to");
+        if (await page.locator("#route-use-entrance").isVisible())
+          await press("#route-use-entrance");
+        await page.waitForSelector("#route-choice-dialog[open]");
+        assert.equal(
+          await page.locator("#route-choice-list button").count(),
+          2,
+        );
+        if (choice === "library")
+          await accessibility(
+            page,
+            "alternative routes to the vending machines",
+          );
+        const index = choice === "library" ? 0 : 1;
+        await press('[data-route-choice="' + index + '"]');
+        await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+        const info = await page.evaluate(() => {
+          const route = window.__atlas.routes.getRoute();
+          return [
+            route.end.roomId,
+            route.end.endpointKind,
+            route.routeOptionId,
+            !!route.partial,
+          ];
+        });
+        assert.deepEqual(info, [id, "vending", choice, false]);
+      },
+    );
+  }
+}
 export async function checkLongSearch(browser, url, axePath, accessibility) {
   const size = [430, 932];
   await visit(
@@ -919,7 +1218,7 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
   for (const [campus, count] of [
     ["v-86", 62],
     ["s-20", 16],
-    ["mp-1", 70],
+    ["mp-1", 43],
     ["v-78", 31],
   ]) {
     await visit(
@@ -934,10 +1233,29 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
         const options = page.locator("#results [role=option]");
         await options.first().waitFor();
         assert.equal(await options.count(), count, campus);
-        const connected = campus === "v-86" || campus === "s-20";
-        if (connected) assert.match(await options.last().innerText(), /этаж →/);
-        if (campus === "mp-1")
-          assert.match(await options.last().innerText(), /5 этаж/);
+        const connected =
+          campus === "v-86" || campus === "s-20" || campus === "mp-1";
+        if (connected)
+          assert.match(
+            await options.last().innerText(),
+            /(?:этаж|Уровень 0) →/,
+          );
+        if (campus === "mp-1") {
+          const descriptions = await options.allInnerTexts();
+          for (const label of [
+            "Цоколь",
+            "1 этаж",
+            "2 этаж",
+            "3 этаж",
+            "4 этаж",
+            "5 этаж",
+          ]) {
+            assert.ok(
+              descriptions.some((item) => item.includes(label + " →")),
+              label + " has an onward connection",
+            );
+          }
+        }
         const records = await options.evaluateAll((rows) =>
           rows.map((b) => ({ id: b.dataset.id })),
         );
@@ -972,9 +1290,8 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
           `${campus}-floor1`,
         );
         if (campus === "mp-1")
-          assert.equal(
-            await page.locator("#room-card [data-target]").count(),
-            0,
+          assert.ok(
+            (await page.locator("#room-card [data-target]").count()) > 0,
           );
         if (connected) {
           const target = await page.evaluate(
@@ -994,4 +1311,134 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
     browser.browserType().name(),
     "long result lists, stair landings and floor links",
   );
+}
+
+export async function checkLowerHall(browser, url, axePath, accessibility) {
+  const campus = "campus=v-86&projection=3d&view=floor&floor=v-86-floor1";
+  for (const [index, stop] of lowerHallStops.entries()) {
+    await visit(
+      browser,
+      url,
+      campus,
+      [
+        [440, 956],
+        [412, 915],
+        [393, 852],
+      ][index],
+      axePath,
+      async (page, press) => {
+        await press("#sheet-toggle");
+        if (stop.kind === "cafeteria") {
+          await press('[data-category="cafeteria"]');
+          const food = catalog.filter(
+            (r) => r.campusId === "v-86" && placeCategory(r) === "cafeteria",
+          );
+          await checkPins(page, food, "lower hall and first floor");
+          await press("#place-map-list");
+          await page.selectOption("#place-map-type", "dining");
+          assert.equal(
+            await page.locator("#place-map-items button").count(),
+            2,
+          );
+          await page.selectOption("#place-map-level", stop.floorId);
+          assert.equal(
+            await page.locator("#place-map-items button").count(),
+            1,
+          );
+          await press("#place-map-apply");
+          await checkPins(page, [stop], "buffet on lower floor only");
+          await press('#place-pins [data-id="' + stop.id + '"]');
+        } else {
+          await page.fill(
+            "#search",
+            stop.kind === "cloakroom" ? "гардероб" : "настольный теннис",
+          );
+          await press('#results [role="option"][data-id="' + stop.id + '"]');
+        }
+        await page.waitForSelector("#room-to");
+        await page.waitForFunction((id) => {
+          const { state, scene } = window.__atlas;
+          return (
+            state.selected?.id === id &&
+            scene.selectedId === id &&
+            !scene.transition &&
+            state.floor.level === 0
+          );
+        }, stop.id);
+        assert.match(
+          await page.innerText(".sidebar"),
+          /Нижний холл · уровень 0/,
+        );
+        assert.match(await page.innerText(".sidebar"), /примерно/);
+        const badge = page.locator(
+          '.map-label[data-id="' + stop.id + '"]:visible',
+        );
+        assert.equal(await badge.getAttribute("aria-label"), stop.label);
+        if (!index) await accessibility(page, "В-86 buffet in the lower hall");
+        await press("#room-to");
+        if (await page.locator("#route-use-entrance").isVisible())
+          await press("#route-use-entrance");
+        if (
+          !(await page.evaluate(() => window.__atlas.routes.getRoute()?.ok)) &&
+          (await page.locator("#route-build").isEnabled())
+        )
+          await press("#route-build");
+        await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+        const steps = await page.evaluate(() => {
+          const r = window.__atlas.routes.getRoute();
+          return [r.partial, r.end.roomId, r.lastLeg?.kind, r.steps.length];
+        });
+        assert.deepEqual(steps.slice(0, 3), [true, stop.id, "hall-landmark"]);
+        if (index === 1)
+          await page.setViewportSize({ width: 915, height: 412 });
+        for (let i = 0; i < steps[3]; i++) await press("#route-dock-next");
+        await page.waitForFunction(
+          () => window.__atlas.state.floor.level === 0,
+        );
+        assert.equal(
+          await page.innerText("#route-dock-instruction"),
+          stop.directions,
+        );
+        const dock = await page.innerText("#route-guidance-dock");
+        assert.doesNotMatch(dock, /Вы пришли|0 этаж|до Нижний холл|до двери/);
+        assert.match(dock, /уточните по ориентирам/);
+        // Check the projected sign, coat rail and piano, not just the marker.
+        // The user needs to recognise the object at the end of the walk.
+        const cue = [
+          [-7.524, 1.49, 58.04],
+          [8.4, 1.655, 53.75],
+          [19.445, 0.94, 62.314],
+        ][index];
+        const cueInView = (position) => {
+          const { scene } = window.__atlas;
+          if (scene.transition || !scene.lastBounds) return false;
+          const [left, , right] = scene.lastBounds;
+          const p = scene.controls.target
+            .clone()
+            .set(...position)
+            .project(scene.camera);
+          const canvas = scene.renderer.domElement;
+          const r = canvas.getBoundingClientRect();
+          return (
+            right - left < 15 &&
+            Math.abs(p.z) < 1 &&
+            document.elementFromPoint(
+              r.left + ((p.x + 1) * r.width) / 2,
+              r.top + ((1 - p.y) * r.height) / 2,
+            ) === canvas
+          );
+        };
+        await page.waitForFunction(cueInView, cue);
+        await press("#route-dock-previous");
+        await page.waitForFunction(() => {
+          const { scene } = window.__atlas;
+          return (
+            !scene.transition && scene.lastBounds[2] - scene.lastBounds[0] > 25
+          );
+        });
+        await press("#route-dock-next");
+        await page.waitForFunction(cueInView, cue);
+      },
+    );
+  }
 }

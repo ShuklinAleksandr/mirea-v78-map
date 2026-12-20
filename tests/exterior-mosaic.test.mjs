@@ -2,11 +2,62 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { Vector3 } from "three";
-import { createExteriorMosaic } from "../src/map/exterior-mosaic.js";
+import {
+  createExteriorMosaic,
+  mosaicCladding,
+} from "../src/map/exterior-mosaic.js";
 
 const hall = JSON.parse(
   readFileSync(new URL("../public/data/exterior-hall.json", import.meta.url)),
 );
+
+test("the outer facing follows one continuous curved wall above the entrance transom", () => {
+  const original = JSON.stringify(hall);
+  const skin = mosaicCladding(hall);
+  assert.equal(mosaicCladding(hall), skin);
+  assert.equal(mosaicCladding({ ...hall, visibleTopWallSegments: [] }), null);
+  const walls = skin.visibleTopWallSegments;
+  assert.equal(walls[0].a[0], 25);
+  assert.equal(walls.at(-1).b[0], 74.631);
+  assert.ok(walls.length >= 10);
+  for (const [i, { a, b, base, top, outwardNormal }] of walls.entries()) {
+    if (i) assert.deepEqual(a, walls[i - 1].b);
+    assert.ok(a[0] < b[0]);
+    assert.ok(Math.abs(Math.hypot(...outwardNormal) - 1) < 1e-10);
+    assert.ok(outwardNormal[1] > 0.9);
+    assert.equal(base, 7.48);
+    assert.equal(top, 18);
+  }
+  const mesh = createExteriorMosaic(skin);
+  try {
+    const { position } = mesh.geometry.attributes;
+    assert.ok(position.count < 2000);
+    let high = 0;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i),
+        y = position.getY(i),
+        z = position.getZ(i);
+      assert.ok(y >= walls[0].base && y <= walls[0].top);
+      if (y > 14.4) high++;
+      assert.ok(
+        walls.some(({ a, b, outwardNormal: [nx, nz] }) => {
+          const t = (x - nx * 0.105 - a[0]) / (b[0] - a[0]);
+          return (
+            t >= -1e-5 &&
+            t <= 1.00001 &&
+            Math.abs(z - nz * 0.105 - a[1] - t * (b[1] - a[1])) < 1e-5
+          );
+        }),
+        "each inlay is offset from the same exposed wall as its neighbours",
+      );
+    }
+    assert.ok(high > 30);
+    assert.equal(JSON.stringify(hall), original);
+  } finally {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+});
 
 test("the V78 mosaic is a single untextured mesh clipped to the existing upper facade", () => {
   const mesh = createExteriorMosaic(hall);

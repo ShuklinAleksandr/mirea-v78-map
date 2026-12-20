@@ -4,22 +4,27 @@
   pointer-events: none;
   --pin-color: #835124;
 }
-#place-pins[data-kind="cafeteria"] {
+#place-pins[data-kind="cafeteria"],
+.place-categories [data-category="cafeteria"] {
   --pin-color: #ae4c12;
 }
 #place-pins[data-kind="stairs"] {
   --pin-color: #2459a7;
 }
-#place-pins[data-kind="toilet"] {
+#place-pins[data-kind="toilet"],
+.place-categories [data-category="toilet"] {
   --pin-color: #6444bc;
 }
-#place-pins[data-kind="entrance"] {
+#place-pins[data-kind="entrance"],
+.place-categories [data-category="entrance"] {
   --pin-color: #11785d;
 }
-#place-pins[data-kind="medical"] {
+#place-pins[data-kind="medical"],
+.place-categories [data-category="medical"] {
   --pin-color: #ba3546;
 }
-#place-pins[data-kind="cloakroom"] {
+#place-pins[data-kind="cloakroom"],
+.place-categories [data-category="cloakroom"] {
   --pin-color: #156581;
 }
 #place-pins .place-map-pin {

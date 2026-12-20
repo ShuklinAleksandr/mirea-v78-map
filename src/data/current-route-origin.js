@@ -1,3 +1,4 @@
+import { withPirogovskayaPlan } from "./pirogovskaya-navigation.js";
 import { isCurrentUserLocation } from "./user-location.js";
 import { getHallAdjacencyView } from "../map/hall-adjacency.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
@@ -161,8 +162,18 @@ export function attachCurrentRouteEndpoint(
       "location-floor-unavailable",
       "Для этой точки не найден выбранный план этажа. Уточните своё место.",
     );
-  const floor = withLibraryPassageFloor(getHallAdjacencyView(sourceFloor));
+  if (graph.units === "map-units" && (snapToRoute || location.source === "gps"))
+    return failure(
+      "location-schematic",
+      "На этой схеме место нужно отметить вручную. Выберите точку в коридоре.",
+    );
+  const floor = withPirogovskayaPlan(
+    withLibraryPassageFloor(getHallAdjacencyView(sourceFloor)),
+  );
+  const walkAreas =
+    floor.hasPirogovskayaPassages && graph.floors?.[floor.id]?.walkAreas;
   if (
+    !walkAreas &&
     floor.footprints?.length &&
     !floor.footprints.some((p) => inside(location.point, p))
   )
@@ -170,11 +181,15 @@ export function attachCurrentRouteEndpoint(
       "location-area-unavailable",
       "Точка находится вне пола выбранного плана. Уточните её на карте.",
     );
-  const areas = (floor.polygons || []).filter((p) => inside(location.point, p));
+  const areas = (walkAreas || floor.polygons || []).filter((p) =>
+    inside(location.point, p),
+  );
   if (areas.length !== 1)
     return noAttachment(
       "location-area-unavailable",
-      "Отметьте точное место внутри коридора, холла или помещения на плане.",
+      walkAreas
+        ? "Выберите место внутри коридора или холла. Для аудитории воспользуйтесь поиском."
+        : "Отметьте точное место внутри коридора, холла или помещения на плане.",
     );
   const area = areas[0];
   if (["stairs", "elevator", "lift"].includes(area.kind))
@@ -330,9 +345,16 @@ export function attachCurrentRouteEndpoint(
     areaId,
     roomId: null,
     kind: "waypoint",
-    building: area.building || location.building || null,
+    building:
+      area.building ||
+      location.building ||
+      (walkAreas && target.a.building === target.b.building
+        ? target.a.building
+        : null),
     physicalLevel:
-      location.physicalLevel ?? floor.buildingLevels?.[area.building] ?? null,
+      location.physicalLevel ??
+      floor.buildingLevels?.[area.building] ??
+      (walkAreas ? floor.level : null),
     sourceLevel: floor.level,
     endpointKind: "user-location",
   };

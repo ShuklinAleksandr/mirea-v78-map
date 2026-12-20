@@ -33,7 +33,25 @@ test("Student offices frame all documented rooms without making a new map pin", 
       assert.equal(level, room.level);
       assert.ok(u >= x && u <= X && v >= z && v <= Z);
     }
-    assert.equal(areaGuide("v-86", { query }), null);
+    const chemistry = areaGuide("v-86", { query });
+    if (label === "401") {
+      const [
+        {
+          bounds: [x, z, X, Z],
+          level,
+        },
+      ] = chemistry.areas;
+      assert.match(chemistry.note, /К-115/);
+      const candidates = places.filter(
+        (place) => place.campusId === "v-86" && place.label === "К-115",
+      );
+      assert.equal(candidates.length, 4);
+      for (const room of candidates) {
+        const [u, v] = room.center;
+        assert.equal(level, room.level);
+        assert.ok(u >= x && u <= X && v >= z && v <= Z);
+      }
+    } else assert.equal(chemistry, null);
     assert.equal(areaGuide("s-20", { query, category: "cafeteria" }), null);
   }
 });
@@ -50,4 +68,49 @@ test("Free text guides respect the selected campus and category", () => {
     areaGuide("v-86", { query: "Настольный теннис" }).areas[0].level,
     0,
   );
+});
+
+test("ИИТ photos distinguish the library, reading room and two billiard halls", () => {
+  for (const [queries, levels, centres] of [
+    [
+      [
+        "Бильярд",
+        "биллиярд",
+        "бильярдные столы",
+        "Русский бильярд",
+        "американский пул",
+      ],
+      [1, 2],
+      [
+        [-58.116, 48.962],
+        [-42.99, 63.564],
+      ],
+    ],
+    [
+      ["библиотека", "ИБЦ", "Информационно-библиотечный центр"],
+      [1, 2],
+      [
+        [-12, 40],
+        [-8, 61],
+      ],
+    ],
+    [["читальный зал", "читалка"], [2], [[-8, 61]]],
+  ]) {
+    for (const query of queries) {
+      const guide = areaGuide("v-78", { query });
+      assert.deepEqual(
+        guide?.areas.map((area) => area.level),
+        levels,
+        query,
+      );
+      for (const [i, area] of guide.areas.entries()) {
+        const [u, v] = centres[i],
+          [x, z, X, Z] = area.bounds;
+        assert.ok(u >= x && u <= X && v >= z && v <= Z, query);
+      }
+      assert.equal(areaGuide("v-78", { query, category: "toilet" }), null);
+    }
+  }
+  assert.equal(areaGuide("s-20", { query: "Бильярд" }), null);
+  assert.equal(areaGuide("v-78", { query: "автопилот" }), null);
 });

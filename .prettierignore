@@ -13,3 +13,6 @@ src/data/campus-sites.json
 
 # Compact exterior contours generated from source plans.
 src/data/campus-massing.json
+
+# Generated from source SVG, OSM and reviewed circulation paths.
+src/data/pirogovskaya-navigation.json

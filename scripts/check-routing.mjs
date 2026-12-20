@@ -90,7 +90,10 @@ function checkRoute(route, graph, fromId, toId) {
   assert.deepEqual(concatenated, route.nodes);
   assert.equal(route.transitions.length, route.segments.length - 1);
   assert.equal(route.steps[0].kind, "start");
-  assert.equal(route.steps.at(-1).kind, "arrive");
+  assert.equal(
+    route.steps.at(-1).kind,
+    route.lastLeg ? "manual-entry" : "arrive",
+  );
   for (const transition of route.transitions)
     assert.ok(
       route.edges.some(
@@ -98,8 +101,18 @@ function checkRoute(route, graph, fromId, toId) {
       ),
     );
   if (route.transitions.length) assert.equal(route.distanceMeters, null);
-  assert.ok(Number.isFinite(route.horizontalDistanceMeters));
-  assert.ok(Number.isFinite(route.durationMinutes));
+  if (graph.units === "meters") {
+    assert.ok(Number.isFinite(route.horizontalDistanceMeters));
+    assert.ok(Number.isFinite(route.durationMinutes));
+  } else {
+    assert.equal(route.schematic, true);
+    for (const key of [
+      "distanceMeters",
+      "horizontalDistanceMeters",
+      "durationMinutes",
+    ])
+      assert.equal(route[key], null);
+  }
   assert.equal(route.navigationMode, "manual");
   const allowedRooms = new Set([
     fromId,
@@ -133,13 +146,9 @@ for (const campus of ["v-78", "v-86", "s-20", "mp-1"]) {
       hash(`public/data/campuses/${campus}/${floorId}.json`),
     );
   if (campus === "mp-1") {
-    assert.equal(findRoute(graph, "a", "b").code, "graph-unavailable");
-    report.campuses[campus] = {
-      status: "unavailable",
-      sourceNodes: graph.nodes.length,
-      truthfulFailure: true,
-    };
-    continue;
+    assert.equal(graph.status, "schematic");
+    assert.equal(hash(graph.source.indoorReference), graph.source.indoorSha256);
+    assert.equal(findRoute(graph, "a", "b").code, "endpoint-unavailable");
   }
   const roomIds = Object.keys(graph.rooms).sort();
   const allBidirectional = graph.edges

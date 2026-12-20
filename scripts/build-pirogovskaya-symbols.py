@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from xml.etree import ElementTree
 
+from lib.map_output import write_map_text
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'src/data/pirogovskaya-symbols.json'
 
@@ -56,6 +58,6 @@ if __name__ == '__main__':
         if json.loads(OUT.read_text()) != layers:
             raise SystemExit('Regenerate MP-1 stair icons from the current plans')
     else:
-        OUT.write_text(json.dumps(layers, ensure_ascii=False, indent=2)+'\n')
+        write_map_text(OUT, json.dumps(layers, ensure_ascii=False, indent=2)+'\n')
     print('MP-1: %d indexed symbols and %d without a place ID' % (
         sum(len(f['icons']) for f in layers.values()), sum(len(f['unlinked']) for f in layers.values())))

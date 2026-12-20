@@ -1,5 +1,10 @@
+import { distinctStairLandings } from "./stair-search.js";
 import { numberedDestinations } from "./numbered-rooms.js";
-import { findPlaces, normalizePlaceQuery } from "./place-search.js";
+import {
+  exactPlaceName,
+  findPlaces,
+  normalizePlaceQuery,
+} from "./place-search.js";
 import { placeLocation } from "./place-location.js";
 
 /** Shared Next search for the main field and route endpoints. Context orders
@@ -29,7 +34,7 @@ export function findNextPlaces(
   const found =
     queryKey || category
       ? findPlaces(records, { query, category, floorId })
-      : numberedDestinations(records).slice();
+      : distinctStairLandings(numberedDestinations(records));
   return found
     .map((room, index) => ({
       room,
@@ -41,12 +46,7 @@ export function findNextPlaces(
     }))
     .sort(
       (a, b) =>
-        Number(
-          Boolean(queryKey) && normalizePlaceQuery(b.room.label) === queryKey,
-        ) -
-          Number(
-            Boolean(queryKey) && normalizePlaceQuery(a.room.label) === queryKey,
-          ) ||
+        exactPlaceName(b.room, queryKey) - exactPlaceName(a.room, queryKey) ||
         Number(Boolean(campusId) && b.room.campusId === campusId) -
           Number(Boolean(campusId) && a.room.campusId === campusId) ||
         Number(Boolean(building) && b.identity.building === building) -

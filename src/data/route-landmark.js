@@ -1,19 +1,95 @@
 import reference from "./route-landmarks.json" with { type: "json" };
 
+import campusPlans from "./campus-route-landmarks.json" with { type: "json" };
+import { v86Observation } from "./vernadsky86-places.js";
+import { isClinicAnnex } from "./entrance-hints.js";
+
+// Student Union freshman guides, 2022 p. 83 and 2023 p. 81. After К-8
+// the only down flight towards the Л-021…Л-037 wing is the one at Л-116.
+// No source door connects Л-036, so stop at the *lower* stair portal.
+function medicalLanding(graph, room) {
+  const edgeId = "v-86:edge:5787";
+  const point = graph.nodes.find((n) => n.id === "v-86:floor-0:gz:portal:j6");
+  if (
+    room.label !== "Л-036" ||
+    room.building !== "Л" ||
+    point?.floorId !== room.floorId ||
+    point.kind !== "stairs"
+  )
+    return null;
+  const via = edgeId + "@stairs:" + point.position.join(",");
+  return {
+    via,
+    edge: edgeId,
+    scope: "same-floor",
+    building: room.building,
+    physicalLevel: room.physicalLevel,
+    landing: {
+      id: via,
+      kind: "stairs",
+      floorId: point.floorId,
+      campusId: graph.campusId,
+      label: "Лестница у К-8",
+      position: point.position,
+      sourceIds: [edgeId],
+      nodeId: point.id,
+    },
+  };
+}
+
 export function routeLandmark(graph, id) {
-  if (graph.source?.sha256 !== reference.sourceSha256) return null;
-  return reference.rooms[id] || null;
+  const room = graph.rooms?.[id];
+  const plan =
+    graph.campusId === "v-78" ? reference : campusPlans[graph.campusId];
+  if (!room || !plan || graph.source?.sha256 !== plan.sourceSha256) return null;
+  if (plan === reference) return plan.rooms[id] || null;
+  const hash = plan.geometrySha256[room.floorId];
+  if (!hash || hash !== graph.source.geometrySha256?.[room.floorId])
+    return null;
+  if (id === "v-86--floor-0--hz") return medicalLanding(graph, room);
+  const marker = plan.rooms[id],
+    via = graph.rooms[marker?.via];
+  if (
+    !marker ||
+    !via ||
+    via.floorId !== room.floorId ||
+    (room.building && room.building !== via.building)
+  )
+    return null;
+  return {
+    ...marker,
+    scope: "same-floor",
+    building: room.building,
+    physicalLevel: room.physicalLevel,
+  };
+}
+
+export function landmarkEndpoint(marker) {
+  return (
+    marker.landing || {
+      kind: "plan-landmark-door",
+      roomId: marker.via,
+      doorEdgeId: marker.edge,
+    }
+  );
 }
 
 // Keep the actual graph endpoints and all visible geometry. The uncharted
 // distance is a plan-space separation, never part of walking time or length.
 export function labelLandmark(route, graph, id, landmark, atStart) {
   const room = graph.rooms[id];
-  const via = graph.rooms[landmark.via];
+  const via = landmark.landing || graph.rooms[landmark.via];
   const end = atStart ? route.start : route.end;
   const node = atStart ? route.nodes[0] : route.nodes.at(-1);
-  if (
-    end.roomId !== landmark.via ||
+  if (!via || end.roomId !== landmark.via) return null;
+  if (landmark.landing) {
+    if (
+      node.kind !== "stairs" ||
+      node.id !== via.nodeId ||
+      end.floorId !== room.floorId
+    )
+      return null;
+  } else if (
     node.kind !== "door" ||
     (node.sourceDoorEdgeId !== landmark.edge &&
       !route.edges.some(
@@ -24,9 +100,28 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
       ))
   )
     return null;
-  const message = atStart
-    ? `Начните у двери ${via.label}. Путь от ${room.label} до этой двери не нанесён.`
-    : `Вы у двери ${via.label}. Дальше путь к ${room.label} уточните на месте.`;
+  const label =
+    v86Observation({ ...room, id, campusId: graph.campusId })?.label ||
+    room.label;
+  let directions, message;
+  if (landmark.landing) {
+    directions = atStart
+      ? "От Л-036 дойдите до нижней площадки лестницы у К-8. Этот участок на плане не отмечен."
+      : "От нижней площадки идите прямо по коридору. Ищите дверь Л-036 справа. Этот участок на плане не отмечен.";
+    message = atStart
+      ? "Начните на нижней площадке лестницы у К-8."
+      : "Идите прямо по коридору. Дверь Л-036 будет справа.";
+  } else if (isClinicAnnex({ ...room, id }) && via.kind === "medical") {
+    directions =
+      "На плане отмечен общий вход в медпункт со стороны коридора. Проход между комнатами уточните у сотрудников.";
+    message = atStart
+      ? "Начните у двери медпункта 103 со стороны коридора."
+      : "Вы у входа в медпункт 103. Уточните у сотрудников, как пройти во вторую комнату.";
+  } else {
+    message = atStart
+      ? `Начните у двери ${via.label}. Путь от ${label} до этой двери не нанесён.`
+      : `Вы у двери ${via.label}. Уточните на месте, как пройти к «${label}».`;
+  }
   const leg = {
     kind: "area-landmark",
     geometryAvailable: false,
@@ -35,7 +130,8 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     viaBuilding: via.building,
     viaPhysicalLevel: via.physicalLevel,
     viaFloorId: via.floorId,
-    label: room.label,
+    label,
+    ...(directions ? { directions } : {}),
     targetBuilding: landmark.building,
     targetPhysicalLevel: landmark.physicalLevel,
     targetFloorId: room.floorId,
@@ -43,7 +139,7 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     scope: landmark.scope,
     message,
   };
-  const requested = { roomId: id, label: room.label, floorId: room.floorId };
+  const requested = { roomId: id, label, floorId: room.floorId };
   if (atStart)
     return {
       ...route,

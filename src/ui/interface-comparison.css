@@ -269,6 +269,35 @@
   box-shadow: inset 0 0 0 1px var(--line);
   filter: drop-shadow(0 1px 3px #142b482e);
 }
+.map-label.wing-number[data-id^="wing-ИВЦ-"] {
+  padding-inline: 0;
+  border-inline-width: 2px;
+  font-size: 13px;
+}
+/* Keep the visual and touch geometry together on foldable covers and
+   landscape windows with little height left below the campus selector. */
+@media (height < 330px), (width < 356px) and (height < 510px) {
+  .map-label.wing-number {
+    min-width: 38px;
+    height: 38px;
+    border-width: 5px;
+    padding: 0 3px;
+    font-size: 13px;
+  }
+}
+@media (width < 380px) and (height < 340px) {
+  .map-label.wing-number {
+    min-width: 32px;
+    height: 32px;
+    border-width: 4px;
+    font-size: 12px;
+    border-radius: 12px;
+  }
+  .map-label.wing-number[data-id^="wing-ИВЦ-"] {
+    border-inline-width: 0;
+    font-size: 11px;
+  }
+}
 #entrance-view {
   position: absolute;
   right: calc(20px + var(--safe-right));
@@ -326,7 +355,8 @@
     max-width: calc(
       100vw - 158px - var(--landscape-left) - var(--landscape-right)
     );
-    padding: 8px 12px;
+    padding: 4px 12px;
+    line-height: 1.15;
     font-size: 13px;
   }
 }

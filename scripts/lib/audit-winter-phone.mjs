@@ -60,12 +60,35 @@ export async function checkWinterPhone(browser, engine, url) {
     assert.ok(shadowsFit, "Панель обрезает тени по краям кнопок карты");
 
     await page.locator("#settings-open").tap();
+    await page.evaluate(() => {
+      const ctx = document.querySelector(".winter-snow").getContext("2d");
+      const clear = ctx.clearRect.bind(ctx);
+      window.snowPaints = 0;
+      ctx.clearRect = (...args) => {
+        window.snowPaints++;
+        clear(...args);
+      };
+    });
     await page.locator("#winter-motion-enable").tap();
     assert.match(
       await page.locator("#winter-motion-status").innerText(),
       /не предоставлен/,
     );
+    assert.deepEqual(
+      await page.evaluate(() => [
+        window.__atlas.scene.winterCoveredAt != null,
+        window.snowPaints,
+      ]),
+      [true, 0],
+      "Не перерисовывать снег за настройками",
+    );
     await page.locator("#settings-close").tap();
+    await page.waitForFunction(
+      () =>
+        window.__atlas.scene.winterCoveredAt == null && window.snowPaints > 0,
+      null,
+      deadline,
+    );
     await page.waitForFunction(panelSnow, true, deadline);
 
     await page.locator("#settings-open").tap();

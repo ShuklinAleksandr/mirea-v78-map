@@ -24,6 +24,8 @@ from shapely.geometry import GeometryCollection, LineString, Point, Polygon
 from shapely.ops import unary_union
 from svgpathtools import parse_path, Line
 
+from lib.map_output import write_map_text
+
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
 SOURCE = ROOT / 'source/maps'
@@ -37,7 +39,7 @@ CAMPUS_IDS = ('v-78','v-86','s-20','mp-1')
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+    write_map_text(path, json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
 def sha(data):
@@ -353,7 +355,7 @@ def main(argv=None):
             url=f'/data/campuses/{cid}/{f["id"]}.json'
             write_json(OUT/url.removeprefix('/data/'),data)
             # Source plan is available from the UI alongside the reconstruction.
-            svg_dest=OUT/f'plans/{cid}/{f["id"]}.svg';svg_dest.parent.mkdir(parents=True,exist_ok=True);svg_dest.write_text(f['svg'])
+            svg_dest=OUT/f'plans/{cid}/{f["id"]}.svg';svg_dest.parent.mkdir(parents=True,exist_ok=True);write_map_text(svg_dest, f['svg'])
             summary={'id':f['id'],'level':f['level'],'label':data['label'],'originalLabel':f['label'],'url':url,
                 'sourcePlanUrl':f'/data/plans/{cid}/{f["id"]}.svg','buildingLevels':levels,
                 'buildings':fbuildings,'bounds':data['bounds'],'roomCount':data['roomCount'],

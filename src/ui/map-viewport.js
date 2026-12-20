@@ -22,6 +22,17 @@ export function viewportLayout(view = globalThis.window) {
   return width <= 700 ? "portrait" : "desktop";
 }
 
+// A tablet can use the wide sidebar. Auto-focus there would summon the
+// software keyboard and hide the quick actions for choosing a starting point.
+export function shouldFocusRouteInput(event, view = globalThis.window) {
+  if (viewportLayout(view) !== "desktop") return false;
+  if (event?.pointerType === "touch" || event?.pointerType === "pen")
+    return false;
+  if (event?.detail === 0) return true;
+  // WebKit can synthesize a click with pointerType "mouse" after a touch.
+  return !view.matchMedia?.("(pointer: coarse)").matches;
+}
+
 export function measuredLandscapePadding(width, height, rectangles) {
   const visible = (name) => {
     const rect = rectangles[name];
@@ -78,7 +89,7 @@ export function measuredPortraitPadding(width, height, rectangles) {
     ),
     bottom: Math.max(16, ...bottom.map((rect) => height - rect.top + 12)),
   };
-  if (toolsOnLeft && visible("dock")) {
+  if (toolsOnLeft && (visible("dock") || visible("sidebar"))) {
     // On a very short cover screen the right-hand controls become a row.
     // The remaining map is to their left, not below the entire row.
     if (tools.right > width * 0.75 && tools.left - 28 >= width / 4) {

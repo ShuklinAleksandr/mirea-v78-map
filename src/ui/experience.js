@@ -196,6 +196,11 @@ export function bindExperience({
               ? "Свернуть панель"
               : "Развернуть панель",
     );
+    // With enough space, the result sheet can grow from its anchored
+    // search field. Use visual height here, including iOS overlay keyboards.
+    sidebar.dataset.floatingEditor = String(
+      editing && unzoomed && visibleHeight >= 290,
+    );
     sidebar.dataset.shortViewport = String(
       editing && unzoomed && visibleHeight < 180,
     );
@@ -303,6 +308,10 @@ export function bindExperience({
       (mobile() ? handle : $("#desktop-search")).focus({ preventScroll: true });
     return true;
   }
+  // Do not pass an outside tap through to the underlying room or pin.
+  const shade = $("#editor-shade");
+  shade.addEventListener("pointerdown", (event) => event.preventDefault());
+  shade.addEventListener("click", () => finishInputEditing());
   handle.onclick = (event) => {
     // A captured drag can produce a click afterwards; keyboard clicks have detail=0.
     if (suppressDragClick && event.detail !== 0) {
@@ -565,7 +574,10 @@ export function bindExperience({
     dataset.animations = String(settings.animations);
     dataset.reducedMotion = String(reducedMotion);
     const snowEnabled = winter && !reducedMotion;
-    if (snowEnabled) winterTheme ??= bindWinterTheme();
+    if (snowEnabled)
+      winterTheme ??= bindWinterTheme((covered) =>
+        scene.setWinterCovered(covered),
+      );
     winterTheme?.setEnabled(snowEnabled, theme === "dark");
     scene.setReducedMotion(reducedMotion);
     if (themeChanged) {

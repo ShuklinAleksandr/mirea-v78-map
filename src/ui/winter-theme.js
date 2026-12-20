@@ -99,7 +99,7 @@ export function createUpwardJerkDetector(onLift) {
   };
 }
 
-export function bindWinterTheme() {
+export function bindWinterTheme(setCovered) {
   const controls = document.querySelector("#winter-controls");
   const permissionButton = document.querySelector("#winter-motion-enable");
   const status = document.querySelector("#winter-motion-status");
@@ -428,23 +428,28 @@ export function bindWinterTheme() {
     );
   };
   function synchronize() {
-    const active =
+    const visible =
       enabled &&
       appActive &&
       !document.hidden &&
       document.body.dataset.cleanMap !== "true";
+    // Keep the last snow layer in place behind a dialog. Neither the particles
+    // nor the motion sensor need to run until the last dialog closes.
+    const covered = Boolean(document.querySelector("dialog[open]"));
+    setCovered(covered);
+    if (!visible) canvas.remove();
+    const active = visible && !covered;
     if (active !== running) {
       running = active;
       if (running) {
-        document.body.append(canvas);
         lastFrame = 0;
         frame = requestAnimationFrame(paint);
       } else {
         cancelAnimationFrame(frame);
-        canvas.remove();
         detectLift = createUpwardJerkDetector(shedSnow);
       }
     }
+    if (visible && !canvas.isConnected) document.body.append(canvas);
     if (running && permitted) window.addEventListener("devicemotion", motion);
     else window.removeEventListener("devicemotion", motion);
   }
@@ -456,7 +461,8 @@ export function bindWinterTheme() {
   });
   new MutationObserver(synchronize).observe(document.body, {
     attributes: true,
-    attributeFilter: ["data-clean-map"],
+    subtree: true,
+    attributeFilter: ["data-clean-map", "open"],
   });
   permissionButton.onclick = async () => {
     permissionButton.disabled = true;

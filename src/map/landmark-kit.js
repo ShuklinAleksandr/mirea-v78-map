@@ -78,11 +78,11 @@ export function landmarkKit(name, baseY = 0) {
     w,
     h,
     lines,
-    { color = "#243951", angle = 0, background = null } = {},
+    { color = "#243951", angle = 0, background = null, nightInk = null } = {},
   ) {
     if (typeof document === "undefined") return;
     const canvas = document.createElement("canvas");
-    canvas.width = 1024;
+    canvas.width = Math.min(1024, Math.max(64, Math.round((1024 * w) / h)));
     canvas.height = Math.min(1024, Math.max(64, Math.round((1024 * h) / w)));
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -92,21 +92,36 @@ export function landmarkKit(name, baseY = 0) {
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
+    // These letters have their own light at night. Keep an untinted
+    // alpha mask so the emissive colour can change with the scene.
+    const backlit = nightInk !== null && !background;
+    ctx.fillStyle = backlit ? "#ffffff" : color;
+    if (backlit) {
+      ctx.shadowColor = "rgba(10,21,30,0.65)";
+      ctx.shadowOffsetX = 1.8;
+      ctx.shadowOffsetY = 4;
+      ctx.shadowBlur = 4.5;
+    }
     const lineHeight = canvas.height / lines.length;
     lines.forEach((text, i) => {
       ctx.font = "600 " + Math.floor(lineHeight * 0.75) + "px Arial,sans-serif";
-      ctx.fillText(text, 512, (i + 0.52) * lineHeight, 980);
+      ctx.fillText(
+        text,
+        canvas.width / 2,
+        (i + 0.52) * lineHeight,
+        canvas.width * 0.957,
+      );
     });
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({
       map,
+      color: backlit ? color : 0xffffff,
       transparent: true,
       depthWrite: false,
       toneMapped: false,
     });
-    material.userData.darkColor = 0xffffff;
+    material.userData.darkColor = backlit ? nightInk : 0xffffff;
     const label = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
     label.name = lines.join(" ");
     label.position.set(x, y, z);

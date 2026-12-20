@@ -26,6 +26,7 @@ import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surf
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
+  exactPlaceName,
   normalizePlaceQuery,
   requestedMapCategory,
   placeSuggestions,
@@ -38,6 +39,7 @@ import placeLandmarks from "../src/data/place-landmarks.json" with { type: "json
 import {
   nextRouteReadout,
   partialRouteInfo,
+  routeEstimateLabel,
   routePreviewInfo,
 } from "../src/ui/next-route.js";
 import {
@@ -46,6 +48,7 @@ import {
 } from "../src/ui/variant.js";
 import {
   viewportLayout,
+  shouldFocusRouteInput,
   measuredPortraitPadding,
   measuredLandscapePadding,
 } from "../src/ui/map-viewport.js";
@@ -224,6 +227,10 @@ function harness(file, exports, saved = {}, options = {}) {
     }
     terminate() {}
   }
+  const viewport = () => ({
+    innerWidth: sandbox.innerWidth,
+    innerHeight: sandbox.innerHeight,
+  });
   const sandbox = {
     $: element,
     escape: String,
@@ -241,9 +248,10 @@ function harness(file, exports, saved = {}, options = {}) {
     physicalLabel,
     sharedPhysicalLevel,
     numberedDestinations,
+    exactPlaceName,
     normalizePlaceQuery,
     campusEntrance,
-    campusHasRoutes,
+    campusHasRoutes: (id) => id === "a" || id === "b" || campusHasRoutes(id),
     requestedMapCategory,
     placeSuggestions,
     placeLocation,
@@ -251,6 +259,7 @@ function harness(file, exports, saved = {}, options = {}) {
     placeLandmarks,
     nextRouteReadout,
     partialRouteInfo,
+    routeEstimateLabel,
     routePreviewInfo,
     watchCampusWinter: (onChange) => onChange(false),
     isNextInterface: () => options.nextInterface === true,
@@ -297,11 +306,8 @@ function harness(file, exports, saved = {}, options = {}) {
     },
     innerWidth: options.width ?? 390,
     innerHeight: options.height ?? 844,
-    viewportLayout: () =>
-      viewportLayout({
-        innerWidth: sandbox.innerWidth,
-        innerHeight: sandbox.innerHeight,
-      }),
+    viewportLayout: () => viewportLayout(viewport()),
+    shouldFocusRouteInput: (event) => shouldFocusRouteInput(event, viewport()),
     portraitMapPadding: () =>
       measuredPortraitPadding(
         sandbox.innerWidth,
@@ -931,6 +937,16 @@ test("opening a new route shows destination suggestions with both fields availab
   assert.match(list.innerHTML, /Г-209/);
   assert.match(list.innerHTML, /Г-210/);
   assert.doesNotMatch(list.innerHTML, /data-current-origin/);
+});
+
+test("tapping the route button on a tablet keeps suggestions visible without a keyboard", () => {
+  const h = routeHarness();
+  h.clear();
+  h.setViewport(1032, 1244);
+  h.element("#route-to").focus = () => assert.fail("unexpected focus");
+  h.element("#route-open").onclick({ pointerType: "touch", detail: 1 });
+  assert.equal(h.element("#route-results").hidden, false);
+  assert.deepEqual({ ...h.getEndpoints() }, { from: null, to: null });
 });
 
 test("desktop route opening focuses the required field without changing the endpoints", () => {
@@ -1981,6 +1997,13 @@ test("resizing a paused guidance panel updates padding without returning from an
   h.tick(100);
   h.pauseGuidance();
   const distance = h.guidanceCalls.at(-1).distance;
+  const instruction = h.element("#route-dock-instruction");
+  const currentInstruction = instruction.textContent;
+  let announcements = 0;
+  Object.defineProperty(instruction, "textContent", {
+    get: () => currentInstruction,
+    set: () => announcements++,
+  });
   h.element(".sidebar").getBoundingClientRect = () => ({
     top: 400,
     bottom: 844,
@@ -1991,6 +2014,11 @@ test("resizing a paused guidance panel updates padding without returning from an
   });
   h.resize();
   assert.equal(h.guidanceOptions.at(-1).padding.bottom, 456);
+  assert.equal(
+    announcements,
+    0,
+    "measuring the dock must not rewrite its live instruction",
+  );
   assert.equal(h.guidanceCalls.at(-1).distance, distance);
   assert.equal(h.animationFrames.size, 0);
   const callCount = h.guidanceCalls.length;
@@ -3521,6 +3549,45 @@ test("Done, Escape and Android Back exit focused editing without rewriting the f
     assert.equal(h.document.body.dataset.inputEditing, "true");
     assert.equal(input.value, "Черновик");
   }
+});
+
+test("floating search responds to keyboard and viewport zoom and closes on the shade", () => {
+  const viewport = Object.assign(new EventTarget(), {
+    scale: 1,
+    height: 956,
+    offsetTop: 0,
+  });
+  const h = experienceHarness(undefined, viewport, { width: 440, height: 956 });
+  const input = h.element("#search");
+  const sidebar = h.element(".sidebar");
+  const shade = h.element("#editor-shade");
+  input.value = "Г-209";
+  input.dispatch("focus");
+  assert.equal(sidebar.dataset.floatingEditor, "true");
+  for (const [height, scale, floating] of [
+    [455, 1, true],
+    [265, 1, false],
+    [130, 1, false],
+    [455, 1.5, false],
+    [455, 1, true],
+  ]) {
+    Object.assign(viewport, { height, scale });
+    viewport.dispatchEvent(new Event("resize"));
+    assert.equal(sidebar.dataset.floatingEditor, String(floating));
+    assert.equal(sidebar.dataset.editingField, "search");
+  }
+  let prevented = false;
+  shade.dispatch("pointerdown", {
+    preventDefault: () => {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, true);
+  shade.dispatch("click");
+  assert.equal(sidebar.dataset.floatingEditor, "false");
+  assert.equal(h.document.body.dataset.inputEditing, "false");
+  assert.equal(h.getSheetState(), "peek");
+  assert.equal(input.value, "Г-209");
 });
 
 test("a tap on Done stays in place until click when Safari blurs the input", () => {

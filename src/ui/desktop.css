@@ -54,14 +54,30 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 8px;
     font-weight: 650;
     font-size: 14px;
   }
+  #desktop-search kbd {
+    display: none;
+  }
+  @media (pointer: fine) {
+    #desktop-search kbd {
+      display: grid;
+      place-items: center;
+      min-width: 22px;
+      min-height: 22px;
+      border-radius: 6px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font: 500 13px/1 system-ui;
+    }
+  }
   #desktop-collapse {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     color: var(--muted);
   }
   .sidebar-scroll {

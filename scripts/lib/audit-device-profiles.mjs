@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { devices } from "playwright-core";
+import { assertV78Approach } from "./audit-entry-view.mjs";
 import { checkControlLayout } from "./audit-control-layout.mjs";
-import { checkCategoryPins } from "./audit-campus-feedback.mjs";
+import {
+  checkCategoryPins,
+  revealMapControlsOnIdle,
+} from "./audit-campus-feedback.mjs";
 
 // Use Playwright's browser viewport, DPR, touch emulation and UA for each
 // variant. Keep covers and inner screens as separate profiles.
@@ -131,6 +137,47 @@ async function inspect(page, stage) {
         )
       )
         errors.push("unrelated stair actions on a same-floor walk");
+      if (stage === "campus overview") {
+        const { scene } = window.__atlas;
+        const badges = document.querySelectorAll(".map-label.building");
+        const buildings = Object.keys(scene.buildingCenters);
+        if (!buildings.length || badges.length !== buildings.length)
+          errors.push("incomplete campus overview");
+        for (const badge of badges) {
+          const { x, y, width, height } = badge.getBoundingClientRect();
+          const name = "Корпус " + badge.dataset.id;
+          if ((badge.getAttribute("aria-label") || badge.textContent) !== name)
+            errors.push(name + " lost its accessible name");
+          const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+          // Chromium can project 32 CSS pixels as 31.999992 on a foldable.
+          if (
+            !badge.contains(hit) ||
+            badge.offsetWidth < 32 ||
+            badge.offsetHeight < 32 ||
+            Math.min(width, height) < 31.99
+          )
+            errors.push(name + " hidden or blocked");
+        }
+        const { left, top, right, bottom } = scene.lastFitPadding;
+        const point = scene.camera.position.clone();
+        const pts = scene.lastFitOptions?.fitPoints || [];
+        if (!pts.length) errors.push("missing campus silhouette");
+        for (const p of pts) {
+          point.set(...p).project(scene.camera);
+          const x = ((1 + point.x) * innerWidth) / 2,
+            y = ((1 - point.y) * innerHeight) / 2;
+          if (
+            Math.abs(point.z) >= 1 ||
+            x < left - 1 ||
+            x > innerWidth - right + 1 ||
+            y < top - 1 ||
+            y > innerHeight - bottom + 1
+          ) {
+            errors.push("campus clipped by map controls");
+            break;
+          }
+        }
+      }
       if (stage === "floor") {
         const { scene } = window.__atlas;
         const viewport = scene.renderer.domElement.getBoundingClientRect();
@@ -165,17 +212,30 @@ async function inspect(page, stage) {
           );
         }
         if (coverage < 0.76) errors.push("whole floor is too small");
-        for (const mark of document.querySelectorAll(
-          ".map-label.wing-number",
-        )) {
-          if (!mark.getClientRects().length) continue;
+        const marks = [...document.querySelectorAll(".map-label.wing-number")];
+        const letters = marks
+          .map((mark) => mark.textContent)
+          .sort()
+          .join("");
+        if (letters !== "АБВГДЕИ") errors.push("unexpected wings " + letters);
+        const minBadge =
+          innerWidth < 380 && innerHeight < 340
+            ? 32
+            : innerHeight < 330 || (innerWidth < 356 && innerHeight < 510)
+              ? 38
+              : 44;
+        for (const mark of marks) {
+          if (!mark.getClientRects().length) {
+            errors.push("hidden wing " + mark.textContent);
+            continue;
+          }
           const r = mark.getBoundingClientRect();
           if (
             // A fractional transform can turn 44px into 43.9999847px.
-            mark.offsetWidth < 44 ||
-            mark.offsetHeight < 44 ||
-            r.width < 43.99 ||
-            r.height < 43.99 ||
+            mark.offsetWidth < minBadge ||
+            mark.offsetHeight < minBadge ||
+            r.width < minBadge - 0.01 ||
+            r.height < minBadge - 0.01 ||
             !mark.contains(
               document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
             )
@@ -213,6 +273,7 @@ async function inspect(page, stage) {
   assert.deepEqual(issues, [], stage + " " + issues.join(", "));
 }
 async function throughProfile(page, url, name, theme, check) {
+  await revealMapControlsOnIdle(page);
   const open = async (hash) => {
     // Opening the next deep link changes the hash first. The app reloads
     // the document, so readiness belongs to that new document only.
@@ -242,6 +303,7 @@ async function throughProfile(page, url, name, theme, check) {
     "Pixel 10 Pro XL",
     "Galaxy S24",
     "Galaxy Z Fold 7 Cover",
+    "Galaxy Z Flip 6 Cover",
     "iPhone 17 Pro Max",
     "iPhone Air",
     "iPad Pro 11",
@@ -274,10 +336,30 @@ async function throughProfile(page, url, name, theme, check) {
       () => window.__atlas.scene.viewportWidth === innerWidth,
     );
   }
-  await open("campus=v-78&view=floor&floor=v-78-floor2&projection=3d");
+  for (const campus of ["mp-1", "v-86", "v-78"]) {
+    await open("campus=" + campus + "&projection=building&view=overview");
+    await check("campus overview", campus);
+  }
+  await tap("#entrance-view");
+  await check("main entrance");
+  await assertV78Approach(page, name);
+  if (rotate) {
+    for (const key of [name + " landscape", name]) {
+      await page.setViewportSize(devices[key].viewport);
+      await page.waitForFunction(
+        () => window.__atlas.scene.viewportWidth === innerWidth,
+      );
+      await assertV78Approach(page, key);
+    }
+  }
+  await tap("#entrance-view");
   await page.waitForFunction(
     () => window.__atlas.state.floor?.id === "v-78-floor2",
   );
+  await ready(page);
+  assert.equal(await page.evaluate(() => window.__atlas.scene.plan), false);
+  await check("lobby");
+  await tap("#fit");
   await check("floor");
   await open(
     "campus=v-78&view=floor&floor=v-78-floor2&projection=3d&room=v-78--floor-2--9yb",
@@ -293,7 +375,9 @@ async function throughProfile(page, url, name, theme, check) {
     ]) {
       await page.setViewportSize(devices[key].viewport);
       await page.waitForFunction(
-        () => window.__atlas.scene.host.clientWidth === innerWidth,
+        () =>
+          window.__atlas.scene.viewportWidth === innerWidth &&
+          window.__atlas.scene.viewportHeight === innerHeight,
       );
       await check(stage);
     }
@@ -356,10 +440,30 @@ export async function checkDeviceProfiles(browser, engine, url) {
       d.defaultBrowserType === engine && families[engine]?.test(name),
   );
   assert.ok(profiles.length > 0, "No mobile profiles available for " + engine);
+  const theme =
+    process.env.UI_TEST_SCHEME || (engine === "chromium" ? "dark" : "light");
+  assert.ok(
+    ["light", "dark"].includes(theme),
+    "UI_TEST_SCHEME must be light or dark",
+  );
+  const output = process.env.UI_TEST_SCREENSHOTS;
+  if (output) {
+    await mkdir(join(output, theme), { recursive: true });
+    const sizes = profiles.map(([name, p], index) => ({
+      name,
+      index,
+      engine,
+      dpr: p.deviceScaleFactor,
+      ...p.viewport,
+    }));
+    await writeFile(
+      join(output, engine + ".json"),
+      JSON.stringify(sizes, null, 2),
+    );
+  }
   let count = 0;
   const failures = [];
-  for (const [name, profile] of profiles) {
-    const theme = engine === "chromium" ? "dark" : "light";
+  for (const [index, [name, profile]] of profiles.entries()) {
     const page = await browser.newPage({
       ...profile,
       reducedMotion: "reduce",
@@ -370,11 +474,32 @@ export async function checkDeviceProfiles(browser, engine, url) {
     page.on("pageerror", (err) => jsErrors.push(err.message));
     page.setDefaultTimeout(15000);
     try {
-      await throughProfile(page, url, name, theme, async (label) => {
-        stage = label;
-        await inspect(page, label);
-        count++;
-      });
+      await throughProfile(
+        page,
+        url,
+        name,
+        theme,
+        async (label, key = label) => {
+          stage = label;
+          await inspect(page, label);
+          if (
+            output &&
+            !["rotated building", "rotated", "restored", "arrived"].includes(
+              label,
+            )
+          ) {
+            const file =
+              engine + "-" + index + "-" + key.replaceAll(" ", "-") + ".jpg";
+            await page.screenshot({
+              path: join(output, theme, file),
+              scale: "css",
+              quality: 83,
+              animations: "disabled",
+            });
+          }
+          count++;
+        },
+      );
       assert.deepEqual(jsErrors, [], "Script errors: " + jsErrors.join(", "));
       console.log("PASS", name, profile.viewport);
     } catch (error) {

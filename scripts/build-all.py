@@ -18,7 +18,8 @@ def main():
         'build-exterior-hall.py','build-exterior-context.py','build-campus-sites.py','build-campus-massing.py','build-photo-details.py','check-data.py',
         'check-stair-layouts.py','check-exterior-connections.py','build-routing.py','build-route-landmarks.py']
     for name in scripts:
-        command=[sys.executable,str(ROOT/'scripts'/name)]
+        # Source JSON contains Cyrillic even on systems using a legacy locale.
+        command=[sys.executable,'-X','utf8',str(ROOT/'scripts'/name)]
         if name=='build-data.py' and args.from_archives:
             command.append('--from-archives')
             if args.archives_dir:command.extend(['--archives-dir',str(args.archives_dir.resolve())])
@@ -30,5 +31,6 @@ def main():
 if __name__=='__main__':
     try:main()
     except subprocess.CalledProcessError as exc:
-        print(f'Data pipeline stopped: {Path(exc.cmd[1]).name} exited with code {exc.returncode}.',file=sys.stderr)
+        name=next((Path(arg).name for arg in exc.cmd if arg.endswith(('.py', '.mjs'))), exc.cmd[0])
+        print(f'Data pipeline stopped: {name} exited with code {exc.returncode}.',file=sys.stderr)
         raise SystemExit(exc.returncode)

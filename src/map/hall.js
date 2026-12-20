@@ -1,3 +1,4 @@
+import { addPortal, addPortalFlags } from "./vernadsky78-portal.js";
 import { finishGlass } from "./facade-finishes.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -6,7 +7,7 @@ import {
   getIndoorDisplayGeometry,
 } from "./indoor-overrides.js";
 import { subtractWallSpans, wallSpans } from "./wall-spans.js";
-import { createExteriorMosaic } from "./exterior-mosaic.js";
+import { createExteriorMosaic, mosaicCladding } from "./exterior-mosaic.js";
 
 const wallMaterial = (color, options = {}) =>
   new THREE.MeshStandardMaterial({
@@ -167,30 +168,59 @@ function entranceFasciaTexture(detail) {
   const context = canvas.getContext("2d");
   if (!context) return null;
   if (!detail) context.scale(0.5, 0.5);
-  const stone = ["#9299a0", "#999fa5", "#949ca4", "#9ba3aa"];
-  context.fillStyle = "#748089";
+  const stone = ["#93979e", "#989ca3", "#959aa1", "#9aa0a7"];
+  context.fillStyle = "#717881";
   context.fillRect(0, 0, 1536, 96);
   for (let row = 0; row < 3; row++)
-    for (let col = 0; col < 32; col++) {
+    for (let col = 0; col < 48; col++) {
       context.fillStyle =
         stone[(col * 7 + row * 3 + (col >> 2)) % stone.length];
-      context.fillRect(col * 48, row * 32, 47, 31);
+      context.fillRect(col * 32, row * 32, 31.32, 31.05);
     }
-  context.font = "700 49px Arial, sans-serif";
+  const shade = context.createLinearGradient?.(0, 0, 0, 96);
+  if (shade) {
+    shade.addColorStop(0, "#ecf4ff47");
+    shade.addColorStop(0.33, "#ecf4ff15");
+    shade.addColorStop(1, "#30354420");
+    context.fillStyle = shade;
+    context.fillRect(0, 0, 1536, 96);
+  }
+  context.font = "800 35px Arial, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
   const title = "МИРЭА – РОССИЙСКИЙ ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ";
-  context.fillStyle = "#535757";
-  context.fillText(title, 771, 55, 1160);
-  context.fillStyle = "#f8df9b";
-  context.fillText(title, 768, 50, 1160);
+  const gold = context.createLinearGradient?.(0, 33, 0, 61);
+  if (gold) {
+    gold.addColorStop(0, "#fff4bf");
+    gold.addColorStop(0.5, "#f1cc7d");
+    gold.addColorStop(0.61, "#ffe3a2");
+    gold.addColorStop(1, "#ce9e54");
+  }
+  for (const [x, y, tint] of [
+    [3, 5, "#45464880"],
+    [2, 3, "#504735"],
+    [1, 1, "#937747"],
+    [0, 0, gold || "#f9de99"],
+  ]) {
+    context.fillStyle = tint;
+    context.fillText(title, 772 + x, 49 + y, 928);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
 }
 
-function addEntranceFascia(group, hall, frontage, top, canopyBase, detail) {
+function addEntranceFascia(
+  group,
+  hall,
+  frontage,
+  top,
+  canopyBase,
+  detail,
+  metal,
+  stone,
+) {
   const overhang = hall.canopy?.overhang || 0;
   const normals = frontage.map(({ normal }) => normal);
   const offset = (point, before, after) => {
@@ -205,7 +235,7 @@ function addEntranceFascia(group, hall, frontage, top, canopyBase, detail) {
   for (const [i, { a, b, length, normal }] of frontage.entries()) {
     const left = offset(a, normals[i - 1] || normal, normal);
     const right = offset(b, normal, normals[i + 1] || normal);
-    const geometry = quad(left, right, canopyBase - 0.26, top + 0.17, normal);
+    const geometry = quad(left, right, canopyBase - 1.24, top + 0.21, normal);
     const u0 = distance / total;
     distance += length;
     const u1 = distance / total;
@@ -217,6 +247,21 @@ function addEntranceFascia(group, hall, frontage, top, canopyBase, detail) {
       ),
     );
     strips.push(geometry);
+    metal.push(
+      boxOnSegment(left, right, top + 0.224, 0.055, 0.134, normal, -0.01),
+      boxOnSegment(left, right, canopyBase - 1.25, 0.048, 0.109, normal, -0.01),
+    );
+    stone.push(
+      boxOnSegment(
+        left,
+        right,
+        canopyBase - 0.622,
+        1.215,
+        overhang,
+        normal,
+        -overhang / 2 - 0.049,
+      ),
+    );
   }
   const map = entranceFasciaTexture(detail);
   const material = wallMaterial(map ? 0xffffff : 0x979fa6, {
@@ -231,80 +276,6 @@ function addEntranceFascia(group, hall, frontage, top, canopyBase, detail) {
   mesh.userData = {
     exteriorFeature: hall.id,
     exteriorRole: "entrance-fascia",
-    approximate: true,
-  };
-  group.add(mesh);
-}
-
-function addEntranceFlags(group, hall, frontage, roofHeight, frames) {
-  const total = frontage.reduce((sum, { length }) => sum + length, 0);
-  const palette = [[0xbe2c36], [0xf4f3eb, 0x2255a1, 0xb72535], [0x245e9c]];
-  const positions = [],
-    colors = [];
-  for (const [fraction, flags] of [
-    [0.34, [0, 1, 2]],
-    [0.62, [0, 2]],
-  ]) {
-    for (const [i, flag] of flags.entries()) {
-      let distance = total * fraction + i * 0.9;
-      const segment = frontage.find(({ length }) => {
-        if (distance <= length) return true;
-        distance -= length;
-        return false;
-      });
-      if (!segment) continue;
-      const { a, b, normal, length } = segment;
-      const dx = (b[0] - a[0]) / length,
-        dz = (b[1] - a[1]) / length;
-      const x = a[0] + dx * distance - normal[0] * 0.46,
-        z = a[1] + dz * distance - normal[1] * 0.46;
-      const poleTop = roofHeight + 2.05 + i * 0.13;
-      const pole = new THREE.BoxGeometry(0.07, poleTop - roofHeight, 0.07)
-        .toNonIndexed()
-        .translate(x, (roofHeight + poleTop) / 2, z);
-      frames.push(pole);
-      for (const [stripe, color] of palette[flag].entries()) {
-        const stripes = palette[flag].length;
-        const tint = new THREE.Color(color);
-        const point = (u, v) => {
-          const wave = Math.sin(u * Math.PI * 2) * u * 0.3;
-          return [
-            x + dx * u * 1.26 + normal[0] * wave,
-            poleTop - 0.08 - (v * 0.85) / stripes - u * 0.2,
-            z + dz * u * 1.26 + normal[1] * wave,
-          ];
-        };
-        for (let j = 0; j < 4; j++) {
-          const left = j / 4,
-            right = (j + 1) / 4;
-          const a = point(left, stripe),
-            b = point(right, stripe),
-            c = point(right, stripe + 1),
-            d = point(left, stripe + 1);
-          positions.push(...a, ...b, ...c, ...a, ...c, ...d);
-          for (let vertex = 0; vertex < 6; vertex++)
-            colors.push(tint.r, tint.g, tint.b);
-        }
-      }
-    }
-  }
-  if (!positions.length) return;
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  const material = new THREE.MeshBasicMaterial({
-    vertexColors: true,
-    side: THREE.DoubleSide,
-  });
-  material.userData.darkColor = 0xe5e9f0;
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = "Главный вход · группы флагов";
-  mesh.userData = {
-    exteriorFeature: hall.id,
-    exteriorRole: "entrance-flags",
     approximate: true,
   };
   group.add(mesh);
@@ -388,6 +359,91 @@ function finishRoofSurface(mesh) {
   mesh.material.map = map;
 }
 
+// The glass transom runs under the entire frieze. The two shorter openings
+// sit in the pale fields, distinct from the ribbon windows on either wing.
+function addMosaicSkin(
+  skin,
+  { highWall, roofs, glazing, darkBands, frames },
+  detail,
+) {
+  const edges = skin.visibleTopWallSegments;
+  for (const [i, { a, b, base, top, outwardNormal: n }] of edges.entries()) {
+    const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    highWall.push(quad(a, b, skin.bottom, top + 0.12, n));
+    // Close the parapet behind the curved face at the roof level of A.
+    const inset = 3.63;
+    const back = ([x, z]) => [x, z - inset];
+    const cap = new THREE.ShapeGeometry(
+      shape({ points: [a, b, back(b), back(a)] }),
+    ).toNonIndexed();
+    cap.rotateX(-Math.PI / 2);
+    cap.translate(0, top + 0.104, 0);
+    roofs.push(cap);
+    if (i === 0)
+      highWall.push(quad(back(a), a, skin.bottom, top + 0.12, [-1, 0]));
+    if (i === edges.length - 1)
+      highWall.push(quad(b, back(b), skin.bottom, top + 0.12, [1, 0]));
+    darkBands.push(
+      boxOnSegment(a, b, top + 0.132, 0.12, 0.238, n, 0.017),
+      boxOnSegment(a, b, base - 0.108, 0.12, 0.15, n, 0.034),
+      boxOnSegment(a, b, skin.bottom + 0.373, 0.129, 0.135, n, 0.037),
+    );
+    const bottom = skin.bottom + 0.42,
+      upper = base - 0.136;
+    glazing.push(quad(a, b, bottom, upper, n, 0.046));
+    const segments = Math.max(
+      1,
+      Math.round((b[0] - a[0]) / (detail ? 1.13 : 2.33)),
+    );
+    for (let k = 0; k < segments; k++) {
+      const t = k / segments;
+      frames.push(
+        boxOnSegment(
+          at(t - 0.001),
+          at(t + 0.001),
+          (upper + bottom) / 2,
+          upper - bottom,
+          0.066,
+          n,
+          0.08,
+          0.068,
+        ),
+      );
+    }
+  }
+  for (const x of [36.78, 62.17]) {
+    // Interpolate across joins when a window straddles a break in the arc.
+    for (const { a, b, base, outwardNormal: n } of edges) {
+      const l = Math.max(a[0], x - 1.09),
+        r = Math.min(b[0], x + 1.09);
+      if (r <= l) continue;
+      const at = (u) => [
+        u,
+        a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]),
+      ];
+      const p = at(l),
+        q = at(r);
+      darkBands.push(quad(p, q, base + 1.34, base + 2.55, n, 0.115));
+      glazing.push(quad(p, q, base + 1.46, base + 2.462, n, 0.148));
+      frames.push(boxOnSegment(p, q, base + 1.345, 0.108, 0.25, n, 0.12));
+      for (const mid of [x - 1.058, x, x + 1.058]) {
+        if (mid >= l && mid < r)
+          frames.push(
+            boxOnSegment(
+              at(mid - 0.032),
+              at(mid + 0.032),
+              base + 1.912,
+              1.08,
+              0.066,
+              n,
+              0.176,
+            ),
+          );
+      }
+    }
+  }
+}
+
 /**
  * The wide entrance pavilion is separate from the source interiors.
  * Remove hall.replaceShellOverrideIds from the generic exterior first.
@@ -451,6 +507,8 @@ export function createEntranceHall(
       high = segment.top ?? top - 0.85;
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     glazing.push(quad(a, b, low, high, normal, 0.08));
+    if (landmarks)
+      frames.push(boxOnSegment(a, b, base + 2.36, 0.063, 0.085, normal, 0.127));
     // Mullion count is a display subdivision, not a claim about the actual glazing.
     const divisions = Math.max(1, Math.round(length / 2.2));
     for (let i = 0; i <= divisions; i++) {
@@ -477,7 +535,7 @@ export function createEntranceHall(
   }
 
   // Doors follow the known entrance edge. Their division is deliberately schematic.
-  if (hall.entranceFrontSegment) {
+  if (!landmarks && hall.entranceFrontSegment) {
     const { a, b } = hall.entranceFrontSegment;
     const normal = normalAwayFromPolygon(a, b, hall.lowPolygon);
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -539,30 +597,29 @@ export function createEntranceHall(
     });
     if (frontage.length) {
       if (photoDetail) addRoofFittings(hall, frames, darkBands);
-      addEntranceFascia(group, hall, frontage, top, canopyBase, photoDetail);
-      addEntranceFlags(group, hall, frontage, hall.roof?.height ?? top, frames);
+      addEntranceFascia(
+        group,
+        hall,
+        frontage,
+        top,
+        canopyBase,
+        photoDetail,
+        darkBands,
+        walls,
+      );
+      addPortalFlags(hall, group, hall.roof?.height ?? top);
     }
-    const { a, b } = hall.entranceFrontSegment;
-    const normal = normalAwayFromPolygon(a, b, hall.lowPolygon);
-    const divisions = Math.max(
-      2,
-      Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.4),
+    const wallBox = ([x, , z], [X, , Z], y, h, d) =>
+      boxOnSegment([x, z], [X, Z], y, h, d, [0, 0]);
+    addPortal(
+      hall,
+      group,
+      wallBox,
+      walls,
+      frames,
+      photoDetail,
+      canopyBase - 1.24,
     );
-    const supportTop = canopyBase - 0.24;
-    for (let i = 0; i <= divisions; i++) {
-      const t = i / divisions;
-      const x = a[0] + (b[0] - a[0]) * t;
-      const z = a[1] + (b[1] - a[1]) * t;
-      const pier = new THREE.BoxGeometry(0.5, supportTop - base, 0.44)
-        .toNonIndexed()
-        .rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]))
-        .translate(
-          x + normal[0] * 0.25,
-          (supportTop + base) / 2,
-          z + normal[1] * 0.25,
-        );
-      walls.push(pier);
-    }
   }
 
   if (canopyWalls.length) {
@@ -575,28 +632,35 @@ export function createEntranceHall(
     geometry.translate(0, canopyBase, 0);
     darkBands.push(geometry);
   }
-  // The rear boundary of the low pavilion can lie inside the upper A envelope.
-  // Prefer its actual visible facade edges, derived from exterior height bands.
-  for (const segment of hall.visibleTopWallSegments ||
-    hall.topWallSegments ||
-    []) {
-    let normal = segment.outwardNormal?.slice();
-    if (!normal) {
-      normal = normalAwayFromPolygon(segment.a, segment.b, hall.lowPolygon);
-      normal[0] *= -1;
-      normal[1] *= -1;
-    }
-    highWall.push(
-      quad(
-        segment.a,
-        segment.b,
-        segment.base ?? top,
-        segment.top ?? 18,
-        normal,
-        0.08,
-      ),
+  const cladding = landmarks ? mosaicCladding(hall) : null;
+  if (cladding)
+    addMosaicSkin(
+      cladding,
+      { highWall, roofs, glazing, darkBands, frames },
+      photoDetail,
     );
-  }
+  else
+    // Plain mode uses only the visible boundaries of the source shells.
+    for (const segment of hall.visibleTopWallSegments ||
+      hall.topWallSegments ||
+      []) {
+      let normal = segment.outwardNormal?.slice();
+      if (!normal) {
+        normal = normalAwayFromPolygon(segment.a, segment.b, hall.lowPolygon);
+        normal[0] *= -1;
+        normal[1] *= -1;
+      }
+      highWall.push(
+        quad(
+          segment.a,
+          segment.b,
+          segment.base ?? top,
+          segment.top ?? 18,
+          normal,
+          0.08,
+        ),
+      );
+    }
 
   const surfaces = [
     addBatch(
@@ -662,7 +726,7 @@ export function createEntranceHall(
   }
   if (landmarks && surfaces[3])
     surfaces[3].material.userData.darkColor = 0x9caab5;
-  const mosaic = landmarks ? createExteriorMosaic(hall) : null;
+  const mosaic = landmarks ? createExteriorMosaic(cladding || hall) : null;
   if (mosaic) group.add(mosaic);
   return { group, pickables: surfaces.filter(Boolean) };
 }

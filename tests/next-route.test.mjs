@@ -148,6 +148,45 @@ test("progress counts the accepted mapped path across sections without inventing
   );
 });
 
+test("schematic progress follows steps, including consecutive stairs at one position", () => {
+  const steps = [
+    { kind: "start" },
+    { kind: "passage" },
+    { kind: "stairs", targetFloorId: "first" },
+    { kind: "stairs", targetFloorId: "second" },
+    { kind: "arrive" },
+  ];
+  const options = {
+    route: {
+      schematic: true,
+      start: { label: "Главный вход" },
+      end: { label: "Б-410" },
+      steps,
+    },
+    automatic: false,
+    guide: { sections: [{ length: 100 }, { length: 5 }] },
+    manualProgress: { sectionIndex: 0, distance: 96 },
+  };
+  for (const stepIndex of [0, 1, 2, 3, 2, 3, 4]) {
+    const { progress } = view({ ...options, stepIndex });
+    assert.equal(progress.percent, stepIndex * 25);
+    assert.equal(progress.valueText, `Шаг ${stepIndex + 1} из 5`);
+    assert.equal(progress.label, "Шаги маршрута");
+    assert.equal(progress.completed, "Начало");
+    assert.equal(progress.remaining, "Финиш");
+  }
+  assert.equal(view({ ...options, guiding: false }).progress, null);
+  assert.equal(
+    view({ ...options, route: { schematic: true, steps: [steps[0]] } })
+      .progress,
+    null,
+  );
+  assert.match(
+    view({ ...options, previewing: true }).progress.completed,
+    /Просмотрено/,
+  );
+});
+
 test("manual steps and demonstration expose progress without claiming the user walked it", () => {
   const guide = { sections: [{ length: 60 }, { length: 30 }] };
   const manualProgress = { sectionIndex: 1, distance: 15 };

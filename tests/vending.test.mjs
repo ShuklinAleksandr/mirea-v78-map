@@ -1,10 +1,11 @@
+import { withPublicStops } from "../src/data/hall-stops.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  vendingStops,
+  vendingStops as allStops,
+  cyberVending,
   vendingStop,
-  withVendingStops,
 } from "../src/data/vending.js";
 import { foodGuide } from "../src/data/area-guides.js";
 import {
@@ -18,6 +19,7 @@ import { manualPlaceLocation } from "../src/data/user-location.js";
 import { rankNearbyPlaces } from "../src/data/nearby-places.js";
 import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
+import { vendingFocus } from "../src/map/vending-machine.js";
 
 const read = (file) =>
   JSON.parse(
@@ -29,6 +31,7 @@ const read = (file) =>
 const graph = read("routing/v-86");
 const floor = read("campuses/v-86/v-86-floor1");
 const entrance = "v-86--floor-3--2ni";
+const vendingStops = allStops.filter((v) => v.campusId === graph.campusId);
 const [k, l] = vendingStops;
 const records = [
   ...read("search-index").filter((r) => r.campusId === "v-86"),
@@ -88,7 +91,7 @@ test("Food shows all photographed stops while requests for one type are specific
 test("Food references without a measured location can only open a general area", () => {
   assert.equal(foodGuide("s-20"), null);
   assert.equal(foodGuide("v-86", { vending: true }), null);
-  assert.deepEqual(foodGuide("v-78", { vending: true }).areas, []);
+  assert.equal(foodGuide("v-78", { vending: true }).areas[0].level, 1);
   for (const [id, opts] of [
     ["v-78", { brand: true }],
     ["mp-1", {}],
@@ -118,9 +121,44 @@ test("Both cabinet banks and their approach points are in the photographed corri
   }
 });
 
+test("vending close-ups face the controls and keep both the bank and walking point in frame", () => {
+  for (const stop of allStops) {
+    const {
+      bounds: [left, near, right, far],
+      direction: [x, , z],
+    } = vendingFocus(stop);
+    const { machineAngle, center, machine } = stop;
+    const c = Math.cos(machineAngle),
+      s = Math.sin(machineAngle);
+    assert.ok((s * x + c * z) / Math.hypot(x, z) > 0.9, stop.id);
+    for (const [point, margin] of [
+      [center, 0.6],
+      [machine, 1.1],
+    ]) {
+      assert.ok(
+        point[0] - left >= margin && right - point[0] >= margin,
+        stop.id,
+      );
+      assert.ok(point[1] - near >= margin && far - point[1] >= margin, stop.id);
+    }
+    // The displayed footprints must not span a doorway or cut through a wall.
+    const floor = read(`campuses/${stop.campusId}/${stop.floorId}`);
+    const poly = floor.polygons.find((p) => p.id === stop.approach.area);
+    for (const u of [-0.95, 0, 0.95])
+      for (const v of [-0.34, 0.45])
+        assert.ok(
+          pointInLocationPolygon(
+            [machine[0] + u * c + v * s, machine[1] - u * s + v * c],
+            poly,
+          ),
+          stop.id,
+        );
+  }
+});
+
 test("The added approach preserves the source distance, geometry and original graph", () => {
   const before = JSON.stringify(graph);
-  const extended = withVendingStops(graph);
+  const extended = withPublicStops(graph);
   assert.equal(extended.rooms[l.id].nodeId, l.approach.node);
   assert.equal(extended.nodes.length, graph.nodes.length + 1);
   const edges = extended.edges.slice(graph.edges.length);
@@ -163,13 +201,13 @@ test("Changed, blocked or one-way source corridors never acquire a new approach"
       ),
     },
   ])
-    assert.equal(withVendingStops(source).rooms[k.id], undefined);
+    assert.equal(withPublicStops(source).rooms[k.id], undefined);
   const route = findIRouteOptions(graph, entrance, k, {
     blockedEdgeIds: [k.approach.edge],
   });
   assert.equal(route.code, "endpoint-unavailable");
   assert.equal(
-    withVendingStops({
+    withPublicStops({
       ...graph,
       nodes: graph.nodes.filter((n) => n.id !== l.approach.node),
     }).rooms[l.id],
@@ -243,4 +281,93 @@ test("Nearby results use the same path distances as a route to either bank", () 
     const route = findIRouteOptions(graph, origin, other.room);
     assert.ok(Math.abs(route.distanceMeters - other.distanceMeters) < 0.00001);
   }
+});
+
+test("В-78 food and vending include the И hall, never a new passage", () => {
+  const source = read("routing/v-78");
+  const first = read("campuses/v-78/v-78-floor1");
+  const places = [...read("search-index"), ...allStops].filter(
+    (p) => p.campusId === "v-78",
+  );
+  for (const query of [
+    "автоматы",
+    "вендинг",
+    "автомат с едой",
+    "автоматы в холле и",
+  ]) {
+    assert.deepEqual(
+      findPlaces(places, { query }).map((p) => p.id),
+      [cyberVending.id],
+      query,
+    );
+  }
+  assert.ok(
+    findPlaces(places, { category: "cafeteria" }).some(
+      (p) => p.id === cyberVending.id,
+    ),
+  );
+  assert.deepEqual(findPlaces(places, { query: "бильярд" }), []);
+  const poly = first.polygons.find((p) => p.id === cyberVending.approach.area);
+  for (const point of [cyberVending.center, cyberVending.machine])
+    assert.ok(pointInLocationPolygon(point, poly));
+  assert.match(placeLocation(cyberVending, first).landmark, /примерно/);
+  assert.match(placeDescription(cyberVending), /могли переставить/);
+  const resolved = withPublicStops(source);
+  assert.equal(
+    resolved.rooms[cyberVending.id].nodeId,
+    cyberVending.approach.node,
+  );
+  assert.equal(resolved.nodes.length, source.nodes.length);
+  assert.equal(resolved.edges.length, source.edges.length);
+  assert.equal(resolved.rooms[k.id], undefined);
+  assert.equal(
+    withPublicStops({ ...source, source: {} }).rooms[cyberVending.id],
+    undefined,
+  );
+  assert.equal(
+    withPublicStops({
+      ...source,
+      nodes: source.nodes.map((n) =>
+        n.id === cyberVending.approach.node ? { ...n, position: [0, 0] } : n,
+      ),
+    }).rooms[cyberVending.id],
+    undefined,
+  );
+});
+
+test("Routes to the И vending hall use its public waypoint on either approach", () => {
+  const source = read("routing/v-78");
+  const first = read("campuses/v-78/v-78-floor1");
+  const main = "v-78--floor-2--9yb",
+    club = "v-78--floor-1--6h2";
+  for (const target of [cyberVending, cyberVending.id]) {
+    const result = findIRouteOptions(source, main, target);
+    assert.equal(result.ok, true);
+    assert.deepEqual(
+      result.routeOptions.map((option) => option.id),
+      ["library", "street"],
+    );
+    for (const { route } of result.routeOptions) {
+      assert.equal(route.end.roomId, cyberVending.id);
+      assert.equal(route.end.endpointKind, "vending");
+      assert.deepEqual(route.end.point, cyberVending.center);
+      assert.match(route.steps.at(-1).text, /ориентир/);
+    }
+    const back = findIRouteOptions(source, target, main);
+    assert.equal(back.ok, true);
+    assert.deepEqual(back.start.point, cyberVending.center);
+    assert.equal(findIRouteOptions(source, target, target).code, "same-place");
+  }
+  const from = read("search-index").find((p) => p.id === club);
+  const rank = rankNearbyPlaces([cyberVending], {
+    position: manualPlaceLocation(from, first, "v-78"),
+    graph: source,
+    sourceFloor: first,
+    interfaceMode: "next",
+  });
+  const route = findIRouteOptions(source, club, cyberVending);
+  assert.equal(rank.mode, "routes");
+  assert.ok(
+    Math.abs(route.distanceMeters - rank.items[0].distanceMeters) < 0.00001,
+  );
 });

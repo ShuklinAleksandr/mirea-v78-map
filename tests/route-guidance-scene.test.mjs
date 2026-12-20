@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AtlasScene } from "../src/map/scene.js";
+import { publicStops } from "../src/data/hall-stops.js";
 import { createRouteTracker } from "../src/data/route-tracking.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
@@ -121,6 +122,53 @@ function liveHarness(t, plan) {
   update([4, 0]);
   return { view, update };
 }
+
+test("Only an explicit 3D finish frames a public stop together with its approach", () => {
+  for (const stop of publicStops) {
+    const [x, z] = stop.center;
+    for (const plan of [false, true]) {
+      const view = harness(plan);
+      view.floor.id = stop.floorId;
+      view.route = {
+        ok: true,
+        end: { roomId: stop.id },
+        segments: [
+          {
+            floorId: stop.floorId,
+            points: [
+              [x - 10, z],
+              [x, z],
+            ],
+          },
+        ],
+      };
+      const routeGuide = createRouteGuidance(view.route);
+      const finish = sampleRouteGuidance(routeGuide, 0, 10);
+      const previous = sampleRouteGuidance(routeGuide, 0, 3);
+      const focus = { focusDestination: true };
+      const width = () => view.lastBounds[2] - view.lastBounds[0];
+      try {
+        view.setRouteGuidance(finish);
+        assert.ok(Math.abs(width() - 26) < 1e-8, stop.id + " width " + width());
+        view.setRouteGuidance(finish, { ...focus, keepCamera: true });
+        assert.ok(Math.abs(width() - 26) < 1e-8, stop.id + " width " + width());
+        view.setRouteGuidance({ ...finish, transition: {} }, focus);
+        assert.ok(Math.abs(width() - 26) < 1e-8, stop.id + " width " + width());
+        view.setRouteGuidance(finish, focus);
+        assert.equal(width() < 15, !plan, stop.id);
+        assert.ok(view.lastBounds[0] <= x - 3 && view.lastBounds[2] >= x);
+        view.setRouteGuidance(previous, focus);
+        assert.ok(Math.abs(width() - 26) < 1e-8, stop.id + " width " + width());
+      } finally {
+        view.setRouteGuidance(null);
+        view.model.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
+      }
+    }
+  }
+});
 
 for (const plan of [false, true]) {
   test(`live ${plan ? "2D" : "3D"} route camera faces travel without compass and respects manual zoom/pause`, (t) => {

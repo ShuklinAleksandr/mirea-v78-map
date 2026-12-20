@@ -5,6 +5,8 @@ from pathlib import Path
 from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
 
+from lib.map_output import write_map_text
+
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'public/data'
 
@@ -109,7 +111,7 @@ def main():
             'Отметка земли, высоты остекления, козырька и парапета оценочные. Число дверей и стоек не задано.',
             'lowPolygon/roofPolygons содержат общий силуэт; для нового объёма использовать volumePolygons. Существующие оболочки с replaceShellOverrideIds следует заменить, а не продублировать.']
     }
-    (DATA/'exterior-hall.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+    write_map_text(DATA/'exterior-hall.json', json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     print('Main hall:',len(selected),'source polygons;',round(low.area,2),'square source meters;',len(parts(volumes)),'volumes; no roof holes;',len(result['visibleTopWallSegments']),'visible upper facade segments')
 
 if __name__=='__main__':main()

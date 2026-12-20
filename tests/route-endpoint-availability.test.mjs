@@ -1,3 +1,5 @@
+import { withPublicStops } from "../src/data/hall-stops.js";
+import { cyberVending } from "../src/data/vending.js";
 import {
   resolveSavedMapPlace,
   resolveSavedRoutePlace,
@@ -11,7 +13,7 @@ import { stairEndpointCandidates } from "../src/data/stair-routing.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 test("map cards and the routing graph agree about every selectable V-78 anchor", () => {
-  const graph = read("../public/data/routing/v-78.json");
+  const graph = withPublicStops(read("../public/data/routing/v-78.json"));
   const floors = [0, 1, 2, 3, 4].map((i) =>
     read("../public/data/campuses/v-78/v-78-floor" + i + ".json"),
   );
@@ -36,7 +38,8 @@ test("map cards and the routing graph agree about every selectable V-78 anchor",
   }
   assert.ok(endpoints.some((p) => p.id === "v-78-floor2-area-24"));
   assert.equal(available.has("v-78-floor2-area-24"), false);
-  assert.equal(available.size, 1216);
+  assert.ok(available.has(cyberVending.id));
+  assert.equal(available.size, 1217);
   assert.equal(endpoints.length - available.size, 630);
   assert.ok(available.has("photo-stair:v78-Д-scan-v-78-floor2"));
   assert.ok(

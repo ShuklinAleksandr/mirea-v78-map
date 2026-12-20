@@ -1,3 +1,4 @@
+import { distinctStairLandings } from "./stair-search.js";
 import { hasUnmarkedDoor, numberedDestinations } from "./numbered-rooms.js";
 export const PLACE_CATEGORIES = [
   {
@@ -138,6 +139,18 @@ export function stairQuery(query) {
   return /^лестниц(?:а|ы|у)?$/u.test(searchWords(query).join(" "));
 }
 
+// A room may display its purpose before its number. Match its original
+// number before a longer neighbour (Л-036 precedes Л-036.1).
+export function exactPlaceName(place, key) {
+  if (!key) return 0;
+  if (normalizePlaceQuery(place.label) === key) return 2;
+  return place.searchAliases?.some(
+    (alias) => normalizePlaceQuery(alias) === key,
+  )
+    ? 1
+    : 0;
+}
+
 // A short fragment may match hundreds of rooms. Keep that list bounded, but
 // never cut a category or a run of exact names short on the upper floors.
 export function placeSuggestions(matches, query, limit) {
@@ -149,11 +162,7 @@ export function placeSuggestions(matches, query, limit) {
     return matches;
   const key = normalizePlaceQuery(query);
   let end = limit;
-  while (
-    key &&
-    end < matches.length &&
-    normalizePlaceQuery(matches[end].label) === key
-  )
+  while (key && end < matches.length && exactPlaceName(matches[end], key))
     end++;
   return matches.slice(0, end);
 }
@@ -170,36 +179,34 @@ export function findPlaces(
   const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
     searchWords(query).join(" "),
   );
-  return numberedDestinations(records)
-    .filter((room) => {
-      const kind = placeCategory(room);
-      if (category && kind !== category) return false;
-      if (!q) return Boolean(category);
-      // Brand searches must not relabel every cafeteria as Unifood.
-      if (foodBrand(query)) return foodBrand(room.label);
-      if (stairsOnly) return room.kind === "stairs";
-      if (machinesOnly) return room.kind === "vending";
-      if (atmOnly && room.kind === "vending") return false;
-      if (venueOnly && room.kind === "vending") return false;
-      if (queryCategory) return kind === queryCategory;
-      const terms = PLACE_CATEGORIES.find((item) => item.id === kind)?.terms;
-      return (
-        normalizePlaceQuery(room.label).includes(q) ||
-        (q.length >= 3 &&
-          room.searchAliases?.some((alias) =>
-            normalizePlaceQuery(alias).startsWith(q),
-          )) ||
-        terms?.split(" ").some((term) => normalizePlaceQuery(term).includes(q))
-      );
-    })
-    .sort(
-      (a, b) =>
-        (normalizePlaceQuery(b.label) === q) -
-          (normalizePlaceQuery(a.label) === q) ||
-        (b.floorId === floorId) - (a.floorId === floorId) ||
-        String(a.label).localeCompare(String(b.label), "ru", {
-          numeric: true,
-        }) ||
-        Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)),
+  const matches = numberedDestinations(records).filter((room) => {
+    const kind = placeCategory(room);
+    if (category && kind !== category) return false;
+    if (!q) return Boolean(category);
+    // Brand searches must not relabel every cafeteria as Unifood.
+    if (foodBrand(query)) return foodBrand(room.label);
+    if (stairsOnly) return room.kind === "stairs";
+    if (machinesOnly) return room.kind === "vending";
+    if (atmOnly && room.kind === "vending") return false;
+    if (venueOnly && room.kind === "vending") return false;
+    if (queryCategory) return kind === queryCategory;
+    const terms = PLACE_CATEGORIES.find((item) => item.id === kind)?.terms;
+    return (
+      normalizePlaceQuery(room.label).includes(q) ||
+      (q.length >= 3 &&
+        room.searchAliases?.some((alias) =>
+          normalizePlaceQuery(alias).startsWith(q),
+        )) ||
+      terms?.split(" ").some((term) => normalizePlaceQuery(term).includes(q))
     );
+  });
+  return distinctStairLandings(matches).sort(
+    (a, b) =>
+      exactPlaceName(b, q) - exactPlaceName(a, q) ||
+      (b.floorId === floorId) - (a.floorId === floorId) ||
+      String(a.label).localeCompare(String(b.label), "ru", {
+        numeric: true,
+      }) ||
+      Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)),
+  );
 }

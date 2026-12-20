@@ -1,9 +1,11 @@
+import { random } from "./surface-noise.js";
+import { wingPoint } from "./teaching-wing.js";
 import { finishGround } from "./site-finish.js";
 import { stromynkaGarden } from "./stromynka.js";
 import polygonClipping from "polygon-clipping";
 import { pointInLocationPolygon } from "../location.js";
 import { createV78Landmarks } from "./vernadsky78.js";
-import { addTrees, siteShade } from "./site-landscape.js";
+import { addTrees, siteShade, streetTreeProfile } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -47,7 +49,7 @@ function addSurface(group, name, polygons, elevation, palette, flatGeometry) {
 
 // Store transform and colour per instance. Each primitive / season costs a
 // single draw call, including car windows, lamp globes and snow-laden boughs.
-function softShadowMaterial() {
+function softShadowMaterial(tree = false) {
   const size = 32,
     pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++)
@@ -65,7 +67,7 @@ function softShadowMaterial() {
     map,
     color: 0x283735,
     transparent: true,
-    opacity: 0.33,
+    opacity: tree ? 0.21 : 0.33,
     depthWrite: false,
   });
   material.userData.darkColor = 0x263545;
@@ -92,6 +94,8 @@ function makeBatches(group) {
     box: () => new THREE.BoxGeometry(),
     cabin: cabinGeometry,
     shadow: () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    twig: () => new THREE.CylinderGeometry(0.116, 0.5, 1, 5, 1, true),
+    "tree-shadow": () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     post: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 7),
     crown: () => new THREE.IcosahedronGeometry(1, 0),
     globe: () => new THREE.SphereGeometry(1, 8, 6),
@@ -128,7 +132,7 @@ function makeBatches(group) {
       delta.normalize(),
     );
     add(
-      "post",
+      "twig",
       color,
       (a[0] + b[0]) / 2,
       (a[1] + b[1]) / 2,
@@ -154,7 +158,11 @@ function makeBatches(group) {
     } of batches.values()) {
       const mesh = new THREE.InstancedMesh(
         shapes[shape](),
-        shape === "shadow" ? softShadowMaterial() : material,
+        shape === "shadow"
+          ? softShadowMaterial()
+          : shape === "tree-shadow"
+            ? softShadowMaterial(true)
+            : material,
         matrices.length,
       );
       matrices.forEach((matrix, i) => {
@@ -176,7 +184,7 @@ function furniture({ add }, detail) {
   // Continuous pale curbs, benches on stone supports, square bins and dark
   // globe lamps match the university's head-on photo of the entrance alley.
   for (const side of [-1, 1]) {
-    for (let start = 1; start < entranceWalkLength - 0.5; start += 2) {
+    for (let start = 5.55; start < entranceWalkLength - 0.5; start += 2) {
       const end = Math.min(entranceWalkLength, start + 2);
       const a = point(start, side * half),
         b = point(end, side * half);
@@ -193,7 +201,7 @@ function furniture({ add }, detail) {
       );
     }
     for (let i = 0; i < 7; i++) {
-      const d = 6 + i * 7;
+      const d = 8.44 + i * 6.72;
       const bench = point(d, side * (half - 0.44));
       add(
         "shadow",
@@ -255,38 +263,43 @@ function furniture({ add }, detail) {
       }
     }
     for (let i = 0; i < 5; i++) {
-      const lamp = point(5 + i * 11.65, side * (half + 0.28));
-      add("post", 0x52616a, lamp.x, 1.98, lamp.z, 0.15, 4.02, 0.15);
-      add("post", 0x414f56, lamp.x, 3.98, lamp.z, 0.31, 0.2, 0.31);
-      add("globe", 0xffdfa5, lamp.x, 4.26, lamp.z, 0.3, 0.31, 0.3);
-      add("globe", 0x5c6060, lamp.x, 4.43, lamp.z, 0.3, 0.145, 0.3);
+      const lamp = point(8.15 + i * 10.85, side * (half + 0.87));
+      add("post", 0x52616a, lamp.x, 1.81, lamp.z, 0.112, 3.69, 0.112);
+      add("post", 0x414f56, lamp.x, 3.64, lamp.z, 0.237, 0.131, 0.237);
+      add("globe", 0xffdfa5, lamp.x, 3.845, lamp.z, 0.238, 0.241, 0.238);
+      add("globe", 0x5c6060, lamp.x, 3.98, lamp.z, 0.236, 0.109, 0.236);
     }
   }
 }
 
+const leaves = [0x65894c, 0x82a968, 0x4f8154, 0x91aa58, 0x74a259];
+
 function trees(group, { add, branch }, sites, detail) {
   const firs = [];
   for (const [i, [x, z, s]] of sites.entries()) {
+    // Ground contact stays close to the trunk. The much broader directional
+    // shadow of the crown already lives in the shared site mask.
     add(
-      "shadow",
+      "tree-shadow",
       0xffffff,
-      x + 0.52 * s,
+      x + 0.12 * s,
       -0.208,
-      z + 0.31 * s,
-      5.8 * s,
+      z - 0.09 * s,
+      3.54 * s,
       1,
-      5.2 * s,
+      2.67 * s,
       i,
     );
-    const h = (5.6 + ((i * 13) % 23) * 0.095) * s;
-    // Evergreen accents alternate with the deciduous canopy seen at the gate.
-    if (i >= 28 && i % 9 === 0) {
+    const { height: h, fir } = streetTreeProfile(i, s);
+    if (fir) {
       firs.push([x, z, h]);
       continue;
     }
-    const birch = i < 26 ? i % 3 !== 2 : i % 5 === 0;
+    const birch = s > 0.6 && (i < 26 ? i % 3 !== 2 : i % 5 === 0);
     const bark = birch ? 0xd5d2c3 : 0x716052;
-    add("post", bark, x, h * 0.26, z, 0.3 * s, h * 0.56, 0.31 * s);
+    const wood = birch ? 0x81786e : 0x70594d;
+    const topY = h * 0.55;
+    add("post", bark, x, (topY - 0.25) / 2, z, 0.3 * s, topY + 0.25, 0.31 * s);
     if (birch && detail) {
       for (let k = 0; k < 6; k++) {
         const a = i + k * 1.65;
@@ -305,75 +318,113 @@ function trees(group, { add, branch }, sites, detail) {
     }
     const count = detail ? 6 : 4;
     for (let k = 0; k < count; k++) {
-      const a = i * 1.73 + k * 2.4,
-        rad = (1.32 + (k % 3) * 0.3) * s;
-      const tx = x + Math.cos(a) * rad,
-        tz = z + Math.sin(a) * rad,
-        top = h * (0.81 + (k % 3) * 0.063);
-      const fork = h * (0.31 + k * 0.047);
-      branch([x, fork, z], [tx, top, tz], s * 0.14, bark);
+      const n = i * 313 + k * 27;
+      const a = i * 1.73 + k * 2.4 + random(n) * 0.45;
+      const radius = (1.34 + random(n + 1) * 0.85) * s;
+      const tx = x + Math.cos(a) * radius,
+        tz = z + Math.sin(a) * radius,
+        top = h * (0.71 + 0.03 * k + random(n + 2) * 0.13);
+      const fork = h * (0.265 + k * 0.051);
+      const tip = [tx, top, tz];
+      const elbow = [
+        x + Math.cos(a + 0.3) * radius * 0.6,
+        fork + (top - fork) * 0.51,
+        z + Math.sin(a + 0.3) * radius * 0.6,
+      ];
       if (detail) {
-        const tip = [
-          tx + Math.cos(a + 0.84) * 0.83 * s,
-          top + 0.72 * s,
-          tz + Math.sin(a + 0.84) * 0.83 * s,
+        branch([x, fork, z], elbow, 0.203 * s, bark);
+        branch(elbow, tip, 0.104 * s, wood);
+        const dir = a + (k % 2 ? 1 : -1) * (1.12 + random(n + 3) * 0.57);
+        const sprig = [
+          elbow[0] + Math.cos(dir) * 1.12 * s,
+          top - (0.26 + random(n + 4) * 0.66) * s,
+          elbow[2] + Math.sin(dir) * 1.12 * s,
         ];
+        branch(elbow, sprig, 0.097 * s, wood);
+        const end = [
+          tx + Math.cos(a - 1) * 0.61 * s,
+          top + (0.32 + random(n + 5) * 0.76) * s,
+          tz + Math.sin(a - 1) * 0.61 * s,
+        ];
+        branch(tip, end, 0.063 * s, wood);
+        // Keep fork junctions on the branch instead of mid air.
+        const between = (a, b, t) => a.map((v, j) => v + (b[j] - v) * t);
         branch(
+          between(elbow, tip, 0.59),
           [
-            x + (tx - x) * 0.68,
-            fork + (top - fork) * 0.68,
-            z + (tz - z) * 0.68,
+            tx + Math.cos(a + 0.88) * s,
+            top + (birch ? -0.32 : 0.23) * s,
+            tz + Math.sin(a + 0.88) * s,
           ],
-          tip,
-          0.094 * s,
-          bark,
+          0.057 * s,
+          wood,
         );
-        if (birch) {
-          const end = [
-            tip[0] + Math.cos(a) * 0.37 * s,
-            tip[1] - 0.81 * s,
-            tip[2] + Math.sin(a) * 0.37 * s,
-          ];
-          branch(tip, end, 0.053 * s, 0x786f62);
-          branch(
-            [tx, top, tz],
-            [
-              tx + Math.sin(a) * 0.71 * s,
-              top + 0.94 * s,
-              tz + Math.cos(a) * 0.71 * s,
-            ],
-            0.062 * s,
-            0x786f62,
+        branch(
+          between(elbow, sprig, 0.67),
+          [
+            sprig[0] + Math.cos(dir - 0.6) * 0.58 * s,
+            sprig[1] + (birch ? -0.73 : 0.61) * s,
+            sprig[2] + Math.sin(dir - 0.6) * 0.58 * s,
+          ],
+          0.055 * s,
+          wood,
+        );
+        if (k % 2 === 0) {
+          add(
+            "crown",
+            leaves[(i + k + 1) % 5],
+            ...sprig,
+            1.14 * s,
+            1.26 * s,
+            1.25 * s,
+            dir,
+            "summer",
+          );
+          const p = between(elbow, sprig, 0.31);
+          add(
+            "crown",
+            0xe4eff7,
+            p[0],
+            p[1] + 0.041 * s,
+            p[2],
+            0.27 * s,
+            0.09 * s,
+            0.19 * s,
+            dir,
+            "winter",
           );
         }
+      } else {
+        branch([x, fork, z], tip, 0.16 * s, bark);
       }
-      const shades = [0x698b60, 0x82a16b, 0x5c845c, 0x91a96b, 0x739665];
+      const r = (1.41 + 0.46 * random(n + 7)) * s;
       add(
         "crown",
-        shades[(i + k) % 5],
+        leaves[(i + k) % 5],
         tx,
         top,
         tz,
-        1.65 * s,
-        1.82 * s,
-        1.56 * s,
+        r,
+        1.18 * r,
+        0.95 * r,
         a,
         "summer",
       );
-      if ((k + i) % 3 === 0)
-        add(
-          "crown",
-          0xd4e3e6,
-          tx,
-          top - 0.12 * s,
-          tz,
-          0.32 * s,
-          0.1 * s,
-          0.22 * s,
-          a,
-          "winter",
-        );
     }
+    // A leader rounds the crown above the radial branches.
+    branch([x, topY, z], [x + 0.18 * s, h * 1.09, z - 0.15 * s], 0.2 * s, bark);
+    add(
+      "crown",
+      leaves[(i + 3) % 5],
+      x,
+      h * 0.998,
+      z,
+      1.59 * s,
+      1.77 * s,
+      1.67 * s,
+      i,
+      "summer",
+    );
   }
   addTrees(group, firs);
 }
@@ -507,6 +558,77 @@ function parking({ add }, spaces, detail) {
   }
 }
 
+// A short alternating curb and hedge visible below the signed end.
+// End segments follow the registered asphalt edge. Leave the ramp clear.
+function teachingGarden({ add }, detail) {
+  const curb = (u, v, U, V) => {
+    const [x, z] = wingPoint(u, v),
+      [X, Z] = wingPoint(U, V);
+    const length = Math.hypot(X - x, Z - z);
+    const count = Math.ceil(length / (detail ? 0.97 : 1.9));
+    const yaw = Math.atan2(z - Z, X - x);
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      add(
+        "box",
+        i % 2 ? 0x474e51 : 0xefeee6,
+        x + t * (X - x),
+        -0.133,
+        z + t * (Z - z),
+        length / count - 0.008,
+        0.232,
+        0.128,
+        yaw,
+      );
+    }
+  };
+  curb(-4.83, 4.44, 15.03, 6.98);
+  curb(-4.83, 4.44, -4.32, -4.37);
+  curb(-4.31, -7.91, -4.41, -15.27);
+  curb(15.03, 6.98, 15.03, 1.49);
+  for (let i = 0; i < (detail ? 38 : 19); i++) {
+    const u = -0.65 + i * (detail ? 0.4 : 0.8);
+    const [x, z] = wingPoint(u, 4.28 + 0.127 * u + random(i) * 0.14);
+    const r = 0.335 + 0.224 * random(99 + i);
+    add(
+      "crown",
+      i % 3 ? 0x467043 : 0x66904d,
+      x,
+      0.02,
+      z,
+      r,
+      r * 0.87,
+      detail ? 0.49 : 0.7,
+      1.12,
+      "summer",
+    );
+    add(
+      "crown",
+      0x456053,
+      x,
+      -0.02,
+      z,
+      r,
+      r * 0.76,
+      detail ? 0.49 : 0.7,
+      1.12,
+      "winter",
+    );
+    add(
+      "crown",
+      i % 2 ? 0xe1ecf5 : 0xf5f8fa,
+      x,
+      0.46 * r,
+      z,
+      0.91 * r,
+      r * 0.44,
+      detail ? 0.47 : 0.68,
+      1.12,
+      "winter",
+    );
+  }
+}
+
 // The generator already clips paths and marks spaces. No polygon booleans,
 // textures, map tiles or separate model downloads during a scene transition.
 export function createCampusGrounds(
@@ -580,20 +702,22 @@ export function createCampusGrounds(
   furniture(batches, detail);
   trees(group, batches, data.trees, detail);
   parking(batches, data.spaces, detail);
-  if (facades) group.add(createV78Landmarks(data.gate, { detail }));
-  else {
+  if (data.snowBanks?.length)
+    group.add(createSnowbanks(data.snowBanks, detail));
+  if (facades) {
+    group.add(createV78Landmarks(data.gate, { detail }));
+    teachingGarden(batches, detail);
+  } else {
     const { points } = data.gate;
     const x = points.reduce((s, p) => s + p[0], 0) / points.length;
     const z = points.reduce((s, p) => s + p[1], 0) / points.length;
     batches.add("box", 0xabb9c5, x, 2, z, 18, 4, 8, 0.073);
   }
   if (shells.length) {
-    const shade = siteShade(
-      "v-78",
-      data.trees.map(([x, z, s]) => [x, z, s * 5.7]),
-      detail,
+    const shade = siteShade("v-78", [], detail, {
       shells,
-    );
+      plantings: data.trees,
+    });
     if (shade) group.add(shade);
   }
   batches.finish();

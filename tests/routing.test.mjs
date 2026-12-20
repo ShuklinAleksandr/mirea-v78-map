@@ -136,9 +136,13 @@ test("no straight-line fallback for disconnected source rooms or missing endpoin
   );
 });
 
-test("schematic campus has no generated routing and accessibility is never inferred", () => {
+test("schematic routing rejects unknown endpoints and accessibility is never inferred", () => {
   const mp = read("public/data/routing/mp-1.json");
-  assert.equal(findRoute(mp, "a", "b").code, "graph-unavailable");
+  assert.equal(findRoute(mp, "a", "b").code, "endpoint-unavailable");
+  assert.equal(
+    findRoute({ ...mp, nodes: [], status: "unavailable" }, "a", "b").code,
+    "graph-unavailable",
+  );
   assert.equal(
     findRoute(graph, from, sameFloor, { accessible: true }).code,
     "accessibility-unverified",

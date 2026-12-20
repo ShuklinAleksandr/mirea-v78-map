@@ -1,8 +1,22 @@
 import { getFloorMarkers } from "./utils.js";
 import { planLabel } from "./wayfinding-labels.js";
 
+// Two SVG arrows may represent the same landing. Collapse them only in
+// result lists. Every original ID still works in old links and saved places.
+export function distinctStairLandings(records) {
+  const seenLandings = new Set();
+  return records.filter((item) => {
+    if (item.campusId !== "mp-1" || item.kind !== "stairs" || !item.shaftId)
+      return true;
+    const key = item.floorId + ":" + item.shaftId;
+    if (seenLandings.has(key)) return false;
+    seenLandings.add(key);
+    return true;
+  });
+}
+
 // Discover landings without adding them to the destination or routing index.
-// В-78 has named/photo-backed results and МП-1 only has schematic symbols.
+// В-78 has named/photo-backed results. Paired МП-1 symbols share a landing.
 // On В-86 and С-20 a landing is a group of original graph transitions.
 export function stairSearchRecords(index, floors = [], campusId) {
   const plans = new Map(
@@ -21,7 +35,7 @@ export function stairSearchRecords(index, floors = [], campusId) {
   if (campusId === "v-78") return stairs;
   const counts = new Map();
   const positions = new Map();
-  const items = stairs.map((item) => {
+  const items = distinctStairLandings(stairs).map((item) => {
     const floor = plans.get(item.floorId);
     if (!floor) return item;
     const stops = [...new Set((item.targets || []).map((t) => t.floorId))]

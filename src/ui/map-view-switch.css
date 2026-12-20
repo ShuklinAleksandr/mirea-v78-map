@@ -109,11 +109,11 @@
   width: 44px;
   min-width: 44px;
   padding: 0;
-  transition: scale 190ms var(--glass-easing);
+  transition: filter 170ms var(--glass-easing);
 }
 
 #building-view-toggle:active {
-  scale: 0.97;
+  filter: brightness(var(--glass-press-brightness, 0.9));
 }
 
 #building-view-toggle[aria-pressed="true"] {

@@ -6,6 +6,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from shapely import set_precision
 
+from lib.map_output import write_map_text
+
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'public/data'
 
@@ -43,8 +45,41 @@ def resolve_connections(campus_id,floors,geom,config):
             'footprintRule':'source polygon minus union of all other source-level exterior footprints'})
     return resolved
 
+def align_teaching_wing(shells,geoms,heights,changed):
+    """The photographed south ribbon and signed end form a single flat corner.
+
+    A corridor present on the three lower plans wraps around the taller
+    teaching wing. A cut at two existing vertices closes just that strip up
+    to the adjacent parapet. Leave the low cross-wing and bridges untouched.
+    """
+    outer=(186.082,42.6094)
+    inner=(183.633,40.8834)
+    corner=(239.445,60.7674)
+    def region(height,point):
+        matches=[i for i,(s,g) in enumerate(zip(shells,geoms))
+            if heights[i]==height and not (s.get('protectSourceHeight') or s.get('overrideRoomId'))
+            and point in g.exterior.coords]
+        if len(matches)!=1:
+            raise ValueError('Review photographed V-78 end wall against new footprints')
+        return matches[0]
+    low=region(10.8,corner)
+    high=region(18.0,(236.613,57.8204))
+    ring=list(geoms[low].exterior.coords)[:-1]
+    a,b=sorted((ring.index(outer),ring.index(inner)))
+    arc=ring[a:b+1]
+    if corner not in arc:arc=ring[b:]+ring[:a+1]
+    wrap=set_precision(Polygon(arc),.0001)
+    if (not 172<wrap.area<174 or not geoms[low].covers(wrap)
+            or wrap.boundary.intersection(geoms[high].boundary).length<65):
+        raise ValueError('Unexpected V-78 teaching wing height adjustment')
+    changed.append({'sourceShellId':shells[low]['sourceShellId'],'from':heights[low],
+        'to':heights[high],'area':round(wrap.area,4),'adjacentSourceShellId':shells[high]['id'],
+        'reason':'photographed-teaching-wing-end'})
+    geoms[low]=geoms[low].difference(wrap)
+    geoms[high]=geoms[high].union(wrap)
+
 def display_regions(campus_id,shells,connections):
-    """Keep exact exterior bounds; regularize only tiny V78 roof-height fragments."""
+    """Keep exact exterior bounds; regularize V78 slivers and the photographed end wall."""
     # Split before regularization: even a small bridge fragment has a deliberate
     # source silhouette, so it must not be raised to an adjoining building roof.
     original_shells=shells
@@ -79,6 +114,7 @@ def display_regions(campus_id,shells,connections):
                 changed.append({'sourceShellId':shells[i]['sourceShellId'],'from':heights[i],
                     'to':heights[j],'area':round(g.area,4),'adjacentSourceShellId':shells[j]['id']})
                 heights[i]=heights[j]
+        align_teaching_wing(shells,geoms,heights,changed)
     # Equal-height regions share one cap and one outer facade, not room-boundary seams.
     rendered=[]
     for height in sorted(set(heights)):
@@ -183,7 +219,7 @@ def main():
         assert abs(sum_area-higher.area)<max(.001,higher.area*1e-6)
         assert all(Polygon(p['points'],p['holes']).is_valid for p in shells)
         print(campus['id'],len(shells),'closed facade regions',len(bands),'facade bands;',len(display),'display regions;',display_policy['adjustedArea'],'height-regularized area')
-    (DATA/'exterior-shells.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
-    (DATA/'exterior-overrides.json').write_text(json.dumps({'schemaVersion':1,'note':override_config['note'],'overrides':resolved_overrides},ensure_ascii=False,separators=(',',':'))+'\n')
+    write_map_text(DATA/'exterior-shells.json', json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
+    write_map_text(DATA/'exterior-overrides.json', json.dumps({'schemaVersion':1,'note':override_config['note'],'overrides':resolved_overrides},ensure_ascii=False,separators=(',',':'))+'\n')
 
 if __name__=='__main__':main()

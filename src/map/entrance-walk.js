@@ -53,3 +53,34 @@ export function sampleEntranceWalk(distance, across = 0) {
     };
   }
 }
+
+// A shallow stone step in front of the five bays. The plan edge is oblique
+// to the alley, so the two sides of the snow-covered path reach it at
+// different distances. With facade details hidden the ground stays flat.
+export const ENTRANCE_STEP = { depth: 3.63, top: 0.081, margin: 1.418 };
+
+export function landingRise(edge, groundY = ENTRANCE_WALK.surfaceY) {
+  if (!edge) return () => 0;
+  const { a, b } = edge;
+  const w = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!w) return () => 0;
+  const ux = (b[0] - a[0]) / w,
+    uz = (b[1] - a[1]) / w;
+  const height = ENTRANCE_STEP.top - groundY;
+  return (x, z, blend = 0) => {
+    const dx = x - a[0],
+      dz = z - a[1];
+    const along = dx * ux + dz * uz,
+      across = dz * ux - dx * uz;
+    if (
+      along < -ENTRANCE_STEP.margin ||
+      along > w + ENTRANCE_STEP.margin ||
+      across < 0.11
+    )
+      return 0;
+    const inset = ENTRANCE_STEP.depth - across;
+    if (!blend) return inset >= 0 ? height : 0;
+    const t = Math.max(0, Math.min(1, 0.5 + inset / blend));
+    return height * t * t * (3 - 2 * t);
+  };
+}

@@ -1,3 +1,4 @@
+import { endWindows, isWingEnd, isWingReturn } from "./teaching-wing.js";
 import * as THREE from "three";
 
 // A facade band is a horizontal slice of the UNION of the envelopes. A
@@ -70,31 +71,20 @@ function windowBatch(name, day, night) {
   return { pane, finish };
 }
 
-// The east end of the long teaching wing has a narrow stack of windows
-// below the university name. Its lower and upper faces are set back by
-// different distances on the registered plans.
-function isSignedEnd(x, z, nx, nz) {
-  return (
-    nx > 0.89 &&
-    nz > 0.23 &&
-    nz < 0.47 &&
-    x > 235 &&
-    x < 245 &&
-    z > 43 &&
-    z < 61.5
-  );
-}
 export function addRibbonWindows(
   group,
   bands,
   { style, detail, customFacade },
 ) {
-  const glass = windowBatch("В-78 · ленточные окна", 0x678ca4, 0xffdba0);
+  const glass = windowBatch("В-78 · ленточные окна", 0x88afc6, 0xffdba0);
   const shaded = windowBatch(
     "В-78 · простенки и отражения",
     0xffffff,
-    0x6991ba,
+    0x819dc3,
   );
+  const sun = [0xe6f4ff, 0xd7e9f4, 0xfcfbf4, 0xf7fbf9, 0xc0d5e0];
+  const sky = [0x5d829f, 0x709aac, 0x49708d, 0x829eaa, 0x6a8ba1];
+  let showEnd = false;
   for (const band of bands || []) {
     const { base, top } = band;
     const axes = windowAxes(base, top);
@@ -115,24 +105,24 @@ export function addRibbonWindows(
           const [x, z] = reverse ? b : a,
             [X, Z] = reverse ? a : b;
           const len = Math.hypot(X - x, Z - z);
-          if (len < 4) continue;
+          if (len < 1.65) continue;
           const dx = (X - x) / len,
             dz = (Z - z) / len,
             nx = dz,
             nz = -dx;
-          const end = isSignedEnd((x + X) / 2, (z + Z) / 2, nx, nz);
-          // Several nearly collinear edges share the same end wall.
-          // Keep the windows together around the middle of that wall.
-          const center =
-            ((base < 10.8 ? 242.09 : 239.29) - x) * dx +
-            ((base < 10.8 ? 52.88 : 49.9) - z) * dz;
-          const margin = end ? Math.max(0, center - 2.12) : 0.66;
-          const width = end
-            ? Math.min(len, center + 2.12) - margin
-            : len - 2 * margin;
+          const centerX = (x + X) / 2,
+            centerZ = (z + Z) / 2;
+          if (isWingEnd(centerX, centerZ, nx, nz)) {
+            showEnd = true;
+            continue;
+          }
+          const side = isWingReturn(centerX, centerZ, nx, nz);
+          if (len < 4 && !side) continue;
+          const margin = side ? 0 : 0.66;
+          const width = len - 2 * margin;
           if (width < 0.5) continue;
-          const count = end
-            ? Math.max(1, Math.round(width / 1.05))
+          const count = side
+            ? Math.max(1, Math.round(len / 1.49))
             : Math.floor(width / (style.windowPitch || 1.55));
           if (!count) continue;
           const step = width / count;
@@ -147,10 +137,23 @@ export function addRibbonWindows(
               c,
             );
           const seed = Math.round(x * 13 + z * 37);
+          if (side && base === 0) {
+            pane(shaded, 0, len, 0.14, 0.766, 0x646e77, 0.059);
+            pane(shaded, 0, len, 0.54, 0.055, 0xb5b7b6, 0.074);
+          }
           for (const y of axes) {
-            if (end && y > 14.4) continue;
+            if (side && (y > 14.4 || centerX > 235.5)) continue;
+            // Keep the parapet free at the last, shorter return.
+            if (
+              y > 14.4 &&
+              centerX > 178 &&
+              centerX < 186.2 &&
+              centerZ > 38 &&
+              nz > 0.88
+            )
+              continue;
             const h = Math.min(
-              end ? 1.08 : style.windowHeight || 1.38,
+              side ? 1.46 : style.windowHeight || 1.38,
               1.96 * (y - base),
               1.96 * (top - y),
             );
@@ -159,42 +162,67 @@ export function addRibbonWindows(
               const u = margin + j * step,
                 mid = u + step / 2;
               if (customFacade(x + dx * mid, z + dz * mid, y, dx, dz)) continue;
+              // Leave the door and its reveal free. Keep the end of the
+              // first storey closed directly under the plant boxes.
+              if (
+                side &&
+                y < 3.6 &&
+                detail &&
+                centerX > 229.68 &&
+                mid < len - 1.42
+              )
+                continue;
               const pattern =
-                Math.abs(seed + Math.floor(j / 3) * 17 + Math.round(y * 9)) %
+                Math.abs(seed + Math.floor(j / 2) * 17 + Math.round(y * 9)) %
                 13;
               const light = pattern < 6;
-              const gap = Math.min(step * 0.38, style.windowGap || 0.12);
+              const gap = Math.min(
+                step * 0.38,
+                side ? 0.079 : style.windowGap || 0.12,
+              );
               if (detail) {
-                // Dark reveal behind the mullions and a pale stone sill.
-                pane(shaded, u, step, y + 0.028, h + 0.14, 0x394d5d, 0.038);
+                pane(shaded, u, step, y + 0.026, h + 0.152, 0x3c535f, 0.033);
                 pane(
                   shaded,
                   u,
                   step,
-                  y - h / 2 - 0.022,
+                  y - h / 2 - 0.037,
                   0.094,
-                  0xd4dedf,
-                  0.096,
+                  0xe3e6e1,
+                  0.106,
                 );
+                pane(shaded, u, step, y, h + 0.039, 0xbcc9cf, 0.056);
               }
+              const tint = Math.abs(seed + Math.round(y * 4) + 13 * j) % 5;
               pane(
                 light ? glass : shaded,
                 u + gap / 2,
                 step - gap,
                 y,
                 h,
-                light
-                  ? pattern % 2
-                    ? 0xe7f5ff
-                    : 0xffffff
-                  : pattern % 2
-                    ? 0x4c6c84
-                    : 0x557992,
-                0.07,
+                light ? sun[tint] : sky[tint],
+                0.078,
               );
-              if (detail && len > 8) {
+              // Stagger the blind heights instead of painting a single
+              // dark stripe across a whole floor.
+              if (
+                detail &&
+                (pattern === 6 || pattern === 2 || pattern === 10)
+              ) {
+                const lowered = h * (0.24 + tint * 0.135);
+                pane(
+                  shaded,
+                  u + gap / 2,
+                  step - gap,
+                  y + h / 2 - lowered / 2,
+                  lowered,
+                  pattern === 2 ? 0xc0c8c8 : 0xb3bfc1,
+                  0.085,
+                );
+              }
+              if (detail && (side || len > 8)) {
                 // The pale vertical subframes break up the continuous glass.
-                pane(shaded, u + 0.61 * step, 0.042, y, h, 0xc0ced1, 0.087);
+                pane(shaded, u + 0.61 * step, 0.048, y, h, 0xd3dbda, 0.101);
               }
             }
           }
@@ -202,6 +230,7 @@ export function addRibbonWindows(
       }
     }
   }
+  if (showEnd) endWindows(glass, shaded, windowAxes(0, 14.4), detail);
   glass.finish(group);
   shaded.finish(group);
 }

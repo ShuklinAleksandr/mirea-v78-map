@@ -211,7 +211,9 @@ export function withRouteCheckpoints(route) {
         previous.genericWalk ||
         closeTurn ||
         (step.kind === "turn" && previous.step.kind !== "start");
-      const text = [previous.step.text, step.text].filter(Boolean);
+      const text = [previous.step.text, step.text]
+        .filter(Boolean)
+        .map((t) => t.replace(/\.\s*$/, ""));
       previous.step = {
         ...previous.step,
         ...step,

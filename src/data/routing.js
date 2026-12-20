@@ -1,5 +1,11 @@
-import { buildingLabel } from "./wayfinding-labels.js";
-import { vendingStop, withVendingStops } from "./vending.js";
+import { schematicDirections } from "./schematic-directions.js";
+import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
+import {
+  hallDirections,
+  hallLanding,
+  publicStop,
+  withPublicStops,
+} from "./hall-stops.js";
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -27,6 +33,8 @@ const publicRoomKinds = new Set([
 ]);
 const verticalKinds = new Set(["stairs", "elevator", "lift"]);
 const failure = (code, message) => ({ ok: false, code, message });
+export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
+  horizontalMetres / 1.1 + transitions * 30;
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Original graph only; the exporter retains rejected edges for audit. */
@@ -232,10 +240,25 @@ function roomKey(room) {
 
 function floorName(node) {
   if (node.physicalLevel != null)
-    return node.physicalLevel === -1
-      ? "цоколь"
-      : `${node.physicalLevel} этаж${node.building ? `, ${buildingLabel(node.building, "inline")}` : ""}`;
+    return (
+      physicalLabel(node.physicalLevel).toLocaleLowerCase("ru") +
+      (node.building && node.physicalLevel !== -1
+        ? `, ${buildingLabel(node.building, "inline")}`
+        : "")
+    );
   return `уровень ${node.sourceLevel} плана`;
+}
+
+function arrivalFrom(node) {
+  if (node.physicalLevel === -1) return "Из цоколя";
+  if (node.physicalLevel > 0)
+    return (
+      (node.physicalLevel === 2 ? "Со " : "С ") +
+      node.physicalLevel +
+      "-го этажа"
+    );
+  const level = node.physicalLevel ?? node.sourceLevel;
+  return level == null ? null : "С уровня " + level;
 }
 
 function doorwayPoint(a, b, room) {
@@ -249,7 +272,11 @@ function doorwayPoint(a, b, room) {
   };
 }
 
-function turnsForSegment(segment) {
+function turnsForSegment(segment, schematic) {
+  // A reviewed schematic records each bend explicitly. A doorway projection
+  // immediately before a corner is not a turn, and a short dogleg has two.
+  const windowSize = schematic ? 0 : 2;
+  const minInterval = schematic ? 0 : 4;
   const points = segment.points;
   const cumulative = [0];
   for (let i = 1; i < points.length; i++)
@@ -259,11 +286,15 @@ function turnsForSegment(segment) {
   const turns = [];
   let lastTurnDistance = -Infinity;
   for (let i = 1; i < points.length - 1; i++) {
-    if (cumulative[i] - lastTurnDistance < 4) continue;
+    if (cumulative[i] - lastTurnDistance < minInterval) continue;
     let before = i - 1,
       after = i + 1;
-    while (before > 0 && cumulative[i] - cumulative[before] < 2) before--;
-    while (after < points.length - 1 && cumulative[after] - cumulative[i] < 2)
+    while (before > 0 && cumulative[i] - cumulative[before] < windowSize)
+      before--;
+    while (
+      after < points.length - 1 &&
+      cumulative[after] - cumulative[i] < windowSize
+    )
       after++;
     const a = points[before],
       b = points[i],
@@ -360,11 +391,8 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
-  if (
-    graph.campusId === "v-86" &&
-    (vendingStop(fromRoom) || vendingStop(toRoom))
-  )
-    graph = withVendingStops(graph, options.blockedEdgeIds);
+  if (publicStop(fromRoom) || publicStop(toRoom))
+    graph = withPublicStops(graph, options.blockedEdgeIds);
   for (const [key, endpoint] of [
     ["from", fromRoom],
     ["to", toRoom],
@@ -399,7 +427,10 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
         toRoom?.doorEdgeId &&
         fromRoom.doorEdgeId !== toRoom.doorEdgeId
       )) ||
-    origins.some((from) => destinations.some((to) => from.nodeId === to.nodeId))
+    (graph.status !== "schematic" &&
+      origins.some((from) =>
+        destinations.some((to) => from.nodeId === to.nodeId),
+      ))
   )
     return failure("same-place", "Начало и конец совпадают.");
   let best = null;
@@ -473,7 +504,13 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     visited++;
     if (current.id === targetIndex) break;
     for (const next of adjacency[current.id]) {
-      if (hasClosures && blockedEdgeIds.has(next.edge.id)) continue;
+      if (
+        hasClosures &&
+        (blockedEdgeIds.has(next.edge.id) ||
+          (next.edge.originalSourceEdgeId &&
+            blockedEdgeIds.has(next.edge.originalSourceEdgeId)))
+      )
+        continue;
       // Enter and leave a landmark through the indicated opening, including
       // rooms with several doors. Other rooms never become transit areas.
       if (
@@ -522,7 +559,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       heap.push(next.to, cost);
     }
   }
-  if (startIndexInGraph === targetIndex || seen[targetIndex] !== generation) {
+  if (seen[targetIndex] !== generation) {
     const isolatedNodeCount = isolatedRoomComponentSize(
       graph,
       index,
@@ -639,16 +676,33 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         const ascending = comparablePhysicalLevels
           ? node.physicalLevel > previousNode.physicalLevel
           : node.sourceLevel > previousNode.sourceLevel;
+        const landing = hallLanding(graph, node);
+        const origin = hallLanding(graph, previousNode);
         const label =
           previousNode.floorId === node.floorId
             ? "Пройдите по лестничному переходу"
-            : `${ascending ? "Поднимитесь" : "Спуститесь"} на ${floorName(node)}`;
+            : landing
+              ? `${ascending ? "Поднимитесь" : "Спуститесь"} по лестнице ${landing.to} · уровень ${node.sourceLevel}`
+              : `${ascending ? "Поднимитесь" : "Спуститесь"}${previousNode.landmark ? ` по лестнице у ${previousNode.landmark}` : ""} ${node.physicalLevel === -1 ? "в" : "на"} ${floorName(node)}`;
+        const fromLevel = origin?.from || arrivalFrom(previousNode);
         transitions.push({
           fromFloorId: previousNode.floorId,
           toFloorId: node.floorId,
           point: previousNode.position,
           targetPoint: node.position,
           label,
+          ...(previousNode.floorId !== node.floorId && fromLevel
+            ? { arrivalLabel: fromLevel }
+            : {}),
+          ...(landing
+            ? { mapLabel: `${ascending ? "↑" : "↓"} ${landing.name}` }
+            : {}),
+          ...(graph.status === "schematic" && previousNode.landmark
+            ? {
+                mapLabel: `${ascending ? "↑" : "↓"} ${node.physicalLevel === -1 ? "Цоколь" : node.physicalLevel + " этаж"} · ${previousNode.landmark}`,
+                arrivalLabel: `${fromLevel} · ${node.building}`,
+              }
+            : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
         });
@@ -703,11 +757,15 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (segment.points.length > 1)
       segmentSteps.push({
         kind: "walk",
-        text: `Следуйте по выделенному пути · ${floorName(segment.nodes[0])}`,
+        text:
+          hallLanding(graph, segment.nodes[0])?.walk ||
+          `Следуйте по выделенному пути · ${floorName(segment.nodes[0])}`,
         floorId: segment.floorId,
         position: segment.points[0],
       });
-    segmentSteps.push(...turnsForSegment(segment));
+    segmentSteps.push(
+      ...turnsForSegment(segment, graph.status === "schematic"),
+    );
     steps.push(...withAIOutdoorInstructions(graph, segment, segmentSteps));
     const transition = transitions.find(
       (t) =>
@@ -725,12 +783,15 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   }
   steps.push({
     kind: "arrive",
-    text: `${to.label}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
+    text:
+      to.kind === "entrance"
+        ? `Конец пути · ${to.label}`
+        : `${to.label}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });
   const metric = graph.units === "meters";
-  return {
+  const result = {
     ok: true,
     campusId: graph.campusId,
     start: {
@@ -759,7 +820,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     durationMinutes: metric
       ? Math.max(
           1,
-          Math.ceil((horizontalDistance / 1.1 + transitions.length * 30) / 60),
+          Math.ceil(
+            estimateWalkingSeconds(horizontalDistance, transitions.length) / 60,
+          ),
         )
       : null,
     durationModel:
@@ -793,4 +856,10 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       stairOpeningBlockedEdgeIds,
     },
   };
+  return graph.status === "schematic"
+    ? schematicDirections(result, from, to)
+    : from.endpointKind === "hall-landmark" ||
+        to.endpointKind === "hall-landmark"
+      ? hallDirections(result)
+      : result;
 }

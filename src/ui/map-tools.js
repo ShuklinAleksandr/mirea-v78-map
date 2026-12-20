@@ -98,6 +98,10 @@ export function bindMapTools(onChange) {
   function queue() {
     if (!frame) frame = requestAnimationFrame(refresh);
   }
+  function flush() {
+    if (frame) cancelAnimationFrame(frame);
+    refresh();
+  }
   // A native status bar can appear without changing the layout viewport.
   // Position changes alone don't notify a ResizeObserver on the buttons.
   const inset = document.createElement("span");
@@ -114,8 +118,7 @@ export function bindMapTools(onChange) {
     // Guidance swaps four buttons for one. The scene may already have a
     // frame queued, so move the controls before it projects room labels.
     // Keep frequent progress and resize notifications batched as usual.
-    if (frame) cancelAnimationFrame(frame);
-    refresh();
+    flush();
   });
   for (const node of [...panes, shell, settings, picker, entrance]) {
     if (!node) continue;
@@ -143,7 +146,9 @@ export function bindMapTools(onChange) {
       "data-place-map",
     ],
   });
-  window.addEventListener("resize", queue);
+  // The card moves from bottom to left on rotation. Resolve the rail in
+  // this event, before the camera reads padding for the new aspect ratio.
+  window.addEventListener("resize", flush);
   window.visualViewport?.addEventListener("resize", queue);
   refresh();
 }

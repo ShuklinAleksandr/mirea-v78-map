@@ -468,3 +468,37 @@ test("stair landmarks follow short same-floor graph paths to real numbered doors
     }
   }
 });
+
+test("Only Л-036 on the lower level of В-86 resolves to the announced medical office", () => {
+  const local = sourceSearch.filter((room) => room.campusId === "v-86");
+  const source = local.find((room) => room.label === "Л-036");
+  const places = local.map((room) => presentPlaceIdentity(room));
+  const result = places.find((r) => r.id === source.id);
+  const plan = read("../public/data/campuses/v-86/v-86-floor0.json");
+  assert.equal(result.kind, "medical");
+  assert.equal(result.label, "Медпункт Л-036");
+  assert.equal(result.placeEvidence.type, "university-announcement");
+  assert.equal(result.photoHint, undefined);
+  assert.deepEqual(presentPlaceIdentity(result, plan), result);
+  assert.equal(placeLocation(result, plan).physicalLevel, 0);
+  assert.equal(placeLocation(result, plan).building, "Л");
+  assert.match(placeDescription(result), /К-8/);
+  assert.equal(source.kind, "room");
+  assert.equal(presentPlaceIdentity(source, { id: "v-86-floor1" }), source);
+  assert.equal(
+    presentPlaceIdentity({ ...source, label: "Л-036.1" }).kind,
+    "room",
+  );
+  for (const query of [
+    "медпункт",
+    "здравпункт",
+    "медицинский кабинет",
+    "Л-036",
+  ]) {
+    assert.equal(findPlaces(places, { query })[0]?.id, source.id, query);
+  }
+  assert.deepEqual(
+    findPlaces(places, { category: "medical" }).map((p) => p.id),
+    [source.id],
+  );
+});

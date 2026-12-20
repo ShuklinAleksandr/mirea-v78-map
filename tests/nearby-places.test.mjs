@@ -343,3 +343,29 @@ test("a route across levels gives measured horizontal metres as a lower bound in
     /от 20 м по карте.*с переходами/,
   );
 });
+
+test("Nearby places are ranked by distance to their public entrances", () => {
+  const data = graph([
+    edge("sn", "s", "n", 11, { kind: "door" }),
+    edge("sc", "s", "c", 2),
+    edge("cf", "c", "f", 8, { kind: "door" }),
+  ]);
+  data.nodes.find((n) => n.id === "s").areaId = "hall";
+  data.nodes.find((n) => n.id === "n").position = [11, 0];
+  data.nodes.find((n) => n.id === "c").position = [2, 0];
+  // Centres are 11 and 10 m away, while the doors are 5.5 and 6 m away.
+  const result = rankNearbyPlaces([{ ...rows[0], center: [11, 0] }, rows[1]], {
+    position,
+    graph: data,
+  });
+  assert.equal(result.nearest.room.id, "near");
+  assert.deepEqual(
+    result.items.map((item) => item.distanceMeters),
+    [5.5, 6],
+  );
+  for (const entry of result.items) {
+    const route = findRoute(data, "start", entry.room);
+    assert.equal(route.distanceMeters, entry.distanceMeters);
+    assert.equal(entry.minutes, route.durationMinutes);
+  }
+});

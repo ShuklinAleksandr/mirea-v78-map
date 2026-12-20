@@ -5,6 +5,8 @@ rendered tread counts and fine subdivision proportions remain approximate.
 """
 import json, math
 from pathlib import Path
+
+from lib.map_output import write_map_text
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'public/data'
 FLOORS={n:json.loads((DATA/f'campuses/v-78/v-78-floor{n}.json').read_text()) for n in range(5)}
@@ -200,5 +202,5 @@ result={'schemaVersion':1,'status':'photo-plan-layouts-with-approximate-vertical
  'layouts':LAYOUTS,
  'unresolved':[{'floorId':'v-78-floor0','building':'Г','label':'ЛК1','sourcePhotoId':'photo-3158',
   'reason':'На первом этаже показан неполный/ломаный марш; его геометрия отличается от верхних этажей. Не заменён автоматически типовойU.'}]}
-(DATA/'stair-layouts.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+write_map_text(DATA/'stair-layouts.json', json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print('Photo stair layouts:',len(LAYOUTS))

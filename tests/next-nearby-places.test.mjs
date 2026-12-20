@@ -124,12 +124,16 @@ test("Next ranks from a corridor pin using the same permitted connector as route
   const result = rank(f);
   assert.equal(result.mode, "routes");
   assert.equal(result.nearest.room.id, "dest");
-  assert.equal(result.nearest.distanceMeters, 22);
+  // The door is at x=17. The last seven metres inside the dining
+  // room are not part of the displayed walk.
+  assert.equal(result.nearest.distanceMeters, 15);
   const endpoint = makeCurrentRouteEndpoint(manual(), { now }).endpoint;
-  assert.equal(
-    findRoute(f.graph, endpoint, "dest", { floors: [f.sourceFloor] }).ok,
-    true,
-  );
+  const route = findRoute(f.graph, endpoint, "dest", {
+    floors: [f.sourceFloor],
+  });
+  assert.equal(route.ok, true);
+  assert.equal(result.nearest.distanceMeters, route.distanceMeters);
+  assert.equal(result.nearest.minutes, route.durationMinutes);
   assert.equal(JSON.stringify(f.graph), before);
   assert.equal(
     rank(f, manual(), { interfaceMode: "classic" }).mode,

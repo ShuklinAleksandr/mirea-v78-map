@@ -106,15 +106,32 @@ export function getSurveyBlockedEdges(graph) {
   )
     return blocked;
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const extents = adjacency.addedRoomRegions.map(({ points }) => ({
+    points,
+    minX: Math.min(...points.map((p) => p[0])),
+    maxX: Math.max(...points.map((p) => p[0])),
+    minZ: Math.min(...points.map((p) => p[1])),
+    maxZ: Math.max(...points.map((p) => p[1])),
+  }));
   for (const edge of graph.edges) {
     if (!edge.eligible || !["corridor", "door"].includes(edge.kind)) continue;
     const a = nodes.get(edge.from),
       b = nodes.get(edge.to);
-    if (a?.floorId !== adjacency.floorId || b?.floorId !== adjacency.floorId)
+    if (
+      a?.floorId !== adjacency.floorId ||
+      b?.floorId !== adjacency.floorId ||
+      !a.position ||
+      !b.position
+    )
       continue;
     if (
-      adjacency.addedRoomRegions.some((region) =>
-        segmentCrossesSurveyInterior(a.position, b.position, region.points),
+      extents.some(
+        (region) =>
+          Math.max(a.position[0], b.position[0]) >= region.minX - EPSILON &&
+          Math.min(a.position[0], b.position[0]) <= region.maxX + EPSILON &&
+          Math.max(a.position[1], b.position[1]) >= region.minZ - EPSILON &&
+          Math.min(a.position[1], b.position[1]) <= region.maxZ + EPSILON &&
+          segmentCrossesSurveyInterior(a.position, b.position, region.points),
       )
     )
       blocked.add(edge.id);

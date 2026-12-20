@@ -59,6 +59,34 @@ function animatedCameraHarness() {
   });
 }
 
+test("portrait labels stop accepting taps until the first landscape projection", () => {
+  const view = animatedCameraHarness();
+  const style = {
+    removeProperty(name) {
+      delete this[name];
+    },
+  };
+  let draws = 0;
+  view.labelLayer = { style };
+  view.labelMetricVersion = 2;
+  view.viewportWidth = 360;
+  view.viewportHeight = 764;
+  view.host.getBoundingClientRect = () => ({ width: 788, height: 308 });
+  view.renderer.setDrawingBufferSize = () => draws++;
+  view.updateLocationPickPreview = () => {};
+  view.updateLabels = () => {
+    assert.equal(style.visibility, "hidden");
+    assert.equal(view.perspectiveCamera.aspect, 788 / 308);
+  };
+  view.syncViewport();
+  assert.equal(style.visibility, "hidden");
+  view.syncViewport();
+  assert.equal(view.labelMetricVersion, 3);
+  assert.equal(draws, 1);
+  view.animate(1234);
+  assert.equal(style.visibility, undefined);
+});
+
 test("an untouched automatic frame still refits when a desktop window narrows", () => {
   let fitCalls = 0;
   const bounds = [-80, -10, 80, 10];
@@ -1254,10 +1282,9 @@ test("the full floor stays large, centred and inside the controls, including aft
       view.host = { clientWidth: w, clientHeight: h };
       view.perspectiveCamera.aspect = w / h;
       view.perspectiveCamera.updateProjectionMatrix();
-      if (plan) {
-        view.setProjection(true, { rebuild: false });
-        view.planCamera.up.set(...(w < h ? [-1, 0, 0] : [0, 0, -1]));
-      }
+      // A real rotation keeps the old bearing until the fit chooses a
+      // better one. Do not pre-rotate the orthographic camera in the test.
+      if (plan) view.setProjection(true, { rebuild: false });
       view.fit(null, false, pad);
       view.camera.updateMatrixWorld();
       const projected = hull.map(([x, z]) =>
@@ -1348,9 +1375,18 @@ test("late tool reflow after a Fold cover rotation corrects the exterior once an
   view.refreshAutomaticFrame();
   view.refreshAutomaticFrame();
   assert.deepEqual(calls, [[bounds, false, pad, options]]);
+  view.streetApproach = true;
+  view.lastFitPadding = { ...pad, right: 64 };
+  view.refreshAutomaticFrame();
+  view.refreshAutomaticFrame();
+  assert.equal(
+    calls.length,
+    2,
+    "the unattended street view follows the tools once",
+  );
+  assert.deepEqual(calls[1], [bounds, false, pad, options]);
   for (const key of [
     "manualCamera",
-    "streetApproach",
     "route",
     "selectedId",
     "locationPicking",
@@ -1360,5 +1396,5 @@ test("late tool reflow after a Fold cover rotation corrects the exterior once an
     view.refreshAutomaticFrame();
     view[key] = false;
   }
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
 });

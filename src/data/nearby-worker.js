@@ -14,6 +14,17 @@ self.onmessage = async ({ data }) => {
             `/data/campuses/${graph.campusId}/${data.position.floorId}.json`,
           )
         : null;
+    const walkingFloors = (
+      await Promise.all(
+        [...new Set(data.walkingFloorIds)]
+          .filter((id) => Object.hasOwn(graph.floors || {}, id))
+          .map((id) =>
+            getJSON(`/data/campuses/${graph.campusId}/${id}.json`).catch(
+              () => null,
+            ),
+          ),
+      )
+    ).filter(Boolean);
     self.postMessage({
       id: data.id,
       result: rankNearbyPlaces(data.records, {
@@ -21,6 +32,7 @@ self.onmessage = async ({ data }) => {
         manifest: data.manifest,
         graph,
         sourceFloor,
+        walkingFloors,
         interfaceMode: data.interfaceMode,
       }),
     });

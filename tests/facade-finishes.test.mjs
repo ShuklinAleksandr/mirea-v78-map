@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createExterior } from "../src/map/exterior.js";
+import { setRooftopWinter } from "../src/map/rooftop-details.js";
 import { createV78Landmarks } from "../src/map/vernadsky78.js";
 import { windowAxes } from "../src/map/ribbon-windows.js";
 import style from "../public/data/facade-style.json" with { type: "json" };
@@ -115,4 +116,109 @@ test("V-78: shed lanterns and panes stay over one roof level and never intercept
     }
   }
   assert.ok(checked.size > 100);
+});
+
+test("the four end windows, crest and south wall use one plane up to the V-78 parapet", () => {
+  const corner = new THREE.Vector3(239.445, 0, 60.7674);
+  const end = new THREE.Vector3(244.254, 0, 46.2334);
+  const tangent = end.clone().sub(corner).normalize();
+  const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+  const ray = new THREE.Raycaster();
+  for (const photoDetail of [false, true]) {
+    const { group, pickables } = createExterior(campus, {
+      photoDetail,
+      facades: true,
+      hall,
+      special,
+      style,
+    });
+    group.updateMatrixWorld(true);
+    for (const u of [1.12, 6.65, 8.48, 12.79, 14.12]) {
+      for (const y of [...windowAxes(0, 14.4), 16.01, 17.74]) {
+        const origin = corner
+          .clone()
+          .addScaledVector(tangent, u)
+          .addScaledVector(normal, 4);
+        origin.y = y;
+        ray.set(origin, normal.clone().negate());
+        const [hit] = ray.intersectObjects(pickables, false);
+        assert.ok(
+          hit && Math.abs(hit.distance - 4) < 0.085,
+          "wall behind sign or pane at " + u + ", " + y,
+        );
+      }
+    }
+    const marks = createV78Landmarks(context.grounds.gate, {
+      detail: photoDetail,
+    });
+    const crest = marks.getObjectByName("В-78 · герб на торце");
+    assert.ok(crest && !pickables.includes(crest));
+    const { position } = crest.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const p = new THREE.Vector3()
+        .fromBufferAttribute(position, i)
+        .sub(corner);
+      assert.ok(p.y > 14.45 && p.y < 17.65);
+      assert.ok(p.dot(normal) > 0.09 && p.dot(normal) < 0.3);
+      assert.ok(p.dot(tangent) > 0.75 && p.dot(tangent) < 3.35);
+    }
+    assert.equal(
+      Boolean(marks.getObjectByName("В-78 · пандус у торца")),
+      photoDetail,
+    );
+  }
+});
+
+test("the two visible dishes and access housings stay above solid V-78 roofs through a thaw", () => {
+  const ray = new THREE.Raycaster(
+    new THREE.Vector3(),
+    new THREE.Vector3(0, -1, 0),
+  );
+  for (const photoDetail of [false, true]) {
+    const { group, pickables } = createExterior(campus, {
+      photoDetail,
+      facades: true,
+      style,
+      hall,
+      special,
+    });
+    const roof = pickables.find((m) => m.userData.exteriorRole === "roof");
+    const equipment = group.children.filter(
+      (m) => m.userData.exteriorRole === "rooftop-equipment",
+    );
+    assert.equal(equipment.length, 1);
+    const [mesh] = equipment;
+    assert.ok(!pickables.includes(mesh));
+    const { position, normal, color } = mesh.geometry.attributes;
+    const floors = new Map();
+    const dishes = [new THREE.Box3(), new THREE.Box3()];
+    for (let i = 0; i < position.count; i++) {
+      assert.ok(
+        new THREE.Vector3().fromBufferAttribute(normal, i).lengthSq() > 0.99,
+      );
+      const o = ray.ray.origin.fromBufferAttribute(position, i);
+      if (o.y > 17.55 && o.x > 180 && o.z < 0)
+        dishes[o.x > 193.5 ? 0 : 1].expandByPoint(o);
+      const y = o.y,
+        key = o.x + "," + o.z;
+      if (!floors.has(key)) {
+        o.y = 45;
+        const [hit] = ray.intersectObject(roof);
+        assert.ok(hit, "unsupported rooftop point " + key);
+        floors.set(key, hit.point.y);
+      }
+      const height = y - floors.get(key);
+      assert.ok(height > -0.01 && height < 9);
+    }
+    for (const box of dishes)
+      assert.ok(box.getSize(new THREE.Vector3()).length() > 3);
+    const original = color.array.slice();
+    setRooftopWinter(mesh, true);
+    assert.ok(color.array.some((value, i) => value > original[i] + 0.1));
+    const version = color.version;
+    setRooftopWinter(mesh, true);
+    assert.equal(color.version, version);
+    setRooftopWinter(mesh, false);
+    assert.deepEqual(color.array, original);
+  }
 });

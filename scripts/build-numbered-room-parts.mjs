@@ -31,6 +31,8 @@ function sharedWall(a, b) {
 for (const { id, entranceId } of campusDirectory) {
   if (!entranceId) continue;
   const graph = read("routing/" + id);
+  // Corridor approaches cannot establish a shared, measured door.
+  if (graph.status === "schematic") continue;
   const byNode = new Map(graph.nodes.map((n) => [n.id, n.areaId]));
   const linked = new Set();
   for (const edge of graph.edges) {
