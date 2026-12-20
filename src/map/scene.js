@@ -1641,8 +1641,24 @@ export class AtlasScene {
     this.winterExterior = exterior;
     this.context.add(exterior.group);
   }
+  setWinterCovered(covered) {
+    if (covered === (this.winterCoveredAt != null)) return;
+    // Work in foreground time so a trip to the app switcher with a dialog
+    // open doesn't pause the clock twice. GPS and explicit redraws stay live.
+    const now =
+      (this.renderPausedAt ?? performance.now()) - (this.winterPausedMs || 0);
+    if (covered) {
+      this.winterCoveredAt = now;
+      return;
+    }
+    this.winterPausedMs =
+      (this.winterPausedMs || 0) + Math.max(0, now - this.winterCoveredAt);
+    this.winterCoveredAt = null;
+    if (this.winterExterior) this.invalidate();
+  }
   updateWinterExterior(time) {
     if (!this.winterExterior) return false;
+    if (this.winterCoveredAt != null && !this.reducedMotion) return false;
     const { bounds, update } = this.winterExterior;
     let animated = false;
     if (

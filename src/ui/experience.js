@@ -574,7 +574,10 @@ export function bindExperience({
     dataset.animations = String(settings.animations);
     dataset.reducedMotion = String(reducedMotion);
     const snowEnabled = winter && !reducedMotion;
-    if (snowEnabled) winterTheme ??= bindWinterTheme();
+    if (snowEnabled)
+      winterTheme ??= bindWinterTheme((covered) =>
+        scene.setWinterCovered(covered),
+      );
     winterTheme?.setEnabled(snowEnabled, theme === "dark");
     scene.setReducedMotion(reducedMotion);
     if (themeChanged) {

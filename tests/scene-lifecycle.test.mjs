@@ -152,6 +152,51 @@ test("a scene created in background waits for all visibility conditions", (t) =>
   assert.equal(h.counts.renders, 1);
 });
 
+test("a dialog stops winter frames, allows explicit updates and shares pauses with background", (t) => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  const h = sceneHarness();
+  t.after(h.dispose);
+  const frames = [];
+  h.view.winterExterior = {
+    bounds: new THREE.Box3(
+      new THREE.Vector3(-1, -1, -10),
+      new THREE.Vector3(1, 1, -8),
+    ),
+    update(time, still) {
+      frames.push({ time, still });
+      return true;
+    },
+  };
+  h.frame();
+  assert.equal(h.pending.size, 1);
+  now = 120;
+  h.view.setWinterCovered(true);
+  h.frame();
+  assert.equal(h.pending.size, 0);
+  now = 200;
+  h.view.invalidate();
+  h.frame();
+  assert.equal(h.counts.renders, 2);
+  assert.equal(h.pending.size, 0);
+  now = 300;
+  h.app(false);
+  now = 1400;
+  h.app(true);
+  h.view.setWinterCovered(true);
+  h.frame();
+  assert.equal(h.pending.size, 0);
+  assert.equal(frames.length, 1);
+  now = 1550;
+  h.view.setWinterCovered(false);
+  h.frame();
+  assert.deepEqual(frames, [
+    { time: 100, still: false },
+    { time: 120, still: false },
+  ]);
+  assert.equal(h.pending.size, 1);
+});
+
 test("cancelled callbacks arriving after resume cannot duplicate the frame loop", (t) => {
   const h = sceneHarness();
   t.after(h.dispose);
