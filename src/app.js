@@ -716,6 +716,10 @@ function updateUI() {
     !!scene.placeMap?.active ||
     state.mode !== "overview" ||
     !!routes?.getRoute();
+  approach.toggleAttribute(
+    "data-enter",
+    !!scene.streetApproach && !approach.hidden,
+  );
   if (!approach.hidden) {
     const title = scene.streetApproach
       ? (arrival.insideLabel ?? "Войти в холл")

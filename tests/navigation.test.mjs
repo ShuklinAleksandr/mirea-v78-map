@@ -179,6 +179,11 @@ function harness({
         dataset: {},
         classList: { toggle() {}, remove() {} },
         setAttribute() {},
+        attributes: new Set(),
+        toggleAttribute(name, visible) {
+          if (visible) this.attributes.add(name);
+          else this.attributes.delete(name);
+        },
         closest() {
           return this;
         },
@@ -1198,6 +1203,21 @@ function contextFloorHarness() {
     h.state.floor.polygons.find((polygon) => polygon.label === label);
   return { ...h, room };
 }
+
+test("the pending entrance action keeps the controls awake only at the door", () => {
+  const h = realStairView(2);
+  const button = h.$("#entrance-view");
+  h.state.mode = "overview";
+  h.scene.plan = false;
+  h.updateUI();
+  assert.equal(button.attributes.has("data-enter"), false);
+  h.scene.streetApproach = true;
+  h.updateUI();
+  assert.equal(button.attributes.has("data-enter"), true);
+  h.state.mode = "floor";
+  h.updateUI();
+  assert.equal(button.attributes.has("data-enter"), false);
+});
 
 test("startup fits the real entrance, hall and nearby approach on A2 with the sheet collapsed", () => {
   const h = realStairView(2, { withExperience: true });

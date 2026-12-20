@@ -437,9 +437,23 @@ async function checkOrigin(browser, url, axePath, accessibility, extended) {
       async (page, press, touch) => {
         await press("#entrance-view");
         await page.waitForFunction(() => window.__atlas.scene.streetApproach);
+        if (size[0] === 390) {
+          // Wait past the idle cutoff without the automatic reveal handler
+          // doing an extra tap. The entrance is a two-step action.
+          await page.waitForTimeout(6500);
+          assert.ok(await page.locator("#entrance-view").isVisible());
+          assert.equal(
+            await page.locator("#entrance-view").getAttribute("aria-label"),
+            "Войти в холл",
+          );
+        }
         await press("#entrance-view");
         await page.waitForFunction(
           () => window.__atlas.state.floor?.level === 1,
+        );
+        assert.equal(
+          await page.locator("#entrance-view[data-enter]").count(),
+          0,
         );
         await press("#route-open");
         if (size[0] === 390) {
