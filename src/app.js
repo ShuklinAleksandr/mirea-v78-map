@@ -348,7 +348,7 @@ if (scene) {
   bindMapTools(() => {
     scene.invalidate();
     if (scene.placeMap?.active && !scene.manualCamera) scene.placeMap.fit();
-    else scene.refreshFloorFrame?.();
+    else scene.refreshAutomaticFrame?.();
   });
 }
 function showError(message, e) {
@@ -909,7 +909,7 @@ function chooseFloor(
   if (preserveViewport && !keepCamera) scene.keepFloorViewport();
   if (keepPicking) scene.setLocationPicking(true);
   updateUI();
-  if (fit && !preserveViewport && !keepCamera) scene.refreshFloorFrame?.();
+  if (fit && !preserveViewport && !keepCamera) scene.refreshAutomaticFrame?.();
   saveView();
   return true;
 }

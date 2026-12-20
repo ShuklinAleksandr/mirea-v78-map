@@ -1283,7 +1283,49 @@ test("the full floor stays large, centred and inside the controls, including aft
       }),
     };
     view.manualCamera = true;
-    view.refreshFloorFrame();
+    view.refreshAutomaticFrame();
     assert.ok(view.camera.position.equals(before));
   }
+});
+
+test("late tool reflow after a Fold cover rotation corrects the exterior once and preserves user intent", () => {
+  const view = cameraHarness();
+  const bounds = [-90, -28, 90, 28];
+  const options = {
+    campusView: { wide: [0.66, 0.68, 0.78] },
+    fitPoints: [[0, 1, 1]],
+  };
+  const pad = { left: 340, right: 114, top: 64, bottom: 16 };
+  const calls = [];
+  Object.assign(view, {
+    mode: "overview",
+    lastBounds: bounds,
+    lastFitPadding: { ...pad, right: 64 },
+    lastFitOptions: options,
+    callbacks: {
+      getViewportPadding: () => pad,
+      getWideFloorPadding: () =>
+        assert.fail("an exterior must not use a floor crop"),
+    },
+    fit(...args) {
+      calls.push(args);
+      this.lastFitPadding = args[2];
+    },
+  });
+  view.refreshAutomaticFrame();
+  view.refreshAutomaticFrame();
+  assert.deepEqual(calls, [[bounds, false, pad, options]]);
+  for (const key of [
+    "manualCamera",
+    "streetApproach",
+    "route",
+    "selectedId",
+    "locationPicking",
+  ]) {
+    view.lastFitPadding = { ...pad, right: 64 };
+    view[key] = true;
+    view.refreshAutomaticFrame();
+    view[key] = false;
+  }
+  assert.equal(calls.length, 1);
 });

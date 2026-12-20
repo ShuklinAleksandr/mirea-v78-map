@@ -3807,13 +3807,21 @@ export class AtlasScene {
     this.lastFitOptions = options;
     this.invalidate(true);
   }
-  refreshFloorFrame() {
-    // At first paint the floor picker can replace an entrance button after
-    // setFloor. A new measured inset must not interrupt a manual camera.
+  refreshAutomaticFrame() {
+    // Tools may reflow a frame after rotation (a column becomes a square
+    // on narrow foldables). Measure the settled layout for the whole campus
+    // as well as a full floor. Preserve any chosen room, approach or gesture.
+    const floor = this.mode === "floor" && this.lastFitOptions?.floorView;
+    const exterior =
+      this.mode === "overview" &&
+      this.lastFitOptions?.campusView &&
+      !this.lastFitOptions.floorView &&
+      !this.streetApproach;
     if (
       this.manualCamera ||
-      this.mode !== "floor" ||
-      !this.lastFitOptions?.floorView ||
+      (!floor && !exterior) ||
+      !this.lastBounds ||
+      !this.lastFitPadding ||
       this.route ||
       this.placeMap?.active ||
       this.selectedId ||
@@ -3822,7 +3830,7 @@ export class AtlasScene {
       return;
     const [x, z, X, Z] = this.lastBounds;
     const padding =
-      X - x > 1.55 * (Z - z)
+      floor && X - x > 1.55 * (Z - z)
         ? this.callbacks?.getWideFloorPadding?.()
         : this.callbacks?.getViewportPadding?.();
     if (
