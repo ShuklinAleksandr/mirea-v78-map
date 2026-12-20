@@ -29,6 +29,15 @@ export function localFrame(kit, x, z, angle = 0, base = 0) {
       const [a, b] = local(u, v);
       kit.sphere(a, y + base, b, r, color, style);
     },
+    blossom(u, y, v, r, color, turn, roll) {
+      const [a, b] = local(u, v);
+      kit.blossom(a, y + base, b, r, color, angle + turn, roll);
+    },
+    beam([u, y, v], [endU, endY, endV], size, color) {
+      const [a, b] = local(u, v);
+      const [endA, endB] = local(endU, endV);
+      kit.beam([a, y + base, b], [endA, endY + base, endB], size, color);
+    },
   };
 }
 

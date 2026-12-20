@@ -428,13 +428,65 @@ function upperLobby(kit) {
     box(-17.08, 1.62, z, 0.034, 0.22, 0.13, 0xe64667);
 }
 const stoneColor = 0x9d8b7b;
+
+// The upright at the window end of the lounge faces the tables. The keys
+// and case all share the furniture batch and are visible only in 3D.
+function loungePiano({ box, shade }) {
+  const x = 19.445,
+    z = 62.314;
+  const lacquer = 0x1d202c,
+    brass = 0xdfb66a;
+  shade(x, z - 0.145, 1.65, 0.776);
+  box(x, 0.629, z, 1.52, 1.21, 0.368, lacquer);
+  box(x, 1.25, z, 1.56, 0.043, 0.4, slate);
+  box(x, 0.731, z - 0.307, 1.51, 0.107, 0.293, lacquer);
+  box(x, 0.917, z - 0.188, 0.184, 0.021, 0.012, brass);
+  for (const sign of [-1, 1]) {
+    const side = x + 0.699 * sign;
+    box(side, 0.399, z - 0.378, 0.062, 0.691, 0.065, lacquer);
+    box(side, 0.068, z - 0.206, 0.081, 0.075, 0.478, slate);
+    box(side, 0.792, z - 0.297, 0.108, 0.124, 0.277, lacquer);
+  }
+  for (const i of [-1, 0, 1])
+    box(x + i * 0.068, 0.08, z - 0.221, 0.033, 0.021, 0.126, brass);
+  for (let i = 0; i < 52; i++) {
+    const key = x + (i - 25.5) * 0.0245;
+    box(key, 0.796, z - 0.319, 0.023, 0.03, 0.198, ivory);
+    // The white keys start on A. No black key after B or E.
+    if (i !== 51 && i % 7 !== 1 && i % 7 !== 4)
+      box(key + 0.01225, 0.819, z - 0.275, 0.014, 0.018, 0.115, lacquer);
+  }
+}
+
 function lowerLobby(kit) {
   const { box, shade } = kit;
+  loungePiano(kit);
+  // The long ribbon of courtyard windows is opposite the coat counters.
+  // Follow the surveyed wall instead of extending into the Л passage.
+  for (let bay = 0; bay < 7; bay++) {
+    const x = -6.31 + 4.36 * bay;
+    const z = 62.526 - 0.0016 * x;
+    box(x, 1.83, z, 4.235, 0.888, 0.056, 0xdeeffe, 0, "glazing");
+    for (const y of [1.385, 2.013, 2.273])
+      box(x, y, z - 0.014, 4.256, 0.044, 0.109, ivory);
+    for (let j = -2; j <= 2; j++)
+      box(x + j * 1.058, 1.826, z - 0.015, 0.046, 0.901, 0.11, ivory);
+    if (bay > 0) box(x - 2.18, 1.18, z, 0.14, 2.36, 0.145, ivory);
+    if (bay === 2 || bay === 6) continue;
+    box(x, 0.441, z - 0.099, 1.628, 0.691, 0.117, 0xe7daca);
+    for (let j = -7; j <= 7; j++)
+      box(x + j * 0.105, 0.441, z - 0.176, 0.07, 0.682, 0.066, ivory);
+  }
   for (let x = -6.8; x < 22; x += 4.4) box(x, 1, 58.03, 0.42, 2, 0.42, ivory);
   for (const x of [7, 12.4, 17.8]) {
     shade(x, 60.46, 2.78, 1.67);
     box(x, 0.73, 60.46, 2.74, 0.095, 1.53, 0x3676a7);
-    box(x, 0.86, 60.46, 0.04, 0.16, 1.58, slate);
+    box(x, 0.86, 60.46, 0.024, 0.16, 1.58, slate);
+    box(x, 0.941, 60.46, 0.032, 0.013, 1.58, ivory);
+    for (const side of [-1, 1]) {
+      box(x + 1.342 * side, 0.787, 60.46, 0.025, 0.016, 1.51, ivory);
+      box(x, 0.787, 60.46 + 0.749 * side, 2.71, 0.016, 0.025, ivory);
+    }
     box(x, 0.787, 60.46, 2.75, 0.016, 0.028, ivory);
     for (const a of [-1.08, 1.08])
       for (const b of [-0.57, 0.57])

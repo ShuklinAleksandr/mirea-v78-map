@@ -136,6 +136,7 @@ const specific = new Set([
   "s-20--floor-0--12y",
   "s-20--floor-3--3cs",
   "v-86--floor-4--4gb",
+  "v-86-floor0-area-39",
   "s-20--floor-0--11j",
   "mp-1-floor1-area-169",
 ]);

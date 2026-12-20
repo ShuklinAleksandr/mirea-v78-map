@@ -1,3 +1,4 @@
+import { random } from "./surface-noise.js";
 import {
   iron,
   ink,
@@ -22,54 +23,63 @@ function sofa(kit, x, z, angle, tint) {
     box(side * 1.066, 0.422, 0, 0.158, 0.542, 0.842, tint);
 }
 
-function sakura({ box, round, sphere, shade }) {
+function sakura({ round, blossom, shade, beam }) {
   shade(0, 0, 1.6, 1.6);
-  const plum = 0x9f335b;
+  const bark = 0x75445e;
   round(0, 0.223, 0, 0.691, 0.438, ink);
   round(0, 0.448, 0, 0.589, 0.053, 0x523439);
-  round(0, 1.176, 0, 0.177, 1.935, plum);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4,
-      c = Math.cos(a),
-      s = Math.sin(a);
-    box(
-      0.508 * c,
-      1.668,
-      -0.508 * s,
-      1.367,
-      0.112,
-      0.127,
-      plum,
-      a,
-      "stone",
-      0.597,
-    );
-    box(
-      0.287 * c,
-      2.13,
-      -0.287 * s,
-      0.964,
-      0.075,
-      0.097,
-      0xc63c6a,
-      a,
-      "stone",
-      1.01,
-    );
-    for (let j = 0; j < 4; j++) {
-      const r = [0.48, 0.96, 1.375, 1.568][j];
-      const y = [2.6, 2.52, 2.226, 1.994][j] + Math.sin(i * 3.79) * 0.137;
-      sphere(
-        c * r,
-        y,
-        -s * r,
-        0.516 - j * 0.06,
-        [0xf490b7, 0xf75d9a, 0xff75b2, 0xdf3977][(i + j) % 4],
+  round(0, 0.913, 0, 0.149, 1.091, bark);
+  // A spreading, uneven crown with lighter blossoms catching the lateral
+  // lighting. Keep all sprays together in a single instanced draw.
+  const pinks = [0xbf3976, 0xe94e94, 0xff7bb6, 0xffacd0, 0xffcfe3];
+  let seed = 1200;
+  const next = () => random(++seed);
+  function spray([x, y, z], radius) {
+    blossom(x, y, z, radius * 0.94, pinks[1], next() * 6, next());
+    for (let j = 0; j < 11; j++) {
+      const t = j * 2.4 + next() * 0.34;
+      const r = (0.32 + Math.sqrt(j / 11) * 0.7) * radius;
+      const dy = (0.53 - j / 10) * radius + (next() - 0.5) * 0.26;
+      const shadeIndex = Math.max(
+        0,
+        Math.min(4, Math.floor(1.48 + 1.6 * next() + dy * 4)),
       );
-      sphere(c * r + s * 0.318, y - 0.126, -s * r + c * 0.318, 0.25, 0xffbad5);
+      blossom(
+        x + Math.cos(t) * r,
+        y + dy,
+        z + Math.sin(t) * r,
+        radius * (0.37 + next() * 0.32),
+        pinks[shadeIndex],
+        t,
+        dy * 3,
+      );
     }
   }
-  sphere(0, 2.77, 0, 0.516, 0xff9fca);
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.39996;
+    const point = (angle, d, y) => [
+      Math.cos(angle) * d,
+      y,
+      Math.sin(angle) * d,
+    ];
+    const base = [0, 1.08 + next() * 0.35, 0];
+    const fork = point(a, 0.57 + next() * 0.19, 2 + next() * 0.35);
+    const bend = point(a + 0.12, 1.05 + next() * 0.25, 2.38 + next() * 0.28);
+    beam(base, fork, 0.122, bark);
+    beam(fork, bend, 0.074, 0x904967);
+    spray(bend, 0.38);
+    spray(point(a, 0.528, 2.64 + next() * 0.23), 0.411);
+    for (const side of [-1, 1]) {
+      const tip = point(
+        a + side * 0.159,
+        1.43 + next() * 0.36,
+        2.02 + next() * 0.56,
+      );
+      beam(bend, tip, 0.05, bark);
+      spray(tip, 0.286 + next() * 0.124);
+    }
+  }
+  spray([0, 2.88, 0], 0.37);
 }
 
 // Purple arena lighting, a flowering tree and a lounge in the computing wing.
