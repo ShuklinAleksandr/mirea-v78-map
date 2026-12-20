@@ -17,10 +17,21 @@ export async function checkPirogovskaya(browser, url) {
     locale: "ru-RU",
   });
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  let phase = "loading";
+  page.on("pageerror", (error) =>
+    errors.push({
+      phase,
+      url: page.url(),
+      viewport: page.viewportSize(),
+      message: error.message,
+    }),
+  );
   const id = (name) => page.locator("#" + name);
   const tap = (name) => id(name).tap();
-  const check = (stage) => checkControlLayout(page, engine + " MP-1 " + stage);
+  const check = (stage) => {
+    phase = stage;
+    return checkControlLayout(page, engine + " MP-1 " + stage);
+  };
   async function load(floor, projection, from, to) {
     const params = new URLSearchParams({
       campus: "mp-1",
@@ -32,6 +43,7 @@ export async function checkPirogovskaya(browser, url) {
       params.set("from", from);
       params.set("to", to);
     }
+    phase = "loading level " + floor;
     await page.goto("about:blank");
     await page.goto(url + "#" + params);
     await page.waitForFunction(
@@ -64,6 +76,7 @@ export async function checkPirogovskaya(browser, url) {
         /\d\s*(мин|м\b)/u,
       );
       for (const [i, s] of steps.entries()) {
+        phase = "advancing to step " + (i + 1);
         await tap("route-dock-next");
         await page.waitForFunction(
           (floor) => window.__atlas.state.floor.id === floor,
@@ -91,6 +104,7 @@ export async function checkPirogovskaya(browser, url) {
           await tap("route-dock-next");
           await page.setViewportSize({ width: 956, height: 440 });
           await check("passage landscape");
+          phase = "passage portrait";
           await page.setViewportSize({ width: 440, height: 956 });
         }
         await check("step " + (i + 1));
@@ -108,6 +122,7 @@ export async function checkPirogovskaya(browser, url) {
     await tap("route-dock-next");
     await page.waitForFunction(() => !window.__atlas.routes.getRoute());
     await load(0, "2d");
+    phase = "start manual selection";
     await tap("locate-open");
     await tap("location-map");
     await id("location-crosshair").waitFor();
@@ -148,6 +163,7 @@ export async function checkPirogovskaya(browser, url) {
       await page.evaluate(() => window.__atlas.state.userLocation),
       null,
     );
+    phase = "confirm manual selection";
     await tap("location-pick-confirm");
     const location = await page.evaluate(
       () => window.__atlas.state.userLocation,
@@ -157,6 +173,7 @@ export async function checkPirogovskaya(browser, url) {
     assert.ok(
       Math.hypot(location.point[0] + 19.11, location.point[1] - 8.83) < 1,
     );
+    phase = "destination search";
     await tap("sheet-toggle");
     await id("search").fill("Б-410");
     await page
@@ -164,6 +181,7 @@ export async function checkPirogovskaya(browser, url) {
       .filter({ hasText: "Б-410" })
       .first()
       .tap();
+    phase = "route from manual location";
     await tap("room-to");
     await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
     const endpoint = await page.evaluate(() => {

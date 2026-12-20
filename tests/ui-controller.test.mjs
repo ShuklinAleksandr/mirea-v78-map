@@ -1997,6 +1997,13 @@ test("resizing a paused guidance panel updates padding without returning from an
   h.tick(100);
   h.pauseGuidance();
   const distance = h.guidanceCalls.at(-1).distance;
+  const instruction = h.element("#route-dock-instruction");
+  const currentInstruction = instruction.textContent;
+  let announcements = 0;
+  Object.defineProperty(instruction, "textContent", {
+    get: () => currentInstruction,
+    set: () => announcements++,
+  });
   h.element(".sidebar").getBoundingClientRect = () => ({
     top: 400,
     bottom: 844,
@@ -2007,6 +2014,11 @@ test("resizing a paused guidance panel updates padding without returning from an
   });
   h.resize();
   assert.equal(h.guidanceOptions.at(-1).padding.bottom, 456);
+  assert.equal(
+    announcements,
+    0,
+    "measuring the dock must not rewrite its live instruction",
+  );
   assert.equal(h.guidanceCalls.at(-1).distance, distance);
   assert.equal(h.animationFrames.size, 0);
   const callCount = h.guidanceCalls.length;

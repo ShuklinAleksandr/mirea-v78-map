@@ -1392,6 +1392,7 @@ export function bindRoutes({
     animate = false,
     keepStep = false,
     keepCamera = false,
+    frameOnly = false,
   } = {}) {
     // Frame the entire section before departure, including long walks to
     // a stair. Switch to the local 18 m window only when guidance starts.
@@ -1415,10 +1416,11 @@ export function bindRoutes({
     )
       return null;
     if (!keepStep) stepIndex = sample.stepIndex;
-    onFloorContext?.(
-      sample,
-      route.segments[sample.sourceSegmentIndex]?.nodes || [],
-    );
+    if (!frameOnly)
+      onFloorContext?.(
+        sample,
+        route.segments[sample.sourceSegmentIndex]?.nodes || [],
+      );
     // An explicit step works even with location tracking enabled. A live GPS
     // reading, timeline scrub or autoplay should never take over the camera.
     const focusDestination =
@@ -1440,7 +1442,7 @@ export function bindRoutes({
         return null;
       if (keepStep)
         scene.setRouteStepSelection?.({ ...sample, nextStepIndex: stepIndex });
-      updateProgressReadout();
+      if (!frameOnly) updateProgressReadout();
       return sample;
     }
     if (
@@ -1460,7 +1462,7 @@ export function bindRoutes({
       ...sample,
       nextStepIndex: keepStep || !guiding ? stepIndex : undefined,
     });
-    updateProgressReadout();
+    if (!frameOnly) updateProgressReadout();
     return sample;
   }
 
@@ -1782,7 +1784,10 @@ export function bindRoutes({
         !state.selected &&
         !scene.routeOverview
       )
-        applyGuidance({ animate: false, keepStep: true });
+        // The dock is itself being measured. Rewriting its live text,
+        // buttons or floor labels here can resize an observed element again
+        // in the same frame and drop the notification in WebKit.
+        applyGuidance({ animate: false, keepStep: true, frameOnly: true });
     });
     observer.observe($(".sidebar"));
     const dock = $("#route-guidance-dock");
