@@ -1,3 +1,4 @@
+import { withSportsJunction, throughSportsJunction } from "./sports-complex.js";
 import { getHallAdjacencyView } from "../map/hall-adjacency.js";
 import {
   withLibraryPassageFloor,
@@ -5,6 +6,7 @@ import {
 } from "./library-passage.js";
 import { pickLocationSurface } from "../map/location-view.js";
 import { getStairDisplayCutouts } from "../map/stairs.js";
+import { sportsTrackingAreas } from "./sports-passage.js";
 
 const EPSILON = 1e-7;
 const guards = new WeakMap();
@@ -170,12 +172,16 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
     return () => false;
   let floor, cutouts;
   try {
-    floor = withLibraryPassageFloor(getHallAdjacencyView(sourceFloor));
+    floor = withLibraryPassageFloor(
+      getHallAdjacencyView(withSportsJunction(sourceFloor)),
+    );
     cutouts = options.cutouts ?? getStairDisplayCutouts(floor);
   } catch {
     return () => false;
   }
-  const polygons = floor.polygons,
+  const polygons = options.requireSourceArea
+      ? floor.polygons
+      : sportsTrackingAreas(floor),
     footprints = floor.footprints || [],
     walls = floor.walls || [],
     doors = floor.doors || [];
@@ -262,11 +268,9 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
       )
         return false;
     }
-    const confirmedPassage = isConfirmedLibraryPassageConnector(
-      floor,
-      point,
-      projectedPoint,
-    );
+    const confirmedPassage =
+      throughSportsJunction(floor, point, projectedPoint) ||
+      isConfirmedLibraryPassageConnector(floor, point, projectedPoint);
     // An overlapping/ambiguous source area cannot select which parallel room
     // contains the observation, even when both points have the same x/z.
     if (

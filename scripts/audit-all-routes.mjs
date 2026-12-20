@@ -12,16 +12,22 @@ import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surf
 import { LIBRARY_PASSAGE_EDGE_ID } from "../src/data/library-passage.js";
 import { AI_OUTDOOR_PASSAGE } from "../src/data/outdoor-passage.js";
 import { auditRouteEndpoints } from "./lib/audit-route-endpoints.mjs";
+import { auditSportsRoutes } from "./lib/audit-sports-routes.mjs";
+import { withSportsPassageFloors } from "../src/data/sports-passage.js";
+import { withSportsComplexGraph } from "../src/data/sports-complex.js";
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-const graph = withLibraryPassageGraph(read("public/data/routing/v-78.json"));
+const graph = withSportsComplexGraph(
+  withLibraryPassageGraph(read("public/data/routing/v-78.json")),
+);
 const floors = Object.keys(graph.floors).map((id) =>
   read(`public/data/campuses/v-78/${id}.json`),
 );
+const displayed = withSportsPassageFloors(floors);
 const places = auditRouteEndpoints(
   graph,
   read("public/data/search-index.json"),
-  floors,
+  displayed,
 );
 const options = { floors, walkingFloors: floors };
 const forbidden = new Set([
@@ -40,7 +46,7 @@ const codes = [
 const publicKinds = new Set(["entrance", "circulation", "corridor", "hall"]);
 const checkedChords = new Set();
 const surfaces = new Map(
-  floors.map((f) => [
+  displayed.map((f) => [
     f.id,
     createRouteTrackingSurfaceGuard(f, { requireSourceArea: true }),
   ]),
@@ -172,17 +178,17 @@ function verifyRoute(route) {
       throw Error("Instruction outside walking route");
 }
 
-function auditRow(index) {
+function auditRow(index, destinations = places, record = null) {
   const from = places[index],
-    statuses = Buffer.alloc(places.length);
+    statuses = Buffer.alloc(destinations.length);
   const errors = [],
     counts = Object.fromEntries(codes.map((c) => [c, 0]));
   let variants = 0,
     straightened = 0;
-  for (const [i, to] of places.entries()) {
-    let code;
+  for (const [i, to] of destinations.entries()) {
+    let code, r;
     try {
-      const r = findIRouteOptions(graph, from, to, options);
+      r = findIRouteOptions(graph, from, to, options);
       if (r.ok) {
         if (from.id === to.id)
           throw Error("Identical endpoints produced a route");
@@ -226,11 +232,14 @@ function auditRow(index) {
     }
     counts[code]++;
     statuses[i] = codes.indexOf(code);
+    record?.(from, to, code, r, errors.at(-1)?.message);
   }
   return { index, counts, variants, straightened, errors, statuses };
 }
 
-if (!isMainThread) {
+if (isMainThread && process.argv[2] === "--sports") {
+  auditSportsRoutes(places, displayed, auditRow, process.argv[3]);
+} else if (!isMainThread) {
   parentPort.on("message", (index) => {
     if (index === "close") parentPort.close();
     else parentPort.postMessage(auditRow(index));

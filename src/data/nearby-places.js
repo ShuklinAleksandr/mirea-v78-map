@@ -120,6 +120,8 @@ export function rankNearbyPlaces(records, options = {}) {
     snapshot.endpoint,
     sourceFloor,
     "nearby",
+    [],
+    walkingFloors,
   );
   if (!attached.ok) return fallback();
   return (

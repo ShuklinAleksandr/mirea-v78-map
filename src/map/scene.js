@@ -1,4 +1,18 @@
 import {
+  courtFloor,
+  isMainCourt,
+  sportsEquipment,
+  courtCamera,
+  LARGE_HALL,
+} from "./sports-interior.js";
+import { sportsWalkway } from "./sports-walkway.js";
+import {
+  pairedSportsLevel,
+  addSportsWing,
+  sportsRouteExclusion,
+  sportsEntryCamera,
+} from "./sports-levels.js";
+import {
   buildingLabel,
   physicalLabel,
   planLabel,
@@ -22,7 +36,11 @@ import { publicStop, publicStops } from "../data/hall-stops.js";
 import { vendingFocus } from "./vending-machine.js";
 import { isGalleryRail } from "./pirogovskaya-interior.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
-import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
+import {
+  hasClinicEntrance,
+  isClinicAnnex,
+  sportsHallLevel,
+} from "../data/entrance-hints.js";
 import { createStromynkaExterior } from "./stromynka.js";
 import { campusArrivals } from "../data/campus-arrivals.js";
 import {
@@ -58,6 +76,10 @@ import { createCampusInterior } from "./campus-interior.js";
 import { createV86Exterior } from "./vernadsky86.js";
 import { createCampusExterior } from "./campus-exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
+import { sportsScopeFloor } from "../data/sports-passage.js";
+import { SPORTS_LOBBY } from "../data/sports-complex.js";
+import { LOWER_HALL_STAIR, HALL_STAIR_EDGE } from "../data/sports-stair.js";
+import { sportsGalleryExterior } from "./sports-gallery.js";
 import { ENTRANCE_WALK } from "./entrance-walk.js";
 import { nearbyRoadPolygons } from "./nearby-roads.js";
 import { createEntranceHall, createIndoorHallDetails } from "./hall.js";
@@ -1089,14 +1111,20 @@ export class AtlasScene {
       cleanup(layer);
       layer.visible = false;
     }
+    const companion = this.sportsCompanion?.floor?.footprints.some((p) =>
+      pointInLocationPolygon(displayPoint, p),
+    )
+      ? this.sportsCompanion
+      : null;
     const presentation = presentLocationOnMap(location, {
       campusId: this.campus?.id,
       mode: this.mode,
-      floor: this.floor,
+      floor: companion?.floor || this.floor,
       floors: this.floors,
       stages: this.routeStages,
     });
     if (!this.scene || !presentation) return;
+    if (companion) presentation.y += companion.height;
     const gps = location.source === "gps";
     const group = layer || new THREE.Group();
     if (!layer) {
@@ -1483,7 +1511,12 @@ export class AtlasScene {
     if (!tap || !anchor) return false;
     // The reticle can initially be outside every footprint. Intersect the
     // unbounded plane for panning only. Confirmation validates the new point.
-    const center = this.floorPlanePoint(anchor);
+    const center = this.floorPlanePoint(
+      anchor,
+      tap.floorId === this.sportsCompanion?.floor.id
+        ? this.sportsCompanion?.height
+        : 0,
+    );
     if (!center) return false;
     const delta = new THREE.Vector3(
       tap.point[0] - center.x,
@@ -1511,7 +1544,7 @@ export class AtlasScene {
     this.lastLocationPickPreviewAt = now;
     this.callbacks?.onPositionPickPreview?.(this.getCenterLocationPick());
   }
-  floorPlanePoint(event) {
+  floorPlanePoint(event, height = 0) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     this.pointer.set(
@@ -1520,13 +1553,34 @@ export class AtlasScene {
     );
     this.raycaster.setFromCamera(this.pointer, this.camera);
     return this.raycaster.ray.intersectPlane(
-      new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16),
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16 - height),
       new THREE.Vector3(),
     );
   }
   pickUserLocation(event) {
     if (this.mode !== "floor" || !this.floor || !this.locationPicking)
       return null;
+    const companion = this.sportsCompanion;
+    if (companion) {
+      const hit = this.floorPlanePoint(event, companion.height);
+      if (
+        hit &&
+        !this.clipPlanes?.some((plane) => plane.distanceToPoint(hit) < 0)
+      ) {
+        const point = [hit.x, hit.z];
+        const surface = pickLocationSurface(companion.floor, point, {
+          cutouts: companion.cutouts,
+          wallThickness: this.assumptions?.wallThickness || 0.2,
+        });
+        if (surface)
+          return {
+            point,
+            floorId: companion.floor.id,
+            campusId: this.campus.id,
+            ...surface,
+          };
+      }
+    }
     const hit = this.floorPlanePoint(event);
     if (
       !hit ||
@@ -1679,7 +1733,20 @@ export class AtlasScene {
       );
       animated = frustum.intersectsBox(bounds);
     }
-    if (update(Math.max(0, time - (this.winterPausedMs || 0)), !animated))
+    // Distance and frustum culling pause the current pose. Only an explicit
+    // reduced-motion preference should send the walkers back to their start.
+    // Keep the playhead when a zoom through the roof recreates the courtyard.
+    const exterior = this.winterExterior;
+    const now = Math.max(0, time - (this.winterPausedMs || 0));
+    if (animated) {
+      this.winterPlayhead ??= now;
+      if (exterior.lastActiveAt != null)
+        this.winterPlayhead += Math.max(0, now - exterior.lastActiveAt);
+    } else {
+      this.winterPlayhead ??= 0;
+    }
+    exterior.lastActiveAt = animated ? now : null;
+    if (update(this.winterPlayhead, Boolean(this.reducedMotion)))
       this.dirty = true;
     return animated;
   }
@@ -1845,6 +1912,7 @@ export class AtlasScene {
       showMarker = true,
       keepCamera = false,
       focusDestination = false,
+      manualStep = false,
     } = {},
   ) {
     if (!sample) {
@@ -1955,8 +2023,13 @@ export class AtlasScene {
       !sample.previewSection &&
       publicStop(this.route?.end);
     const destination = stop && stop.floorId === sample.floorId ? stop : null;
+    const entry =
+      manualStep &&
+      !this.plan &&
+      sportsEntryCamera(this.floor, sample.position);
     const key =
       `${sample.floorId}:${sample.sectionIndex}` +
+      (entry ? ":sports-entry" : "") +
       (sample.previewSection ? ":preview" : "") +
       (destination ? ":" + destination.id : "");
     const inset = padding || this.callbacks?.getViewportPadding?.() || {};
@@ -1975,6 +2048,7 @@ export class AtlasScene {
     ) {
       if (destination)
         this.fitPublicStop(destination, animate, padding, sample.cameraPoints);
+      else if (entry) this.fit(entry.bounds, animate, padding, entry.options);
       else this.fit(framingBounds, animate, padding);
     } else {
       // Keep the chosen zoom and angle during movement, including manual
@@ -2009,7 +2083,13 @@ export class AtlasScene {
     );
     if (!this.route || !this.floor || !this.scene) return;
     const routeFloor = getHallAdjacencyView(this.floor);
+    const exclude = sportsRouteExclusion(
+      this.floor,
+      this.sportsCompanion,
+      this.route,
+    );
     this.routeLayer = createRouteLayer(this.route, this.floor.id, {
+      exclude,
       dark: this.theme === "dark",
       overlay: Boolean(this.stackDisplay),
       overlayEndpoints: !this.plan,
@@ -2060,12 +2140,14 @@ export class AtlasScene {
       element.style.pointerEvents = "none";
       element.setAttribute("aria-hidden", "true");
       this.roomLabels.at(-1).offsetY = -24;
+      this.roomLabels.at(-1).routeTransition = label.type === "transition";
     }
     for (const { text, point, id } of requestedRoomLabels(
       this.floor,
       this.route,
       this.roomLabels,
     )) {
+      if (exclude?.(point)) continue;
       this.routeLayer.contextRooms?.delete(id);
       const el = this.addLabel(
         text,
@@ -2102,7 +2184,12 @@ export class AtlasScene {
       );
       return true;
     }
-    const bounds = routeBounds(this.route, floorId);
+    const bounds = routeBounds(
+      this.route,
+      floorId,
+      3,
+      sportsRouteExclusion(this.floor, this.sportsCompanion, this.route),
+    );
     if (!bounds) return false;
     const viewportPadding = padding || {
       top: 105,
@@ -2446,6 +2533,7 @@ export class AtlasScene {
         "floorDisplay",
         "locationFloor",
         "locationCutouts",
+        "sportsCompanion",
         "preserveSharedComponents",
         "openCorridorPartitions",
         "stairPartitions",
@@ -2509,6 +2597,7 @@ export class AtlasScene {
       this.attachedMapView = null;
     }
     this.hallDetails = null;
+    this.sportsCompanion = null;
     cleanup(this.model);
     cleanup(this.context);
     cleanup(this.selection);
@@ -2627,13 +2716,16 @@ export class AtlasScene {
     const passageFloor = this.floors.find(
       (floor) => floor.id === "v-78-floor1",
     );
-    const exteriorData = outdoorPassageExteriorView(
-      this.exteriorData?.[this.campus.id],
+    const exteriorData = sportsGalleryExterior(
+      outdoorPassageExteriorView(
+        this.exteriorData?.[this.campus.id],
+        passageFloor,
+      ),
       passageFloor,
     );
     let exteriorReady = this.plan;
     if (this.plan) {
-      let footprints = exteriorData?.footprints;
+      let footprints = exteriorData?.planFootprints || exteriorData?.footprints;
       if (!footprints?.length) {
         const source = this.floors.flatMap((floor) => {
           const view = outdoorPassageFloorView(floor);
@@ -2839,8 +2931,11 @@ export class AtlasScene {
     return true;
   }
   prepareFloorDisplay(floor, scopedBuilding) {
+    const scopedFloor = sportsScopeFloor(floor, scopedBuilding);
     const hallFloor = outdoorPassageFloorView(
-      withLibraryPassageFloor(pirogovskayaRooms(getHallAdjacencyView(floor))),
+      withLibraryPassageFloor(
+        pirogovskayaRooms(getHallAdjacencyView(scopedFloor)),
+      ),
     );
     const components = scopedBuilding
       ? getBuildingFloorComponentScopes(hallFloor, scopedBuilding)
@@ -2944,10 +3039,22 @@ export class AtlasScene {
         this.floorHeight,
         this.wallHeight,
       ],
-      () => this.buildFloorModel(floor, building, scopedBuilding),
+      () => {
+        const pair =
+          !this.stackDisplay &&
+          pairedSportsLevel(floor, this.floors, scopedBuilding);
+        this.buildFloorModel(
+          pair?.main || floor,
+          building,
+          scopedBuilding,
+          pair,
+        );
+        if (pair) addSportsWing(this, pair);
+      },
     );
     if (this.ground) {
       this.ground.position.y =
+        this.sportsCompanion ||
         this.locationCutouts.length ||
         (!this.plan &&
           floor.hasPirogovskayaPassages &&
@@ -2971,7 +3078,7 @@ export class AtlasScene {
     this.refreshUserLocation();
     if (keepPicking && !this.stackDisplay) this.setLocationPicking(true);
   }
-  buildFloorModel(floor, building, scopedBuilding) {
+  buildFloorModel(floor, building, scopedBuilding, pair = null) {
     const {
       renderFloor,
       stairCutouts,
@@ -2989,13 +3096,31 @@ export class AtlasScene {
       !scopedBuilding && !this.stackDisplay && !this.route
         ? fourthFloorWings(floor, this.floors)
         : null;
+    const walkway =
+      !this.stackDisplay &&
+      sportsWalkway(
+        renderFloor,
+        this.plan,
+        solidGeometry,
+        flatGeometry,
+        pair?.lower,
+      );
+    if (walkway) this.model.add(walkway);
+    let court = null;
+    const cutaway = walkway && !this.plan;
     const slabs = [];
     for (const shape of peers
       ? [...slabShapes, ...peers.footprints]
       : slabShapes) {
       const g = this.plan
         ? flatGeometry(shape, 0)
-        : solidGeometry(shape, 0.3, -0.3);
+        : solidGeometry(
+            cutaway && shape.sportsBase
+              ? withStairDisplayCutouts(shape.sportsBase, stairCutouts)
+              : shape,
+            0.3,
+            -0.3,
+          );
       if (g) slabs.push(g);
     }
     if (slabs.length) {
@@ -3021,6 +3146,7 @@ export class AtlasScene {
     const hall = hallId && renderFloor.polygons.find((p) => p.id === hallId);
     for (const [index, shape] of shapes.entries()) {
       const p = index < roomShapes.length ? renderFloor.polygons[index] : shape;
+      if (cutaway && p.sourceGeometry === "sports-gallery") continue;
       const indexed = flatGeometry(shape);
       if (!indexed) continue;
       const g = indexed.toNonIndexed();
@@ -3029,22 +3155,33 @@ export class AtlasScene {
         presentStairIdentity(p, floor),
         floor,
       );
-      const placeColor = PLACE_CATEGORY_COLORS[placeCategory(displayPlace)];
+      const placeColor =
+        displayPlace.id === SPORTS_LOBBY
+          ? 0xb9cfd9
+          : PLACE_CATEGORY_COLORS[placeCategory(displayPlace)];
       const dim = building && p.building && p.building !== building;
-      const color = new THREE.Color(
-        placeColor || (dim ? 0xd3e2ef : COLORS[p.kind] || COLORS.room),
-      );
-      if (placeColor && dim) color.lerp(new THREE.Color(0xe9ece7), 0.55);
-      const colors = [];
-      for (let i = 0; i < g.attributes.position.count; i++)
-        colors.push(color.r, color.g, color.b);
-      g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
       // Subtraction at the buffet can leave small disconnected patches of the
       // same hall. A tap on any patch must resolve to the original place.
       const pocket = hall && p.sourcePolygonId === hall.id && p.id !== hall.id;
-      for (let i = 0; i < g.attributes.position.count / 3; i++)
-        faceRooms.push(pocket ? hall : p);
-      fillGeoms.push(g);
+      if (isMainCourt(renderFloor, p)) {
+        court = courtFloor(g, p);
+      } else {
+        const sportsFill =
+          sportsHallLevel(p) && (p.id.endsWith("--24v") ? 0x92b7b3 : 0x9ab5d0);
+        const color = new THREE.Color(
+          placeColor ||
+            sportsFill ||
+            (dim ? 0xd3e2ef : COLORS[p.kind] || COLORS.room),
+        );
+        if (placeColor && dim) color.lerp(new THREE.Color(0xe9ece7), 0.55);
+        const colors = [];
+        for (let i = 0; i < g.attributes.position.count; i++)
+          colors.push(color.r, color.g, color.b);
+        g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        for (let i = 0; i < g.attributes.position.count / 3; i++)
+          faceRooms.push(pocket ? hall : p);
+        fillGeoms.push(g);
+      }
       if (pocket) continue;
       const kind = displayPlace.kind === "stairs" ? "stairs" : "room";
       const indoorRoom = kind === "room" && p.kind !== "outdoor";
@@ -3106,6 +3243,11 @@ export class AtlasScene {
       this.pickables.push(mesh);
     }
     this.openCorridorPartitions = display.appliedOverrides.length;
+    if (court) {
+      this.model.add(court);
+      this.pickables.push(court);
+      if (!this.plan && !this.stackDisplay) this.model.add(sportsEquipment());
+    }
     this.locationFloor = { ...renderFloor, walls: stairPartitions.walls };
     this.stairPartitions = stairPartitions.partitions;
     const drawn = indoorOpenings(
@@ -3118,7 +3260,17 @@ export class AtlasScene {
       peers ? [...display.doors, ...peers.doors] : display.doors,
       renderFloor.id,
     );
-    this.addWalls(drawn.walls, drawn.doors);
+    this.addWalls(
+      walkway
+        ? drawn.walls.filter(
+            (w) =>
+              w.source !== "sports-gallery" ||
+              w.part === "jamb" ||
+              (this.plan && w.part === "rail"),
+          )
+        : drawn.walls,
+      drawn.doors,
+    );
     if (!building && !this.stackDisplay) {
       const centers = peers ? [...peers.centers] : planWings(floor);
       if (peers)
@@ -3217,7 +3369,7 @@ export class AtlasScene {
         { interactive: false },
       );
     }
-    if (!this.plan) {
+    if (!this.plan && !floor.sportsWingOnly) {
       this.hallDetails = createIndoorHallDetails(renderFloor, display);
       if (
         !this.stackDisplay &&
@@ -3278,7 +3430,10 @@ export class AtlasScene {
         const margin = BUILDING_DISPLAY_MARGIN;
         // A rotated building needs a rotated cutaway; an axis-aligned box leaves
         // fragments of adjacent wings in its corners.
-        const hull = convexHull(this.pointsForBuilding(building, floor));
+        const hull = convexHull([
+          ...this.pointsForBuilding(building, floor),
+          ...(pair?.wing.footprints.flatMap((p) => p.points) || []),
+        ]);
         const planes = hull.map((a, i) => {
           const next = hull[(i + 1) % hull.length];
           const normal = new THREE.Vector3(
@@ -3476,22 +3631,33 @@ export class AtlasScene {
         continue;
       }
       placed.push({ center, layoutId });
-      const labelHeight = stair?.userData.svgIcon
-        ? this.plan || this.stackDisplay
-          ? 0.19
-          : 0.34
-        : this.plan
-          ? 0.5
-          : marker.shapeReviewStatus === "requires-correction"
-            ? 0.55
-            : marker.shapeReviewStatus === "user-confirmed-schematic" ||
-                marker.shapeReviewStatus === "user-authorized-schematic" ||
-                stairLayout?.incomingDisplay ||
-                stairLayout?.levelRole === "upper-arrival"
-              ? 1.25
-              : marker.layoutId
-                ? 4.2
-                : 0.55;
+      const sportsStair = ["sports-hall-flight", "sports-gallery"].includes(
+        stairLayout?.geometrySource,
+      );
+      // Keep the label on the same landing as the selection ring at every
+      // zoom. Offsetting a point by metres can push it outside a phone view.
+      const labelHeight =
+        sportsStair && !this.plan
+          ? ((stairLayout.levelRole === "lower-departure" ? 1 : -1) *
+              stairLayout.verticalRise) /
+              2 +
+            0.32
+          : stair?.userData.svgIcon
+            ? this.plan || this.stackDisplay
+              ? 0.19
+              : 0.34
+            : this.plan
+              ? 0.5
+              : marker.shapeReviewStatus === "requires-correction"
+                ? 0.55
+                : marker.shapeReviewStatus === "user-confirmed-schematic" ||
+                    marker.shapeReviewStatus === "user-authorized-schematic" ||
+                    stairLayout?.incomingDisplay ||
+                    stairLayout?.levelRole === "upper-arrival"
+                  ? 1.25
+                  : marker.layoutId
+                    ? 4.2
+                    : 0.55;
       const stairLabel = this.addLabel(
         marker.shapeReviewStatus === "requires-correction"
           ? "Спуск · схема уточняется"
@@ -3512,6 +3678,11 @@ export class AtlasScene {
       );
       if (stairLabel) {
         stairLabel.title = marker.label;
+        if (sportsStair) {
+          const label = this.roomLabels.at(-1);
+          label.sportsStair = true;
+          label.offsetY = -28;
+        }
         if (stairLabel.textContent === "") {
           // A Unicode up/down arrow can render as an emoji on iOS and as
           // a pair of tiny dots in WebView. Use the same icon on every OS.
@@ -3525,7 +3696,11 @@ export class AtlasScene {
           !this.stackDisplay &&
           marker.targets?.some((target) => target.floorId !== floor.id)
         )
-          (this.stairCandidates ??= []).push({ marker, point: p, labelHeight });
+          (this.stairCandidates ??= []).push({
+            marker,
+            point: p,
+            labelHeight,
+          });
       }
       if (!stair) {
         if (!batches.has("plan"))
@@ -3536,14 +3711,72 @@ export class AtlasScene {
           });
         const batch = batches.get("plan");
         const [x, z] = p;
-        const icon = new THREE.PlaneGeometry(2.2, 2.2)
-          .rotateX(-Math.PI / 2)
-          .translate(x, 0.22, z);
+        if (
+          stairLayout?.geometrySource === "sports-gallery" ||
+          stairLayout?.geometrySource === "sports-hall-flight"
+        ) {
+          const { axisU, axisV, size, origin } = stairLayout.frame;
+          const world = ([u, v]) =>
+            origin.map(
+              (c, i) => c + axisU[i] * size[0] * u + axisV[i] * size[1] * v,
+            );
+          for (const ring of stairLayout.planFootprints || [
+            stairLayout.footprint,
+          ]) {
+            const shape = flatGeometry({ points: ring.map(world) }, 0.22);
+            const icon = shape.toNonIndexed();
+            shape.dispose();
+            batch.geometries.push(icon);
+            for (let i = 0; i < icon.attributes.position.count / 3; i++)
+              batch.rooms.push(marker);
+          }
+          // On the lower plan the bridge is overhead. A dashed outline
+          // leaves the centre aisle visible and selectable.
+          for (const slab of stairLayout.landings.filter(
+            (l) => l.overPassage,
+          )) {
+            for (const k of [0, 2]) {
+              const a = world(slab.points[k]),
+                b = world(slab.points[k + 1]);
+              for (let j = 0; j < 8; j += 2)
+                for (const t of [j / 8, (j + 1) / 8]) {
+                  treads.push(
+                    a[0] + (b[0] - a[0]) * t,
+                    0.23,
+                    a[1] + (b[1] - a[1]) * t,
+                  );
+                }
+            }
+          }
+          for (const flight of stairLayout.flights) {
+            const a = world(flight.from),
+              b = world(flight.to);
+            const dx = b[0] - a[0],
+              dz = b[1] - a[1],
+              r = Math.hypot(dx, dz);
+            const half = flight.widthFraction * size[0] * 0.45;
+            for (let j = 1; j <= 9; j++) {
+              const u = a[0] + (dx * j) / 10,
+                v = a[1] + (dz * j) / 10;
+              treads.push(
+                u + (dz / r) * half,
+                0.23,
+                v - (dx / r) * half,
+                u - (dz / r) * half,
+                0.23,
+                v + (dx / r) * half,
+              );
+            }
+          }
+          continue;
+        }
+        const icon = new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2);
+        for (const dz of [-0.7, -0.23, 0.23, 0.7])
+          treads.push(x - 0.8, 0.23, z + dz, x + 0.8, 0.23, z + dz);
+        icon.translate(x, 0.22, z);
         batch.geometries.push(icon.toNonIndexed());
         icon.dispose();
         batch.rooms.push(marker, marker);
-        for (const dz of [-0.7, -0.23, 0.23, 0.7])
-          treads.push(x - 0.8, 0.23, z + dz, x + 0.8, 0.23, z + dz);
         continue;
       }
       stair.updateMatrixWorld(true);
@@ -3551,7 +3784,7 @@ export class AtlasScene {
         if (!o.isMesh) return;
         // Scan display tones add a color attribute. Keep their material apart
         // from uncolored procedural stairs, even when the base color matches.
-        const key = `${o.material.color.getHex()}:${!!o.material.vertexColors}:${o.castShadow}:${o.receiveShadow}`;
+        const key = `${o.material.color.getHex()}:${!!o.material.vertexColors}:${o.castShadow}:${o.receiveShadow}:${o.material.opacity}`;
         if (!batches.has(key))
           batches.set(key, {
             geometries: [],
@@ -3658,6 +3891,7 @@ export class AtlasScene {
     }
   }
   pointsForBuilding(building, floor) {
+    floor = sportsScopeFloor(floor, building);
     const cache = (this.buildingPointsCache ??= new WeakMap());
     let buildings = cache.get(floor);
     if (buildings?.has(building)) return buildings.get(building);
@@ -3724,6 +3958,18 @@ export class AtlasScene {
         if (height > 0 && descent > 0)
           near = Math.max(0.2, Math.min(near, (0.95 * height) / descent));
       }
+    }
+    // At campus scale a constant 20 cm near plane can quantize the floor
+    // and its slab to the same depth. Single-floor cutaways contain at most
+    // one extra flight. Leave two full storeys of clearance for all details.
+    if (
+      this.mode === "floor" &&
+      !this.stackDisplay &&
+      this.floor?.campusId === "v-78"
+    ) {
+      const clearance =
+        this.camera.position.y - Math.max(12, 2 * (this.floorHeight || 3.6));
+      near = Math.max(near, Math.min(this.camera.far / 2, clearance / 4));
     }
     if (near !== this.camera.near) {
       this.camera.near = near;
@@ -4186,7 +4432,7 @@ export class AtlasScene {
               color: 0x6a9aec,
               roughness: 1,
               transparent: true,
-              opacity: 0.6,
+              opacity: sportsHallLevel(polygon) ? 0.16 : 0.6,
               side: THREE.DoubleSide,
             }),
           ),
@@ -4218,9 +4464,15 @@ export class AtlasScene {
       if (!this.plan && stop) ring.scale.setScalar(0.52);
       ring.position.set(
         room.center[0],
-        !this.plan && selectedStairLayout?.levelRole === "lower-departure"
-          ? (this.floorHeight || 3.6) + 0.26
-          : 0.26,
+        !this.plan &&
+          ["sports-hall-flight", "sports-gallery"].includes(
+            selectedStairLayout?.geometrySource,
+          )
+          ? (selectedStairLayout.levelRole === "lower-departure" ? 1.8 : -1.8) +
+              0.32
+          : !this.plan && selectedStairLayout?.levelRole === "lower-departure"
+            ? (this.floorHeight || 3.6) + 0.26
+            : 0.26,
         room.center[1],
       );
       this.selection.add(ring);
@@ -4228,6 +4480,15 @@ export class AtlasScene {
         const layout = selectedStairLayout;
         if (!this.plan && stop) {
           this.fitPublicStop(stop, true, padding);
+          return;
+        }
+        if (isMainCourt(this.floor, polygon)) {
+          this.fit(
+            roomFocusBounds(polygon.points),
+            true,
+            padding,
+            courtCamera(polygon.points),
+          );
           return;
         }
         const radius = room.kind === "vending" ? 7 : 8;
@@ -4239,12 +4500,14 @@ export class AtlasScene {
             layout.frame.axisU[1] * u * layout.frame.size[0] +
             layout.frame.axisV[1] * v * layout.frame.size[1],
         ]);
+        const margin =
+          layout?.geometrySource === "sports-hall-flight" ? 1.1 : 2.5;
         const bounds = stairPoints?.length
           ? [
-              Math.min(...stairPoints.map((p) => p[0])) - 2.5,
-              Math.min(...stairPoints.map((p) => p[1])) - 2.5,
-              Math.max(...stairPoints.map((p) => p[0])) + 2.5,
-              Math.max(...stairPoints.map((p) => p[1])) + 2.5,
+              Math.min(...stairPoints.map((p) => p[0])) - margin,
+              Math.min(...stairPoints.map((p) => p[1])) - margin,
+              Math.max(...stairPoints.map((p) => p[0])) + margin,
+              Math.max(...stairPoints.map((p) => p[1])) + margin,
             ]
           : polygon.points?.length
             ? roomFocusBounds(polygon.points)
@@ -4266,7 +4529,29 @@ export class AtlasScene {
           : !this.plan && this.camera && this.controls
             ? this.camera.position.clone().sub(this.controls.target).toArray()
             : null;
-        this.fit(bounds, true, padding, direction ? { direction } : null);
+        const fit = direction ? { direction } : null;
+        if (
+          fit &&
+          stairPoints?.length &&
+          ["sports-hall-flight", "sports-gallery"].includes(
+            layout.geometrySource,
+          )
+        ) {
+          // A tall room card leaves only part of the phone for the stair.
+          // Fit this stair's actual corners instead of every campus elevation.
+          const low = this.plan
+            ? 0
+            : layout.levelRole === "upper-arrival"
+              ? -layout.verticalRise
+              : 0;
+          const high = this.plan ? 0 : low + layout.verticalRise + 1;
+          fit.targetY = (low + high) / 2;
+          fit.fitPoints = stairPoints.flatMap(([x, z]) => [
+            [x, low, z],
+            [x, high, z],
+          ]);
+        }
+        this.fit(bounds, true, padding, fit);
       }
     }
   }
@@ -4402,7 +4687,13 @@ export class AtlasScene {
             ? `Уровень ${upcoming.planLevel}`
             : upcoming.label,
           labelHeight: 0.55,
-          offsetY: -29,
+          // The line first passes this flight, then turns back towards it.
+          // Leave its turning point visible above the boarding marker.
+          offsetY:
+            upcoming.sourceEdgeId === HALL_STAIR_EDGE &&
+            this.floor?.id === "v-78-floor0"
+              ? -76
+              : -29,
           onRoute: true,
         });
       // Explore freely before departure. Once walking, only offer the
@@ -4423,13 +4714,15 @@ export class AtlasScene {
           const seen = new Set();
           const followsRouteStair =
             upcoming &&
-            [
-              point,
-              ...(marker.graphAnchors || []).map((anchor) => anchor.center),
-            ].some(
-              ([x, z]) =>
-                Math.hypot(x - upcoming.point[0], z - upcoming.point[1]) < 2.5,
-            );
+            (marker.sourceIds?.includes(upcoming.sourceEdgeId) ||
+              [
+                point,
+                ...(marker.graphAnchors || []).map((anchor) => anchor.center),
+              ].some(
+                ([x, z]) =>
+                  Math.hypot(x - upcoming.point[0], z - upcoming.point[1]) <
+                  2.5,
+              ));
           for (const target of stair.targets) {
             if (seen.has(target.floorId)) continue;
             seen.add(target.floorId);
@@ -4437,9 +4730,21 @@ export class AtlasScene {
               continue;
             actions.push({
               id: `${marker.id}:${target.floorId}`,
+              sportsTrigger: ["sports-hall-flight", "sports-gallery"].includes(
+                marker.geometrySource,
+              )
+                ? marker.id
+                : null,
               point,
               labelHeight,
-              offsetY: seen.size === 1 ? 36 : -36,
+              offsetY:
+                marker.geometrySource === "sports-hall-flight"
+                  ? -52
+                  : marker.geometrySource === "sports-gallery"
+                    ? -48
+                    : seen.size === 1
+                      ? 36
+                      : -36,
               label: Number.isFinite(target.planLevel)
                 ? `Уровень ${target.planLevel}`
                 : target.buttonLabel,
@@ -4476,6 +4781,7 @@ export class AtlasScene {
           ? target.accessibleLabel
           : `${target.label}. ${target.accessibleLabel}`;
       const label = this.roomLabels.at(-1);
+      label.sportsTrigger = target.sportsTrigger;
       label.offsetY = target.offsetY;
       label.onRoute = target.onRoute;
     }
@@ -4623,6 +4929,8 @@ export class AtlasScene {
               String(a.id).startsWith("level-") ||
             Number(Boolean(b.onRoute)) - Number(Boolean(a.onRoute)) ||
             (b.kind === "route") - (a.kind === "route") ||
+            Number(Boolean(b.sportsTrigger)) -
+              Number(Boolean(a.sportsTrigger)) ||
             (b.id === this.selectedId) - (a.id === this.selectedId) ||
             (b.kind === "stairs") - (a.kind === "stairs") ||
             (b.kind === "stair-action") - (a.kind === "stair-action") ||
@@ -4683,7 +4991,22 @@ export class AtlasScene {
         ? (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) /
           (this.camera.zoom * height)
         : null;
+    let activeStairButtons, activeRouteButton;
     for (const label of this.labelOrder.labels) {
+      // Only hide the duplicate name when its own named destination
+      // button actually fits. If it is clipped, keep the regular badge.
+      if (
+        (label.routeTransition &&
+          activeRouteButton &&
+          label.position.x === activeRouteButton.x &&
+          label.position.z === activeRouteButton.z) ||
+        (label.sportsStair && activeStairButtons?.has(label.id)) ||
+        // The lobby and the landing above it share the same footprint.
+        (label.id === SPORTS_LOBBY && this.selectedId === LOWER_HALL_STAIR)
+      ) {
+        label.el.style.display = "none";
+        continue;
+      }
       const wingBadge = String(label.id).startsWith("wing-");
       if (wingBadge && !showWings) {
         label.el.style.display = "none";
@@ -4723,6 +5046,7 @@ export class AtlasScene {
         !selected &&
         label.kind !== "building";
       if (
+        (selected && label.id === LARGE_HALL && label.kind === "room") ||
         (label.category === "toilet" &&
           this.placeLabelCategory !== "toilet" &&
           !selected) ||
@@ -4941,6 +5265,9 @@ export class AtlasScene {
       const display = visible ? "block" : "none";
       if (label.el.style.display !== display) label.el.style.display = display;
       if (visible) {
+        if (stairAction && label.onRoute) activeRouteButton = label.position;
+        if (label.sportsTrigger)
+          (activeStairButtons ??= new Set()).add(label.sportsTrigger);
         occupied.push({ x, y, w, h });
         if (countsTowardLimit) contextCount++;
         if (label.screenX !== x || label.screenY !== y) {

@@ -1,3 +1,4 @@
+import { withSportsComplexGraph } from "./sports-complex.js";
 import { findNavigationRoute } from "./entrance-route.js";
 import { AI_OUTDOOR_PASSAGE } from "./outdoor-passage.js";
 import { vendingStop } from "./vending.js";
@@ -26,7 +27,7 @@ function streetEdges(graph) {
 /** Alternatives constrain existing passages. They never create an approach,
  * replace an unreachable room, or pretend that two identical paths differ. */
 export function findIRouteOptions(sourceGraph, from, to, options = {}) {
-  const graph = withLibraryPassageGraph(sourceGraph);
+  const graph = withSportsComplexGraph(withLibraryPassageGraph(sourceGraph));
   const direct = findNavigationRoute(graph, from, to, options);
   const destination = graph.rooms[roomKey(to)] || vendingStop(to) || to;
   const origin = graph.rooms[roomKey(from)] || vendingStop(from) || from;

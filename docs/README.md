@@ -6,11 +6,13 @@
 
 - [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/) · [Четыре готовых маршрута](https://shuklinaleksandr.github.io/mirea-v78-map/project/#features)
 - [Где работают маршруты и куда ведёт линия](../README.md#где-работают-маршруты)
-- [Запустить веб-версию локально](../README.md) или [собрать Android из `main`](MOBILE.md)
+- [Как пользоваться картой на телефоне и компьютере](MAP_GUIDE.md)
+- [Запустить веб-версию локально](../README.md#локальный-запуск) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.39/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39)
 
 ## Обновления от 20 декабря 2026 года
 
+- [Веб-карта 0.5.40. Из корпуса Д к раздевалкам и в большой зал на В78](WEB_D_SPORTS.md)
 - [Карта 0.5.39. Открытие ссылок на Android](MOBILE.md)
 - [Карта 0.5.38. Переход А–Б, модель В-78, ориентиры в холлах и проверка мобильного интерфейса](RELEASE_0.5.38.md)
 - [Проходы на Малой Пироговской и источники схемы](PIROGOVSKAYA.md)

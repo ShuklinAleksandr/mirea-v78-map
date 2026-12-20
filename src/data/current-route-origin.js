@@ -1,3 +1,12 @@
+import {
+  withSportsJunction,
+  withSportsComplexGraph,
+} from "./sports-complex.js";
+import {
+  sportsPinDeck,
+  sportsPinFloor,
+  withSportsPinGraph,
+} from "./sports-passage.js";
 import { withPirogovskayaPlan } from "./pirogovskaya-navigation.js";
 import { isCurrentUserLocation } from "./user-location.js";
 import { getHallAdjacencyView } from "../map/hall-adjacency.js";
@@ -137,6 +146,7 @@ export function attachCurrentRouteEndpoint(
   sourceFloor,
   key = "from",
   blockedEdgeIds = [],
+  walkingFloors = [],
 ) {
   if (endpoint?.kind !== "user-location") return { ok: true, graph, endpoint };
   const selected = makeCurrentRouteEndpoint(endpoint.location, {
@@ -167,8 +177,11 @@ export function attachCurrentRouteEndpoint(
       "location-schematic",
       "На этой схеме место нужно отметить вручную. Выберите точку в коридоре.",
     );
+  sourceFloor = sportsPinFloor(sourceFloor, walkingFloors);
   const floor = withPirogovskayaPlan(
-    withLibraryPassageFloor(getHallAdjacencyView(sourceFloor)),
+    withLibraryPassageFloor(
+      getHallAdjacencyView(withSportsJunction(sourceFloor)),
+    ),
   );
   const walkAreas =
     floor.hasPirogovskayaPassages && graph.floors?.[floor.id]?.walkAreas;
@@ -192,7 +205,13 @@ export function attachCurrentRouteEndpoint(
         : "Отметьте точное место внутри коридора, холла или помещения на плане.",
     );
   const area = areas[0];
-  if (["stairs", "elevator", "lift"].includes(area.kind))
+  const onGallery = Boolean(
+    floor.sportsPassage && floor.sportsPassage.id === area.id,
+  );
+  if (
+    ["stairs", "elevator", "lift"].includes(area.kind) ||
+    (onGallery && !inside(location.point, sportsPinDeck(floor)))
+  )
     return noAttachment(
       "location-on-transition",
       "Начните маршрут с площадки или коридора рядом с лестницей.",
@@ -257,7 +276,11 @@ export function attachCurrentRouteEndpoint(
         ),
     );
   };
-  const sourceNodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  if (onGallery)
+    graph = withSportsPinGraph(withSportsComplexGraph(graph), floor);
+  const sourceNodes = new Map(
+    graph.nodes.map((node) => [node.id, node.galleryLanding ?? node]),
+  );
   const blocked = new Set([
     ...blockedEdgeIds,
     ...getSurveyBlockedEdges(graph),
@@ -268,7 +291,8 @@ export function attachCurrentRouteEndpoint(
   for (const edge of graph.edges) {
     if (
       !edge.eligible ||
-      edge.ephemeral ||
+      (edge.ephemeral &&
+        !(onGallery && edge.source === "sports-gallery-walk")) ||
       edge.kind !== "corridor" ||
       blocked.has(edge.id) ||
       !Number.isFinite(edge.cost) ||

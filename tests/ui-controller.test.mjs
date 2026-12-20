@@ -1,4 +1,8 @@
 import {
+  upperSportsSegment,
+  sportsSegmentTitle,
+} from "../src/data/sports-stair.js";
+import {
   buildingLabel,
   planLabel,
   physicalLabel,
@@ -268,6 +272,8 @@ function harness(file, exports, saved = {}, options = {}) {
     bindInterfaceControls: () => {},
     createRouteGuidance,
     sampleRouteGuidance,
+    upperSportsSegment,
+    sportsSegmentTitle,
     guidanceAnchorForStep,
     withRouteCheckpoints,
     getBundledMapPackage: async () => null,

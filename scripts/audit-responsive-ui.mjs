@@ -25,6 +25,7 @@ import { checkLandmarkPreviews } from "./lib/audit-route-landmarks.mjs";
 import { checkCampusExteriorSeasons } from "./lib/audit-campus-exteriors.mjs";
 import { checkWinterSeason } from "./lib/audit-winter-season.mjs";
 import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
+import { checkSportsUI } from "./lib/audit-sports-ui.mjs";
 import {
   checkGuidanceFlow,
   prepareDeniedLocation,
@@ -39,9 +40,13 @@ const engines = { chromium, firefox, webkit };
 const extended = process.argv.includes("--product");
 const mobileProfiles = process.argv.includes("--devices");
 const projectPage = process.argv.includes("--project");
+const sportsOnly = process.argv.includes("--sports");
 const requested = process.argv
   .slice(2)
-  .filter((name) => !["--product", "--devices", "--project"].includes(name));
+  .filter(
+    (name) =>
+      !["--product", "--devices", "--project", "--sports"].includes(name),
+  );
 const selected = requested.length
   ? requested
   : mobileProfiles
@@ -628,6 +633,10 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    if (sportsOnly) {
+      await checkSportsUI(browser, engine, url);
+      return;
+    }
     if (projectPage) {
       await checkProjectPage(browser, url, axePath, checkAccessibility);
       return;
@@ -653,6 +662,7 @@ async function run(engine, url) {
     await checkWinterSeason(browser, url);
     await checkCampusExteriorSeasons(browser, url);
     if (engine !== "firefox") await checkWinterPhone(browser, engine, url);
+    if (engine !== "firefox") await checkSportsUI(browser, engine, url);
     if (engine === "chromium") {
       await checkCutouts(browser, url);
       await checkHingedRouteDock(browser, url);
@@ -786,7 +796,13 @@ try {
   }
   for (const name of selected) {
     await run(name, url);
-    if (!extended && !mobileProfiles && !projectPage && name === "chromium") {
+    if (
+      !extended &&
+      !mobileProfiles &&
+      !projectPage &&
+      !sportsOnly &&
+      name === "chromium"
+    ) {
       await checkStaticPlans(url);
       await checkChromiumZoomBreakpoints(
         chromium,

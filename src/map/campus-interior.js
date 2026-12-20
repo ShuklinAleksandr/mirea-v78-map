@@ -1,3 +1,4 @@
+import { sportsSupport } from "../data/sports-complex.js";
 import { landmarkKit } from "./landmark-kit.js";
 import { pointInLocationPolygon } from "../location.js";
 import {
@@ -20,7 +21,13 @@ import { createV86Interior } from "./vernadsky86-interior.js";
 // aisle through its centre stays empty even in a long, skewed teaching wing.
 // Rooms with angled partitions, shafts and small offices keep the plain plan.
 export function studySpace(p) {
-  if (p.kind !== "room" || !p.center || !p.points?.length || p.holes?.length)
+  if (
+    sportsSupport(p) ||
+    p.kind !== "room" ||
+    !p.center ||
+    !p.points?.length ||
+    p.holes?.length
+  )
     return null;
   // The student and trade union offices are not lecture rooms.
   if (p.id?.startsWith("s-20--floor-3--") && ["401", "411"].includes(p.label))

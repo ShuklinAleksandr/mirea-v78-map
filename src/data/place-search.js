@@ -53,6 +53,38 @@ export const normalizePlaceQuery = (value) =>
         })[letter],
     );
 
+// Keep typo recovery local to long sports terms. Never approximate a room
+// number, or silently change the target chosen from the results.
+const sportTerms = [
+  "спорткомплекс",
+  "спортивныйкомплекс",
+  "спортзал",
+  "спортивныйзал",
+];
+function oneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length)
+    return a.length > b.length
+      ? a.slice(i + 1) === b.slice(i)
+      : a.slice(i) === b.slice(i + 1);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] &&
+      a[i + 1] === b[i] &&
+      a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+function sportsQuery(key) {
+  const name = key
+    .replace(/^(?:до|к|в)(?=спорт)/u, "")
+    .replace(/^спортивн(?:ого|ому|ом)/u, "спортивный")
+    .replace(/(комплекс|зал)(?:а|у|е|ом|ы)?(?:в78|мирэа)?$/u, "$1");
+  if (name.length < 7 || /[0-9]/u.test(name)) return key;
+  return sportTerms.find((t) => oneEdit(name, t)) || key;
+}
+
 const foodBrand = (value) =>
   /(?:unifood|унифуд|юнифуд)/iu.test(String(value || ""));
 const nearbyWords = new Set([
@@ -143,7 +175,18 @@ export function stairQuery(query) {
 // number before a longer neighbour (Л-036 precedes Л-036.1).
 export function exactPlaceName(place, key) {
   if (!key) return 0;
+  if (
+    (place.roomId || place.id) === "v-78--floor-1--6kk" &&
+    ["спортзал", "спортивныйзал"].includes(sportsQuery(key))
+  )
+    return 3;
   if (normalizePlaceQuery(place.label) === key) return 2;
+  if (
+    place.kind === "entrance" &&
+    place.label === "Спорткомплекс" &&
+    ["спорт", "спорткомплекс", "спортивныйкомплекс"].includes(sportsQuery(key))
+  )
+    return 2;
   return place.searchAliases?.some(
     (alias) => normalizePlaceQuery(alias) === key,
   )
@@ -171,7 +214,8 @@ export function findPlaces(
   records,
   { query = "", category = null, floorId } = {},
 ) {
-  const q = normalizePlaceQuery(query);
+  const raw = normalizePlaceQuery(query);
+  const corrected = sportsQuery(raw);
   const queryCategory = categoryForPlaceQuery(query);
   const stairsOnly = stairQuery(query);
   const machinesOnly = vendingQuery(query);
@@ -180,6 +224,7 @@ export function findPlaces(
     searchWords(query).join(" "),
   );
   const matches = numberedDestinations(records).filter((room) => {
+    const q = room.campusId === "v-78" ? corrected : raw;
     const kind = placeCategory(room);
     if (category && kind !== category) return false;
     if (!q) return Boolean(category);
@@ -202,7 +247,8 @@ export function findPlaces(
   });
   return distinctStairLandings(matches).sort(
     (a, b) =>
-      exactPlaceName(b, q) - exactPlaceName(a, q) ||
+      exactPlaceName(b, b.campusId === "v-78" ? corrected : raw) -
+        exactPlaceName(a, a.campusId === "v-78" ? corrected : raw) ||
       (b.floorId === floorId) - (a.floorId === floorId) ||
       String(a.label).localeCompare(String(b.label), "ru", {
         numeric: true,

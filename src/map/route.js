@@ -11,14 +11,15 @@ const isPoint = (p) =>
 
 // Keep each source segment separate: merging by floor would draw a false
 // shortcut when a route visits the same floor more than once.
-export function visibleRouteSegments(route, floorId) {
+export function visibleRouteSegments(route, floorId, exclude = null) {
   return (route?.segments || [])
     .map((segment, sourceSegmentIndex) => ({ ...segment, sourceSegmentIndex }))
     .filter(
       (segment) =>
         segment.floorId === floorId &&
         Array.isArray(segment.points) &&
-        segment.points.every(isPoint),
+        segment.points.every(isPoint) &&
+        !exclude?.(segment.points[0]),
     )
     .map((segment) => {
       const keep = segment.points.map(
@@ -109,8 +110,10 @@ export function routeLinePointAtDistance(points, distance) {
   ];
 }
 
-export function routeBounds(route, floorId, margin = 3) {
-  const points = visibleRouteSegments(route, floorId).flatMap((s) => s.points);
+export function routeBounds(route, floorId, margin = 3, exclude = null) {
+  const points = visibleRouteSegments(route, floorId, exclude).flatMap(
+    (s) => s.points,
+  );
   if (!points.length) return null;
   return [
     Math.min(...points.map((p) => p[0])) - margin,
@@ -203,6 +206,7 @@ export function createRouteLayer(
     floor = null,
     protectedAreaIds = [],
     protectedRegions = [],
+    exclude = null,
   } = {},
 ) {
   const group = new THREE.Group();
@@ -211,7 +215,7 @@ export function createRouteLayer(
     markers = [],
     arrows = [],
     labels = [];
-  const segments = visibleRouteSegments(route, floorId);
+  const segments = visibleRouteSegments(route, floorId, exclude);
   // Guidance and tracking use straightened points directly. Applying a
   // second fillet here would move the displayed route away from both.
   const paths = segments.map((segment) =>
@@ -284,6 +288,7 @@ export function createRouteLayer(
     legs.set(segment.sourceSegmentIndex, leg);
   }
   for (const path of stairPaths) {
+    if (exclude?.(path.sourcePoint)) continue;
     for (const [color, linewidth, order] of [
       [dark ? 0x182a49 : 0xffffff, 11, 11],
       [blue, 6, 12],
@@ -332,7 +337,7 @@ export function createRouteLayer(
     }
   }
   function marker(point, type, label, checkpoint) {
-    if (!isPoint(point)) return;
+    if (!isPoint(point) || exclude?.(point)) return;
     const object = new THREE.Group();
     object.position.set(point[0], ROUTE_WAYPOINT_HEIGHT, point[1]);
     const turn = type === "turn";
@@ -381,7 +386,7 @@ export function createRouteLayer(
   for (const anchor of guide.anchors) {
     const step = route.steps[anchor.stepIndex];
     const section = guide.sections[anchor.sectionIndex];
-    if (section.floorId !== floorId) continue;
+    if (section.floorId !== floorId || exclude?.(step.position)) continue;
     const leg = legs.get(section.sourceSegmentIndex);
     const estimatedDistance = leg
       ? (anchor.distance / section.length) * leg.distances.at(-1)
@@ -485,7 +490,11 @@ export function createRouteLayer(
         arrivalCheckpoints.get(transition),
       );
   }
-  if (route?.passage?.floorId === floorId && route?.passage)
+  if (
+    route?.passage?.floorId === floorId &&
+    route?.passage &&
+    !exclude?.(route.passage.point)
+  )
     labels.push({
       point: route.passage.point,
       text: "Переход А–Б",
