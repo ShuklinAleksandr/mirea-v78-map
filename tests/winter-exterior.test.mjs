@@ -10,6 +10,7 @@ import {
   sampleEntranceWalk,
 } from "../src/map/entrance-walk.js";
 import { createWinterExterior } from "../src/map/winter-exterior.js";
+import { AtlasScene } from "../src/map/scene.js";
 
 const floor = JSON.parse(
   readFileSync(
@@ -136,6 +137,64 @@ test("students walk the length of the sidewalk, work the shovels and settle with
   assert.deepEqual(pose(), resting);
   assert.equal(chips.count, 0);
   assert.equal(update(77000, true), false);
+});
+
+test("zoom, offscreen culling and re-opening the courtyard preserve the same winter frame", () => {
+  for (const detail of [true, false]) {
+    const camera = new THREE.PerspectiveCamera(45, 0.65, 0.1, 1000);
+    const view = Object.assign(Object.create(AtlasScene.prototype), {
+      camera,
+      winterExterior: createWinterExterior({ floor, detail }),
+    });
+    const { bounds } = view.winterExterior;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const frame = (time, distance, away = false) => {
+      camera.position.copy(center);
+      camera.position.y = bounds.max.y + distance;
+      camera.lookAt(away ? new THREE.Vector3(500, 0, 0) : center);
+      camera.updateMatrixWorld();
+      return view.updateWinterExterior(time);
+    };
+    const pose = () => {
+      const { group } = view.winterExterior;
+      const chips = group.getObjectByName("Снег, сброшенный лопатами");
+      return {
+        students: group.children
+          .filter((obj) => obj.name.startsWith("Студент"))
+          .map((obj) => obj.position.toArray()),
+        shadows: [
+          ...group.getObjectByName("Тени во дворе").instanceMatrix.array,
+        ],
+        patches: [
+          ...group.getObjectByName("Снег перед ковшами").instanceMatrix.array,
+        ],
+        snow: [...chips.instanceMatrix.array.slice(0, 16 * chips.count)],
+      };
+    };
+    const initial = pose();
+    assert.ok(frame(28800, 178));
+    const visible = pose();
+    assert.notDeepEqual(visible.students, initial.students);
+    assert.ok(visible.snow.length > 0);
+    assert.equal(frame(28816, 181), false);
+    assert.deepEqual(pose(), visible);
+    assert.equal(frame(38600, 181), false);
+    assert.ok(frame(38616, 179));
+    assert.deepEqual(pose(), visible);
+    assert.equal(frame(38632, 90, true), false);
+    assert.ok(frame(59000, 90));
+    assert.deepEqual(pose(), visible);
+    view.winterExterior = createWinterExterior({ floor, detail });
+    assert.equal(frame(71000, 240), false);
+    assert.deepEqual(pose(), visible);
+    assert.ok(frame(72000, 93));
+    assert.deepEqual(pose(), visible);
+    assert.ok(frame(72500, 93));
+    assert.notDeepEqual(pose(), visible);
+    view.reducedMotion = true;
+    assert.equal(frame(73000, 93), false);
+    assert.deepEqual(pose(), initial);
+  }
 });
 
 test("low quality keeps the four walking students with simpler figures and a lower animation budget", () => {

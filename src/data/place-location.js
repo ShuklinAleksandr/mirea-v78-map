@@ -1,3 +1,4 @@
+import { SPORTS_LOBBY, sportsLobby, sportsSupport } from "./sports-complex.js";
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
 import { numberedChoice } from "./numbered-rooms.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
@@ -11,6 +12,7 @@ import { publicStop } from "./hall-stops.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
+import { sportsHallLevel } from "./entrance-hints.js";
 
 const amenityKinds = new Set([
   "cafeteria",
@@ -124,6 +126,8 @@ function confirmedHallPlace(room, floor) {
  * A connection to A does not establish that the entrance hall belongs to A.
  */
 export function presentPlaceIdentity(room, floor = null) {
+  if (room?.id === SPORTS_LOBBY && floor?.sportsJunction && floor.sportsPassage)
+    return { ...room, ...sportsLobby };
   const observation = v86Observation(room, floor);
   if (observation) return v86DisplayPlace(room, observation);
   const correction = confirmedHallPlace(room, floor);
@@ -177,6 +181,51 @@ export function placeBuilding(room, floor) {
  * A landmark describes where to look on the plan, not a surveyed entrance.
  */
 export function placeLocation(room, floor, landmarks = null) {
+  if (
+    room?.id === SPORTS_LOBBY &&
+    (floor?.sportsJunction || room.label === sportsLobby.label)
+  )
+    return {
+      building: null,
+      physicalLevel: null,
+      sourceLabel: "Вход в спорткомплекс",
+      summary: "Вход со стороны корпуса Д",
+      landmark:
+        "Со 2 этажа между Д-225 и Д-201, затем вниз по крытому переходу.",
+    };
+  if (room?.geometrySource === "sports-hall-flight")
+    return {
+      building: null,
+      physicalLevel: null,
+      sourceLabel: "Спорткомплекс",
+      summary:
+        (floor?.id || room.floorId) === "v-78-floor1"
+          ? "Спорткомплекс · верхний зал"
+          : "Спорткомплекс · у входа из корпуса Д",
+      landmark: null,
+    };
+  if (sportsSupport(room))
+    return {
+      building: null,
+      physicalLevel: null,
+      sourceLabel: "Спорткомплекс",
+      summary: "Спорткомплекс · нижний этаж",
+      landmark: null,
+    };
+  const hall = sportsHallLevel(room);
+  if (hall || room?.geometrySource === "sports-gallery") {
+    return {
+      building: null,
+      physicalLevel: null,
+      sourceLabel: hall ? "Спорткомплекс" : "Переход",
+      summary: hall
+        ? `Спорткомплекс · ${hall}`
+        : (floor?.id || room.floorId) === "v-78-floor1"
+          ? "Переход между Д-225 и Д-201"
+          : "Переход из спорткомплекса",
+      landmark: hall ? "Вход через корпус Д, 2 этаж" : null,
+    };
+  }
   const stop = publicStop(room);
   if (stop && (!floor || floor.id === stop.floorId)) {
     return {

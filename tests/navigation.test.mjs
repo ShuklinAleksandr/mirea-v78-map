@@ -1,10 +1,26 @@
 import {
+  LARGE_HALL,
+  sportsHallTitle,
+  SPORTS_HALLS,
+  SPORTS_LOBBY,
+  sportsDescription,
+  sportsSupport,
+} from "../src/data/sports-complex.js";
+import {
   buildingLabel,
   planLabel,
   physicalLabel,
 } from "../src/data/wayfinding-labels.js";
 import { entryForPart } from "../src/data/numbered-rooms.js";
 import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
+import { withSportsPassageFloors } from "../src/data/sports-passage.js";
+import {
+  isUpperSportsPlace,
+  withUpperSportsView,
+  sportsSegmentTitle,
+  upperSportsSegment,
+} from "../src/data/sports-stair.js";
+import { roomFocusBounds } from "../src/map/room-labels.js";
 import { campusArrivals } from "../src/data/campus-arrivals.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -327,6 +343,18 @@ function harness({
     physicalLabel,
     geometryEvidence,
     withPirogovskayaPlan,
+    withSportsPassageFloors,
+    LARGE_HALL,
+    sportsHallTitle,
+    SPORTS_HALLS,
+    SPORTS_LOBBY,
+    sportsDescription,
+    sportsSupport,
+    isUpperSportsPlace,
+    withUpperSportsView,
+    sportsSegmentTitle,
+    upperSportsSegment,
+    roomFocusBounds,
     withConfirmedStairSearch,
     getFloorMarkers: () => [],
     getMapStairMarkers: () => stairMarkers,
@@ -684,6 +712,26 @@ test("sports stair buttons never relabel unknown source plans 0 and 1 as physica
       assert.equal(h.state.floor.id, `v-78-floor${1 - level}`);
       assert.equal(h.state.building, null);
     }
+});
+
+test("the three sports hall cards are distinguishable without guessing their floor numbers", () => {
+  const h = realStairView(1);
+  h.state.building = null;
+  for (const [id, title, summary] of [
+    [LARGE_HALL, "Большой зал", "Баскетбол, волейбол и мини-футбол"],
+    ["v-78--floor-0--24v", "Нижний зал", "На этаже раздевалок"],
+    ["v-78--floor-0--24d", "Физкультурный зал", "На этаже раздевалок"],
+  ]) {
+    h.state.floor = h.state.floorData.find((f) =>
+      f.polygons.some((p) => p.id === id),
+    );
+    const place = h.state.floor.polygons.find((p) => p.id === id);
+    h.select({ ...place, floorId: h.state.floor.id, campusId: "v-78" });
+    const card = h.$("#room-card").innerHTML;
+    assert.ok(card.includes("<h2>" + title + "</h2>"));
+    assert.ok(card.includes('<p class="room-location">' + summary + "</p>"));
+    assert.equal(h.state.selected.id, id);
+  }
 });
 
 test("the accepted main stair keeps its confirmed A3 destination and paired marker after clicking its button", () => {
@@ -1065,6 +1113,11 @@ test("floor rail and Next picker preserve the sheet and camera for ordinary and 
           planLabel,
           physicalLabel,
           placeLocation,
+          upperSportsSegment,
+          sportsSegmentTitle,
+          sportsSupport,
+          SPORTS_HALLS,
+          SPORTS_LOBBY,
           floorContextOwner: "selection",
           chooseFloor(id, options) {
             state.floor = floors.find((floor) => floor.id === id);

@@ -16,6 +16,10 @@ import {
   desktopMapPadding,
 } from "./map-viewport.js";
 import { makeCurrentRouteEndpoint } from "../data/current-route-origin.js";
+import {
+  upperSportsSegment,
+  sportsSegmentTitle,
+} from "../data/sports-stair.js";
 import { isCurrentUserLocation } from "../data/user-location.js";
 import {
   createRouteTracker,
@@ -717,14 +721,30 @@ export function bindRoutes({
   function viewFloor(
     id,
     focus = true,
-    { keepCamera = false, showNeighbors } = {},
+    { keepCamera = false, showNeighbors, sportsUpper } = {},
   ) {
     if (!route) return false;
+    const active =
+      route.segments[guide?.sections?.[guideSection]?.sourceSegmentIndex];
+    const segment =
+      (sportsUpper == null && active?.floorId === id ? active : null) ||
+      route.segments.find(
+        (s) =>
+          s.floorId === id &&
+          (sportsUpper == null || upperSportsSegment(s) === sportsUpper),
+      );
     pausePreview(false);
     scene.setRouteGuidance?.(null);
     const previousBuilding = state.building;
     state.building = null;
-    if (chooseFloor(id, { fit: false, keepCamera, showNeighbors }) === false) {
+    if (
+      chooseFloor(id, {
+        fit: false,
+        keepCamera,
+        showNeighbors,
+        ...(upperSportsSegment(segment) ? { sportsUpper: true } : {}),
+      }) === false
+    ) {
       state.building = previousBuilding;
       if (guiding) renderProgress();
       return false;
@@ -737,30 +757,50 @@ export function bindRoutes({
       });
     else if (focus && !keepCamera) scene.focusRoute({ padding: padding() });
     renderFloors();
-    const n = route.segments.find((s) => s.floorId === id)?.nodes[0];
+    const n = segment?.nodes[0];
+    const title =
+      sportsSegmentTitle(segment) ||
+      (n?.physicalLevel != null
+        ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${buildingLabel(n.building, "inline")}` : ""}`
+        : "Этаж маршрута");
     $("#focus-floor-status").innerHTML =
-      `${icon("layers", 16)}<span>${n?.physicalLevel != null ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${escape(buildingLabel(n.building, "inline"))}` : ""}` : "Этаж маршрута"}</span><small>В фокусе</small>`;
+      `${icon("layers", 16)}<span>${escape(title)}</span><small>В фокусе</small>`;
     if (guiding) renderProgress();
     return true;
   }
   function renderFloors() {
     if (!route) return;
-    const floors = [...new Set(route.segments.map((s) => s.floorId))];
+    // The upper hall and the start of the bridge belong to the same
+    // archived plan. They need different views and separate floor chips.
+    const floors = route.segments.filter(
+      (s, i, list) =>
+        i ===
+        list.findIndex(
+          (t) =>
+            t.floorId === s.floorId &&
+            upperSportsSegment(t) === upperSportsSegment(s),
+        ),
+    );
     $("#route-floor-chips").innerHTML = floors
-      .map((id, i) => {
-        const segment = route.segments.find((s) => s.floorId === id);
+      .map((segment, i) => {
+        const id = segment.floorId;
+        const upper = upperSportsSegment(segment);
         const n = segment.nodes[0];
         const title =
-          n?.physicalLevel != null
+          sportsSegmentTitle(segment) ||
+          (n?.physicalLevel != null
             ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${n.building}` : ""}`
-            : `Уровень ${n?.sourceLevel ?? i + 1}`;
-        return `<button data-route-floor="${escape(id)}" class="${state.floor?.id === id ? "active" : ""}">${escape(title)}</button>`;
+            : `Уровень ${n?.sourceLevel ?? i + 1}`);
+        return `<button data-route-floor="${escape(id)}"${upper ? ' data-sports-upper="true"' : ""} class="${state.floor?.id === id && Boolean(state.floor.sportsUpper) === upper ? "active" : ""}">${escape(title)}</button>`;
       })
       .join("");
     for (const b of $("#route-floor-chips").children)
       if (b.dataset.routeFloor)
         b.onclick = () =>
-          viewFloor(b.dataset.routeFloor, false, { keepCamera: true });
+          viewFloor(b.dataset.routeFloor, false, {
+            keepCamera: true,
+            sportsUpper: b.dataset.sportsUpper === "true",
+          });
   }
   function syncView() {
     if (!route || route.campusId !== state.campus?.id) return;
@@ -773,13 +813,18 @@ export function bindRoutes({
       state.floorContext?.floorId === state.floor?.id
     )
       return;
-    const n = route.segments.find((s) => s.floorId === state.floor?.id)
-      ?.nodes[0];
+    const segment = route.segments.find(
+      (s) =>
+        s.floorId === state.floor?.id &&
+        upperSportsSegment(s) === Boolean(state.floor?.sportsUpper),
+    );
+    const n = segment?.nodes[0];
     if (n) {
       const title =
-        n.physicalLevel != null
+        sportsSegmentTitle(segment) ||
+        (n.physicalLevel != null
           ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${buildingLabel(n.building, "inline")}` : ""}`
-          : `Уровень плана ${n.sourceLevel}`;
+          : `Уровень плана ${n.sourceLevel}`);
       $("#focus-floor-status").innerHTML =
         `${icon("layers", 16)}<span>${escape(title)}</span><small>В фокусе</small>`;
       $("#caption-title").textContent = title + " · маршрут";
@@ -929,14 +974,19 @@ export function bindRoutes({
     return {
       id,
       point: transition.point,
+      sourceEdgeId: transition.sourceEdgeId,
       targetFloorId: next.floorId,
-      planLevel: !Number.isFinite(level) ? sourceLevel : null,
+      planLevel:
+        !transition.destinationLabel && !Number.isFinite(level)
+          ? sourceLevel
+          : null,
       label:
-        level === -1
+        transition.destinationLabel ||
+        (level === -1
           ? "В цоколь"
           : Number.isFinite(level)
             ? `На этаж ${level}`
-            : "Продолжение лестницы",
+            : "Продолжение лестницы"),
       nearby:
         automatic &&
         ["tracking", "floor-change"].includes(liveProgress?.status) &&
@@ -1407,12 +1457,16 @@ export function bindRoutes({
     );
     if (!sample) return null;
     if (previewSection) sample.previewSection = true;
+    const sportsUpper = upperSportsSegment(
+      route.segments[sample.sourceSegmentIndex],
+    );
     if (
       (scene.routeOverview ||
         (scene.mode && scene.mode !== "floor") ||
         (state.mode && state.mode !== "floor") ||
-        state.floor?.id !== sample.floorId) &&
-      !viewFloor(sample.floorId, false, { keepCamera })
+        state.floor?.id !== sample.floorId ||
+        Boolean(state.floor?.sportsUpper) !== sportsUpper) &&
+      !viewFloor(sample.floorId, false, { keepCamera, sportsUpper })
     )
       return null;
     if (!keepStep) stepIndex = sample.stepIndex;
@@ -1423,11 +1477,8 @@ export function bindRoutes({
       );
     // An explicit step works even with location tracking enabled. A live GPS
     // reading, timeline scrub or autoplay should never take over the camera.
-    const focusDestination =
-      keepStep &&
-      guiding &&
-      !previewing &&
-      stepIndex === route.steps.length - 1;
+    const manualStep = keepStep && guiding && !previewing;
+    const focusDestination = manualStep && stepIndex === route.steps.length - 1;
     if (automatic) {
       scene.setRoutePreviewProgress?.(null);
       if (
@@ -1436,6 +1487,7 @@ export function bindRoutes({
           animate,
           keepCamera,
           focusDestination,
+          manualStep,
           showMarker: false,
         }) === false
       )
@@ -1451,6 +1503,7 @@ export function bindRoutes({
         animate,
         keepCamera,
         focusDestination,
+        manualStep,
         ...(route.hasCheckpoints && {
           showMarker: guiding && (previewing || !keepStep),
         }),

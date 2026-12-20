@@ -522,7 +522,10 @@ export function getStairRoutePaths(
   { stack = false } = {},
 ) {
   const layouts = displayLayoutsForFloor(floor).filter(
-    (layout) => !isSchematic(layout),
+    (layout) =>
+      !isSchematic(layout) ||
+      layout.geometrySource === "sports-gallery" ||
+      layout.geometrySource === "sports-hall-flight",
   );
   const paths = [];
   for (const transition of route?.transitions || []) {
@@ -538,7 +541,14 @@ export function getStairRoutePaths(
         const polygon = floor.polygons.find((p) => p.id === item.fitAreaId);
         return polygon && inRing(anchor, polygon.points);
       });
-    if (!layout) continue;
+    if (
+      !layout ||
+      (layout.geometrySource === "sports-gallery" &&
+        transition.geometryStatus !== "schematic-gallery") ||
+      (layout.geometrySource === "sports-hall-flight" &&
+        transition.geometryStatus !== "sports-hall-flight")
+    )
+      continue;
     const middleFloor = Boolean(layout.incomingDisplay);
     if (layout.incomingDisplay?.sourceEdgeIds.includes(transition.sourceEdgeId))
       layout = layout.incomingDisplay;
@@ -594,6 +604,9 @@ export function getStairRoutePaths(
       const n =
         flight.treadCount ??
         Math.max(4, Math.min(28, Math.round(run / defaults.visualTreadLength)));
+      if (points.length && layout.routeLanding)
+        for (const p of layout.routeLanding)
+          points.push(world(p, flight.baseFraction));
       points.push(a);
       for (let i = 0; i < n; i++) {
         const y = a[1] + ((b[1] - a[1]) * (i + 1)) / n;
@@ -619,7 +632,12 @@ export function getStairRoutePaths(
       floorId: floor.id,
       points,
       layoutId: layout.id,
-      status: "photo-shape-approximate-height",
+      status:
+        layout.geometrySource === "sports-gallery"
+          ? "schematic-gallery"
+          : layout.geometrySource === "sports-hall-flight"
+            ? "sports-hall-flight"
+            : "photo-shape-approximate-height",
       sourcePoint: departing ? transition.point : transition.targetPoint,
       anchorAtEnd: !departing,
       descending: layout.levelRole === "upper-arrival" && departing,
@@ -858,13 +876,25 @@ export function withConfirmedStairSearch(index = [], floors = []) {
     for (const marker of getMapStairMarkers(floor)) {
       // The campus nickname points to the stair at the main entrance hall.
       const mainStair = marker.layoutId === "v-78-floor2-photo-stair-wide-hall";
+      // The lobby is the destination of a straight walk. Its staircase
+      // is a different endpoint even though both share one floor polygon.
+      const hallStair = marker.geometrySource === "sports-hall-flight";
       if (
         mainStair ||
+        hallStair ||
         (isSchematic(marker) &&
           !index.some((place) => place.id === marker.fitAreaId))
       )
         entries.push({
           ...marker,
+          ...(hallStair
+            ? {
+                searchAliases:
+                  floor.id === "v-78-floor0"
+                    ? ["лестница в спортзал", "подъём в большой зал"]
+                    : ["спуск к раздевалкам", "спуск из большого зала"],
+              }
+            : {}),
           ...(mainStair
             ? { label: "Главная лестница", searchAliases: ["штаны"] }
             : {}),
@@ -1157,11 +1187,27 @@ export function createStaircase(
   const materials = Object.fromEntries(
     Object.entries({
       ...options.colors,
+      ...(["sports-gallery", "sports-hall-flight"].includes(
+        layout.geometrySource,
+      )
+        ? {
+            structure: "#d6e0e9",
+            landing: "#d3dee9",
+            nosing: "#7c95ae",
+            railing: "#405e80",
+          }
+        : {}),
+      ...(layout.landings.some((l) => l.overPassage)
+        ? { overhead: "#9bc9e4" }
+        : {}),
       ...(layout.enclosureWalls?.length ? { enclosure: "#c4cbd2" } : {}),
     }).map(([key, color]) => [
       key,
       new THREE.MeshStandardMaterial({
         color,
+        ...(key === "overhead"
+          ? { transparent: true, opacity: 0.42, depthWrite: false }
+          : {}),
         roughness: key === "railing" ? 0.65 : 0.92,
         metalness: key === "railing" ? 0.15 : 0,
       }),
@@ -1304,7 +1350,7 @@ export function createStaircase(
     });
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, height - slab, 0);
-    add(geometry, "landing");
+    add(geometry, landing.overPassage ? "overhead" : "landing");
     // Rails only on explicitly listed free edges; open flight connections stay open.
     for (const edge of landing.railEdges || []) {
       const a = points[edge],

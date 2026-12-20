@@ -1,4 +1,13 @@
 import {
+  LARGE_HALL,
+  SPORTS_HALLS,
+  SPORTS_LOBBY,
+  sportsHallTitle,
+  sportsDescription,
+  sportsSupport,
+} from "./data/sports-complex.js";
+import { roomFocusBounds } from "./map/room-labels.js";
+import {
   buildingLabel,
   physicalLabel,
   planLabel,
@@ -83,6 +92,13 @@ import {
 } from "./data/entrance-hints.js";
 import { pickLocationSurface } from "./map/location-view.js";
 import { getBuildingFloorView } from "./map/building-view.js";
+import { withSportsPassageFloors } from "./data/sports-passage.js";
+import {
+  isUpperSportsPlace,
+  withUpperSportsView,
+  sportsSegmentTitle,
+  upperSportsSegment,
+} from "./data/sports-stair.js";
 import {
   viewportLayout,
   shouldFocusRouteInput,
@@ -192,7 +208,16 @@ try {
     onRoom: (room) => {
       if (room.sourcePlanId) {
         state.building = room.sourceWing;
-        if (!chooseFloor(room.sourcePlanId, { keepCamera: Boolean(room.id) }))
+        if (
+          !chooseFloor(room.sourcePlanId, {
+            keepCamera: Boolean(room.id),
+            sportsUpper: isUpperSportsPlace(room),
+            sportsFocus:
+              room.sourcePlanId === "v-78-floor0" &&
+              room.sourceWing === null &&
+              Boolean(scene.sportsCompanion),
+          })
+        )
           return;
         if (!room.id || !room.label) return;
       }
@@ -303,7 +328,12 @@ if (scene) {
     closeRoom,
     chooseFloor,
     openForPicking: () => {
-      if (state.floor) return chooseFloor(state.floor.id, { fit: false });
+      if (state.floor)
+        return chooseFloor(state.floor.id, {
+          fit: false,
+          sportsUpper: state.floor.sportsUpper,
+          sportsFocus: state.sportsFocus,
+        });
       if (state.campus?.id === "v-78" && !state.building) {
         const entrance = state.floorData.find((f) => f.buildingLevels?.А === 2);
         if (entrance) {
@@ -534,10 +564,36 @@ function availableFloors() {
 }
 function renderFloors() {
   const activeRoute = routes?.getRoute();
-  const routeBuilding = activeRoute?.segments.find(
-    (s) => s.floorId === state.floor?.id,
-  )?.nodes[0]?.building;
-  const railBuilding = floorContextBuilding() || routeBuilding;
+  const segment = activeRoute?.segments.find(
+    (s) =>
+      s.floorId === state.floor?.id &&
+      upperSportsSegment(s) === Boolean(state.floor?.sportsUpper),
+  );
+  const railBuilding =
+    floorContextBuilding() ||
+    segment?.nodes[0]?.building ||
+    (state.selected?.geometrySource === "sports-gallery" &&
+    state.floor?.id === "v-78-floor1"
+      ? "Д"
+      : null);
+  // Source plans 0 and 1 are not signed floor numbers in the sports wing.
+  const sportsFocus =
+    !railBuilding &&
+    state.floor?.sportsPassage &&
+    (state.floor.sportsUpper ||
+      state.sportsFocus ||
+      sportsSegmentTitle(segment) ||
+      state.selected?.id === SPORTS_LOBBY ||
+      SPORTS_HALLS[state.selected?.id] ||
+      sportsSupport(state.selected) ||
+      state.selected?.geometrySource === "sports-hall-flight" ||
+      (state.selected?.geometrySource === "sports-gallery" &&
+        state.floor.id === "v-78-floor0"));
+  const sportsName = sportsFocus
+    ? state.floor.sportsUpper
+      ? "Большой зал"
+      : "Вход и раздевалки"
+    : null;
   const railFloors = state.campus.floors.filter(
     (f) => !railBuilding || Object.hasOwn(f.buildingLevels || {}, railBuilding),
   );
@@ -574,19 +630,22 @@ function renderFloors() {
     const picker = $("#next-floor-open");
     picker.hidden = state.mode !== "floor";
     const number = floorPhysical(state.floor || {}, railBuilding);
-    const description = railBuilding
-      ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
-      : planLabel(state.floor);
-    picker.innerHTML = `${icon("layers", 18)}<span class="floor-picker-number" aria-hidden="true">${number === -1 ? "Ц" : (number ?? "—")}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
+    const description = sportsName
+      ? "Спорткомплекс · " + sportsName
+      : railBuilding
+        ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
+        : planLabel(state.floor);
+    picker.innerHTML = `${icon("layers", 18)}<span class="floor-picker-number${sportsName ? " sports-floor-name" : ""}" aria-hidden="true">${sportsName ? (state.floor.sportsUpper ? "Зал" : "Холл") : number === -1 ? "Ц" : (number ?? "—")}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
     picker.setAttribute("aria-label", `Выбрать этаж. ${description}`);
     picker.title = description;
-    if (!$("#next-floor-dialog").open) renderFloorOptions(railBuilding);
+    if (!$("#next-floor-dialog").open)
+      renderFloorOptions(railBuilding, Boolean(sportsName));
   }
 }
 
 // A plan may contain several different physical floors. The picker can follow
 // the camera, but its explicit choice must survive a GPS or route update.
-function renderFloorOptions(railBuilding) {
+function renderFloorOptions(railBuilding, sportsFocus = false) {
   const selector = $("#next-floor-wing");
   const buildings = [
     ...new Set(
@@ -601,9 +660,52 @@ function renderFloorOptions(railBuilding) {
           `<option value="${escape(name)}">${escape(name === "Основной" ? "Главный корпус" : name)}</option>`,
       )
       .join("");
-  selector.value = railBuilding || "";
+  const sports =
+    state.campus.id === "v-78" &&
+    state.floorData?.some((f) => f.sportsJunction && f.sportsPassage);
+  if (sports)
+    selector.innerHTML += '<option value="sports">Спорткомплекс</option>';
+  selector.value = sports && sportsFocus ? "sports" : railBuilding || "";
   const list = $("#next-floor-list");
   function show(wing) {
+    if (sports && wing === "sports") {
+      $("#next-floor-title").textContent = "Спорткомплекс";
+      $("#next-floor-rooms").hidden = true;
+      $("#floor-entry-tip").hidden = true;
+      list.className = "next-floor-list all-wings";
+      const levels = [
+        ["v-78-floor1", "Большой зал", "Баскетбол, волейбол и мини-футбол"],
+        ["v-78-floor0", "Вход и раздевалки", "Переход из Д, нижние залы"],
+      ];
+      list.innerHTML = levels
+        .map(([id, title, detail]) => {
+          const current = sportsFocus && state.floor?.id === id;
+          return `<button type="button" data-next-floor="${id}" aria-pressed="${current}"><span class="floor-option-description">${title}<small>${detail}</small></span>${current ? ' <small class="floor-current">На экране</small>' : ""}</button>`;
+        })
+        .join("");
+      for (const button of list.querySelectorAll("button"))
+        button.onclick = () => {
+          $("#next-floor-dialog").close();
+          const id = button.dataset.nextFloor;
+          state.building = null;
+          if (
+            !chooseFloor(id, {
+              sportsUpper: id === "v-78-floor1",
+              sportsFocus: true,
+              keepCamera: true,
+            })
+          )
+            return;
+          if (!sportsFocus) {
+            const hall = state.floorData
+              .find((f) => f.id === "v-78-floor1")
+              ?.polygons.find((p) => p.id === "v-78--floor-1--6kk");
+            if (hall)
+              scene.fit(roomFocusBounds(hall.points), true, roomPadding());
+          }
+        };
+      return;
+    }
     $("#next-floor-title").textContent = wing
       ? `${buildingLabel(wing)} · этажи`
       : "Уровни карты";
@@ -676,7 +778,7 @@ function renderFloorOptions(railBuilding) {
       };
   }
   selector.onchange = () => show(selector.value);
-  show(railBuilding);
+  show(sports && sportsFocus ? "sports" : railBuilding);
 }
 function updateUI() {
   if (
@@ -814,9 +916,11 @@ async function loadCampus(id, { navigationToken = null } = {}) {
   try {
     const campus = state.manifest.campuses.find((c) => c.id === id);
     if (!campus) throw new Error("Кампус отсутствует в доступном каталоге.");
-    const floors = (
-      await Promise.all(campus.floors.map((f) => getJSON(f.url)))
-    ).map(withPirogovskayaPlan);
+    const floors = withSportsPassageFloors(
+      (await Promise.all(campus.floors.map((f) => getJSON(f.url)))).map(
+        withPirogovskayaPlan,
+      ),
+    );
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;
     scene.placeMap?.clear();
@@ -827,6 +931,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.search = withConfirmedStairSearch(
       facilityDestinations(
         state.searchCatalog.filter((item) => item.campusId === id),
+        floors,
       ),
       floors,
     );
@@ -901,6 +1006,8 @@ function chooseFloor(
     keepCamera = false,
     navigationToken = null,
     showNeighbors,
+    sportsUpper = false,
+    sportsFocus = false,
   } = {},
 ) {
   if (navigationToken == null) cancelPendingNavigation();
@@ -920,6 +1027,8 @@ function chooseFloor(
     floor,
     state.campus.floors.find((f) => f.id === id),
   );
+  if (sportsUpper) state.floor = withUpperSportsView(state.floor);
+  state.sportsFocus = sportsFocus;
   state.mode = "floor";
   state.interiorReturnView = null;
   floorContextOwner = "selection";
@@ -1035,14 +1144,17 @@ const kindNames = {
   hall: "Холл",
 };
 function stairTargetsFor(room) {
+  const sourceFloor = room.sourcePlanId
+    ? state.floorData.find((f) => f.id === room.sourcePlanId) || state.floor
+    : state.floor;
   return (room.targets || [])
-    .filter((target) => target.floorId !== state.floor.id)
+    .filter((target) => target.floorId !== sourceFloor.id)
     .map((target) => {
       const targetFloor = state.floorData.find(
         (floor) => floor.id === target.floorId,
       );
       const resolved = targetFloor
-        ? resolveStairTarget(room, state.floor, targetFloor, target)
+        ? resolveStairTarget(room, sourceFloor, targetFloor, target)
         : null;
       const targetMarker = targetFloor
         ? presentPlaceIdentity(
@@ -1064,20 +1176,27 @@ function stairTargetsFor(room) {
         ? placeLocation(targetMarker, targetFloor)
         : null;
       const physical = targetLocation?.physicalLevel;
+      const passage =
+        ["sports-gallery", "sports-hall-flight"].includes(
+          room.geometrySource,
+        ) && room.destinationLabel;
       return {
         ...target,
         targetFloor,
         targetMarker,
         targetBuilding: targetLocation?.building || null,
-        planLevel: !Number.isFinite(physical) ? targetFloor?.level : null,
+        planLevel:
+          !passage && !Number.isFinite(physical) ? targetFloor?.level : null,
         buttonLabel:
-          physical === -1
+          passage ||
+          (physical === -1
             ? "В цоколь"
             : Number.isFinite(physical)
               ? `На этаж ${physical}`
-              : "Продолжение лестницы",
-        label:
-          physical != null
+              : "Продолжение лестницы"),
+        label: passage
+          ? passage
+          : physical != null
             ? targetLocation.building
               ? `${physicalLabel(physical)} ${buildingLabel(targetLocation.building, "of")}`
               : targetLocation.summary
@@ -1102,7 +1221,16 @@ function openStairTarget(target, { keepCamera = false } = {}) {
   const previousBuilding = state.building;
   // The source stair's wing does not establish the destination's floor.
   state.building = target.targetBuilding;
-  if (!chooseFloor(target.floorId, { fit: false, keepCamera })) {
+  if (
+    !chooseFloor(target.floorId, {
+      fit: false,
+      keepCamera,
+      sportsUpper: isUpperSportsPlace(target.targetMarker),
+      sportsFocus:
+        target.floorId === "v-78-floor0" &&
+        target.targetMarker.geometrySource?.startsWith("sports-"),
+    })
+  ) {
     state.building = previousBuilding;
     return;
   }
@@ -1123,6 +1251,16 @@ function selectRoom(room, focus = true) {
   state.focusSelected = focus;
   floorContextOwner = "selection";
   const selectedBuilding = placeLocation(room, state.floor).building;
+  if (
+    state.floor.sportsPassage &&
+    (room.id === SPORTS_LOBBY ||
+      SPORTS_HALLS[room.id] ||
+      sportsSupport(room) ||
+      room.geometrySource === "sports-hall-flight")
+  ) {
+    state.floorContext = null;
+    state.sportsFocus = true;
+  }
   if (selectedBuilding)
     state.floorContext = {
       floorId: state.floor.id,
@@ -1163,13 +1301,26 @@ function selectRoom(room, focus = true) {
             ) < 1,
         )
       : [];
+  const hallTitle = sportsHallTitle(room.id);
+  const title = hallTitle || room.label || "Без подписи";
+  const subtitle = hallTitle
+    ? room.id === LARGE_HALL
+      ? "Баскетбол, волейбол и мини-футбол"
+      : "На этаже раздевалок"
+    : placeInfo.summary;
+  const roomType = hallTitle
+    ? "Спорткомплекс"
+    : sportsSupport(room) && room.kind === "room"
+      ? "Помещение"
+      : kindNames[room.kind] || "Место на карте";
   const description =
-    room.kind === "stairs"
+    sportsDescription(room) ||
+    (room.kind === "stairs"
       ? stairDescription
       : room.kind === "room"
         ? room.photoHint || ""
-        : placeDescription(room);
-  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(kindNames[room.kind] || "Место на карте")}</div><h2>${escape(room.label || "Без подписи")}</h2><p class="room-location">${escape(placeInfo.summary)}</p>${placeInfo.landmark ? `<p class="room-note">${escape(placeInfo.landmark)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
+        : placeDescription(room));
+  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${placeInfo.landmark ? `<p class="room-note">${escape(placeInfo.landmark)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
     availableTargets.length
       ? `<div class="stair-targets">${availableTargets
           .map(
@@ -1179,6 +1330,24 @@ function selectRoom(room, focus = true) {
           .join("")}</div>`
       : ""
   }${nearbyStairs.length ? `<div class="stair-targets">${nearbyStairs.map((marker, i) => `<button data-stair-variant="${i}">${escape(marker.destinationLabel || marker.label)} →</button>`).join("")}</div>` : ""}`;
+  if (room.id === SPORTS_LOBBY) {
+    const choices = document.createElement("details");
+    choices.className = "place-details";
+    choices.innerHTML =
+      '<summary>Выбрать зал</summary><div class="stair-targets"></div>';
+    const links = choices.querySelector(".stair-targets");
+    for (const id of Object.keys(SPORTS_HALLS)) {
+      const hall = state.search.find((p) => p.id === id);
+      if (!hall) continue;
+      const link = document.createElement("button");
+      link.type = "button";
+      link.textContent = sportsHallTitle(id) + " →";
+      link.onclick = () => navigateRoom(hall);
+      links.append(link);
+    }
+    if (links.childElementCount)
+      card.querySelector(".place-details")?.before(choices);
+  }
   for (const button of card.querySelectorAll("[data-stair-variant]"))
     button.onclick = () =>
       selectRoom(nearbyStairs[+button.dataset.stairVariant], true);
@@ -1303,7 +1472,13 @@ async function navigateRoom(r) {
   // A numbered facility can name its own wing even when the source catalog's
   // building field is empty. A nearby landmark never supplies this identity.
   state.building = placeLocation(r, targetFloor).building;
-  if (!chooseFloor(r.floorId, { fit: false, navigationToken: token }))
+  if (
+    !chooseFloor(r.floorId, {
+      fit: false,
+      navigationToken: token,
+      sportsUpper: isUpperSportsPlace(r),
+    })
+  )
     return false;
   const polygon = resolveRoom(state.floor, r);
   selectRoom(polygon || r, true);

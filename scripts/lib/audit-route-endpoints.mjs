@@ -1,3 +1,4 @@
+import { sportsLobby } from "../../src/data/sports-complex.js";
 import { vendingStops } from "../../src/data/vending.js";
 import { presentPlaceIdentity } from "../../src/data/place-location.js";
 import { withLibraryPassageFloor } from "../../src/data/library-passage.js";
@@ -23,6 +24,8 @@ export function auditRouteEndpoints(graph, searchIndex, floors) {
       .map((p) => presentPlaceIdentity(presentStairIdentity(p))),
     campusFloors,
   );
+  if (campusFloors.some((f) => f.sportsPassage && f.sportsJunction))
+    search.push(sportsLobby);
   const byId = new Map();
   const indexById = new Map(search.map((place) => [place.id, place]));
   const add = (place, source) => {

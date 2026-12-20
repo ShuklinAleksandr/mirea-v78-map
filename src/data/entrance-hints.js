@@ -1,3 +1,4 @@
+import { SPORTS_HALLS, sportsLobby, sportsSupport } from "./sports-complex.js";
 // User confirmed the whole G-424 group is inside G-424 on 2026-11-08.
 // These are catalogue IDs, not interchangeable native graph-area suffixes.
 const g424Rooms = new Set([
@@ -44,8 +45,93 @@ export function hasClinicEntrance(records) {
       r.label === "Медпункт 103",
   );
 }
-export function facilityDestinations(records) {
-  return hasClinicEntrance(records)
+// Both source halls have the same name. The plan order establishes which
+// one is lower. It doesn't establish the floor numbers on the signs.
+export function sportsHallLevel(room) {
+  const id = room?.roomId || room?.id;
+  if (!["Спортивный зал", "Физкультурный зал"].includes(room?.label))
+    return null;
+  return SPORTS_HALLS[id] || null;
+}
+export function facilityDestinations(records, floors = []) {
+  const places = hasClinicEntrance(records)
     ? records.filter((r) => !isClinicAnnex(r))
     : records;
+  const result = places.map((room) => {
+    const level = sportsHallLevel(room);
+    if (!level) {
+      if (
+        !sportsSupport(room) ||
+        !["Душевая", "Раздевалка"].includes(room.label)
+      )
+        return room;
+      const name = room.label === "Душевая" ? "душ" : "раздевалка";
+      const plural = room.label === "Душевая" ? "душевые" : "раздевалки";
+      return {
+        ...room,
+        searchAliases: [
+          ...(room.searchAliases || []),
+          plural,
+          plural + " спорткомплекса",
+          name + " спорткомплекса",
+          name + " спортзала",
+          name + " в спорткомплексе",
+          room.label + " спорткомплекса",
+        ],
+      };
+    }
+    const aliases = [
+      "спортзал",
+      "спортивный зал",
+      "зал физкультуры",
+      "физра",
+      "физкультура",
+      "зал для физкультуры",
+      "спортзалы",
+      "спорткомплекс",
+      "спортивный комплекс",
+      "спортивные залы",
+      "спортзал мирэа",
+      "спорт зал в78",
+      level,
+    ];
+    if (room.id === "v-78--floor-1--6kk")
+      aliases.push(
+        "игровой зал",
+        "большой зал",
+        "большой спортзал",
+        "большой спортивный зал",
+        "бадминтон",
+        "волейбол",
+        "волейбольный зал",
+        "баскетбол",
+        "баскетбольный зал",
+        "мини-футбол",
+        "футбол",
+        "футзал",
+        "верхний спортзал",
+      );
+    if (room.id === "v-78--floor-0--24v") aliases.push("нижний спортзал");
+    if (room.id === "v-78--floor-0--24d")
+      aliases.push(
+        "малый зал",
+        "малый спортзал",
+        "физкультурный",
+        "физкультурно спортивный зал",
+        "физкультурный спортзал",
+      );
+    return {
+      ...room,
+      searchAliases: [...new Set([...(room.searchAliases || []), ...aliases])],
+    };
+  });
+  if (
+    floors.some(
+      (f) =>
+        f.id === sportsLobby.floorId && f.sportsJunction && f.sportsPassage,
+    ) &&
+    !result.some((r) => r.id === sportsLobby.id)
+  )
+    result.push(sportsLobby);
+  return result;
 }

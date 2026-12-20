@@ -1,4 +1,5 @@
 import { buildingLabel, physicalLabel } from "../data/wayfinding-labels.js";
+import { sportsHallTitle } from "../data/sports-complex.js";
 /** The drawn route ends at the recorded entrance, not an unknown target door. */
 export function partialRouteInfo(route) {
   const leg = route?.lastLeg;
@@ -341,7 +342,7 @@ export function nextRouteReadout({
       !guiding && route?.schematic
         ? "Маршрут по схеме"
         : guiding
-          ? `${partial && !partial.nearby ? `До ${partial.viaTarget || partial.via}` : to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
+          ? `${partial && !partial.nearby ? `До ${partial.viaTarget || partial.via}` : sportsHallTitle(to?.roomId || to?.id) || to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
           : routeEstimateLabel(route, partial),
     note: guiding
       ? previewing

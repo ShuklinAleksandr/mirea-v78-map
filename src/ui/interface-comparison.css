@@ -161,6 +161,10 @@
     line-height: 1;
     font-weight: 650;
   }
+  #next-floor-open .sports-floor-name {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
   #next-floor-open :is(.floor-picker-description, .floor-picker-chevron) {
     display: none;
   }

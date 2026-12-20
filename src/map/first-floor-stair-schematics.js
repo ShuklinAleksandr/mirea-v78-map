@@ -1,6 +1,7 @@
 import polygonClipping from "polygon-clipping";
 import { firstFloorStairSchematics } from "../data/first-floor-stair-schematics.js";
 import { remainingStairSchematics } from "../data/remaining-stair-schematics.js";
+import { sportsStairLayout } from "../data/sports-passage.js";
 
 const samePoint = (a, b) =>
   Array.isArray(a) &&
@@ -20,7 +21,9 @@ export function firstFloorSchematicLayoutsForFloor(floor) {
 }
 
 export function remainingStairSchematicLayoutsForFloor(floor) {
-  return conditionalStairLayoutsForFloor(floor, remainingStairSchematics);
+  return conditionalStairLayoutsForFloor(floor, remainingStairSchematics).map(
+    (layout) => sportsStairLayout(layout, floor),
+  );
 }
 
 function conditionalStairLayoutsForFloor(floor, references) {

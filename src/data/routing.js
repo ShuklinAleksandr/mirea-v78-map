@@ -1,3 +1,5 @@
+import { hallStairTransition, inSportsWing } from "./sports-stair.js";
+import { sportsHallTitle, withSportsComplexGraph } from "./sports-complex.js";
 import { schematicDirections } from "./schematic-directions.js";
 import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
 import {
@@ -16,6 +18,7 @@ import {
   getStairPartitionBlockedEdges,
 } from "./stair-partition-routing.js";
 import { withAIOutdoorInstructions } from "./outdoor-passage.js";
+import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
 import { v86Observation } from "./vernadsky86-places.js";
 
@@ -286,6 +289,11 @@ function turnsForSegment(segment, schematic) {
   const turns = [];
   let lastTurnDistance = -Infinity;
   for (let i = 1; i < points.length - 1; i++) {
+    if (
+      segment.nodes[i]?.approachToHall &&
+      segment.nodes.some((n) => n.passageInstruction && n.approachToHall)
+    )
+      continue;
     if (cumulative[i] - lastTurnDistance < minInterval) continue;
     let before = i - 1,
       after = i + 1;
@@ -372,7 +380,7 @@ function endpointAnchors(graph, value, otherId) {
  * attachment, straight-line fallback, real-time positioning or access claims.
  */
 export function findRoute(graph, fromRoom, toRoom, options = {}) {
-  graph = withLibraryPassageGraph(graph);
+  graph = withSportsComplexGraph(withLibraryPassageGraph(graph));
   if (
     (fromRoom?.campusId && fromRoom.campusId !== graph.campusId) ||
     (toRoom?.campusId && toRoom.campusId !== graph.campusId)
@@ -405,6 +413,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       floor,
       key,
       options.blockedEdgeIds,
+      options.walkingFloors,
     );
     if (!attached.ok) return attached;
     graph = attached.graph;
@@ -625,7 +634,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       endIndex = i;
     }
   }
-  const routeNodes =
+  let routeNodes =
     startIndex > endIndex
       ? [graphNodes[endIndex], graphNodes[startIndex]]
       : [
@@ -646,6 +655,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       };
     }
   }
+  routeNodes = sportsWalkingNodes(
+    graph,
+    routeNodes,
+    edges,
+    options.walkingFloors,
+  );
   const segments = [];
   const transitions = [];
   for (let i = 0; i < routeNodes.length; i++) {
@@ -705,6 +720,11 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...(previousNode.sportsPassage && node.sportsPassage
+            ? sportsTransition(previousNode)
+            : previousNode.sportsHallStair && node.sportsHallStair
+              ? hallStairTransition(previousNode)
+              : {}),
         });
       }
     }
@@ -734,6 +754,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     }
   }
   let horizontalDistance = 0;
+  const startLabel = sportsHallTitle(fromId) || from.label;
+  const endLabel = sportsHallTitle(toId) || to.label;
   const steps = [
     {
       kind: "start",
@@ -741,8 +763,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         from.label === "Главный вход"
           ? "Начните у главного входа"
           : startDoor
-            ? `${from.label}. Начните у двери`
-            : `Начало пути · ${from.label}`,
+            ? `${startLabel}. Начните у двери`
+            : `Начало пути · ${startLabel}`,
       floorId: routeNodes[0].floorId,
       position: routeNodes[0].position,
     },
@@ -754,18 +776,41 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         segment.points[i],
       );
     const segmentSteps = [];
+    const upperLanding = segment.nodes.some((n) => n.onSportsLanding);
     if (segment.points.length > 1)
       segmentSteps.push({
         kind: "walk",
         text:
+          segment.nodes[0].passageWalk ||
+          (upperLanding ? "Из зала пройдите к лестнице" : null) ||
+          (graph.sportsJunction &&
+          segment.floorId === "v-78-floor0" &&
+          inSportsWing(segment.points[0])
+            ? "Следуйте по линии на этаже раздевалок"
+            : null) ||
           hallLanding(graph, segment.nodes[0])?.walk ||
           `Следуйте по выделенному пути · ${floorName(segment.nodes[0])}`,
         floorId: segment.floorId,
         position: segment.points[0],
       });
-    segmentSteps.push(
-      ...turnsForSegment(segment, graph.status === "schematic"),
-    );
+    if (!upperLanding)
+      segmentSteps.push(
+        ...turnsForSegment(segment, graph.status === "schematic"),
+      );
+    for (const node of segment.nodes) {
+      if (!node.passageInstruction) continue;
+      segmentSteps.push({
+        kind: "walk",
+        floorId: node.floorId,
+        position: node.position,
+        text: node.passageInstruction,
+      });
+      segmentSteps.sort(
+        (a, b) =>
+          segment.points.indexOf(a.position) -
+          segment.points.indexOf(b.position),
+      );
+    }
     steps.push(...withAIOutdoorInstructions(graph, segment, segmentSteps));
     const transition = transitions.find(
       (t) =>
@@ -785,8 +830,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     kind: "arrive",
     text:
       to.kind === "entrance"
-        ? `Конец пути · ${to.label}`
-        : `${to.label}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
+        ? `Конец пути · ${endLabel}`
+        : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });
@@ -799,14 +844,14 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       point: routeNodes[0].position,
       roomId: from.endpointKind === "user-location" ? null : fromId,
       endpointKind: from.endpointKind || "place",
-      label: from.label,
+      label: startLabel,
     },
     end: {
       floorId: routeNodes.at(-1).floorId,
       point: routeNodes.at(-1).position,
       roomId: to.endpointKind === "user-location" ? null : toId,
       endpointKind: to.endpointKind || "place",
-      label: to.label,
+      label: endLabel,
     },
     nodes: segments.flatMap((segment) => segment.nodes),
     graphNodes,
