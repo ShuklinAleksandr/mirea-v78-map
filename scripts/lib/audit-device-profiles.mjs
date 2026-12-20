@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { devices } from "playwright-core";
 import { assertV78Approach } from "./audit-entry-view.mjs";
 import { checkControlLayout } from "./audit-control-layout.mjs";
@@ -207,17 +209,30 @@ async function inspect(page, stage) {
           );
         }
         if (coverage < 0.76) errors.push("whole floor is too small");
-        for (const mark of document.querySelectorAll(
-          ".map-label.wing-number",
-        )) {
-          if (!mark.getClientRects().length) continue;
+        const marks = [...document.querySelectorAll(".map-label.wing-number")];
+        const letters = marks
+          .map((mark) => mark.textContent)
+          .sort()
+          .join("");
+        if (letters !== "АБВГДЕИ") errors.push("unexpected wings " + letters);
+        const minBadge =
+          innerWidth < 380 && innerHeight < 340
+            ? 32
+            : innerHeight < 330 || (innerWidth < 356 && innerHeight < 510)
+              ? 38
+              : 44;
+        for (const mark of marks) {
+          if (!mark.getClientRects().length) {
+            errors.push("hidden wing " + mark.textContent);
+            continue;
+          }
           const r = mark.getBoundingClientRect();
           if (
             // A fractional transform can turn 44px into 43.9999847px.
-            mark.offsetWidth < 44 ||
-            mark.offsetHeight < 44 ||
-            r.width < 43.99 ||
-            r.height < 43.99 ||
+            mark.offsetWidth < minBadge ||
+            mark.offsetHeight < minBadge ||
+            r.width < minBadge - 0.01 ||
+            r.height < minBadge - 0.01 ||
             !mark.contains(
               document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
             )
@@ -319,7 +334,7 @@ async function throughProfile(page, url, name, theme, check) {
   }
   for (const campus of ["mp-1", "v-86", "v-78"]) {
     await open("campus=" + campus + "&projection=building&view=overview");
-    await check("campus overview");
+    await check("campus overview", campus);
   }
   await tap("#entrance-view");
   await check("main entrance");
@@ -421,10 +436,30 @@ export async function checkDeviceProfiles(browser, engine, url) {
       d.defaultBrowserType === engine && families[engine]?.test(name),
   );
   assert.ok(profiles.length > 0, "No mobile profiles available for " + engine);
+  const theme =
+    process.env.UI_TEST_SCHEME || (engine === "chromium" ? "dark" : "light");
+  assert.ok(
+    ["light", "dark"].includes(theme),
+    "UI_TEST_SCHEME must be light or dark",
+  );
+  const output = process.env.UI_TEST_SCREENSHOTS;
+  if (output) {
+    await mkdir(join(output, theme), { recursive: true });
+    const sizes = profiles.map(([name, p], index) => ({
+      name,
+      index,
+      engine,
+      dpr: p.deviceScaleFactor,
+      ...p.viewport,
+    }));
+    await writeFile(
+      join(output, engine + ".json"),
+      JSON.stringify(sizes, null, 2),
+    );
+  }
   let count = 0;
   const failures = [];
-  for (const [name, profile] of profiles) {
-    const theme = engine === "chromium" ? "dark" : "light";
+  for (const [index, [name, profile]] of profiles.entries()) {
     const page = await browser.newPage({
       ...profile,
       reducedMotion: "reduce",
@@ -435,11 +470,32 @@ export async function checkDeviceProfiles(browser, engine, url) {
     page.on("pageerror", (err) => jsErrors.push(err.message));
     page.setDefaultTimeout(15000);
     try {
-      await throughProfile(page, url, name, theme, async (label) => {
-        stage = label;
-        await inspect(page, label);
-        count++;
-      });
+      await throughProfile(
+        page,
+        url,
+        name,
+        theme,
+        async (label, key = label) => {
+          stage = label;
+          await inspect(page, label);
+          if (
+            output &&
+            !["rotated building", "rotated", "restored", "arrived"].includes(
+              label,
+            )
+          ) {
+            const file =
+              engine + "-" + index + "-" + key.replaceAll(" ", "-") + ".jpg";
+            await page.screenshot({
+              path: join(output, theme, file),
+              scale: "css",
+              quality: 83,
+              animations: "disabled",
+            });
+          }
+          count++;
+        },
+      );
       assert.deepEqual(jsErrors, [], "Script errors: " + jsErrors.join(", "));
       console.log("PASS", name, profile.viewport);
     } catch (error) {

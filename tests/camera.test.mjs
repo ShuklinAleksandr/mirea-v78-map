@@ -1282,10 +1282,9 @@ test("the full floor stays large, centred and inside the controls, including aft
       view.host = { clientWidth: w, clientHeight: h };
       view.perspectiveCamera.aspect = w / h;
       view.perspectiveCamera.updateProjectionMatrix();
-      if (plan) {
-        view.setProjection(true, { rebuild: false });
-        view.planCamera.up.set(...(w < h ? [-1, 0, 0] : [0, 0, -1]));
-      }
+      // A real rotation keeps the old bearing until the fit chooses a
+      // better one. Do not pre-rotate the orthographic camera in the test.
+      if (plan) view.setProjection(true, { rebuild: false });
       view.fit(null, false, pad);
       view.camera.updateMatrixWorld();
       const projected = hull.map(([x, z]) =>

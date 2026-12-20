@@ -29,10 +29,14 @@ import {
   campusViewDirection,
   fitSilhouette,
   walkViewYaw,
-  fitFlatContour,
+  fitFlatFloor,
   floorCamera,
 } from "./silhouette-fit.js";
-import { prepareCampusLabels, positionCampusLabels } from "./campus-labels.js";
+import {
+  prepareCampusLabels,
+  positionCampusLabels,
+  projectedBadges,
+} from "./campus-labels.js";
 import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
 import { icon } from "../ui/icons.js";
@@ -3842,16 +3846,20 @@ export class AtlasScene {
       Number.isFinite(options?.viewDistance) && options.viewDistance > 0;
     if (this.plan) {
       const up = this.planCamera.up.clone().setY(0).normalize();
-      const right = new THREE.Vector3().crossVectors(up, UP_AXIS);
-      const outline =
+      const framing =
         options?.floorView && !preserveDistance
-          ? fitFlatContour(
+          ? fitFlatFloor(
               options.fitPoints.map((p) => new THREE.Vector3(...p).sub(target)),
-              right,
               up,
+              (aspect * usableX) / usableY,
             )
           : null;
-      if (outline) target.add(outline.shift);
+      const outline = framing?.outline;
+      if (framing) {
+        this.planCamera.up.copy(framing.up);
+        target.add(outline.shift);
+      }
+      const right = new THREE.Vector3().crossVectors(up, UP_AXIS);
       const visibleWidth =
         outline?.width ?? Math.abs(right.x) * width + Math.abs(right.z) * depth;
       const visibleDepth =
@@ -4605,6 +4613,9 @@ export class AtlasScene {
           this.mode === "overview"
             ? this.roomLabels.filter((label) => label.campusName)
             : [],
+        wingNumbers: this.roomLabels.filter((label) =>
+          String(label.id).startsWith("wing-"),
+        ),
         labels: [...this.roomLabels].sort(
           (a, b) =>
             Number(Boolean(b.activeFloor)) - Number(Boolean(a.activeFloor)) ||
@@ -4640,6 +4651,26 @@ export class AtlasScene {
     if (campusLayout?.changed) this.measuredLabelOrder = null;
     this.measureLabelBoxes();
     if (campusLayout?.points) positionCampusLabels(campusLayout.points);
+    const overlapsHud = (cx, cy, w, h) =>
+      obstacles.some(
+        (r) =>
+          cx + w / 2 > r.x &&
+          cx - w / 2 < r.x + r.w &&
+          cy + h / 2 > r.y &&
+          cy - h / 2 < r.y + r.h,
+      );
+    const wings = this.labelOrder.wingNumbers;
+    const showWings =
+      wings.length > 0 &&
+      showContext &&
+      !this.locationPicking &&
+      !this.route &&
+      this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 >= 125;
+    if (showWings)
+      positionCampusLabels(
+        projectedBadges(wings, this.camera, width, height),
+        overlapsHud,
+      );
     let contextCount = 0;
     const p = new THREE.Vector3();
     const forward = this.camera.getWorldDirection(new THREE.Vector3());
@@ -4653,12 +4684,8 @@ export class AtlasScene {
           (this.camera.zoom * height)
         : null;
     for (const label of this.labelOrder.labels) {
-      if (
-        String(label.id).startsWith("wing-") &&
-        (this.locationPicking ||
-          this.route ||
-          this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 < 125)
-      ) {
+      const wingBadge = String(label.id).startsWith("wing-");
+      if (wingBadge && !showWings) {
         label.el.style.display = "none";
         continue;
       }
@@ -4744,9 +4771,9 @@ export class AtlasScene {
       }
       let x = (p.x * 0.5 + 0.5) * width,
         y = (-p.y * 0.5 + 0.5) * height + (label.offsetY || 0);
-      if (label.shortName) {
-        x += label.nudgeX;
-        y += label.nudgeY;
+      if (label.shortName || wingBadge) {
+        x += label.nudgeX || 0;
+        y += label.nudgeY || 0;
       }
       if (compact) {
         label.inRoomFocus = roomNumberInFocus(
@@ -4778,12 +4805,11 @@ export class AtlasScene {
       }
       const h = (label.boxHeight || 24) + (tappableFloor ? 16 : 0);
       const inset = h / 2 + 4;
-      const wingBadge = String(label.id).startsWith("wing-");
       // Reintroduce a number only once it has enough space to stay legible.
       // This also prevents subpixel camera damping at screen edges from
       // repeatedly adding and removing a neighbour.
       const returnGap = compact && label.el.style.display === "none" ? 5 : 0;
-      // Each wing already reserves a transparent 7px tap margin.
+      // Each wing already reserves a transparent tap margin.
       const labelGapX =
         wingBadge || label.campusName
           ? 0
@@ -4803,13 +4829,7 @@ export class AtlasScene {
               ? 4
               : 10;
       const collides = (cx, cy) =>
-        obstacles.some(
-          (r) =>
-            cx + w / 2 > r.x &&
-            cx - w / 2 < r.x + r.w &&
-            cy + h / 2 > r.y &&
-            cy - h / 2 < r.y + r.h,
-        ) ||
+        overlapsHud(cx, cy, w, h) ||
         occupied.some(
           (r) =>
             Math.abs(cx - r.x) < (w + r.w) / 2 + labelGapX &&

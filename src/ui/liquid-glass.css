@@ -43,6 +43,8 @@
 
 :is(
     .map-tools button,
+    .map-view-controls button,
+    #entrance-view,
     #route-open,
     #settings-open,
     #next-floor-open,
@@ -187,6 +189,8 @@ dialog[open] {
 
 :is(
   .map-tools button,
+  .map-view-controls button,
+  #entrance-view,
   #route-open,
   #settings-open,
   #next-floor-open,
@@ -195,6 +199,8 @@ dialog[open] {
   .room-actions button,
   .primary-button
 ) {
+  /* The pressed state follows the rounded surface, including on Android. */
+  -webkit-tap-highlight-color: transparent;
   transition: filter 170ms var(--glass-easing);
 }
 
