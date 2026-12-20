@@ -176,14 +176,14 @@ function entranceFasciaTexture(detail) {
         stone[(col * 7 + row * 3 + (col >> 2)) % stone.length];
       context.fillRect(col * 48, row * 32, 47, 31);
     }
-  context.font = "800 58px Arial, sans-serif";
+  context.font = "700 49px Arial, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
   const title = "МИРЭА – РОССИЙСКИЙ ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ";
   context.fillStyle = "#535757";
-  context.fillText(title, 771, 55, 1435);
+  context.fillText(title, 771, 55, 1160);
   context.fillStyle = "#f8df9b";
-  context.fillText(title, 768, 50, 1435);
+  context.fillText(title, 768, 50, 1160);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -487,7 +487,37 @@ export function createEntranceHall(
         right = (i + 0.88) / doorCount;
       const da = [a[0] + (b[0] - a[0]) * left, a[1] + (b[1] - a[1]) * left];
       const db = [a[0] + (b[0] - a[0]) * right, a[1] + (b[1] - a[1]) * right];
-      darkBands.push(quad(da, db, base + 0.06, base + 2.8, normal, 0.15));
+      if (photoDetail) {
+        const mid = [(da[0] + db[0]) / 2, (da[1] + db[1]) / 2];
+        glazing.push(quad(da, db, base + 0.14, base + 2.78, normal, 0.173));
+        frames.push(
+          boxOnSegment(da, db, base + 0.15, 0.15, 0.07, normal, 0.226),
+          boxOnSegment(da, db, base + 1.04, 0.056, 0.055, normal, 0.22),
+          boxOnSegment(da, db, base + 1.45, 2.66, 0.08, normal, 0.219, 0.069),
+        );
+        for (const [p, q] of [
+          [da, mid],
+          [mid, db],
+        ]) {
+          const handle = boxOnSegment(
+            p,
+            q,
+            base + 1.29,
+            0.49,
+            0.063,
+            normal,
+            0.27,
+            0.055,
+          );
+          handle.translate(
+            (mid[0] - (p[0] + q[0]) / 2) * 0.73,
+            0,
+            (mid[1] - (p[1] + q[1]) / 2) * 0.73,
+          );
+          frames.push(handle);
+        }
+      } else
+        darkBands.push(quad(da, db, base + 0.06, base + 2.8, normal, 0.15));
       frames.push(boxOnSegment(da, db, base + 2.8, 0.09, 0.08, normal, 0.2));
     }
   }

@@ -8,6 +8,7 @@ export function createCampusGround() {
       baseColor: { value: new THREE.Color(0xd5e4ef) },
       gridInk: { value: 0 },
       gridOpacity: { value: 0.08 },
+      exterior: { value: 0 },
     },
     toneMapped: false,
     vertexShader: `
@@ -22,6 +23,7 @@ export function createCampusGround() {
       uniform vec3 baseColor;
       uniform float gridInk;
       uniform float gridOpacity;
+      uniform float exterior;
       varying vec2 groundPoint;
 
       float gridCoverage(float spacing) {
@@ -38,6 +40,13 @@ export function createCampusGround() {
         float fade = 1.0 - smoothstep(420.0, 1600.0, distance(groundPoint, cameraPosition.xz));
         gl_FragColor = vec4(baseColor, 1.0);
         #include <colorspace_fragment>
+        // Lift the foreground under the site and let the construction
+        // grid recede gradually into a clean horizon in the street view.
+        float distanceFromSite = length(groundPoint);
+        float sky = smoothstep(0.0, 0.65, cameraPosition.y / max(1.0, length(vec3(groundPoint - cameraPosition.xz, cameraPosition.y))));
+        float air = (1.0 - smoothstep(50.0, 650.0, distanceFromSite)) * exterior * sky;
+        gl_FragColor.rgb += mix(vec3(0.048, 0.042, 0.035),vec3(0.053, 0.067, 0.086),gridInk) * air;
+        fade *= mix(1.0, 0.52 * sky, exterior);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(gridInk), gridOpacity * lines * fade);
       }
     `,

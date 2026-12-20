@@ -1614,6 +1614,21 @@ export class AtlasScene {
   applyTheme() {
     if (!this.materialColors) this.materialColors = new WeakMap();
     const dark = this.theme === "dark";
+    const uniforms = this.ground?.material?.uniforms;
+    if (uniforms?.exterior) {
+      const outside = this.mode === "overview" && !this.plan;
+      uniforms.exterior.value = outside ? 1 : 0;
+      this.scene.background.set(
+        dark
+          ? 0x111a28
+          : outside
+            ? this.winterTheme
+              ? 0xd4e3f3
+              : 0xd9e9eb
+            : 0xd5e4ef,
+      );
+      uniforms.baseColor.value.copy(this.scene.background);
+    }
     for (const group of [this.model, this.context, this.placeBackdrop]) {
       group?.traverse((object) => {
         if (object.userData.groundsSeason === "winter")
@@ -2654,6 +2669,7 @@ export class AtlasScene {
     } else if (!this.plan && campusSites[this.campus.id]) {
       this.context.add(
         createMappedSite(campusSites[this.campus.id], {
+          campusId: this.campus.id,
           landscaped: this.campus.id === "v-86",
           flatGeometry,
           detail: this.qualityProfile?.detail !== false,

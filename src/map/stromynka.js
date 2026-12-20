@@ -1,3 +1,4 @@
+import { pointInLocationPolygon } from "../location.js";
 import { finishEntryGlass } from "./facade-finishes.js";
 import { landmarkKit } from "./landmark-kit.js";
 import { addTrees, siteShade } from "./site-landscape.js";
@@ -224,4 +225,58 @@ export function createStromynkaExterior({ detail = true } = {}) {
   const shade = siteShade("s-20", trees, detail);
   if (shade) group.add(shade);
   return group;
+}
+
+// The summer aerial shows tree crowns on both sides of the diagonal
+// pedestrian path. OpenStreetMap covers the little square at the gate
+// in detail, but its grass polygons stop short of the rear courtyard.
+// Keep this illustrative fill below all surveyed streets and footpaths.
+const grove = [
+  {
+    points: [
+      [-38, -44],
+      [28, -43],
+      [31, -24],
+      [33, 17],
+      [-32, 17],
+      [-38, 8],
+    ],
+    holes: [],
+  },
+];
+export function stromynkaGarden(site) {
+  const { paths, drives, contact, pitch } = site.surfaces;
+  const occupied = [
+    ...site.footprint,
+    ...paths,
+    ...drives,
+    ...pitch,
+    ...contact,
+  ];
+  const clear = (point) =>
+    pointInLocationPolygon(point, grove[0]) &&
+    !occupied.some((p) => pointInLocationPolygon(point, p));
+  const trees = [];
+  for (let i = 0; i < 91; i++) {
+    const x = -35 + (i % 10) * 6.85 + 1.85 * Math.cos(i * 25.71);
+    const z = -40 + Math.floor(i / 10) * 6.2 + 1.57 * Math.sin(i * 12.89);
+    const scale = 1.19 + 0.23 * Math.cos(i * 7.51);
+    if (
+      [...site.trees, ...trees].some(([u, v]) => Math.hypot(u - x, v - z) < 5.5)
+    )
+      continue;
+    if (x > -16 && z > 0 && x < 17) continue;
+    if (
+      ![
+        [x, z],
+        [x - 1.6, z],
+        [x + 1.6, z],
+        [x, z - 1.6],
+        [x, z + 1.6],
+      ].every(clear)
+    )
+      continue;
+    trees.push([x, z, scale]);
+  }
+  return { grove, trees };
 }

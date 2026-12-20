@@ -1,3 +1,4 @@
+import { stromynkaGarden } from "./stromynka.js";
 import { createV78Landmarks } from "./vernadsky78.js";
 import { siteShade } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
@@ -456,7 +457,7 @@ export function createCampusGrounds(
     "Газоны",
     surfaces.lawn,
     -0.23,
-    [0xa1b994, 0x536c59, 0xe0e9f0, 0xa7b8cb],
+    [0x83b58a, 0x3e6355, 0xe0e9f0, 0xa7b8cb],
     flatGeometry,
   );
   addSurface(
@@ -527,10 +528,11 @@ export function createCampusGrounds(
 // Surface heights set paint order only. These paths never enter the routing graph.
 export function createMappedSite(
   data,
-  { flatGeometry, detail = true, landscaped = false },
+  { flatGeometry, detail = true, landscaped = false, campusId },
 ) {
   const group = new THREE.Group();
   group.name = "Территория кампуса · OpenStreetMap";
+  const garden = campusId === "s-20" ? stromynkaGarden(data) : null;
   const layers = [
     [
       "Основание макета",
@@ -541,10 +543,16 @@ export function createMappedSite(
         : [0xcfcbc1, 0x495968, 0xe1edf8, 0x839bb5],
     ],
     [
+      "Двор Стромынки · газоны по фото",
+      garden?.grove || [],
+      -0.224,
+      [0x81b783, 0x44685c, 0xe2eff5, 0x8298b0],
+    ],
+    [
       "Зелёные участки",
       data.surfaces.green,
       -0.22,
-      [0x9fae86, 0x63755e, 0xe2eff5, 0x8298b0],
+      [0x88b782, 0x63755e, 0xe2eff5, 0x8298b0],
     ],
     [
       "Спортивная площадка",
@@ -580,8 +588,7 @@ export function createMappedSite(
   for (const [name, polygons, height, palette] of layers)
     addSurface(group, name, polygons, height, palette, flatGeometry);
   if (data.snowBanks.length) group.add(createSnowbanks(data.snowBanks, detail));
-  if (data.trees.length) {
-    addStreetTrees(group, data.trees, detail);
-  }
+  const plantings = garden ? [...data.trees, ...garden.trees] : data.trees;
+  if (plantings.length) addStreetTrees(group, plantings, detail);
   return group;
 }

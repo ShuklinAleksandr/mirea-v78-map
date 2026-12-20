@@ -8,11 +8,12 @@ const crownRadius = (y) => (skirt * (height - y)) / (height - firstBough);
 const polar = (angle, radius, y) =>
   new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
 
-export function firGeometry(detail, snowCaps = true) {
+export function firGeometry(detail, snowCaps = true, capsOnly = false) {
   const positions = [];
   const colors = [];
   const tint = new THREE.Color();
-  function face(a, b, c, color) {
+  function face(a, b, c, color, isSnow = false) {
+    if (capsOnly && !isSnow) return;
     tint.setHex(color);
     for (const p of [a, b, c]) {
       positions.push(p.x, p.y, p.z);
@@ -52,7 +53,12 @@ export function firGeometry(detail, snowCaps = true) {
         cap.y += 0.05;
         const edge = ridge.clone().lerp(right, 0.65);
         edge.y += 0.06;
-        face(cap, edge, snow, 0xe0f0f3);
+        face(cap, edge, snow, 0xe0f0f3, true);
+        if (capsOnly && (i + k) % 2 === 0) {
+          const leftEdge = ridge.clone().lerp(left, 0.52);
+          leftEdge.y += 0.04;
+          face(cap, snow, leftEdge, 0xc0d5e7, true);
+        }
       }
     }
   }

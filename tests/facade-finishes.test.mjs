@@ -64,3 +64,14 @@ test("V-78: the detached entrance cap is aligned to the mapped street edge", () 
     assert.ok(group.children.filter((o) => o.isInstancedMesh).length <= 6);
   }
 });
+
+test("returning indoors on V-86 keeps the courtyard and activates snow only in winter", async () => {
+  const { createV86Court } = await import("../src/map/vernadsky86.js");
+  const group = createV86Court();
+  const firs = group.getObjectByName("Ели у входа и в сквере");
+  const caps = group.getObjectByName("Снег на ветвях елей");
+  assert.equal(caps.count, firs.count);
+  assert.deepEqual(caps.instanceMatrix.array, firs.instanceMatrix.array);
+  assert.equal(caps.visible, false);
+  assert.equal(caps.userData.groundsSeason, "winter");
+});

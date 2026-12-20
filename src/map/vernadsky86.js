@@ -103,20 +103,20 @@ function outsideEntrance(kit, detail) {
   }
   sign(
     x,
-    7.43,
-    75.545,
-    18.55,
-    4.85,
+    7.15,
+    75.565,
+    16.65,
+    4.04,
     [
       "МИРЭА – РОССИЙСКИЙ",
       "ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ",
       "ИНСТИТУТ ТОНКИХ ХИМИЧЕСКИХ ТЕХНОЛОГИЙ",
       "ИМЕНИ М. В. ЛОМОНОСОВА",
     ],
-    { color: "#565955" },
+    { color: "#777868" },
   );
   // A text monogram at the position of the relief.
-  sign(x, 10.51, 75.55, 2.1, 1.22, ["РТУ"], { color: "#4c6281" });
+  sign(x, 9.91, 75.57, 1.69, 0.97, ["РТУ"], { color: "#4c6281" });
   // The door is recessed under the slab. Put the glass on the outer side
   // of the landing, high enough that the top step cannot hide the handles.
   box(x, 2.06, 71.4, 11.28, 2.68, 0.18, 0x284560);
@@ -293,7 +293,6 @@ export function createV86Court() {
   const kit = landmarkKit("В-86 · внутренний двор", -0.13);
   tiers(kit, true);
   const group = kit.finish();
-  if (detail) finishEntryGlass(group);
   addTrees(group, kit.trees);
   return group;
 }

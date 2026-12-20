@@ -26,6 +26,19 @@ export function addTrees(group, trees) {
   firs.computeBoundingSphere();
   firs.name = "Ели у входа и в сквере";
   group.add(firs);
+  // One extra draw for the whole grove in winter. Reuse the same whorls
+  // and transforms so deposits follow the slope of individual branches.
+  const caps = new THREE.InstancedMesh(
+    firGeometry(false, true, true),
+    material,
+    trees.length,
+  );
+  caps.instanceMatrix.copy(firs.instanceMatrix);
+  caps.computeBoundingSphere();
+  caps.name = "Снег на ветвях елей";
+  caps.userData.groundsSeason = "winter";
+  caps.visible = false;
+  group.add(caps);
 }
 
 // Project the surveyed outlines onto a single static alpha map. No extra

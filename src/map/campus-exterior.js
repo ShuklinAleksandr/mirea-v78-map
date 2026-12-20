@@ -364,17 +364,23 @@ function streetPavilion(batch, level, point, detail) {
 }
 
 function streetDormers(batch, level, accent) {
-  // The university street photograph shows dormers on the metal roof beside
-  // the arched pavilion. Only the long bays facing that street receive them.
+  // The Pirogovskaya street photograph shows dormers on the metal roof
+  // beside the arched pavilion. On Stromynka the aerial shows dormers
+  // along the longer sides of the four-storey wing.
   const edges = level.walls
     .flatMap(wallEdges)
-    .filter((e) => e.length > 23 && e.nz < -0.96 && e.z < -49);
+    .filter((e) =>
+      accent
+        ? e.length > 23 && e.nz < -0.96 && e.z < -49
+        : e.length > 46 && (Math.abs(e.nx) > 0.97 || e.nz < -0.97),
+    );
   for (const e of edges) {
-    const count = Math.floor(e.length / 13);
+    const count = Math.floor(e.length / (accent ? 13 : 18));
     for (let i = 1; i <= count; i++) {
       const x = (e.length * i) / (count + 1);
       const front = vertex(e, x, 0);
-      if (Math.hypot(front[0] - accent[0], front[2] - accent[1]) < 6) continue;
+      if (accent && Math.hypot(front[0] - accent[0], front[2] - accent[1]) < 6)
+        continue;
       const a = x - 1.28,
         b = x + 1.28,
         y = level.top;
@@ -608,7 +614,7 @@ export function createCampusExterior(
     entranceGallery(batch, profile.entrance, model.levels[0]);
   if (facades && profile.frontPoint)
     streetPavilion(batch, model.levels[0], profile.frontPoint, detail);
-  if (facades && detail && profile.frontPoint)
+  if (facades && detail && (profile.frontPoint || campusId === "s-20"))
     streetDormers(batch, model.levels[3], profile.frontPoint);
   coatRoofs(batch, model.levels);
   const group = new THREE.Group(),
