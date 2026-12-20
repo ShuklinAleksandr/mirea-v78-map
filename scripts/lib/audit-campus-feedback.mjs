@@ -175,6 +175,29 @@ export async function checkCategoryPins(page, campus, kind, stage) {
   await checkPins(page, records, stage);
 }
 
+async function checkPlaceRows(page, stage) {
+  // Offscreen rows must be able to scroll into view with their complete
+  // floor and landmark. A grid can fit the buttons but squeeze out their text.
+  const clipped = await page
+    .locator("#place-map-items button")
+    .evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const row = button.getBoundingClientRect();
+          const label = button.querySelector("span").getBoundingClientRect();
+          return (
+            label.top < row.top + 4 ||
+            label.bottom > row.bottom - 4 ||
+            label.left < row.left ||
+            label.right > row.right ||
+            button.scrollWidth > button.clientWidth + 1
+          );
+        })
+        .map((button) => button.innerText),
+    );
+  assert.deepEqual(clipped, [], stage + " has overflowing place labels");
+}
+
 async function checkCategories(browser, url, axePath, accessibility, extended) {
   let layouts = 0;
   const cases = [
@@ -237,6 +260,7 @@ async function checkCategories(browser, url, axePath, accessibility, extended) {
           await page.locator("#place-map-items button").count(),
           records.length,
         );
+        await checkPlaceRows(page, campus + " " + kind);
         if (kind === "toilet" && campus === "v-86") {
           assert.match(await page.innerText("#place-map-items"), /Л-001/);
           const first = page.locator("#place-map-items button").first();
@@ -247,6 +271,7 @@ async function checkCategories(browser, url, axePath, accessibility, extended) {
           ]) {
             await page.setViewportSize({ width, height });
             await first.waitFor();
+            await checkPlaceRows(page, `toilets ${width}×${height}`);
             const visible = await first.evaluate((item) => {
               const { left, top, width, height } = item.getBoundingClientRect();
               const hit = document.elementFromPoint(
@@ -867,6 +892,7 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
         await press("#place-map-list");
         const rows = page.locator("#place-map-items button");
         assert.equal(await rows.count(), count);
+        await checkPlaceRows(page, campus + " stairs");
         if (campus === "v-86") await accessibility(page, "stair map");
         await page.selectOption("#place-map-level", `${campus}-floor1`);
         assert.ok((await rows.count()) > 0 && (await rows.count()) < count);
