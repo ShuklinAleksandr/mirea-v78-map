@@ -57,6 +57,11 @@ async function inspect(page, stage) {
         )
           errors.push(id + " outside");
         if (w < 43.99 || h < 43.99) errors.push(id + " smaller than 44px");
+        if (id === "entrance-view" && innerWidth >= 360) {
+          const text = el.querySelector("span");
+          if (text && text.getBoundingClientRect().height > 22)
+            errors.push("entrance wraps despite available space");
+        }
         if (
           ["zoom-in", "zoom-out", "locate-open", "fit"].includes(id) &&
           innerWidth >= 360 &&

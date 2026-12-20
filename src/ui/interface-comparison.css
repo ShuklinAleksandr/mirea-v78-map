@@ -323,12 +323,10 @@
     top: var(--landscape-top);
     right: calc(var(--landscape-right) + 52px);
     left: auto;
-    width: 62px;
-    padding: 6px 2px;
-    font-size: 12px;
-    line-height: 1.1;
-  }
-  #entrance-view svg {
-    display: none;
+    max-width: calc(
+      100vw - 158px - var(--landscape-left) - var(--landscape-right)
+    );
+    padding: 8px 12px;
+    font-size: 13px;
   }
 }
