@@ -164,6 +164,7 @@ import {
 } from "../src/data/entrance-hints.js";
 import { findPlaces } from "../src/data/place-search.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
+import { resolveSavedRoutePlace } from "../src/data/saved-map-place.js";
 
 test("the single Stromynka clinic result and its existing second-room link lead to the mapped corridor door", () => {
   const read = (path) =>
@@ -187,12 +188,27 @@ test("the single Stromynka clinic result and its existing second-room link lead 
   const floors = Object.keys(graph.floors).map((f) =>
     read("campuses/s-20/" + f),
   );
-  const result = findIRouteOptions(
-    graph,
-    records.find((r) => r.kind === "entrance"),
-    clinic,
-    { floors, walkingFloors: floors },
-  );
+  const saved = resolveSavedRoutePlace(annex.id, items, floors);
+  assert.equal(saved?.id, annex.id, "old links retain the second room");
+  const entrance = records.find((r) => r.kind === "entrance");
+  for (const reverse of [false, true]) {
+    const route = findIRouteOptions(
+      graph,
+      reverse ? saved : entrance,
+      reverse ? entrance : saved,
+      { floors, walkingFloors: floors },
+    );
+    assert.ok(route.ok && route.partial);
+    const leg = reverse ? route.firstLeg : route.lastLeg;
+    assert.equal(leg.viaRoomId, clinic.id);
+    assert.match(leg.directions, /между комнатами/);
+    assert.equal(leg.geometryAvailable, false);
+    assert.equal((reverse ? route.start : route.end).roomId, clinic.id);
+  }
+  const result = findIRouteOptions(graph, entrance, clinic, {
+    floors,
+    walkingFloors: floors,
+  });
   assert.equal(result.ok, true);
   assert.ok(!result.partial);
   const [x, z] = result.end.point;

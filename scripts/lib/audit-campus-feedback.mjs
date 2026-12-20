@@ -4,6 +4,7 @@ import { vendingStops } from "../../src/data/vending.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { placeCategory } from "../../src/data/place-search.js";
+import { checkControlLayout } from "./audit-control-layout.mjs";
 
 const catalog = JSON.parse(
   readFileSync(
@@ -1021,6 +1022,28 @@ async function checkPlanWing(browser, url, axePath) {
 }
 
 export async function checkMedicalRoute(browser, url, axePath, accessibility) {
+  // The second room is omitted from the result list, but old bookmarks
+  // keep it as their destination. Do not send visitors to room 101, 103.
+  const annex = "s-20--floor-0--11l";
+  await visit(
+    browser,
+    url,
+    "campus=s-20&view=floor&projection=3d&from=s-20--floor-0--11j&to=" + annex,
+    [412, 915],
+    axePath,
+    async (page) => {
+      const endpoints = await page.evaluate(() => {
+        const r = window.__atlas.routes.getRoute();
+        return [r?.requestedDestination?.roomId, r?.end?.roomId, r?.partial];
+      });
+      assert.deepEqual(endpoints, [annex, "s-20--floor-0--14q", true]);
+      assert.match(
+        await page.innerText("#route-guidance-dock"),
+        /между комнатами/,
+      );
+      await checkControlLayout(page, "Stromynka clinic door");
+    },
+  );
   const target = "v-86--floor-0--hz";
   const hash = "campus=v-86&projection=3d&from=v-86--floor-3--2ni&to=" + target;
   await visit(browser, url, hash, [440, 956], axePath, async (page, press) => {

@@ -79,7 +79,7 @@ def public_doors(campus):
                 or room["label"] in {"Спортивный зал", "Физкультурный зал"}
             ):
                 continue
-        elif room["kind"] != "room" or not re.search(r"\d", room["label"]):
+        elif room["kind"] not in {"room", "medical"} or not re.search(r"\d", room["label"]):
             continue
         edge = edges[edge_id]
         inside, outside = (nodes[edge[k]] for k in ("from", "to"))
@@ -160,6 +160,12 @@ def adjacent_doors(campus):
             other = rooms[via]
             if room["building"] and room["building"] != other["building"]:
                 continue
+            # Stromynka's medical office spans two polygons. Its own door
+            # takes precedence over a closer classroom with a similar number.
+            # A clinic door is never a fallback for an unrelated room.
+            same_clinic = other["kind"] == room["kind"] == "medical" and other["label"] == room["label"]
+            if other["kind"] == "medical" and not same_clinic:
+                continue
             distance = target.distance(point)
             if distance > (10 if room["building"] else 4):
                 continue
@@ -171,7 +177,7 @@ def adjacent_doors(campus):
                    if k != key and k != via):
                 continue
             ambiguity = 2 if counts[(fid, other["label"])] > 1 else 0
-            yield (round(distance + ambiguity, 3), via, edge, opening, distance)
+            yield (not same_clinic, round(distance + ambiguity, 3), via, edge, opening, distance)
 
     landmarks = {}
     for key, room in rooms.items():
@@ -180,7 +186,7 @@ def adjacent_doors(campus):
         best = min(candidates(key, room), default=None)
         if not best:
             continue
-        _, via, edge, opening, distance = best
+        _, _, via, edge, opening, distance = best
         meters = round(distance, 1)
         landmarks[key] = {
             "via": via, "edge": edge, "opening": opening,

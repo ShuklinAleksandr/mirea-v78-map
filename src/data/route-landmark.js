@@ -2,6 +2,7 @@ import reference from "./route-landmarks.json" with { type: "json" };
 
 import campusPlans from "./campus-route-landmarks.json" with { type: "json" };
 import { v86Observation } from "./vernadsky86-places.js";
+import { isClinicAnnex } from "./entrance-hints.js";
 
 // Student Union freshman guides, 2022 p. 83 and 2023 p. 81. After К-8
 // the only down flight towards the Л-021…Л-037 wing is the one at Л-116.
@@ -102,18 +103,25 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
   const label =
     v86Observation({ ...room, id, campusId: graph.campusId })?.label ||
     room.label;
-  const directions = landmark.landing
-    ? atStart
+  let directions, message;
+  if (landmark.landing) {
+    directions = atStart
       ? "От Л-036 дойдите до нижней площадки лестницы у К-8. Этот участок на плане не отмечен."
-      : "От нижней площадки идите прямо по коридору. Ищите дверь Л-036 справа. Этот участок на плане не отмечен."
-    : null;
-  const message = directions
-    ? atStart
+      : "От нижней площадки идите прямо по коридору. Ищите дверь Л-036 справа. Этот участок на плане не отмечен.";
+    message = atStart
       ? "Начните на нижней площадке лестницы у К-8."
-      : "Идите прямо по коридору. Дверь Л-036 будет справа."
-    : atStart
+      : "Идите прямо по коридору. Дверь Л-036 будет справа.";
+  } else if (isClinicAnnex({ ...room, id }) && via.kind === "medical") {
+    directions =
+      "На плане отмечен общий вход в медпункт со стороны коридора. Проход между комнатами уточните у сотрудников.";
+    message = atStart
+      ? "Начните у двери медпункта 103 со стороны коридора."
+      : "Вы у входа в медпункт 103. Уточните у сотрудников, как пройти во вторую комнату.";
+  } else {
+    message = atStart
       ? `Начните у двери ${via.label}. Путь от ${label} до этой двери не нанесён.`
       : `Вы у двери ${via.label}. Уточните на месте, как пройти к «${label}».`;
+  }
   const leg = {
     kind: "area-landmark",
     geometryAvailable: false,

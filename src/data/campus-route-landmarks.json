@@ -696,10 +696,10 @@
         "meters": 5.4
       },
       "s-20--floor-0--11l": {
-        "via": "s-20--floor-0--14y",
-        "edge": "s-20:edge:1011",
-        "opening": "s-20-floor1-door-84",
-        "meters": 2.2
+        "via": "s-20--floor-0--14q",
+        "edge": "s-20:edge:993",
+        "opening": "s-20-floor1-door-49",
+        "meters": 3.1
       },
       "s-20--floor-0--11p": {
         "via": "s-20--floor-0--12f",
