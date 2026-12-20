@@ -4109,7 +4109,9 @@ export class AtlasScene {
           offsetY: -29,
           onRoute: true,
         });
-      if (close) {
+      // Explore freely before departure. Once walking, only offer the
+      // transition belonging to this route, even in a short landscape view.
+      if (close && !this.navigationMode && !this.guidanceLayer) {
         for (const stair of this.stairCandidates || []) {
           const { marker, point, labelHeight } = stair;
           if (!onScreen(point, labelHeight)) continue;
@@ -4365,6 +4367,7 @@ export class AtlasScene {
         !this.buildingOverview;
       const showStairName =
         stairName &&
+        ((!this.navigationMode && !this.guidanceLayer) || selected) &&
         (!routeShown || !label.stairSymbol || selected) &&
         placeLabelsEnabled &&
         this.mode === "floor" &&

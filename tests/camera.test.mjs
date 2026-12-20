@@ -525,6 +525,29 @@ test("both nearby main stair directions stay visible and the active route replac
     assert.equal(shown("stairs").length, 2);
     onRoute.find((label) => label.onRoute).el.open();
     assert.deepEqual(opened, ["v-78-floor1", "route"]);
+    view.navigationMode = true;
+    view.updateLabels();
+    assert.deepEqual(
+      shown("stair-action").map(({ el }) => el.textContent),
+      ["На этаж 3"],
+    );
+    assert.deepEqual(shown("stairs"), []);
+    const action = view.callbacks.getRouteStairAction;
+    view.callbacks.getRouteStairAction = () => null;
+    view.updateLabels();
+    assert.deepEqual(
+      shown("stair-action"),
+      [],
+      "a level walk has no floor buttons",
+    );
+    view.navigationMode = false;
+    view.callbacks.getRouteStairAction = action;
+    view.updateLabels();
+    assert.equal(
+      shown("stair-action").length,
+      2,
+      "free exploration restores floor controls",
+    );
     routeNearby = true;
     aim(50, -18, 70);
     assert.deepEqual(

@@ -369,6 +369,18 @@ async function checkFood(browser, url, axePath, accessibility) {
         await page.evaluate(() => window.__atlas.routes.getRoute().end.roomId),
         "v-86-vending-k",
       );
+      await page.setViewportSize({ width: 956, height: 362 });
+      await press("#route-dock-next");
+      await page.waitForFunction(
+        () =>
+          window.__atlas.scene.navigationMode &&
+          !window.__atlas.scene.transition,
+      );
+      assert.equal(
+        await page.locator(".map-label.stair-action:visible").count(),
+        0,
+        "stay on the same floor to reach the vending machines",
+      );
     },
   );
   for (const [campus, query, level] of [
