@@ -1315,6 +1315,42 @@ export async function checkLowerHall(browser, url, axePath, accessibility) {
         const dock = await page.innerText("#route-guidance-dock");
         assert.doesNotMatch(dock, /Вы пришли|0 этаж|до Нижний холл|до двери/);
         assert.match(dock, /уточните по ориентирам/);
+        // Check the projected sign, coat rail and piano, not just the marker.
+        // The user needs to recognise the object at the end of the walk.
+        const cue = [
+          [-7.524, 1.49, 58.04],
+          [8.4, 1.655, 53.75],
+          [19.445, 0.94, 62.314],
+        ][index];
+        const cueInView = (position) => {
+          const { scene } = window.__atlas;
+          if (scene.transition || !scene.lastBounds) return false;
+          const [left, , right] = scene.lastBounds;
+          const p = scene.controls.target
+            .clone()
+            .set(...position)
+            .project(scene.camera);
+          const canvas = scene.renderer.domElement;
+          const r = canvas.getBoundingClientRect();
+          return (
+            right - left < 15 &&
+            Math.abs(p.z) < 1 &&
+            document.elementFromPoint(
+              r.left + ((p.x + 1) * r.width) / 2,
+              r.top + ((1 - p.y) * r.height) / 2,
+            ) === canvas
+          );
+        };
+        await page.waitForFunction(cueInView, cue);
+        await press("#route-dock-previous");
+        await page.waitForFunction(() => {
+          const { scene } = window.__atlas;
+          return (
+            !scene.transition && scene.lastBounds[2] - scene.lastBounds[0] > 25
+          );
+        });
+        await press("#route-dock-next");
+        await page.waitForFunction(cueInView, cue);
       },
     );
   }

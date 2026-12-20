@@ -1,6 +1,11 @@
 import { schematicDirections } from "./schematic-directions.js";
 import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
-import { hallDirections, publicStop, withPublicStops } from "./hall-stops.js";
+import {
+  hallDirections,
+  hallLanding,
+  publicStop,
+  withPublicStops,
+} from "./hall-stops.js";
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -242,6 +247,18 @@ function floorName(node) {
         : "")
     );
   return `уровень ${node.sourceLevel} плана`;
+}
+
+function arrivalFrom(node) {
+  if (node.physicalLevel === -1) return "Из цоколя";
+  if (node.physicalLevel > 0)
+    return (
+      (node.physicalLevel === 2 ? "Со " : "С ") +
+      node.physicalLevel +
+      "-го этажа"
+    );
+  const level = node.physicalLevel ?? node.sourceLevel;
+  return level == null ? null : "С уровня " + level;
 }
 
 function doorwayPoint(a, b, room) {
@@ -659,20 +676,31 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         const ascending = comparablePhysicalLevels
           ? node.physicalLevel > previousNode.physicalLevel
           : node.sourceLevel > previousNode.sourceLevel;
+        const landing = hallLanding(graph, node);
+        const origin = hallLanding(graph, previousNode);
         const label =
           previousNode.floorId === node.floorId
             ? "Пройдите по лестничному переходу"
-            : `${ascending ? "Поднимитесь" : "Спуститесь"}${previousNode.landmark ? ` по лестнице у ${previousNode.landmark}` : ""} ${node.physicalLevel === -1 ? "в" : "на"} ${floorName(node)}`;
+            : landing
+              ? `${ascending ? "Поднимитесь" : "Спуститесь"} по лестнице ${landing.to} · уровень ${node.sourceLevel}`
+              : `${ascending ? "Поднимитесь" : "Спуститесь"}${previousNode.landmark ? ` по лестнице у ${previousNode.landmark}` : ""} ${node.physicalLevel === -1 ? "в" : "на"} ${floorName(node)}`;
+        const fromLevel = origin?.from || arrivalFrom(previousNode);
         transitions.push({
           fromFloorId: previousNode.floorId,
           toFloorId: node.floorId,
           point: previousNode.position,
           targetPoint: node.position,
           label,
+          ...(previousNode.floorId !== node.floorId && fromLevel
+            ? { arrivalLabel: fromLevel }
+            : {}),
+          ...(landing
+            ? { mapLabel: `${ascending ? "↑" : "↓"} ${landing.name}` }
+            : {}),
           ...(graph.status === "schematic" && previousNode.landmark
             ? {
                 mapLabel: `${ascending ? "↑" : "↓"} ${node.physicalLevel === -1 ? "Цоколь" : node.physicalLevel + " этаж"} · ${previousNode.landmark}`,
-                arrivalLabel: `${previousNode.physicalLevel === -1 ? "Из цоколя" : (previousNode.physicalLevel === 2 ? "Со " : "С ") + previousNode.physicalLevel + "-го этажа"} · ${node.building}`,
+                arrivalLabel: `${fromLevel} · ${node.building}`,
               }
             : {}),
           kind: transitionEdge?.kind || "stairs",
@@ -729,7 +757,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (segment.points.length > 1)
       segmentSteps.push({
         kind: "walk",
-        text: `Следуйте по выделенному пути · ${floorName(segment.nodes[0])}`,
+        text:
+          hallLanding(graph, segment.nodes[0])?.walk ||
+          `Следуйте по выделенному пути · ${floorName(segment.nodes[0])}`,
         floorId: segment.floorId,
         position: segment.points[0],
       });
@@ -753,7 +783,10 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   }
   steps.push({
     kind: "arrive",
-    text: `${to.label}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
+    text:
+      to.kind === "entrance"
+        ? `Конец пути · ${to.label}`
+        : `${to.label}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });

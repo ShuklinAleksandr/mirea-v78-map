@@ -1835,7 +1835,13 @@ export class AtlasScene {
   }
   setRouteGuidance(
     sample,
-    { padding, animate = false, showMarker = true, keepCamera = false } = {},
+    {
+      padding,
+      animate = false,
+      showMarker = true,
+      keepCamera = false,
+      focusDestination = false,
+    } = {},
   ) {
     if (!sample) {
       this.setRoutePreviewProgress(null);
@@ -1937,9 +1943,18 @@ export class AtlasScene {
       anchor.x + halfWidth,
       anchor.z + halfDepth,
     ];
+    const stop =
+      !this.plan &&
+      focusDestination &&
+      sample.atEnd &&
+      !sample.transition &&
+      !sample.previewSection &&
+      publicStop(this.route?.end);
+    const destination = stop && stop.floorId === sample.floorId ? stop : null;
     const key =
       `${sample.floorId}:${sample.sectionIndex}` +
-      (sample.previewSection ? ":preview" : "");
+      (sample.previewSection ? ":preview" : "") +
+      (destination ? ":" + destination.id : "");
     const inset = padding || this.callbacks?.getViewportPadding?.() || {};
     const viewport = [
       this.host.clientWidth,
@@ -1954,7 +1969,9 @@ export class AtlasScene {
       !this.guidanceAnchor ||
       this.guidanceViewport !== viewport
     ) {
-      this.fit(framingBounds, animate, padding);
+      if (destination)
+        this.fitPublicStop(destination, animate, padding, sample.cameraPoints);
+      else this.fit(framingBounds, animate, padding);
     } else {
       // Keep the chosen zoom and angle during movement, including manual
       // panning. Re-fitting every animation frame would rotate and pump zoom.
@@ -4111,6 +4128,23 @@ export class AtlasScene {
     this.setProjection(!this.plan, { fit: true });
     return this.plan;
   }
+  fitPublicStop(stop, animate, padding, approach = []) {
+    const { bounds, ...view } = stop.view || vendingFocus(stop);
+    // Keep both the cue and the last part of the walk in view. The cue can
+    // be several metres beyond the point where the verified line ends.
+    const framing = [...bounds];
+    for (const [x, z] of approach) {
+      framing[0] = Math.min(framing[0], x - 0.65);
+      framing[1] = Math.min(framing[1], z - 0.65);
+      framing[2] = Math.max(framing[2], x + 0.65);
+      framing[3] = Math.max(framing[3], z + 0.65);
+    }
+    this.fit(framing, animate, padding, {
+      verticalBounds: [0, 2.85],
+      targetY: 0.87,
+      ...view,
+    });
+  }
   selectRoom(room, { focus = true, padding } = {}) {
     this.invalidate();
     cleanup(this.selection);
@@ -4185,12 +4219,7 @@ export class AtlasScene {
       if (focus) {
         const layout = selectedStairLayout;
         if (!this.plan && stop) {
-          const { bounds, ...view } = stop.view || vendingFocus(stop);
-          this.fit(bounds, true, padding, {
-            verticalBounds: [0, 2.85],
-            targetY: 0.87,
-            ...view,
-          });
+          this.fitPublicStop(stop, true, padding);
           return;
         }
         const radius = room.kind === "vending" ? 7 : 8;

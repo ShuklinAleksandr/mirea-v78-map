@@ -129,6 +129,32 @@ const geometry = {
   "v-78-floor1":
     "00662efaf0d44e68ba615e0e8cb2d3a77b5e8a4a6d0eafadeae0052b9084da7c",
 };
+
+// Only this staircase joins the two photographed halls. Other stairs down
+// to plan 0 can lead to different wings, including health services.
+export function hallLanding(graph, node) {
+  if (
+    graph.campusId !== "v-86" ||
+    !geometry[node.floorId] ||
+    graph.source?.geometrySha256?.[node.floorId] !== geometry[node.floorId]
+  )
+    return null;
+  if (node.areaId === "v-86-floor0-area-39")
+    return {
+      name: "Нижний холл",
+      to: "в нижний холл",
+      from: "Из нижнего холла",
+      walk: "Пройдите по нижнему холлу",
+    };
+  if (node.areaId === "v-86-floor1-area-37")
+    return {
+      name: "Главный вестибюль",
+      to: "в вестибюль у главного входа",
+      from: "Из главного вестибюля",
+      walk: "Пройдите по вестибюлю у главного входа",
+    };
+  return null;
+}
 const cached = new WeakMap();
 
 // Only attach the known corridor waypoint or a subdivision of the existing

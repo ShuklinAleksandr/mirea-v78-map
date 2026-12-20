@@ -1418,6 +1418,13 @@ export function bindRoutes({
       sample,
       route.segments[sample.sourceSegmentIndex]?.nodes || [],
     );
+    // An explicit step works even with location tracking enabled. A live GPS
+    // reading, timeline scrub or autoplay should never take over the camera.
+    const focusDestination =
+      keepStep &&
+      guiding &&
+      !previewing &&
+      stepIndex === route.steps.length - 1;
     if (automatic) {
       scene.setRoutePreviewProgress?.(null);
       if (
@@ -1425,6 +1432,7 @@ export function bindRoutes({
           padding: padding(),
           animate,
           keepCamera,
+          focusDestination,
           showMarker: false,
         }) === false
       )
@@ -1439,6 +1447,7 @@ export function bindRoutes({
         padding: padding(),
         animate,
         keepCamera,
+        focusDestination,
         ...(route.hasCheckpoints && {
           showMarker: guiding && (previewing || !keepStep),
         }),

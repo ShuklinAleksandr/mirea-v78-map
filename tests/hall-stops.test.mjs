@@ -125,6 +125,27 @@ test("The lower hall binds only to existing public waypoints on a matching floor
   );
 });
 
+test("Only the stairs between the entrance and lower hall use their names, in both directions", () => {
+  const down = route(entrance, buffet);
+  assert.equal(down.transitions[0].mapLabel, "↓ Нижний холл");
+  assert.equal(down.transitions[0].arrivalLabel, "Из главного вестибюля");
+  assert.match(down.steps[1].text, /в нижний холл · уровень 0/);
+  const up = route(coats, entrance);
+  assert.equal(up.transitions[0].arrivalLabel, "Из нижнего холла");
+  assert.match(up.steps[1].text, /у главного входа · уровень 1/);
+  assert.equal(up.steps.at(-1).text, "Конец пути · Главный вход");
+  const other = route(
+    piano,
+    records.find((r) => r.kind === "vending"),
+  );
+  assert.notEqual(
+    other.transitions[0].sourceEdgeId,
+    up.transitions[0].sourceEdgeId,
+  );
+  assert.equal(other.transitions[0].arrivalLabel, "С уровня 0");
+  assert.doesNotMatch(other.transitions[0].label, /вестибюл|главного входа/);
+});
+
 test("Both directions and trips within the hall end at a landmark without reporting a surveyed door", () => {
   const places = [
     ...lowerHallStops,
