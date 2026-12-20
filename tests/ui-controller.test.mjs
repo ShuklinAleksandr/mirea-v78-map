@@ -28,6 +28,7 @@ import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
   normalizePlaceQuery,
   requestedMapCategory,
+  placeSuggestions,
 } from "../src/data/place-search.js";
 import {
   placeLocation,
@@ -244,6 +245,7 @@ function harness(file, exports, saved = {}, options = {}) {
     campusEntrance,
     campusHasRoutes,
     requestedMapCategory,
+    placeSuggestions,
     placeLocation,
     presentPlaceIdentity,
     placeLandmarks,

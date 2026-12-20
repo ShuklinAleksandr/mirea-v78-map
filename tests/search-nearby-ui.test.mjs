@@ -1,3 +1,4 @@
+import { stairSearchRecords } from "../src/data/stair-search.js";
 import { areaGuide } from "../src/data/area-guides.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,6 +7,8 @@ import vm from "node:vm";
 import {
   vendingQuery,
   findPlaces,
+  placeSuggestions,
+  stairQuery,
   PLACE_CATEGORIES,
   categoryForPlaceQuery,
   placeCategory,
@@ -123,7 +126,10 @@ function harness(nextInterface = false) {
     $,
     icon: () => "",
     escape: String,
+    stairSearchRecords,
     findPlaces,
+    placeSuggestions,
+    stairQuery,
     PLACE_CATEGORIES,
     categoryForPlaceQuery,
     areaGuide,

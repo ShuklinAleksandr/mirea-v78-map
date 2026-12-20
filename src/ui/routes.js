@@ -26,6 +26,7 @@ import { findNextPlaces } from "../data/next-place-search.js";
 import {
   normalizePlaceQuery,
   requestedMapCategory,
+  placeSuggestions,
 } from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
@@ -551,7 +552,7 @@ export function bindRoutes({
     const q = normalizePlaceQuery(query);
     const list = $("#route-results");
     const destinations = state.search.filter(canChooseEndpoint);
-    const records = (
+    const matches = (
       nextInterface
         ? findNextPlaces(destinations, {
             query,
@@ -574,9 +575,8 @@ export function bindRoutes({
                   (a.campusId === state.campus?.id) ||
                 a.label.localeCompare(b.label, "ru", { numeric: true }),
             )
-    )
-      .filter((record) => record.label)
-      .slice(0, 30);
+    ).filter((record) => record.label);
+    const records = placeSuggestions(matches, query, 30);
     list.innerHTML = records.length
       ? records
           .map((r) => {

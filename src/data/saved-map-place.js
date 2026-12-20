@@ -20,6 +20,7 @@ function floorPlaces(floor) {
     }
     for (const marker of getMapStairMarkers(floor)) {
       byId.set(marker.id, marker);
+      if (marker.legacyId) byId.set(marker.legacyId, marker);
       for (const alias of [
         ...(marker.sourceIds || []),
         ...(marker.graphAnchors || []).map((anchor) => anchor.id),

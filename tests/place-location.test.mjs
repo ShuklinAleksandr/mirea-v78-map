@@ -10,8 +10,11 @@ import {
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
 import { derivePlaceLandmarkData } from "../scripts/build-place-landmarks.mjs";
+import { stairSearchRecords } from "../src/data/stair-search.js";
 import {
   findPlaces,
+  stairQuery,
+  placeSuggestions,
   PLACE_CATEGORIES,
   categoryForPlaceQuery,
   placeCategory,
@@ -339,7 +342,10 @@ test("category search rows expose facility location and a separate numbered land
     $,
     escape,
     icon: () => "",
+    stairSearchRecords,
     findPlaces,
+    stairQuery,
+    placeSuggestions,
     PLACE_CATEGORIES,
     categoryForPlaceQuery,
     placeCategory,

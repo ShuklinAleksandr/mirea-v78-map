@@ -7,6 +7,9 @@
 #place-pins[data-kind="cafeteria"] {
   --pin-color: #ae4c12;
 }
+#place-pins[data-kind="stairs"] {
+  --pin-color: #2459a7;
+}
 #place-pins[data-kind="toilet"] {
   --pin-color: #6444bc;
 }

@@ -9,6 +9,7 @@ import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
 import "./place-map.css";
 
+const pinIcon = (category) => (category === "stairs" ? "stair" : category);
 const toiletChoices = [
   ["", "Все обозначения"],
   ["Ж", "Женский"],
@@ -140,7 +141,7 @@ export function bindPlaceMap({
       const info = placeLocation(identity, floor, placeLandmarks.hints);
       const button = document.createElement("button");
       button.type = "button";
-      button.innerHTML = `${icon(room.kind === "vending" ? "vending" : active.category, 19)}<span><b>${escape(identity.label)}</b><small>${escape(info.summary)}</small>${info.landmark ? `<small>${escape(info.landmark)}</small>` : ""}</span>${icon("arrow", 16)}`;
+      button.innerHTML = `${icon(room.kind === "vending" ? "vending" : pinIcon(active.category), 19)}<span><b>${escape(identity.label)}</b><small>${escape(room.searchSummary || info.summary)}</small>${info.landmark ? `<small>${escape(info.landmark)}</small>` : ""}</span>${icon("arrow", 16)}`;
       button.onclick = () => choose(room);
       list.append(button);
     }
@@ -169,7 +170,9 @@ export function bindPlaceMap({
     const title =
       category === "cafeteria" && places.every((r) => r.kind === "vending")
         ? "Автоматы"
-        : PLACE_CATEGORIES.find((c) => c.id === category)?.label;
+        : category === "stairs"
+          ? "Лестницы"
+          : PLACE_CATEGORIES.find((c) => c.id === category)?.label;
     const records = places.filter(
       (room) =>
         room.campusId === state.campus?.id &&
@@ -259,13 +262,17 @@ export function bindPlaceMap({
         const caption =
           items.length > 1
             ? `${active.title} · ${items.length}. Открыть список`
-            : [identity.label, info.summary, info.landmark]
+            : [
+                identity.label,
+                first.searchSummary || info.summary,
+                info.landmark,
+              ]
                 .filter(Boolean)
                 .join(". ");
         button.title = caption;
         button.setAttribute("aria-label", caption);
         button.dataset.group = key;
-        button.innerHTML = `${icon(items.length === 1 && first.kind === "vending" ? "vending" : active.category, 20)}${items.length > 1 ? `<b>${items.length}</b>` : ""}`;
+        button.innerHTML = `${icon(items.length === 1 && first.kind === "vending" ? "vending" : pinIcon(active.category), 20)}${items.length > 1 ? `<b>${items.length}</b>` : ""}`;
         button.onclick =
           items.length > 1 ? () => openList(items, true) : () => choose(first);
       }

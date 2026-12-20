@@ -1,8 +1,11 @@
 import { areaGuide } from "../data/area-guides.js";
 import { icon } from "./icons.js";
 import { $, escape } from "./dom.js";
+import { stairSearchRecords } from "../data/stair-search.js";
 import {
   findPlaces,
+  stairQuery,
+  placeSuggestions,
   vendingQuery,
   PLACE_CATEGORIES,
   PLACE_CATEGORY_COLORS,
@@ -111,13 +114,14 @@ export function bindSearch({
     button.type = "button";
     button.className = "place-result";
     button.setAttribute("role", "option");
+    button.setAttribute("data-id", room.id);
     const campus = state.manifest?.campuses.find(
       (campus) => campus.id === room.campusId,
     );
     const floor = campus?.floors.find((floor) => floor.id === room.floorId);
     const identity = presentPlaceIdentity(room, floor);
     const location = placeLocation(identity, floor, placeLandmarks.hints);
-    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : room.kind === "vending" ? "vending" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
+    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : room.kind === "vending" ? "vending" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(room.searchSummary || location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
     button.onclick = () => {
       close();
       if (!onFinishEditing?.()) $("#search").blur();
@@ -137,6 +141,15 @@ export function bindSearch({
     onShowMap(matches, kind);
   }
 
+  function mapButton(matches, kind) {
+    const show = document.createElement("button");
+    show.className = "nearby-map";
+    show.type = "button";
+    show.innerHTML = `${icon("map", 17)}На карте · ${matches.length}`;
+    show.onclick = () => showOnMap(matches, kind);
+    return show;
+  }
+
   function showNearby(matches, ranking) {
     const results = $("#results");
     placeList.replaceChildren();
@@ -148,12 +161,7 @@ export function bindSearch({
       intro.innerHTML = `<b>${ranking.nearest ? (ranking.mode === "routes" ? "Ближайшие по пути" : "Ближайшие по прямой") : "Места на карте"}</b><p>${!positionKnown ? "Укажите своё место, чтобы сравнить расстояния." : !ranking.nearest ? "Путь от этой точки не подтверждён." : ranking.mode === "routes" ? "С учётом проходов и лестниц на карте." : "По прямой на выбранном этаже; проходы не учтены."}</p>`;
     if (onShowMap) {
       const kind = category || categoryForPlaceQuery($("#search").value);
-      const show = document.createElement("button");
-      show.className = "nearby-map";
-      show.type = "button";
-      show.innerHTML = `${icon("map", 17)}На карте · ${matches.length}`;
-      show.onclick = () => showOnMap(matches, kind);
-      intro.prepend(show);
+      intro.prepend(mapButton(matches, kind));
     }
     if (
       (!positionKnown || !ranking.nearest) &&
@@ -226,14 +234,18 @@ export function bindSearch({
       category,
       floorId: state.floor?.id,
     };
+    const stairs = !category && stairQuery(query);
+    const index = stairs
+      ? stairSearchRecords(state.search, state.floorData, state.campus?.id)
+      : state.search;
     const matches = nextInterface
-      ? findNextPlaces(state.search, {
+      ? findNextPlaces(index, {
           ...options,
           campusId: state.campus?.id,
           building: state.building,
           manifest: state.manifest,
         })
-      : findPlaces(state.search, options);
+      : findPlaces(index, options);
     const nearbyCategory = category || categoryForPlaceQuery(query);
     if (!matches.length) {
       const brand = /unifood|унифуд|юнифуд/iu.test(query);
@@ -299,11 +311,17 @@ export function bindSearch({
       showNearby(matches, ranking);
       return;
     }
-    for (const room of matches.slice(0, 60))
-      placeList.append(placeButton(room));
+    if (stairs && onShowMap) {
+      const intro = document.createElement("div");
+      intro.className = "nearby-intro";
+      intro.append(mapButton(matches, "stairs"));
+      results.prepend(intro);
+    }
+    const shown = placeSuggestions(matches, query, 60);
+    for (const room of shown) placeList.append(placeButton(room));
     $("#search-status").textContent =
-      matches.length > 60
-        ? `Найдено ${matches.length}. Показаны первые 60 — уточните запрос.`
+      matches.length > shown.length
+        ? `Найдено ${matches.length}. Показаны первые ${shown.length} — уточните запрос.`
         : `Найдено: ${matches.length}`;
     results.hidden = false;
   }

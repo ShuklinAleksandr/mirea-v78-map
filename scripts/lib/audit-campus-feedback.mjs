@@ -521,6 +521,7 @@ export async function checkCampusFeedback(
   await checkFloorAndRecovery(browser, url, axePath, accessibility);
   if (extended) {
     await checkFood(browser, url, axePath, accessibility);
+    await checkLongSearch(browser, url, axePath, accessibility);
     await checkZoom(browser, url, axePath);
     await checkPlanWing(browser, url, axePath);
   }
@@ -806,5 +807,102 @@ async function checkPlanWing(browser, url, axePath) {
     "PASS " +
       browser.browserType().name() +
       " wing labels preserve physical floors after rotation",
+  );
+}
+
+export async function checkLongSearch(browser, url, axePath, accessibility) {
+  const size = [430, 932];
+  await visit(
+    browser,
+    url,
+    "campus=v-78&view=floor&floor=v-78-floor2&projection=2d",
+    size,
+    axePath,
+    async (page, press, touch) => {
+      await press("#route-open");
+      await press("#route-to");
+      await page.fill("#route-to", "туалеты");
+      const options = page.locator("#route-results button[data-id]");
+      await options.first().waitFor();
+      assert.equal(await options.count(), 94);
+      const option = options.last();
+      const id = await option.getAttribute("data-id");
+      if (touch) await option.tap();
+      else await option.click();
+      assert.equal(
+        await page.evaluate(() => window.__atlas.routes.getEndpoints().to?.id),
+        id,
+      );
+    },
+  );
+  for (const [campus, count] of [
+    ["v-86", 62],
+    ["s-20", 16],
+    ["mp-1", 70],
+    ["v-78", 31],
+  ]) {
+    await visit(
+      browser,
+      url,
+      `campus=${campus}&view=floor&floor=${campus}-floor1&projection=2d`,
+      size,
+      axePath,
+      async (page, press, touch) => {
+        await press("#sheet-toggle");
+        await page.fill("#search", "лестницы");
+        const options = page.locator("#results [role=option]");
+        await options.first().waitFor();
+        assert.equal(await options.count(), count, campus);
+        const connected = campus === "v-86" || campus === "s-20";
+        if (connected) assert.match(await options.last().innerText(), /этаж →/);
+        if (campus === "mp-1")
+          assert.match(await options.last().innerText(), /5 этаж/);
+        const records = await options.evaluateAll((rows) =>
+          rows.map((b) => ({ id: b.dataset.id })),
+        );
+        await press("#results .nearby-map");
+        await page.waitForSelector("#place-map-bar");
+        assert.equal(new Set(records.map((r) => r.id)).size, count);
+        await checkPins(page, records, `${campus} stair landings`);
+        await press("#place-map-list");
+        const rows = page.locator("#place-map-items button");
+        assert.equal(await rows.count(), count);
+        if (campus === "v-86") await accessibility(page, "stair map");
+        await page.selectOption("#place-map-level", `${campus}-floor1`);
+        assert.ok((await rows.count()) > 0 && (await rows.count()) < count);
+        await press("#place-map-apply");
+        await press("#place-map-list");
+        const row = rows.last();
+        if (touch) await row.tap();
+        else await row.click();
+        await page.waitForFunction(
+          () => window.__atlas.state.selected?.kind === "stairs",
+        );
+        assert.equal(
+          await page.evaluate(() => window.__atlas.state.floor.id),
+          `${campus}-floor1`,
+        );
+        if (campus === "mp-1")
+          assert.equal(
+            await page.locator("#room-card [data-target]").count(),
+            0,
+          );
+        if (connected) {
+          const target = await page.evaluate(
+            () => window.__atlas.state.selected.targets[0].floorId,
+          );
+          await press("#room-card [data-target]");
+          await page.waitForFunction(
+            (expected) => window.__atlas.state.floor?.id === expected,
+            target,
+          );
+        }
+      },
+    );
+  }
+  console.log(
+    "PASS",
+    browser.browserType().name(),
+    "long result lists, stair landings and floor links",
   );
 }

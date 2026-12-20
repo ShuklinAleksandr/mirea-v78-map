@@ -26,6 +26,11 @@ export const PLACE_CATEGORY_COLORS = {
 export const normalizePlaceQuery = (value) =>
   String(value || "")
     .toLocaleLowerCase("ru")
+    // Drop a spoken room prefix only before a number, including wing names.
+    .replace(
+      /^\s*(?:аудитори[яю]|кабинет|ауд\.?|каб\.?)\s*(?:№\s*)?(?=(?:[а-яa-z]{1,2}[\s‐‑−–—._-]*)?\d)/u,
+      "",
+    )
     .replace(/[\s‐‑−–—._-]/g, "")
     .replace(
       /[abceghkmoptxy]/g,
@@ -129,12 +134,37 @@ export function requestedMapCategory(query, category) {
   );
 }
 
+export function stairQuery(query) {
+  return /^лестниц(?:а|ы|у)?$/u.test(searchWords(query).join(" "));
+}
+
+// A short fragment may match hundreds of rooms. Keep that list bounded, but
+// never cut a category or a run of exact names short on the upper floors.
+export function placeSuggestions(matches, query, limit) {
+  if (
+    matches.length <= limit ||
+    requestedMapCategory(query) ||
+    stairQuery(query)
+  )
+    return matches;
+  const key = normalizePlaceQuery(query);
+  let end = limit;
+  while (
+    key &&
+    end < matches.length &&
+    normalizePlaceQuery(matches[end].label) === key
+  )
+    end++;
+  return matches.slice(0, end);
+}
+
 export function findPlaces(
   records,
   { query = "", category = null, floorId } = {},
 ) {
   const q = normalizePlaceQuery(query);
   const queryCategory = categoryForPlaceQuery(query);
+  const stairsOnly = stairQuery(query);
   const machinesOnly = vendingQuery(query);
   const atmOnly = atmQuery(query);
   const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
@@ -147,6 +177,7 @@ export function findPlaces(
       if (!q) return Boolean(category);
       // Brand searches must not relabel every cafeteria as Unifood.
       if (foodBrand(query)) return foodBrand(room.label);
+      if (stairsOnly) return room.kind === "stairs";
       if (machinesOnly) return room.kind === "vending";
       if (atmOnly && room.kind === "vending") return false;
       if (venueOnly && room.kind === "vending") return false;
