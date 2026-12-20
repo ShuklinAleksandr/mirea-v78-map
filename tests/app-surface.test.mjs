@@ -2,8 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 import { layout } from "../src/ui/layout.js";
+import { WEB_VERSION } from "../src/version.js";
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
+
+test("the web settings show the published browser version", () => {
+  assert.ok(
+    layout.includes(
+      `id="app-version" class="micro-note">Версия ${WEB_VERSION}</p>`,
+    ),
+  );
+});
 
 test("test interface has no Wi-Fi collection, clear-history action or source footer", () => {
   assert.doesNotMatch(
