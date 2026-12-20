@@ -83,6 +83,22 @@ export async function checkCampusNavigation(browser, url) {
         (await menu.innerText()).includes(entry.address),
         entry.id + ": reference address",
       );
+      const facade = menu.locator("img.campus-facade");
+      assert.ok(await facade.isVisible());
+      assert.ok(
+        await facade.evaluate(async (photo) => {
+          await photo.decode();
+          const box = photo.getBoundingClientRect();
+          return (
+            new URL(photo.currentSrc).origin === location.origin &&
+            photo.naturalWidth === 960 &&
+            photo.naturalHeight === 344 &&
+            box.width > 0 &&
+            box.right <= innerWidth
+          );
+        }),
+        entry.id + ": local street illustration",
+      );
       const urls = await menu
         .locator("a[href]")
         .evaluateAll((links) => links.map((link) => link.href));
@@ -98,7 +114,11 @@ export async function checkCampusNavigation(browser, url) {
             : campusSources.branches,
         ),
       );
-      for (const source of [entry.plan, entry.source].filter(Boolean))
+      for (const source of [
+        entry.plan,
+        entry.source,
+        campusSources.gallery + "#" + entry.gallery,
+      ].filter(Boolean))
         assert.ok(
           urls.includes(new URL(source).href),
           entry.id + ": campus source",
@@ -165,6 +185,9 @@ export async function checkCampusNavigation(browser, url) {
         .locator("a[href]")
         .evaluateAll((links) => links.map((link) => link.href));
       assert.ok(sourceUrls.includes(campusSources.moscow));
+      assert.ok(
+        sourceUrls.includes(campusSources.gallery + "#" + source.gallery),
+      );
       assert.ok(
         sourceUrls.some(
           (url) =>

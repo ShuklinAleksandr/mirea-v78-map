@@ -185,3 +185,20 @@ body[data-location-picking="true"] #campus-directory-open,
   color: var(--muted);
   margin-top: 3px;
 }
+
+.campus-facade {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px auto 4px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+@media (max-height: 520px) {
+  .campus-facade {
+    max-height: 24dvh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
