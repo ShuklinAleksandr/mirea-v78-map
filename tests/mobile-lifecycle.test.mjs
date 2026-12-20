@@ -18,6 +18,7 @@ function shell({
   currentSaved,
   storageFails = false,
   getLaunchUrl,
+  navigationType = "navigate",
   registerListener,
 } = {}) {
   const callbacks = new Map(),
@@ -28,6 +29,11 @@ function shell({
     windowThemes = [];
   let timerId = 0;
   const window = new EventTarget();
+  window.requestAnimationFrame = (render) => render();
+  window.performance = {
+    getEntriesByType: (type) =>
+      type === "navigation" ? [{ type: navigationType }] : [],
+  };
   const location = {
     hash,
     search: "?interface=next",
@@ -380,4 +386,118 @@ test("a new deep link received during startup wins over an older launch URL", as
   assert.equal(h.location.hash, "#campus=v-78&room=new");
   assert.equal(h.location.reloads, 1);
   assert.equal(h.timers.size, 0);
+});
+
+test("an Android WebView reload keeps the second map link instead of replaying the Activity's launch intent", async () => {
+  const view =
+    "#campus=v-86&projection=3d&view=floor&floor=v-86-floor1&from=v-86--floor-3--2ni&to=v-86-vending-";
+  const launch = "mireamap://map" + view + "k";
+  const first = shell({ launch });
+  await first.initMobileShell();
+  assert.equal(first.location.hash, view + "k");
+  first.callbacks.get("appUrlOpen")({ url: "mireamap://map" + view + "l" });
+  assert.equal(first.location.reloads, 1);
+  assert.equal(first.location.hash, view + "l");
+
+  // App.getLaunchUrl() still refers to the first intent after location.reload().
+  for (const storageFails of [false, true]) {
+    const next = shell({
+      hash: first.location.hash,
+      navigationType: "reload",
+      launch,
+      storageFails,
+    });
+    await next.initMobileShell();
+    assert.equal(next.location.hash, view + "l");
+    assert.equal(next.location.reloads, 0);
+    assert.equal(next.callbacks.size, 3);
+    next.callbacks.get("appUrlOpen")({
+      url: "mireamap://map#campus=mp-1&floor=mp-1-floor3",
+    });
+    assert.equal(next.location.hash, "#campus=mp-1&floor=mp-1-floor3");
+    assert.equal(next.location.reloads, 1);
+  }
+});
+
+test("cold launches and reloads without a map still accept the launch destination", async () => {
+  for (const options of [
+    { hash: "#campus=v-78" },
+    { navigationType: "reload", currentSaved: "#campus=v-78" },
+    { navigationType: "reload", hash: "#other=1" },
+  ]) {
+    const h = shell({
+      ...options,
+      launch: "mireamap://map#campus=mp-1&floor=mp-1-floor1",
+    });
+    await h.initMobileShell();
+    assert.equal(h.location.hash, "#campus=mp-1&floor=mp-1-floor1");
+    assert.equal(h.location.reloads, 0);
+  }
+});
+
+test("an equivalent reordered link does not restart the current route or let a stale launch win", async () => {
+  for (const delayed of [false, true]) {
+    let finish;
+    const hash = "#campus=v-86&view=floor&projection=3d&to=v-86-vending-l";
+    const h = shell({
+      hash,
+      getLaunchUrl: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+    const boot = h.initMobileShell();
+    if (delayed) {
+      h.expireWait();
+      await boot;
+    }
+    const open = h.callbacks.get("appUrlOpen");
+    open({
+      url: "mireamap://map#campus=v-86&projection=3d&view=floor&to=v-86-vending-l",
+    });
+    finish({ url: "mireamap://map#campus=v-86&to=v-86-vending-k" });
+    await boot;
+    await new Promise(setImmediate);
+    assert.equal(h.location.hash, hash);
+    assert.equal(h.location.reloads, 0);
+    assert.equal(h.timers.size, 0);
+  }
+});
+
+test("an ignored app event cannot cancel a valid pending launch", async () => {
+  const h = shell({ launch: "mireamap://map#campus=v-78&room=42" });
+  const boot = h.initMobileShell();
+  h.callbacks.get("appUrlOpen")({ url: "https://example.test/#campus=bad" });
+  await boot;
+  assert.equal(h.location.hash, "#campus=v-78&room=42");
+  assert.equal(h.location.reloads, 0);
+});
+
+test("the WebView finishes resuming before reloading only the latest valid target", async () => {
+  const h = shell({ hash: "#campus=v-78" });
+  const frames = [];
+  h.window.requestAnimationFrame = (render) => frames.push(render);
+  await h.initMobileShell();
+  const open = h.callbacks.get("appUrlOpen");
+  open({ url: "mireamap://map#campus=v-86" });
+  open({ url: "mireamap://map#campus=mp-1" });
+  assert.equal(h.location.reloads, 0);
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.equal(h.location.reloads, 0);
+  open({ url: "mireamap://map#campus=s-20" });
+  open({ url: "https://example.test/#campus=bad" });
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.equal(h.location.hash, "#campus=s-20");
+  assert.equal(h.location.reloads, 1);
+  assert.equal(frames.length, 0);
+
+  // Reopening the current map while an older target is queued cancels it.
+  open({ url: "mireamap://map#campus=mp-1" });
+  open({ url: "mireamap://map#campus=s-20" });
+  frames.shift()();
+  frames.shift()();
+  assert.equal(h.location.reloads, 1);
+  assert.equal(h.location.hash, "#campus=s-20");
 });

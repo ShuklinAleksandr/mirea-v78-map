@@ -62,9 +62,15 @@ function nativeAttempt(run) {
   }
 }
 
-function openNativeLink(url) {
-  const hash = nativeLinkHash(url);
-  if (!hash || hash === location.hash) return;
+function comparableView(hash) {
+  const params = new URLSearchParams(hash.slice(1));
+  params.sort();
+  return params.toString();
+}
+
+function openNativeView(hash) {
+  // The map rewrites the share parameters in its own order on startup.
+  if (!hash || comparableView(hash) === comparableView(location.hash)) return;
   history.replaceState(null, "", hash);
   // Reload bundled assets so the normal validated boot path handles links.
   location.reload();
@@ -76,6 +82,12 @@ export async function initMobileShell() {
   document.documentElement.dataset.platform = platform;
   if (!Capacitor.isNativePlatform()) return;
 
+  // Capacitor keeps the original launch intent for the Activity's lifetime.
+  // A reload after appUrlOpen already has the newer target in its URL. Check
+  // before restoring storage, since a saved view must yield to a cold launch.
+  const reloadingView =
+    window.performance?.getEntriesByType?.("navigation")?.[0]?.type ===
+      "reload" && !!nativeLinkHash(nativeShareLink());
   if (!location.hash) {
     try {
       const saved = localStorage.getItem(VIEW_KEY);
@@ -88,8 +100,27 @@ export async function initMobileShell() {
     }
   }
 
+  let receivedLink = false;
+  let pendingView = null;
   nativeAttempt(() =>
-    App.addListener("appUrlOpen", ({ url }) => openNativeLink(url)),
+    App.addListener("appUrlOpen", ({ url }) => {
+      const hash = nativeLinkHash(url);
+      if (!hash) return;
+      receivedLink = true;
+      // Android delivers the intent between pause and resume. Give Capacitor
+      // a frame to finish its callbacks against the current document before
+      // reloading the WebView, coalescing any further links in that interval.
+      const scheduled = !!pendingView;
+      pendingView = hash;
+      if (scheduled) return;
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() => {
+          const target = pendingView;
+          pendingView = null;
+          openNativeView(target);
+        }),
+      );
+    }),
   );
   nativeAttempt(() =>
     App.addListener("appStateChange", ({ isActive }) => {
@@ -153,10 +184,13 @@ export async function initMobileShell() {
     );
   }
 
+  if (reloadingView || receivedLink) return;
   const waitingHash = location.hash;
   const waitingUrl = location.href;
   const locationUnchanged = () =>
-    location.hash === waitingHash && location.href === waitingUrl;
+    !receivedLink &&
+    location.hash === waitingHash &&
+    location.href === waitingUrl;
   const launch = nativeAttempt(() => App.getLaunchUrl());
   let timeout;
   let timedOut = false;
@@ -175,7 +209,7 @@ export async function initMobileShell() {
     // a view they have opened since startup (including an interface switch).
     nativeAttempt(async () => {
       const result = await launch;
-      if (locationUnchanged()) openNativeLink(result?.url);
+      if (locationUnchanged()) openNativeView(nativeLinkHash(result?.url));
     });
   } else {
     const initialHash = nativeLinkHash(initial?.url);
