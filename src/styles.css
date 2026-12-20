@@ -50,6 +50,10 @@ button {
   color: inherit;
   border: 0;
   background: none;
+  /* A held tap in Android WebView can select a label and cover the
+     navigation controls with the copy menu. Keep instructions selectable. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 button:disabled {
   opacity: 0.5;

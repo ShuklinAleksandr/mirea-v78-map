@@ -78,6 +78,14 @@ export async function checkPirogovskaya(browser, url) {
       for (const [i, s] of steps.entries()) {
         phase = "advancing to step " + (i + 1);
         await tap("route-dock-next");
+        if (i === 0) {
+          const selection = (element) => getComputedStyle(element).userSelect;
+          assert.equal(await id("route-dock-next").evaluate(selection), "none");
+          assert.notEqual(
+            await id("route-dock-instruction").evaluate(selection),
+            "none",
+          );
+        }
         await page.waitForFunction(
           (floor) => window.__atlas.state.floor.id === floor,
           s.floorId,
