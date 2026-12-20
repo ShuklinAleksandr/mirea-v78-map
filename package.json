@@ -21,6 +21,7 @@
     "mobile:check": "node scripts/check-mobile-package.mjs",
     "test:ui": "node scripts/audit-responsive-ui.mjs",
     "test:devices": "node scripts/audit-responsive-ui.mjs --devices",
+    "test:project": "node scripts/audit-responsive-ui.mjs --project",
     "test:product": "node scripts/audit-responsive-ui.mjs --product"
   },
   "dependencies": {
