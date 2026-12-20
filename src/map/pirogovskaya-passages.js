@@ -1,4 +1,55 @@
+import polygonClipping from "polygon-clipping";
 import { pointInLocationPolygon } from "../location.js";
+
+const displayFloors = new WeakMap();
+
+// Seven classrooms in the schematic plan are drawn using two or three
+// overlapping SVG shapes with one stable place ID. A single union keeps the
+// complete hit surface and avoids double labels and darker selection patches.
+// Never join different rooms merely because their names match.
+export function pirogovskayaRooms(floor) {
+  if (
+    floor?.campusId !== "mp-1" ||
+    floor.source?.geometryStatus !== "schematic" ||
+    !floor.polygons?.length
+  )
+    return floor;
+  if (displayFloors.has(floor)) return displayFloors.get(floor);
+  const parts = new Map(),
+    merged = new Map();
+  for (const p of floor.polygons) {
+    if (!p.id || p.kind !== "room" || p.id !== p.roomId) continue;
+    if (!parts.has(p.id)) parts.set(p.id, []);
+    parts.get(p.id).push(p);
+  }
+  for (const group of parts.values()) {
+    const first = group[0];
+    if (
+      group.length < 2 ||
+      group.some(
+        (p) => p.label !== first.label || p.building !== first.building,
+      )
+    )
+      continue;
+    const components = polygonClipping.union(
+      ...group.map((p) => [p.points, ...(p.holes || [])]),
+    );
+    if (components.length !== 1) continue;
+    const [points, ...holes] = components[0].map((ring) => ring.slice(0, -1));
+    merged.set(first.id, { ...first, points, holes });
+  }
+  const view = merged.size
+    ? {
+        ...floor,
+        polygons: floor.polygons.flatMap((p) => {
+          if (!merged.has(p.id)) return [p];
+          return p === parts.get(p.id)[0] ? [merged.get(p.id)] : [];
+        }),
+      }
+    : floor;
+  displayFloors.set(floor, view);
+  return view;
+}
 
 // In this SVG, crossing strokes are already split at the intersections.
 // Only skip a whole segment when it separates two large circulation fills.

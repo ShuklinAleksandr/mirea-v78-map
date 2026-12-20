@@ -1,4 +1,7 @@
-import { pirogovskayaPassages } from "./pirogovskaya-passages.js";
+import {
+  pirogovskayaPassages,
+  pirogovskayaRooms,
+} from "./pirogovskaya-passages.js";
 import { secondaryRoomIds } from "../data/numbered-rooms.js";
 import {
   indoorOpenings,
@@ -2708,7 +2711,7 @@ export class AtlasScene {
   }
   prepareFloorDisplay(floor, scopedBuilding) {
     const hallFloor = outdoorPassageFloorView(
-      withLibraryPassageFloor(getHallAdjacencyView(floor)),
+      withLibraryPassageFloor(pirogovskayaRooms(getHallAdjacencyView(floor))),
     );
     const components = scopedBuilding
       ? getBuildingFloorComponentScopes(hallFloor, scopedBuilding)
@@ -2882,6 +2885,8 @@ export class AtlasScene {
     const shapes = peers ? [...roomShapes, ...peers.polygons] : roomShapes;
     const showClinicDoor = hasClinicEntrance(renderFloor.polygons);
     const secondaryParts = secondaryRoomIds(shapes);
+    const hallId = renderFloor.userConfirmedDisplayAdjacency?.sourceHallId;
+    const hall = hallId && renderFloor.polygons.find((p) => p.id === hallId);
     for (const [index, shape] of shapes.entries()) {
       const p = index < roomShapes.length ? renderFloor.polygons[index] : shape;
       const indexed = flatGeometry(shape);
@@ -2902,9 +2907,13 @@ export class AtlasScene {
       for (let i = 0; i < g.attributes.position.count; i++)
         colors.push(color.r, color.g, color.b);
       g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+      // Subtraction at the buffet can leave small disconnected patches of the
+      // same hall. A tap on any patch must resolve to the original place.
+      const pocket = hall && p.sourcePolygonId === hall.id && p.id !== hall.id;
       for (let i = 0; i < g.attributes.position.count / 3; i++)
-        faceRooms.push(p);
+        faceRooms.push(pocket ? hall : p);
       fillGeoms.push(g);
+      if (pocket) continue;
       const kind = displayPlace.kind === "stairs" ? "stairs" : "room";
       const indoorRoom = kind === "room" && p.kind !== "outdoor";
       if (
@@ -3816,21 +3825,26 @@ export class AtlasScene {
   selectRoom(room, { focus = true, padding } = {}) {
     this.invalidate();
     cleanup(this.selection);
-    this.selectedId = room?.id;
+    const floor = room && pirogovskayaRooms(getHallAdjacencyView(this.floor));
+    const hallId = floor?.userConfirmedDisplayAdjacency?.sourceHallId;
+    const id = hallId && room?.sourcePolygonId === hallId ? hallId : room?.id;
+    this.selectedId = id;
     this.selectedRoom = room || null;
     if (!room) return;
-    const polygon =
-      getHallAdjacencyView(this.floor)?.polygons?.find(
-        (p) => p.id === room.id,
-      ) || room;
-    if (polygon.points) {
+    const polygon = floor?.polygons?.find((p) => p.id === id) || room;
+    const pieces =
+      hallId && id === hallId
+        ? floor.polygons.filter((p) => p.sourcePolygonId === hallId)
+        : [polygon];
+    for (const piece of pieces) {
+      if (!piece.points?.length) continue;
       const g = flatGeometry(
         this.floor
           ? withStairDisplayCutouts(
-              polygon,
+              piece,
               this.locationCutouts ?? getStairDisplayCutouts(this.floor),
             )
-          : polygon,
+          : piece,
         0.19,
       );
       if (g)
@@ -3846,7 +3860,7 @@ export class AtlasScene {
             }),
           ),
         );
-      const points = [...polygon.points, polygon.points[0]].map(
+      const points = [...piece.points, piece.points[0]].map(
         (p) => new THREE.Vector3(p[0], 0.23, p[1]),
       );
       this.selection.add(

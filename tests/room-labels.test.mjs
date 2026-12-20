@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { AtlasScene } from "../src/map/scene.js";
+import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
 import { detailLabelVisibleAtScale } from "../src/map/room-labels.js";
 import { createStaircase, getMapStairMarkers } from "../src/map/stairs.js";
 
@@ -30,6 +31,25 @@ test("a neighboring building keeps its room labels while another building is sel
   });
   try {
     view.setFloor(floor, "А", { fit: false });
+    const hall = getHallAdjacencyView(floor).polygons.filter(
+      (p) => p.sourcePolygonId === "v-78-floor2-area-6",
+    );
+    assert.ok(hall.length > 1);
+    assert.equal(
+      view.roomLabels.filter((p) => p.text === "Главный холл").length,
+      1,
+    );
+    const faces = view.pickables
+      .flatMap((o) => o.userData.faceRooms || [])
+      .filter((p) => p.sourcePolygonId === hall[0].id);
+    assert.ok(faces.length >= hall.length);
+    assert.ok(faces.every((p) => p.id === hall[0].id));
+    view.selectRoom(hall.at(-1), { focus: false });
+    assert.equal(view.selectedId, hall[0].id);
+    assert.equal(
+      view.selection.children.filter((o) => o.isLine).length,
+      hall.length,
+    );
     for (const text of ["А-203", "Г-310"]) {
       const label = view.roomLabels.find((item) => item.text === text);
       assert.ok(label?.roomRadius, `${text} has a fitted indoor badge`);

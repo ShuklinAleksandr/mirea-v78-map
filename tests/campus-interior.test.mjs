@@ -8,7 +8,10 @@ import {
   studySpace,
 } from "../src/map/campus-interior.js";
 import { indoorOpenings, streetThreshold } from "../src/map/indoor-scale.js";
-import { pirogovskayaPassages } from "../src/map/pirogovskaya-passages.js";
+import {
+  pirogovskayaPassages,
+  pirogovskayaRooms,
+} from "../src/map/pirogovskaya-passages.js";
 
 const read = (campus, n) =>
   JSON.parse(
@@ -205,4 +208,40 @@ test("All 23 levels use bounded instanced batches, none changes floor data or pi
     );
     assert.equal(JSON.stringify(floor), before);
   }
+});
+
+test("MP-1 merges only overlapping fragments of one place, preserving hits and IDs", () => {
+  let count = 0;
+  for (let level = 0; level < 6; level++) {
+    const floor = read("mp-1", level);
+    const before = JSON.stringify(floor);
+    const display = pirogovskayaRooms(floor);
+    assert.equal(pirogovskayaRooms(floor), display);
+    assert.equal(
+      new Set(display.polygons.map((p) => p.id)).size,
+      display.polygons.length,
+    );
+    const parts = new Map();
+    for (const p of floor.polygons) {
+      if (!parts.has(p.id)) parts.set(p.id, []);
+      parts.get(p.id).push(p);
+    }
+    for (const p of display.polygons) {
+      const fragments = parts.get(p.id);
+      if (fragments.length === 1) {
+        assert.equal(p, fragments[0]);
+        continue;
+      }
+      count++;
+      for (const f of fragments) assert.ok(inside(f.center, p), p.id);
+    }
+    assert.equal(JSON.stringify(floor), before);
+  }
+  assert.equal(count, 7);
+  const floor = read("mp-1", 1),
+    p = floor.polygons.find((p) => p.label === "А-142");
+  const isolated = { ...p, points: p.points.map(([x, z]) => [x + 20, z]) };
+  const another = { ...p, id: "other", roomId: "other" };
+  const sample = { ...floor, polygons: [p, another, isolated] };
+  assert.equal(pirogovskayaRooms(sample), sample);
 });
