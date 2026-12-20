@@ -355,6 +355,7 @@ if (scene) {
     if (scene.placeMap?.active && !scene.manualCamera) scene.placeMap.fit();
     else scene.refreshAutomaticFrame?.();
   });
+  window.addEventListener("resize", () => scene.syncViewport());
 }
 function showError(message, e) {
   console.error(e);

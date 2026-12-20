@@ -59,6 +59,34 @@ function animatedCameraHarness() {
   });
 }
 
+test("portrait labels stop accepting taps until the first landscape projection", () => {
+  const view = animatedCameraHarness();
+  const style = {
+    removeProperty(name) {
+      delete this[name];
+    },
+  };
+  let draws = 0;
+  view.labelLayer = { style };
+  view.labelMetricVersion = 2;
+  view.viewportWidth = 360;
+  view.viewportHeight = 764;
+  view.host.getBoundingClientRect = () => ({ width: 788, height: 308 });
+  view.renderer.setDrawingBufferSize = () => draws++;
+  view.updateLocationPickPreview = () => {};
+  view.updateLabels = () => {
+    assert.equal(style.visibility, "hidden");
+    assert.equal(view.perspectiveCamera.aspect, 788 / 308);
+  };
+  view.syncViewport();
+  assert.equal(style.visibility, "hidden");
+  view.syncViewport();
+  assert.equal(view.labelMetricVersion, 3);
+  assert.equal(draws, 1);
+  view.animate(1234);
+  assert.equal(style.visibility, undefined);
+});
+
 test("an untouched automatic frame still refits when a desktop window narrows", () => {
   let fitCalls = 0;
   const bounds = [-80, -10, 80, 10];

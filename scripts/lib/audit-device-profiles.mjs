@@ -144,7 +144,13 @@ async function inspect(page, stage) {
           if ((badge.getAttribute("aria-label") || badge.textContent) !== name)
             errors.push(name + " lost its accessible name");
           const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-          if (!badge.contains(hit) || Math.min(width, height) < 32)
+          // Chromium can project 32 CSS pixels as 31.999992 on a foldable.
+          if (
+            !badge.contains(hit) ||
+            badge.offsetWidth < 32 ||
+            badge.offsetHeight < 32 ||
+            Math.min(width, height) < 31.99
+          )
             errors.push(name + " hidden or blocked");
         }
         const { left, top, right, bottom } = scene.lastFitPadding;
@@ -350,7 +356,9 @@ async function throughProfile(page, url, name, theme, check) {
     ]) {
       await page.setViewportSize(devices[key].viewport);
       await page.waitForFunction(
-        () => window.__atlas.scene.host.clientWidth === innerWidth,
+        () =>
+          window.__atlas.scene.viewportWidth === innerWidth &&
+          window.__atlas.scene.viewportHeight === innerHeight,
       );
       await check(stage);
     }

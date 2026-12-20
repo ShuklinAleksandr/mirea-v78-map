@@ -381,9 +381,9 @@ export class AtlasScene {
     });
     this.labelObstacles = [...document.querySelectorAll(LABEL_OBSTACLES)];
     this.resizeObserver = new ResizeObserver((entries) => {
-      if (entries.some(({ target }) => target === host || target === fontProbe))
+      if (entries.some(({ target }) => target === fontProbe))
         this.labelMetricVersion++;
-      if (entries.some(({ target }) => target === host)) this.resize();
+      if (entries.some(({ target }) => target === host)) this.syncViewport();
       else this.invalidate();
     });
     this.resizeObserver.observe(host);
@@ -480,8 +480,19 @@ export class AtlasScene {
     }
     this.invalidate();
   }
-  resize() {
-    const { width, height } = this.host.getBoundingClientRect();
+  syncViewport() {
+    // Both window.resize and ResizeObserver can report the same turn.
+    // Fit once, after the controls have adopted their new positions.
+    const bounds = this.host.getBoundingClientRect();
+    if (
+      bounds.width === this.viewportWidth &&
+      bounds.height === this.viewportHeight
+    )
+      return;
+    this.labelMetricVersion++;
+    this.resize(bounds);
+  }
+  resize({ width, height } = this.host.getBoundingClientRect()) {
     if (!width || !height) return;
     const previousWidth = this.viewportWidth;
     const previousHeight = this.viewportHeight;
@@ -505,6 +516,10 @@ export class AtlasScene {
     // Keyboard/browser bars change the height without navigation intent.
     // After a manual pan/pinch, even rotation must keep the chosen camera.
     const widthChanged = previousWidth != null && previousWidth !== width;
+    // At low frame rates the previous projection can survive one paint
+    // underneath the new card. Do not leave those stale buttons tappable.
+    if (widthChanged && this.labelLayer?.style)
+      this.labelLayer.style.visibility = "hidden";
     const refitApproach = this.streetApproach && previousHeight !== height;
     if (this.placeMap?.active) {
       // The window resize event can precede this observer. Fit with the
@@ -4921,6 +4936,8 @@ export class AtlasScene {
       if (mapChanged) {
         this.updateRoute();
         this.updateLabels();
+        if (this.labelLayer?.style?.visibility === "hidden")
+          this.labelLayer.style.removeProperty("visibility");
         this.updateUserLocationScale();
       }
       this.renderer.render(this.scene, this.camera);
