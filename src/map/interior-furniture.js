@@ -57,13 +57,14 @@ export function table(
   d = 0.72,
   color = maple,
   base = 0,
+  support = box,
 ) {
   if (!base) shade(x, z, w, d);
   box(x, base + 0.732, z, w, 0.071, d, color);
   for (const side of [-1, 1]) {
     const u = x + side * (w / 2 - 0.117);
-    box(u, base + 0.365, z, 0.062, 0.71, 0.084, iron);
-    box(u, base + 0.043, z, 0.078, 0.069, d - 0.1, iron);
+    support(u, base + 0.365, z, 0.062, 0.71, 0.084, iron);
+    support(u, base + 0.043, z, 0.078, 0.069, d - 0.1, iron);
   }
 }
 

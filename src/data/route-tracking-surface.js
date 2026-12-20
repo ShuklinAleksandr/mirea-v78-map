@@ -1,5 +1,5 @@
 import { withSportsJunction, throughSportsJunction } from "./sports-complex.js";
-import { getHallAdjacencyView } from "../map/hall-adjacency.js";
+import { getObservedFloorView } from "../map/hall-adjacency.js";
 import {
   withLibraryPassageFloor,
   isConfirmedLibraryPassageConnector,
@@ -173,7 +173,7 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
   let floor, cutouts;
   try {
     floor = withLibraryPassageFloor(
-      getHallAdjacencyView(withSportsJunction(sourceFloor)),
+      getObservedFloorView(withSportsJunction(sourceFloor)),
     );
     cutouts = options.cutouts ?? getStairDisplayCutouts(floor);
   } catch {

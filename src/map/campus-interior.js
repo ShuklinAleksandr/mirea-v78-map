@@ -1,6 +1,12 @@
-import { sportsSupport } from "../data/sports-complex.js";
 import { landmarkKit } from "./landmark-kit.js";
-import { pointInLocationPolygon } from "../location.js";
+import {
+  classroomKind,
+  classroomObstacles,
+  classroomPlan,
+} from "./classroom-layout.js";
+import { classroomDetails } from "./classroom-detail.js";
+import { furnishedLectureHall } from "./lecture-hall.js";
+export { studySpace } from "./classroom-layout.js";
 import {
   assemblyHall,
   localFrame,
@@ -11,109 +17,92 @@ import {
   porcelain,
   cornflower,
   maple,
+  iron,
+  walnut,
 } from "./interior-furniture.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
 import { vernadsky78Interior } from "./vernadsky78-interior.js";
 import { createV86Interior } from "./vernadsky86-interior.js";
 
-// Derive a conservative rectangle in the room's own axes. The continuous
-// aisle through its centre stays empty even in a long, skewed teaching wing.
-// Rooms with angled partitions, shafts and small offices keep the plain plan.
-export function studySpace(p) {
-  if (
-    sportsSupport(p) ||
-    p.kind !== "room" ||
-    !p.center ||
-    !p.points?.length ||
-    p.holes?.length
-  )
-    return null;
-  // The student and trade union offices are not lecture rooms.
-  if (p.id?.startsWith("s-20--floor-3--") && ["401", "411"].includes(p.label))
-    return null;
-  const lab = /^Лаборатория /iu.test(p.label);
-  if (!lab && !/^[А-Я]*[- ]?\d{2,3}[а-я]?(, [А-Я]+-\d{2,3})?$/u.test(p.label))
-    return null;
-  let max = 0,
-    angle = 0,
-    area = 0;
-  for (let i = 0; i < p.points.length; i++) {
-    const [x, z] = p.points[i],
-      [u, v] = p.points[(i + 1) % p.points.length];
-    const length = Math.hypot(u - x, v - z);
-    if (length > max) {
-      max = length;
-      angle = Math.atan2(u - x, v - z);
-    }
-    area += x * v - u * z;
-  }
-  if (Math.abs(area) / 2 < 34 || max < 4.4) return null;
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  const [x, z] = p.center;
-  const local = p.points.map(([u, v]) => [
-    (u - x) * c - (v - z) * s,
-    (u - x) * s + (v - z) * c,
-  ]);
-  const xs = local.map((a) => a[0]),
-    zs = local.map((a) => a[1]);
-  const w = 2 * Math.min(-Math.min(...xs), Math.max(...xs)),
-    d = 2 * Math.min(-Math.min(...zs), Math.max(...zs));
-  if (
-    w < 4.65 ||
-    d < 5.88 ||
-    w > 21 ||
-    d > 26 ||
-    Math.abs(area) / 2 < w * d * 0.949
-  )
-    return null;
-  const rows = Math.min(4, Math.floor((d - 2) / 1.522));
-  if (rows < 2) return null;
-  const compact = w < 5.74;
-  const offset = compact ? w * 0.274 : Math.min(w * 0.285, 2.726);
-  const depth = (rows - 1) * 0.761 + 0.83;
-  for (const u of [-offset - 0.91, offset + 0.91])
-    for (const v of [-depth, depth]) {
-      if (!pointInLocationPolygon([x + c * u + s * v, z - s * u + c * v], p))
-        return null;
-    }
-  if (
-    local.some(([u, v]) => Math.abs(u) < offset + 0.91 && Math.abs(v) < depth)
-  )
-    return null;
-  return { x, z, angle, rows, offset, depth, lab, compact };
-}
-
-function desks(kit, p, layout) {
-  const { x, z, angle, rows, offset, lab } = layout;
+function furnish(kit, details, p, plan) {
+  const { frame, hall, labOffset, desks } = plan;
+  const { x, z, angle } = frame;
   const room = localFrame(kit, x, z, angle);
-  if (lab || (p.id.startsWith("mp-1-") && rows === 4 && !layout.compact)) {
-    for (const side of [-1, 1]) labBench(room, side * offset, 0, Math.PI / 2);
+  if (hall) return furnishedLectureHall(room, hall);
+  if (labOffset) {
+    for (const side of [-1, 1])
+      labBench(room, side * labOffset, 0, Math.PI / 2);
     return;
   }
   const warm = p.id.startsWith("s-20-") || p.id.startsWith("mp-1-");
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < rows; i++) {
-      const v = (i - (rows - 1) / 2) * 1.522;
-      const u = side * offset;
-      table(
-        room,
+  const support = localFrame(details.inRoom(frame), x, z, angle);
+  if (plan.board) {
+    const { u, v, width } = plan.board;
+    // The top rail stays below the 1.2 m cutaway wall. Back-to-back
+    // boards in neighbouring rooms should not read as a double board.
+    room.box(u, 0.775, v, width, 0.79, 0.076, 0x367766);
+    support.box(u, 0.775, v - 0.058, width, 0.795, 0.048, 0x8997a2);
+    for (const side of [-1, 1]) {
+      support.box(
         u,
-        v - 0.167,
-        layout.compact ? 1.12 : 1.42,
-        0.619,
-        warm ? porcelain : maple,
+        0.775 + side * 0.375,
+        v + 0.031,
+        width,
+        0.046,
+        0.069,
+        0xc0cac7,
       );
-      for (const dx of layout.compact ? [-0.278, 0.278] : [-0.358, 0.358])
-        chair(
-          room,
-          u + dx,
-          v + 0.298,
-          0,
-          warm && (i + side + 1) % 2 ? 0xc07546 : cornflower,
-        );
+      support.box(
+        u + side * (width / 2 - 0.022),
+        0.775,
+        v + 0.031,
+        0.044,
+        0.737,
+        0.069,
+        0xc0cac7,
+      );
     }
+    // Wide boards are a pair of panels in one frame.
+    if (width > 3.8)
+      support.box(u, 0.775, v + 0.035, 0.055, 0.704, 0.062, 0xc0cac7);
+    support.box(u, 0.4, v + 0.071, width - 0.1, 0.034, 0.042, iron);
+  }
+  if (plan.teacher) {
+    const { u, v, span, depth, chair: offset } = plan.teacher;
+    table(room, u, v, span, depth, 0xe3b481, 0, support.box);
+    support.box(
+      u,
+      0.478,
+      v + depth / 2 - 0.084,
+      span - 0.17,
+      0.413,
+      0.055,
+      walnut,
+    );
+    chair(support, u, v - offset, Math.PI, 0x445667);
+  }
+  for (const [i, { u, v, span, seats, short }] of desks.entries()) {
+    table(
+      room,
+      u,
+      seats ? v - (short ? 0.183 : 0.167) : v,
+      span,
+      seats ? (short ? 0.46 : 0.619) : 0.48,
+      warm ? porcelain : maple,
+      0,
+      support.box,
+    );
+    const offsets =
+      seats === 2 ? [-span * 0.25, span * 0.25] : seats ? [0] : [];
+    for (const dx of offsets)
+      chair(
+        support,
+        u + dx,
+        v + (short ? 0.191 : 0.298),
+        0,
+        warm && i % 2 ? 0xc07546 : cornflower,
+      );
   }
 }
 
@@ -145,31 +134,31 @@ export function createCampusInterior(
   if (id === "v-78") vernadsky78Interior(kit, areas, floor, tile);
   if (areas.has("v-86--floor-4--4gb"))
     assemblyHall(kit, 1.88, 70.328, 18, 9, 10);
-  const rooms = [];
-  for (const p of floor.polygons) {
-    if (
-      id === "mp-1" &&
-      floor.id === "mp-1-floor2" &&
-      ["А-61", "А-63"].includes(p.label)
-    )
-      continue;
-    const shape = areas.get(p.id);
-    if (shape?.holes?.length) continue;
-    const layout = studySpace(p);
-    if (!layout) continue;
-    desks(kit, p, layout);
+  const rooms = [],
+    lectures = [];
+  const obstacles = classroomObstacles(floor);
+  const details = classroomDetails(kit);
+  for (const [index, p] of floor.polygons.entries()) {
+    const kind = classroomKind(p, floor);
+    const shape = shapes[index];
+    if (!kind || !shape?.points?.length) continue;
+    const plan = classroomPlan(p, shape, obstacles(shape.points), kind);
+    if (!plan) continue;
+    furnish(kit, details, p, plan);
     rooms.push(p.id);
+    if (plan.hall) lectures.push(p.id);
   }
   // Pool the small lobby fixtures with the other furniture. Separate
   // surfaces and seasonal groups still keep independent visibility.
   const v86 =
     id === "v-86" ? createV86Interior(floor, flatGeometry, kit) : null;
-  const group = kit.finish();
+  const group = details.finish();
   for (const finish of finishes) group.add(finish);
   if (v86?.children.length) group.add(v86);
   group.userData = {
     approximate: true,
     roomIds: rooms,
+    lectureIds: lectures,
     furnitureStatus: "schematic-arrangement-not-surveyed",
     routingStatus: "display-only",
   };

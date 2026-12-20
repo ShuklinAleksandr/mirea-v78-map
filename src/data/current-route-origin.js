@@ -9,7 +9,7 @@ import {
 } from "./sports-passage.js";
 import { withPirogovskayaPlan } from "./pirogovskaya-navigation.js";
 import { isCurrentUserLocation } from "./user-location.js";
-import { getHallAdjacencyView } from "../map/hall-adjacency.js";
+import { getObservedFloorView } from "../map/hall-adjacency.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import {
@@ -180,7 +180,7 @@ export function attachCurrentRouteEndpoint(
   sourceFloor = sportsPinFloor(sourceFloor, walkingFloors);
   const floor = withPirogovskayaPlan(
     withLibraryPassageFloor(
-      getHallAdjacencyView(withSportsJunction(sourceFloor)),
+      getObservedFloorView(withSportsJunction(sourceFloor)),
     ),
   );
   const walkAreas =
