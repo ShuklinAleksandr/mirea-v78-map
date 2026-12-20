@@ -1,3 +1,4 @@
+import { createRooftopDetails } from "./rooftop-details.js";
 import { addSkylight } from "./shed-skylights.js";
 import { finishMembrane } from "./site-finish.js";
 import { cladStone } from "./facade-finishes.js";
@@ -394,6 +395,8 @@ export function createExterior(
     underside.name = "Elevated connections · underside";
     underside.userData.exteriorRole = "underside";
   }
+  if (facades && hall?.campusId === "v-78")
+    group.add(createRooftopDetails(photoDetail));
   const parapets = [];
   if (facades)
     addRibbonWindows(group, facadeBands, {

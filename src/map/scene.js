@@ -46,6 +46,7 @@ import {
 } from "./campus-grounds.js";
 import { applySceneLighting } from "./scene-light.js";
 import campusSites from "../data/campus-sites.json" with { type: "json" };
+import { setRooftopWinter } from "./rooftop-details.js";
 import { createExterior } from "./exterior.js";
 import { fourthFloorWings, planWings } from "./physical-floor.js";
 import { createCampusInterior } from "./campus-interior.js";
@@ -1686,6 +1687,8 @@ export class AtlasScene {
           object.visible = Boolean(this.winterTheme);
         if (object.userData.groundsSeason === "summer")
           object.visible = !this.winterTheme;
+        if (object.userData.exteriorRole === "rooftop-equipment")
+          setRooftopWinter(object, Boolean(this.winterTheme));
         const snowRoof =
           this.winterTheme &&
           this.mode === "overview" &&
