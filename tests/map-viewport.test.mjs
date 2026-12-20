@@ -6,6 +6,7 @@ import {
   measuredLandscapePadding,
   measuredPortraitPadding,
   portraitMapPadding,
+  shouldFocusRouteInput,
 } from "../src/ui/map-viewport.js";
 
 import { toolPlacement } from "../src/ui/map-tools.js";
@@ -17,6 +18,36 @@ const rect = (left, top, width, height) => ({
   height,
   right: left + width,
   bottom: top + height,
+});
+
+test("the route editor keeps origin shortcuts in reach after tapping on a wide screen", () => {
+  const tablet = {
+    matchMedia: (query) => ({ matches: query === "(pointer: coarse)" }),
+  };
+  for (const pointerType of ["touch", "pen", "mouse", undefined])
+    assert.equal(
+      shouldFocusRouteInput({ pointerType, detail: 1 }, tablet),
+      false,
+    );
+  assert.equal(shouldFocusRouteInput({ detail: 0 }, tablet), true);
+  const laptop = { innerWidth: 1280, innerHeight: 800 };
+  assert.equal(
+    shouldFocusRouteInput({ pointerType: "mouse", detail: 1 }, laptop),
+    true,
+  );
+  assert.equal(shouldFocusRouteInput({ detail: 1 }, laptop), true);
+  assert.equal(
+    shouldFocusRouteInput({ pointerType: "touch", detail: 1 }, laptop),
+    false,
+  );
+  for (const [innerWidth, innerHeight] of [
+    [420, 912],
+    [912, 420],
+  ])
+    assert.equal(
+      shouldFocusRouteInput({ detail: 1 }, { innerWidth, innerHeight }),
+      false,
+    );
 });
 
 test("a collapsed landscape search frees map width and the vertical floor rail does not consume map height", () => {

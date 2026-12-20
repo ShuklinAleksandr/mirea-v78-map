@@ -43,6 +43,21 @@ const routeSizes = [
   [701, 640],
 ];
 
+export async function revealMapControlsOnIdle(page) {
+  // Screenshots and software WebGL can take longer than the six-second
+  // timeout. Use the same accessible action as a keyboard user, then
+  // still require the real control to be stable and hittable.
+  await page.addLocatorHandler(
+    page.locator("#map-hud-reveal:not([hidden])"),
+    async (reveal) => {
+      await reveal.press("Enter");
+      await page.waitForFunction(
+        () => document.body.dataset.mapHudHidden !== "true",
+      );
+    },
+  );
+}
+
 async function visit(
   browser,
   url,
@@ -51,8 +66,9 @@ async function visit(
   axePath,
   test,
   motion = "reduce",
+  touchscreen = width <= 700,
 ) {
-  const touch = width <= 700 && browser.browserType().name() !== "firefox";
+  const touch = touchscreen && browser.browserType().name() !== "firefox";
   const page = await browser.newPage({
     viewport: { width, height },
     reducedMotion: motion,
@@ -63,18 +79,7 @@ async function visit(
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(15000);
   await page.addInitScript({ path: axePath });
-  // On slow renderers the mobile controls may time out between navigation
-  // and a tap. Activate the existing accessible reveal button, then keep
-  // Playwright's normal hit testing and stability checks for the real tap.
-  await page.addLocatorHandler(
-    page.locator("#map-hud-reveal:not([hidden])"),
-    async (reveal) => {
-      await reveal.press("Enter");
-      await page.waitForFunction(
-        () => document.body.dataset.mapHudHidden !== "true",
-      );
-    },
-  );
+  await revealMapControlsOnIdle(page);
   const press = (selector) =>
     touch
       ? page.locator(selector).first().tap()
@@ -609,11 +614,70 @@ export async function checkCampusFeedback(
   await checkCategories(browser, url, axePath, accessibility, extended);
   await checkOrigin(browser, url, axePath, accessibility, extended);
   await checkFloorAndRecovery(browser, url, axePath, accessibility);
+  await checkTabletRouteStart(browser, url, axePath);
   if (extended) {
     await checkFood(browser, url, axePath, accessibility);
     await checkLongSearch(browser, url, axePath, accessibility);
     await checkZoom(browser, url, axePath);
     await checkPlanWing(browser, url, axePath);
+  }
+}
+
+// On an iPad the desktop sidebar is visible, but focusing a text box can
+// open the system keyboard and replace the quick origin buttons with a list.
+export async function checkTabletRouteStart(browser, url, axePath) {
+  const hash =
+    "campus=v-78&view=floor&projection=3d&floor=v-78-floor1&room=v-78-vending-i";
+  const onTouch = browser.browserType().name() !== "firefox";
+  for (const touchscreen of onTouch ? [true, false] : [false]) {
+    await visit(
+      browser,
+      url,
+      hash,
+      [1032, 1244],
+      axePath,
+      async (page, press) => {
+        await page.waitForSelector("#room-to");
+        await press("#room-to");
+        await page.waitForSelector("#route-use-entrance");
+        assert.equal(
+          await page.evaluate(
+            () => document.activeElement?.id === "route-from",
+          ),
+          !touchscreen,
+          "touch must leave quick actions available, mouse should focus the origin",
+        );
+        if (touchscreen) {
+          await press("#route-use-entrance");
+          await page.waitForSelector("#route-choice-dialog[open]");
+          assert.equal(
+            await page.locator("#route-choice-list button").count(),
+            2,
+          );
+          await page.goto(
+            url + "#campus=v-86&projection=building&view=overview",
+          );
+          await page.waitForFunction(
+            () => window.__atlas?.state?.campus?.id === "v-86",
+          );
+          await press("#route-open");
+          await page.waitForSelector("#route-to");
+          assert.equal(
+            await page.evaluate(
+              () => document.activeElement?.tagName === "INPUT",
+            ),
+            false,
+          );
+          await press("#route-to");
+          assert.equal(
+            await page.evaluate(() => document.activeElement?.id),
+            "route-to",
+          );
+        }
+      },
+      "reduce",
+      touchscreen,
+    );
   }
 }
 

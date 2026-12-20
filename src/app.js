@@ -84,6 +84,7 @@ import { pickLocationSurface } from "./map/location-view.js";
 import { getBuildingFloorView } from "./map/building-view.js";
 import {
   viewportLayout,
+  shouldFocusRouteInput,
   landscapeMapPadding,
   portraitMapPadding,
   desktopMapPadding,
@@ -1244,7 +1245,7 @@ function selectRoom(room, focus = true) {
         }
       };
     if (canRoute)
-      $("#room-to").onclick = () => {
+      $("#room-to").onclick = (event) => {
         if (
           !routes.getEndpoints().from &&
           (viewportLayout() !== "desktop" ||
@@ -1253,7 +1254,7 @@ function selectRoom(room, focus = true) {
           routes.useCurrentLocation?.({ open: false, quiet: true });
         const hasOrigin = Boolean(routes.getEndpoints().from);
         const focusOrigin =
-          viewportLayout() === "desktop" ||
+          shouldFocusRouteInput(event) ||
           !campusEntrance(state.campus.id, state.search);
         routes.setEndpoint("to", entry || indexed, {
           open: !hasOrigin,

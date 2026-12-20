@@ -10,6 +10,7 @@ import { icon } from "./icons.js";
 import { shareView } from "./experience.js";
 import {
   viewportLayout,
+  shouldFocusRouteInput,
   landscapeMapPadding,
   portraitMapPadding,
   desktopMapPadding,
@@ -164,12 +165,12 @@ export function bindRoutes({
     if (to) build();
   };
   $("#route-back-search").onclick = () => experience.openSearch();
-  $("#route-open").onclick = () => {
+  $("#route-open").onclick = (event) => {
     panel(true);
     experience.expand(!route);
     if (campusHasRoutes(state.campus?.id) && !route && (!from || !to)) {
       const key = to ? "from" : "to";
-      if (viewportLayout() === "desktop") focusEndpoint(key);
+      if (shouldFocusRouteInput(event)) focusEndpoint(key);
       else candidates(key);
     }
   };

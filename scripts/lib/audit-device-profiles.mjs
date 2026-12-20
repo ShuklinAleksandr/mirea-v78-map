@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { devices } from "playwright-core";
 import { assertV78Approach } from "./audit-entry-view.mjs";
 import { checkControlLayout } from "./audit-control-layout.mjs";
-import { checkCategoryPins } from "./audit-campus-feedback.mjs";
+import {
+  checkCategoryPins,
+  revealMapControlsOnIdle,
+} from "./audit-campus-feedback.mjs";
 
 // Use Playwright's browser viewport, DPR, touch emulation and UA for each
 // variant. Keep covers and inner screens as separate profiles.
@@ -270,6 +273,7 @@ async function inspect(page, stage) {
   assert.deepEqual(issues, [], stage + " " + issues.join(", "));
 }
 async function throughProfile(page, url, name, theme, check) {
+  await revealMapControlsOnIdle(page);
   const open = async (hash) => {
     // Opening the next deep link changes the hash first. The app reloads
     // the document, so readiness belongs to that new document only.
