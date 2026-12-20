@@ -71,6 +71,66 @@ async function inspect(page, stage) {
       }
       if (document.documentElement.scrollWidth > innerWidth + 1)
         errors.push("horizontal scroll");
+      if (stage === "route") {
+        const { scene } = window.__atlas;
+        const rect = scene.renderer.domElement.getBoundingClientRect();
+        const endpoints = scene.routeLayer.labels;
+        if (endpoints.length !== 2) errors.push("missing route endpoints");
+        for (const {
+          point: [x, z],
+          text,
+        } of endpoints) {
+          const point = scene.camera.position
+            .clone()
+            .set(x, 0.55, z)
+            .project(scene.camera);
+          const hit = document.elementFromPoint(
+            ((point.x + 1) * rect.width) / 2 + rect.x,
+            ((1 - point.y) * rect.height) / 2 + rect.y,
+          );
+          if (
+            !hit ||
+            Math.abs(point.z) >= 1 ||
+            hit.closest("button,.sidebar,.route-guidance-dock,.map-tools")
+          )
+            errors.push("route endpoint obscured: " + text);
+        }
+        const dock = document.getElementById("route-guidance-dock");
+        if (dock.scrollWidth > dock.clientWidth + 1)
+          errors.push("route dock scrolls horizontally");
+        if (innerWidth < 520 || innerWidth <= innerHeight) {
+          const bounds = dock.getBoundingClientRect();
+          for (const id of [
+            "route-dock-next",
+            "route-dock-details",
+            "route-dock-close",
+          ]) {
+            const button = document.getElementById(id);
+            const r = button.getBoundingClientRect();
+            if (
+              r.height < 43.99 ||
+              r.width < 43.99 ||
+              r.bottom > bounds.bottom + 0.5 ||
+              r.top < bounds.top - 0.5 ||
+              !button.contains(
+                document.elementFromPoint(
+                  r.x + r.width / 2,
+                  r.y + r.height / 2,
+                ),
+              )
+            )
+              errors.push(id + " clipped in route preview");
+          }
+        }
+      }
+      if (
+        stage === "walk" &&
+        window.__atlas.scene.roomLabels.some(
+          ({ kind, el }) =>
+            kind === "stair-action" && el.getClientRects().length,
+        )
+      )
+        errors.push("unrelated stair actions on a same-floor walk");
       if (stage === "floor") {
         const { scene } = window.__atlas;
         const viewport = scene.renderer.domElement.getBoundingClientRect();
@@ -260,6 +320,34 @@ async function throughProfile(page, url, name, theme, check) {
   await tap("#route-pick-origin");
   await page.waitForSelector("#location-pick-banner");
   await check("pick");
+
+  // The final tap changes the tool column from one button to four. Check
+  // the first layout after arrival, not a delayed screenshot once it settles.
+  await open(
+    "campus=v-86&projection=3d&view=floor&floor=v-86-floor1&from=v-86--floor-3--2ni&to=v-86-vending-k",
+  );
+  await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+  const steps = await page.evaluate(
+    () => window.__atlas.routes.getRoute().steps,
+  );
+  assert.ok(steps.length && steps.every(({ kind }) => kind !== "stairs"));
+  await page.waitForSelector("#route-dock-next");
+  await check("route");
+  await tap("#route-dock-next");
+  await page.waitForFunction(
+    () => document.body.dataset.routeNavigation === "true",
+  );
+  await check("walk");
+  for (const index of steps.keys()) {
+    if (index) await checkControlLayout(page, "step " + (index + 1));
+    assert.match(
+      await page.textContent("#route-dock-meta"),
+      new RegExp("шаг " + (index + 1) + " из " + steps.length, "i"),
+    );
+    await tap("#route-dock-next");
+  }
+  await page.waitForFunction(() => !window.__atlas.routes.getRoute());
+  await check("arrived");
 }
 
 export async function checkDeviceProfiles(browser, engine, url) {

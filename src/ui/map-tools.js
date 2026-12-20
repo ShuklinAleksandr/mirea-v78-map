@@ -106,7 +106,17 @@ export function bindMapTools(onChange) {
   shell.append(inset);
   const resize = new ResizeObserver(queue);
   resize.observe(inset);
-  const changes = new MutationObserver(queue);
+  let navigating = document.body.dataset.routeNavigation === "true";
+  const changes = new MutationObserver(() => {
+    const next = document.body.dataset.routeNavigation === "true";
+    if (next === navigating) return queue();
+    navigating = next;
+    // Guidance swaps four buttons for one. The scene may already have a
+    // frame queued, so move the controls before it projects room labels.
+    // Keep frequent progress and resize notifications batched as usual.
+    if (frame) cancelAnimationFrame(frame);
+    refresh();
+  });
   for (const node of [...panes, shell, settings, picker, entrance]) {
     if (!node) continue;
     resize.observe(node);

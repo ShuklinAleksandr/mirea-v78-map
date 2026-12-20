@@ -108,6 +108,17 @@ test("a 512×300 route uses the free space between controls when the dock meets 
   assert.deepEqual(padding, { left: 214, right: 84, top: 16, bottom: 188 });
 });
 
+test("a Flip cover frames a route to the left of the horizontal controls", () => {
+  const padding = measuredPortraitPadding(322, 308, {
+    top: rect(8, 8, 94, 44),
+    settings: rect(268, 8, 44, 44),
+    tools: rect(124, 80, 188, 44),
+    floorPicker: rect(110, 8, 78, 44),
+    dock: rect(8, 130, 306, 170),
+  });
+  assert.deepEqual(padding, { left: 16, right: 210, top: 64, bottom: 190 });
+});
+
 test("portrait camera fits above the actual open card, route dock or point confirmation", () => {
   assert.deepEqual(
     measuredPortraitPadding(380, 844, {

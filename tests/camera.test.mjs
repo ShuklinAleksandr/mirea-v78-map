@@ -1288,6 +1288,39 @@ test("the full floor stays large, centred and inside the controls, including aft
   }
 });
 
+test("a route preview respects a late toolbar reflow without taking over a walk or a manual zoom", () => {
+  const view = cameraHarness();
+  const bounds = [10, 30, 45, 70];
+  const pad = { left: 16, right: 210, top: 64, bottom: 190 };
+  const previous = { ...pad, right: 116 };
+  const calls = [];
+  Object.assign(view, {
+    mode: "floor",
+    route: {},
+    guidanceAnchor: new THREE.Vector3(),
+    lastBounds: bounds,
+    lastFitPadding: previous,
+    lastFitOptions: null,
+    callbacks: { getViewportPadding: () => pad },
+    fit(...args) {
+      calls.push(args);
+      this.lastFitPadding = args[2];
+    },
+  });
+  view.refreshAutomaticFrame();
+  view.refreshAutomaticFrame();
+  assert.deepEqual(calls, [[bounds, false, pad, null]]);
+  for (const key of ["manualCamera", "routeOverview", "navigationMode"]) {
+    view.lastFitPadding = previous;
+    view[key] = true;
+    view.refreshAutomaticFrame();
+    view[key] = false;
+  }
+  view.guidanceAnchor = null;
+  view.refreshAutomaticFrame();
+  assert.equal(calls.length, 1);
+});
+
 test("late tool reflow after a Fold cover rotation corrects the exterior once and preserves user intent", () => {
   const view = cameraHarness();
   const bounds = [-90, -28, 90, 28];

@@ -38,6 +38,9 @@
 [data-interface="next"] .route-dock-close {
   top: 38px;
 }
+.route-dock-summary {
+  display: contents;
+}
 [data-interface="next"] .route-dock-instruction {
   font-size: 20px;
   line-height: 1.3;
@@ -223,9 +226,8 @@
   }
 }
 
-/* Keep route map tools in the second row, beside the floor picker.
-   Long instructions and enlarged text scroll inside the dock, leaving room
-   for the floor picker and for dragging the map. */
+/* Keep the start and edit buttons on screen, even on a foldable cover.
+   The route summary scrolls in its own row so controls never cover it. */
 @media (width < 520px), (max-width: 700px) and (orientation: portrait) {
   [data-interface] .route-guidance-dock {
     max-height: min(
@@ -239,15 +241,59 @@
     flex-wrap: wrap;
     min-width: 0;
   }
+  [data-interface="next"] [data-route-navigation="false"] .route-guidance-dock {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px;
+    grid-template-rows: auto minmax(36px, 1fr) auto;
+    padding: 6px 12px 12px;
+    gap: 8px;
+  }
   [data-interface="next"] [data-route-navigation="false"] .route-dock-open {
+    grid-column: 1 / 3;
+    justify-content: flex-start;
+    padding-inline: 0;
+    gap: 6px;
     min-height: 44px;
     overflow-wrap: anywhere;
   }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-header {
+    grid-column: 3 / -1;
+    gap: 4px;
+    text-align: right;
+  }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-summary {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    align-self: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    overflow-wrap: anywhere;
+  }
+  [data-interface="next"]
+    [data-route-navigation="false"]
+    .route-dock-instruction {
+    display: block;
+    font-size: clamp(16px, 4.7vw, 20px);
+  }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-note {
+    margin-top: 5px;
+  }
   [data-interface="next"] [data-route-navigation="false"] .route-dock-controls {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    background: var(--paper);
+    grid-column: 1 / 3;
+  }
+  [data-interface="next"]
+    [data-route-navigation="false"]
+    .route-dock-secondary {
+    grid-column: 3 / -1;
+  }
+  [data-interface="next"]
+    [data-route-navigation="false"]
+    :is(.route-dock-details, .route-dock-next) {
+    min-width: 0;
+    padding-inline: 6px;
+    overflow-wrap: anywhere;
   }
   [data-interface="next"] [data-route-navigation="true"] .route-guidance-dock {
     display: grid;
@@ -362,6 +408,38 @@
   }
   [data-interface="next"] [data-route-navigation="true"] .route-dock-next span {
     min-width: 0;
+  }
+}
+
+@media (width < 380px), (width < 520px) and (height < 460px) {
+  [data-interface="next"] [data-route-navigation="false"] .route-guidance-dock {
+    padding: 4px 8px 8px;
+    gap: 4px 6px;
+  }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-open {
+    grid-column: 1;
+    justify-content: center;
+  }
+  [data-interface="next"]
+    [data-route-navigation="false"]
+    .route-dock-open::before,
+  [data-interface="next"]
+    [data-route-navigation="false"]
+    .route-dock-open
+    span {
+    display: none;
+  }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-open svg {
+    display: block;
+    transform: rotate(180deg);
+  }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-header {
+    grid-column: 2 / -1;
+    text-align: center;
+  }
+  [data-interface="next"] [data-route-navigation="false"] .route-dock-note {
+    margin-top: 2px;
+    font-size: 11px;
   }
 }
 

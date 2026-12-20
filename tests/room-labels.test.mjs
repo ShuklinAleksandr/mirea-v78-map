@@ -311,6 +311,51 @@ function badge(kind, id, x, z, text = id) {
   };
 }
 
+test("a route name near the zoom buttons stays anchored to its endpoint", () => {
+  const view = labelHarness(true, 320, 568);
+  const anchor = (x, y) => {
+    const p = new THREE.Vector3(x / 160 - 1, 1 - y / 284, 0).unproject(
+      view.camera,
+    );
+    return [p.x, p.z];
+  };
+  const label = badge(
+    "route",
+    "route-1",
+    ...anchor(211, 218),
+    "К-119 · Туалет М",
+  );
+  label.offsetY = -24;
+  label.boxWidth = 115;
+  label.boxHeight = 24;
+  view.roomLabels = [label];
+  view.labelObstacles = [
+    {
+      getBoundingClientRect: () => ({ x: 266, y: 188, width: 44, height: 192 }),
+    },
+  ];
+  view.updateLabels();
+  assert.equal(label.el.style.display, "block");
+  assert.ok(label.screenX + 115 / 2 < 266);
+  assert.ok(Math.abs(label.screenX - 211) < 115 / 2);
+  assert.ok(Math.abs(label.screenY - 194) < 1);
+  view.labelObstacles = [];
+  view.updateLabels();
+  assert.ok(Math.abs(label.screenX - 211) < 1);
+  const [outsideX, outsideZ] = anchor(160, -4);
+  label.position.set(outsideX, 0, outsideZ);
+  view.updateLabels();
+  assert.equal(label.el.style.display, "none");
+  label.position.set(0, 0, 0);
+  view.labelObstacles = [
+    {
+      getBoundingClientRect: () => ({ x: 0, y: 200, width: 320, height: 180 }),
+    },
+  ];
+  view.updateLabels();
+  assert.equal(label.el.style.display, "none");
+});
+
 test("tablet stair names move clear of the desktop help button and return when it is hidden", (t) => {
   const view = labelHarness(true, 1024, 768);
   view.camera.zoom = 10;

@@ -969,9 +969,11 @@ export function bindRoutes({
       ${nextInterface ? `<button type="button" id="route-dock-open" class="route-dock-open" aria-label="Открыть маршрут и поиск" aria-controls="sheet-content">${icon("down", 18)}<span>Маршрут и поиск</span></button>` : ""}
       <div class="route-dock-header"><small class="route-dock-meta" id="route-dock-meta"></small><button type="button" class="route-dock-close icon-button" id="route-dock-close" aria-label="Закрыть маршрут">${icon("close", 18)}</button></div>
       ${nextInterface ? '<span class="next-route-symbol" id="route-dock-symbol" aria-hidden="true"></span>' : ""}
-      <strong class="route-dock-instruction" id="route-dock-instruction" aria-live="polite"></strong>
-      ${nextElements}
-      <small class="route-dock-note" id="route-dock-note">Путь по карте · расстояние и время приблизительные</small>
+      <div class="route-dock-summary">
+        <strong class="route-dock-instruction" id="route-dock-instruction" aria-live="polite"></strong>
+        ${nextElements}
+        <small class="route-dock-note" id="route-dock-note">Расстояние и время приблизительные</small>
+      </div>
       ${nextInterface ? '<button type="button" id="route-dock-context" class="route-dock-context primary-button" hidden></button>' : ""}
       <div class="route-dock-controls" role="group" aria-label="Шаги маршрута">
         <button type="button" class="route-dock-previous" id="route-dock-previous" aria-label="Предыдущий шаг" title="Предыдущий шаг">${nextInterface ? icon("arrow", 18) : ""}<span>Назад</span></button>

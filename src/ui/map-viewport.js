@@ -79,6 +79,18 @@ export function measuredPortraitPadding(width, height, rectangles) {
     bottom: Math.max(16, ...bottom.map((rect) => height - rect.top + 12)),
   };
   if (toolsOnLeft && visible("dock")) {
+    // On a very short cover screen the right-hand controls become a row.
+    // The remaining map is to their left, not below the entire row.
+    if (tools.right > width * 0.75 && tools.left - 28 >= width / 4) {
+      const top = Math.max(
+        64,
+        ...[...firstRow, floorPicker]
+          .filter((r) => r && r.left < tools.left)
+          .map((r) => r.bottom + 12),
+      );
+      if (top < padding.top && top < height - padding.bottom)
+        return { ...padding, top, right: width - tools.left + 12 };
+    }
     // At high zoom in a low window the dock can reach the second row. Fit
     // between the left and right controls if that leaves more visible map.
     const controls = [...top, floorPicker].filter(Boolean);
