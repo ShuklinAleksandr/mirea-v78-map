@@ -1314,7 +1314,7 @@ $("#fit").onclick = () => {
   );
 };
 $("#zoom-in").onclick = () => scene.zoom(0.75);
-$("#zoom-out").onclick = () => scene.zoom(1.33);
+$("#zoom-out").onclick = () => scene.zoom(1 / 0.75);
 $("#labels").onchange = () => {
   scene.labelsOn = $("#labels").checked;
   scene.invalidate();

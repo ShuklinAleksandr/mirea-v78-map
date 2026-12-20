@@ -178,6 +178,42 @@ async function throughProfile(page, url, name, theme, check) {
       window.__atlas.state.campus.id === "s-20",
   );
   await check("building");
+  const rotate = [
+    "Pixel 10 Pro XL",
+    "Galaxy S24",
+    "Galaxy Z Fold 7 Cover",
+    "iPhone 17 Pro Max",
+    "iPhone Air",
+    "iPad Pro 11",
+  ].includes(name);
+  if (rotate) {
+    await tap("#zoom-in");
+    await tap("#zoom-out");
+    await ready(page);
+    assert.equal(
+      await page.evaluate(() => window.__atlas.scene.manualCamera),
+      false,
+      "opposite taps must restore automatic framing",
+    );
+    await page.setViewportSize(devices[name + " landscape"].viewport);
+    await page.waitForFunction(
+      () => window.__atlas.scene.viewportWidth === innerWidth,
+    );
+    await check("rotated building");
+    const distance = () =>
+      page.evaluate(() => window.__atlas.scene.cameraViewDistance());
+    const automatic = await distance();
+    await tap("#fit");
+    await ready(page);
+    assert.ok(
+      Math.abs(automatic / (await distance()) - 1) < 0.02,
+      "rotation should fit the same building as the full view button",
+    );
+    await page.setViewportSize(devices[name].viewport);
+    await page.waitForFunction(
+      () => window.__atlas.scene.viewportWidth === innerWidth,
+    );
+  }
   await open("campus=v-78&view=floor&floor=v-78-floor2&projection=3d");
   await page.waitForFunction(
     () => window.__atlas.state.floor?.id === "v-78-floor2",
@@ -190,16 +226,7 @@ async function throughProfile(page, url, name, theme, check) {
     () => window.__atlas.state.selected?.id === "v-78--floor-2--9yb",
   );
   await check("room");
-  if (
-    [
-      "Pixel 10 Pro XL",
-      "Galaxy S24",
-      "Galaxy Z Fold 7 Cover",
-      "iPhone 17 Pro Max",
-      "iPhone Air",
-      "iPad Pro 11",
-    ].includes(name)
-  ) {
+  if (rotate) {
     for (const [stage, key] of [
       ["rotated", name + " landscape"],
       ["restored", name],

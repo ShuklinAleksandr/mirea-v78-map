@@ -518,6 +518,7 @@ export class AtlasScene {
     this.invalidate();
   }
   beginMapInteraction() {
+    this.buttonZoomOrigin = null;
     this.manualCamera = true;
     this.routeCameraPaused = true;
     this.transition = null;
@@ -557,6 +558,7 @@ export class AtlasScene {
     if (rebuild && plan && (this.routeOverview || this.buildingOverview))
       this.setRouteOverview(false);
     if (plan === this.plan) return;
+    this.buttonZoomOrigin = null;
     this.transition = null;
     const target = this.controls.target.clone(),
       distance = this.cameraViewDistance();
@@ -3596,6 +3598,7 @@ export class AtlasScene {
         (this.planCamera.top - this.planCamera.bottom) / (2 * limit * tangent);
   }
   fit(bounds = null, animate = true, padding = null, options = null) {
+    this.buttonZoomOrigin = null;
     this.manualCamera = false;
     // Floor/building changes and «Показать целиком» need the same clear map
     // area as a room focus. Otherwise a long wing fits behind the sidebar.
@@ -3870,6 +3873,7 @@ export class AtlasScene {
     this.moveCamera(position, target, false);
   }
   moveCamera(position, target, animate = true) {
+    this.buttonZoomOrigin = null;
     this.invalidate();
     // A repeated fit still needs one frame for the new floor/selection, but an
     // unchanged camera must not keep rendering a 650 ms stationary tween.
@@ -3892,7 +3896,26 @@ export class AtlasScene {
     };
   }
   zoom(factor) {
+    // Consecutive taps are discrete steps, even midway through the tween.
+    // Remember only an untouched overview. Going back to that exact scale
+    // should restore its automatic fit on rotation, never undo a pan/pinch.
+    const pending = this.transition?.buttonZoom ? this.transition : null;
+    const distance = pending
+      ? pending.to.distanceTo(pending.toTarget)
+      : this.cameraViewDistance();
+    const origin =
+      this.buttonZoomOrigin ??
+      (!this.manualCamera &&
+      (!this.transition || pending) &&
+      this.lastBounds &&
+      this.lastFitOptions?.campusView &&
+      !this.route &&
+      !this.streetApproach &&
+      !this.placeMap?.active
+        ? distance
+        : null);
     this.beginMapInteraction();
+    let next;
     if (this.plan) {
       this.camera.zoom = THREE.MathUtils.clamp(
         this.camera.zoom / factor,
@@ -3901,20 +3924,25 @@ export class AtlasScene {
       );
       this.camera.updateProjectionMatrix();
       this.invalidate();
-      return;
-    }
-    const delta = this.camera.position.clone().sub(this.controls.target);
-    delta.setLength(
-      THREE.MathUtils.clamp(
-        delta.length() * factor,
+      next = this.cameraViewDistance();
+    } else {
+      next = THREE.MathUtils.clamp(
+        distance * factor,
         this.controls.minDistance,
         this.controls.maxDistance,
-      ),
-    );
-    this.moveCamera(
-      this.controls.target.clone().add(delta),
-      this.controls.target.clone(),
-    );
+      );
+      const delta = (pending?.to || this.camera.position)
+        .clone()
+        .sub(this.controls.target)
+        .setLength(next);
+      this.moveCamera(
+        this.controls.target.clone().add(delta),
+        this.controls.target.clone(),
+      );
+      if (this.transition) this.transition.buttonZoom = true;
+    }
+    if (origin && Math.abs(next / origin - 1) < 1e-6) this.manualCamera = false;
+    else this.buttonZoomOrigin = origin;
   }
   togglePlan() {
     this.setProjection(!this.plan, { fit: true });

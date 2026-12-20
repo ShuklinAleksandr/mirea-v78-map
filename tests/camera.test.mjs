@@ -395,6 +395,53 @@ test("2D zoom buttons change orthographic magnification without moving the camer
   assert.ok(view.camera.zoom < oldZoom / 0.75);
 });
 
+for (const plan of [false, true]) {
+  test(`${plan ? "2D" : "3D"}: reversing zoom buttons restores automatic framing until a pan`, () => {
+    for (const reducedMotion of [false, true]) {
+      const view = cameraHarness();
+      if (plan) view.setProjection(true);
+      view.reducedMotion = reducedMotion;
+      view.lastBounds = [-70, -35, 70, 35];
+      view.lastFitOptions = { campusView: {} };
+      const distance = view.cameraViewDistance();
+      const finalDistance = () =>
+        view.transition
+          ? view.transition.to.distanceTo(view.transition.toTarget)
+          : view.cameraViewDistance();
+      view.zoom(0.75);
+      view.zoom(0.75);
+      assert.ok(Math.abs(finalDistance() - distance * 0.75 ** 2) < 1e-6);
+      view.zoom(1 / 0.75);
+      assert.ok(view.manualCamera);
+      view.zoom(1 / 0.75);
+      assert.ok(Math.abs(finalDistance() - distance) < 1e-6);
+      assert.equal(view.manualCamera, false);
+
+      view.zoom(0.75);
+      view.beginMapInteraction();
+      view.zoom(1 / 0.75);
+      assert.equal(view.manualCamera, true);
+    }
+  });
+}
+
+test("a clamped zoom or a selected room does not become an automatic overview", () => {
+  const view = cameraHarness();
+  view.reducedMotion = true;
+  view.lastBounds = [-30, -40, 30, 40];
+  view.lastFitOptions = { campusView: {} };
+  view.controls.minDistance = view.cameraViewDistance() * 0.9;
+  view.zoom(0.75);
+  view.zoom(1 / 0.75);
+  assert.equal(view.manualCamera, true);
+  view.manualCamera = false;
+  view.lastFitOptions = null;
+  view.moveCamera(view.camera.position, view.controls.target, false);
+  view.zoom(1 / 0.75);
+  view.zoom(0.75);
+  assert.equal(view.manualCamera, true);
+});
+
 test("both nearby main stair directions stay visible and the active route replaces only its duplicate", () => {
   const floor = JSON.parse(
     readFileSync(
