@@ -14,11 +14,33 @@ export function firGeometry(detail, snowCaps = true, capsOnly = false) {
   const tint = new THREE.Color();
   function face(a, b, c, color, isSnow = false) {
     if (capsOnly && !isSnow) return;
-    tint.setHex(color);
+    let index = 0;
     for (const p of [a, b, c]) {
+      tint.setHex(Array.isArray(color) ? color[index++] : color);
       positions.push(p.x, p.y, p.z);
       colors.push(tint.r, tint.g, tint.b);
     }
+  }
+  // Drift along the outer edges of individual boughs, thickest near
+  // the curled tips. Tint the inner edge green in the shade of the tier above.
+  function deposit(ridge, edge, tip, reach, left) {
+    const crest = ridge.clone().lerp(tip, 0.62 - 0.54 * reach);
+    const corner = ridge.clone().lerp(edge, 0.85);
+    const middle = ridge.clone().lerp(tip, 0.82 + 0.14 * reach);
+    const side = edge.clone().lerp(tip, 0.08 + 0.35 * (1 - reach));
+    const lip = middle.clone().lerp(tip, 0.45);
+    crest.y += 0.014;
+    corner.y += 0.022;
+    middle.y += 0.077;
+    side.y += 0.051;
+    lip.y += 0.013;
+    const dark = 0x376f66;
+    const light = left ? 0xc1dae2 : 0xe1ecf3;
+    const coat = (a, b, c, x, y, z) =>
+      face(a, left ? c : b, left ? b : c, left ? [x, z, y] : [x, y, z], true);
+    coat(crest, corner, middle, dark, 0x86a9ab, light);
+    coat(middle, corner, side, light, 0x86a9ab, light);
+    coat(middle, side, lip, light, light, 0x86a5a9);
   }
   const rings = detail ? 9 : 6;
   const branches = detail ? 14 : 10;
@@ -35,7 +57,12 @@ export function firGeometry(detail, snowCaps = true, capsOnly = false) {
       const angle = i * step + k * 0.41;
       const left = polar(angle - step / 2, radius * 0.85, y + 0.21);
       const right = polar(angle + step / 2, radius * 0.85, y + 0.21);
-      const tip = polar(angle, radius, y);
+      const scatter = Math.sin(i * 8.13 + k * 2.65);
+      const tip = polar(
+        angle,
+        radius * (0.936 + 0.064 * scatter),
+        y + 0.124 * scatter,
+      );
       const ridge = tip.clone().lerp(apex, 0.43);
       ridge.y += 0.09;
       const shades = [0x175648, 0x216958, 0x29725b, 0x1f604a];
@@ -46,19 +73,10 @@ export function firGeometry(detail, snowCaps = true, capsOnly = false) {
       face(ridge, tip, left, 0x28624d);
       face(tip, right, underside, 0x164438);
       face(left, tip, underside, 0x164438);
-      if (snowCaps && (k + i) % 3 !== 0) {
-        const snow = ridge.clone().lerp(tip, 0.65);
-        snow.y += 0.05;
-        const cap = ridge.clone();
-        cap.y += 0.05;
-        const edge = ridge.clone().lerp(right, 0.65);
-        edge.y += 0.06;
-        face(cap, edge, snow, 0xe0f0f3, true);
-        if (capsOnly && (i + k) % 2 === 0) {
-          const leftEdge = ridge.clone().lerp(left, 0.52);
-          leftEdge.y += 0.04;
-          face(cap, snow, leftEdge, 0xc0d5e7, true);
-        }
+      if (snowCaps) {
+        const reach = 0.25 + 0.73 * (0.5 + 0.5 * Math.sin(i * 15.1 + k * 1.72));
+        deposit(ridge, right, tip, reach, false);
+        deposit(ridge, left, tip, reach, true);
       }
     }
   }
