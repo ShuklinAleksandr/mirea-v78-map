@@ -7,7 +7,7 @@
 
 <p>
   <a href="https://shuklinaleksandr.github.io/mirea-v78-map/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/map-dark.png"><img src="docs/design/repository/map-light.png" width="154" height="46" alt="Открыть карту"></picture></a>
-  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.36/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
+  <a href="https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.37/MIREA-V78.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/apk-dark.png"><img src="docs/design/repository/apk-light.png" width="144" height="46" alt="Скачать APK для Android"></picture></a>
 </p>
 
 <p>
@@ -22,7 +22,7 @@
 
 Для Соколиной Горы доступна схема Студсоюза. Ещё четыре площадки можно открыть на городской карте.
 
-**Карта кампусов 0.5.36** · [Осмотреть четыре кампуса, сравнить планы и прочитать отчёт о проверках](docs/CAMPUS_GUIDE_2026-12-20.md)
+**Карта кампусов 0.5.37** · [Осмотреть четыре кампуса, сравнить планы и прочитать отчёт о проверках](docs/CAMPUS_GUIDE_2026-12-20.md)
 
 Выберите здание ниже. При приближении откроется этаж, а при отдалении снова появится крыша. Чтобы найти все места для перекуса, откройте поиск и выберите «Еда» → «На карте». На [Вернадского, 86](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-86&projection=building&view=overview&floor=v-86-floor1) в списке есть столовая и две группы автоматов.
 
@@ -42,8 +42,8 @@
 
 ## Установка и быстрый старт
 
-- **Android 7.0 и новее.** Скачайте тестовый APK из GitHub Releases и откройте файл на телефоне. Android может запросить разрешение на установку из этого источника. Карта доступна офлайн сразу после установки. [Скачать APK](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.36/MIREA-V78.apk)
-- **Обновление с 0.5.34 или 0.5.35.** Установите 0.5.36 поверх текущей версии, чтобы сохранить настройки и избранное.
+- **Android 7.0 и новее.** Скачайте тестовый APK из GitHub Releases и откройте файл на телефоне. Android может запросить разрешение на установку из этого источника. Карта доступна офлайн сразу после установки. [Скачать APK](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.37/MIREA-V78.apk)
+- **Обновление с 0.5.34, 0.5.35 или 0.5.36.** Установите 0.5.37 поверх текущей версии, чтобы сохранить настройки и избранное.
 - **Переход с опубликованного APK v0.5.25.** У сборок разные подписи. Для установки v0.5.26 потребуется сначала удалить v0.5.25. Android при этом удалит локальные настройки и избранное приложения.
 - **iPhone и компьютер.** Откройте веб-карту. Для доступа без сети дождитесь сохранения карты при первом открытии. При подключении к интернету карта проверяет обновления при открытии и при возврате во вкладку. Новый выпуск устанавливается, даже если карта открыта ещё в одной вкладке. [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/) · [Как добавить карту на экран «Домой»](#веб-версия-на-телефоне-включая-iphone)
 - **Маршрут.** Нажмите «Маршрут», укажите начальную и конечную точки и выберите «Построить маршрут». Для корпуса И при доступности обоих путей карта предложит пройти через библиотеку или по улице. [Пример Д-203 → Г-213](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&from=v-78--floor-1--6fo&to=v-78--floor-1--6ds)
@@ -234,6 +234,10 @@ docs/          инструкции, архитектура, источники 
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/repository/chapter-updates-dark.svg"><img src="docs/design/repository/chapter-updates-light.svg" width="246" height="40" alt="Обновления карты"></picture></summary>
+
+## Возврат к виду здания · 0.5.37
+
+На складных телефонах и планшетах теперь можно вернуть крышу Малой Пироговской, отдалив план до исходного масштаба. После одинакового количества нажатий «+» и «−» карта снова подстраивается под поворот экрана. Если вы переместили карту пальцем, выбранный ракурс сохраняется.
 
 ## Переход между маршрутами на Android · 0.5.36
 

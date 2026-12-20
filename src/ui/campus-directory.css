@@ -42,6 +42,7 @@
 .campus-choice > strong {
   font-size: 0.94rem;
   font-weight: 650;
+  text-wrap: balance;
 }
 #campus-directory-open:focus-visible {
   outline-offset: -3px;

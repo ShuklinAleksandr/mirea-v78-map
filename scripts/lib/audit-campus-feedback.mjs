@@ -701,6 +701,14 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
 async function checkZoom(browser, url, axePath) {
   for (const campus of ["v-86", "s-20", "mp-1", "v-78"]) {
     for (const motion of ["reduce", "no-preference"]) {
+      // On an unfolded phone the entire MP-1 exterior fits below the
+      // original fixed zoom-out threshold, even at the camera's limit.
+      const size =
+        campus === "mp-1" && motion === "reduce"
+          ? [984, 1016]
+          : campus === "v-86"
+            ? [390, 844]
+            : [440, 956];
       await visit(
         browser,
         url,
@@ -709,23 +717,32 @@ async function checkZoom(browser, url, axePath) {
           "&projection=building&view=overview&floor=" +
           campus +
           "-floor1",
-        campus === "v-86" ? [390, 844] : [440, 956],
+        size,
         axePath,
         async (page, press) => {
           const settle = () =>
-            page.waitForFunction(
-              () =>
-                !window.__atlas.scene.transition &&
-                Number.isFinite(window.__atlas.state.zoomSpan),
-            );
+            page.waitForFunction(() => {
+              const { scene, state } = window.__atlas;
+              const span =
+                scene.cameraViewDistance() * scene.cameraHalfFovTangent() * 2;
+              return (
+                !scene.transition && Math.abs(state.zoomSpan - span) < 1e-4
+              );
+            });
           await settle();
+          const original = await page.evaluate(
+            () => window.__atlas.state.zoomSpan,
+          );
+          let steps = 0;
           for (const [direction, mode] of [
             ["in", "floor"],
             ["out", "overview"],
           ]) {
-            for (let i = 0; i < 9; i++) {
+            for (let i = 0; i < (direction === "in" ? 9 : steps); i++) {
               await press("#zoom-" + direction);
               await settle();
+              if (direction === "out") continue;
+              steps++;
               if (
                 (await page.evaluate(() => window.__atlas.state.mode)) === mode
               )
@@ -745,10 +762,16 @@ async function checkZoom(browser, url, axePath) {
                 () => {
                   const toast = document.querySelector("#toast");
                   const sheet = document.querySelector(".sidebar");
+                  const hint = toast.getBoundingClientRect();
+                  const panel = sheet.getBoundingClientRect();
+                  // Phones dock search at the bottom. Foldables can use the
+                  // desktop sidebar with the hint to its right or below it.
                   return (
                     toast.hidden ||
-                    toast.getBoundingClientRect().bottom <=
-                      sheet.getBoundingClientRect().top
+                    hint.bottom <= panel.top ||
+                    hint.left >= panel.right ||
+                    hint.right <= panel.left ||
+                    hint.top >= panel.bottom
                   );
                 },
                 undefined,
@@ -778,6 +801,39 @@ async function checkZoom(browser, url, axePath) {
               );
             }
           }
+          const restored = await page.evaluate(() => {
+            const { scene, state } = window.__atlas;
+            return {
+              span: state.zoomSpan,
+              automatic: !scene.manualCamera && !!scene.lastBounds,
+            };
+          });
+          assert.ok(
+            Math.abs(restored.span / original - 1) < 0.001,
+            "return to fitted zoom",
+          );
+          assert.ok(
+            restored.automatic,
+            "reverse button taps must restore automatic framing",
+          );
+          await page.setViewportSize({ width: size[1], height: size[0] });
+          await page.waitForFunction(
+            () => window.__atlas.scene.viewportWidth === innerWidth,
+          );
+          await settle();
+          const rotated = await page.evaluate(
+            () => window.__atlas.state.zoomSpan,
+          );
+          await press("#fit");
+          await settle();
+          assert.ok(
+            Math.abs(
+              (await page.evaluate(() => window.__atlas.state.zoomSpan)) /
+                rotated -
+                1,
+            ) < 0.001,
+            "a rotated overview should already fit without a manual reset",
+          );
         },
         motion,
       );
