@@ -1,3 +1,4 @@
+import { schematicStairIcon, otherStairIcons } from "./pirogovskaya-symbols.js";
 import {
   pirogovskayaPassages,
   pirogovskayaRooms,
@@ -3256,12 +3257,14 @@ export class AtlasScene {
           p[1] < bounds[1] - 6 ||
           p[1] > bounds[3] + 6);
       if (outsideFocus && !this.preserveSharedComponents) continue;
-      const stair = this.plan
-        ? null
-        : createStaircase(marker, floor, this.assumptions, {
-            layout: stairLayout,
-            stack: this.stackDisplay,
-          });
+      const stair =
+        (!stairLayout && schematicStairIcon(floor, marker)) ||
+        (this.plan
+          ? null
+          : createStaircase(marker, floor, this.assumptions, {
+              layout: stairLayout,
+              stack: this.stackDisplay,
+            }));
       const center =
         stair?.userData.geometryCenter ||
         stairLayout?.geometryCenter ||
@@ -3285,18 +3288,20 @@ export class AtlasScene {
         continue;
       }
       placed.push({ center, layoutId });
-      const labelHeight = this.plan
-        ? 0.5
-        : marker.shapeReviewStatus === "requires-correction"
-          ? 0.55
-          : marker.shapeReviewStatus === "user-confirmed-schematic" ||
-              marker.shapeReviewStatus === "user-authorized-schematic" ||
-              stairLayout?.incomingDisplay ||
-              stairLayout?.levelRole === "upper-arrival"
-            ? 1.25
-            : marker.layoutId
-              ? 4.2
-              : 0.55;
+      const labelHeight = stair?.userData.svgIcon
+        ? 0.19
+        : this.plan
+          ? 0.5
+          : marker.shapeReviewStatus === "requires-correction"
+            ? 0.55
+            : marker.shapeReviewStatus === "user-confirmed-schematic" ||
+                marker.shapeReviewStatus === "user-authorized-schematic" ||
+                stairLayout?.incomingDisplay ||
+                stairLayout?.levelRole === "upper-arrival"
+              ? 1.25
+              : marker.layoutId
+                ? 4.2
+                : 0.55;
       const stairLabel = this.addLabel(
         marker.shapeReviewStatus === "requires-correction"
           ? "Спуск · схема уточняется"
@@ -3324,6 +3329,7 @@ export class AtlasScene {
           stairLabel.classList.add("stair-symbol");
           stairLabel.setAttribute("aria-label", marker.label || "Лестница");
           this.roomLabels.at(-1).stairSymbol = true;
+          this.roomLabels.at(-1).fixedSymbol = Boolean(stair?.userData.svgIcon);
         }
         if (
           !this.stackDisplay &&
@@ -3395,6 +3401,8 @@ export class AtlasScene {
       this.pickables.push(mesh);
     }
     if (treads.length) this.model.add(planOutline(treads));
+    if (!this.building || this.neighborsOn)
+      for (const icon of otherStairIcons(floor)) this.model.add(icon);
   }
   addNearbyRoads(polygons) {
     const geometries = polygons
@@ -4448,18 +4456,21 @@ export class AtlasScene {
         );
       if ((levelLabel || stairName || stairAction) && p.z > -1 && p.z < 1) {
         const anchored = stairName || (stairAction && !label.onRoute);
-        const horizontal = levelLabel
+        const horizontal =
+          levelLabel || label.fixedSymbol
+            ? [0]
+            : anchored
+              ? [0, -24, 24]
+              : [0, -w * 0.65, w * 0.65];
+        const vertical = label.fixedSymbol
           ? [0]
-          : anchored
-            ? [0, -24, 24]
-            : [0, -w * 0.65, w * 0.65];
-        const vertical = levelLabel
-          ? [0, -40, 40, -80, 80, -120, 120]
-          : anchored
-            ? stairAction
-              ? [0, -label.offsetY * 2, label.offsetY, -label.offsetY * 3]
-              : [0, -28, 28, -56, 56]
-            : [0, -44, 44, -68, 68, -96, 96, -120, 120];
+          : levelLabel
+            ? [0, -40, 40, -80, 80, -120, 120]
+            : anchored
+              ? stairAction
+                ? [0, -label.offsetY * 2, label.offsetY, -label.offsetY * 3]
+                : [0, -28, 28, -56, 56]
+              : [0, -44, 44, -68, 68, -96, 96, -120, 120];
         const baseX = x;
         const baseY = y;
         x = THREE.MathUtils.clamp(baseX, w / 2 + 10, width - w / 2 - 10);
@@ -4472,7 +4483,8 @@ export class AtlasScene {
           );
           // Do not detach a long stair name from its actual stair to fit it
           // around another label or the viewport edge. Hide it instead.
-          if (anchored && Math.abs(cx - baseX) > 24) continue;
+          if (anchored && Math.abs(cx - baseX) > (label.fixedSymbol ? 0 : 24))
+            continue;
           for (const dy of vertical) {
             const cy = baseY + dy;
             if (cy <= inset || cy >= height - inset || collides(cx, cy))
