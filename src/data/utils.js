@@ -107,12 +107,16 @@ export function getFloorMarkers(floor) {
 
 /** Resolve an index result without losing its source URL or marker coordinates.
  * `roomId` also covers an area whose polygon was split when repairing SVG rings.
+ * A saved fragment of a unified classroom resolves to its current footprint.
  */
 export function resolveRoom(floor, query) {
   if (!floor || !query) return null;
   const incoming = typeof query === "string" ? { id: query } : query;
   const polygons = (floor.polygons || []).filter(
-    (p) => p.id === incoming.id || p.roomId === incoming.id,
+    (p) =>
+      p.id === incoming.id ||
+      p.roomId === incoming.id ||
+      p.legacyRoomIds?.includes(incoming.id),
   );
   const marker = getFloorMarkers(floor).find(
     (m) =>

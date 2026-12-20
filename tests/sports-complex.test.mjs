@@ -461,11 +461,25 @@ test("each V78 wing retains all named rooms of its plan and only relevant stairs
             .flatMap((m) => m.userData.faceRooms || [])
             .filter(Boolean),
         );
-        const ids = new Set([...displayed].map((p) => p.id));
+        const byId = new Map();
+        for (const p of displayed) {
+          byId.set(p.id, p);
+          for (const id of p.legacyRoomIds || []) byId.set(id, p);
+        }
         const view = [plan ? "2D" : "3D", floor.id, wing].join(" ");
         assert.ok(!map.clipPlanes?.length, view);
-        for (const room of rooms)
-          assert.ok(ids.has(room.id), view + " " + room.label);
+        for (const room of rooms) {
+          const hit = byId.get(room.id);
+          assert.ok(hit, view + " " + room.label);
+          if (hit.id !== room.id) {
+            assert.equal(hit.label, room.label);
+            assert.equal(hit.building, room.building);
+            assert.ok(
+              pointInLocationPolygon(room.center, hit),
+              view + " " + room.id,
+            );
+          }
+        }
         for (const p of displayed) {
           if (
             p.kind !== "stairs" ||

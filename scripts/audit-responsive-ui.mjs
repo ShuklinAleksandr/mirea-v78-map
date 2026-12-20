@@ -26,6 +26,7 @@ import { checkCampusExteriorSeasons } from "./lib/audit-campus-exteriors.mjs";
 import { checkWinterSeason } from "./lib/audit-winter-season.mjs";
 import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import { checkSportsUI } from "./lib/audit-sports-ui.mjs";
+import { checkClassroomsUI } from "./lib/audit-classrooms-ui.mjs";
 import {
   checkGuidanceFlow,
   prepareDeniedLocation,
@@ -42,13 +43,19 @@ const mobileProfiles = process.argv.includes("--devices");
 const projectPage = process.argv.includes("--project");
 const campusOnly = process.argv.includes("--campus");
 const sportsOnly = process.argv.includes("--sports");
+const classroomsOnly = process.argv.includes("--classrooms");
 const requested = process.argv
   .slice(2)
   .filter(
     (name) =>
-      !["--product", "--devices", "--project", "--sports", "--campus"].includes(
-        name,
-      ),
+      ![
+        "--product",
+        "--devices",
+        "--project",
+        "--sports",
+        "--campus",
+        "--classrooms",
+      ].includes(name),
   );
 const selected = requested.length
   ? requested
@@ -645,6 +652,10 @@ async function run(engine, url) {
       await checkSportsUI(browser, engine, url);
       return;
     }
+    if (classroomsOnly) {
+      await checkClassroomsUI(browser, engine, url);
+      return;
+    }
     if (projectPage) {
       await checkProjectPage(browser, url, axePath, checkAccessibility);
       return;
@@ -810,6 +821,7 @@ try {
       !projectPage &&
       !campusOnly &&
       !sportsOnly &&
+      !classroomsOnly &&
       name === "chromium"
     ) {
       await checkStaticPlans(url);

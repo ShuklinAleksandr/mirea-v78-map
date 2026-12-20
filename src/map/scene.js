@@ -75,6 +75,7 @@ import { setRooftopWinter } from "./rooftop-details.js";
 import { createExterior } from "./exterior.js";
 import { fourthFloorWings, planWings } from "./physical-floor.js";
 import { createCampusInterior } from "./campus-interior.js";
+import { updateClassroomDetails } from "./classroom-detail.js";
 import { createV86Exterior } from "./vernadsky86.js";
 import { createCampusExterior } from "./campus-exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
@@ -102,7 +103,7 @@ import {
   presentUserHeading,
   USER_HEADING_MAX_AGE_MS,
 } from "./location-view.js";
-import { getHallAdjacencyView } from "./hall-adjacency.js";
+import { getObservedFloorView } from "./hall-adjacency.js";
 import { withLibraryPassageFloor } from "../data/library-passage.js";
 import {
   outdoorPassageFloorView,
@@ -2084,7 +2085,7 @@ export class AtlasScene {
       (label) => label.kind !== "route",
     );
     if (!this.route || !this.floor || !this.scene) return;
-    const routeFloor = getHallAdjacencyView(this.floor);
+    const routeFloor = getObservedFloorView(this.floor);
     const exclude = sportsRouteExclusion(
       this.floor,
       this.sportsCompanion,
@@ -2936,7 +2937,7 @@ export class AtlasScene {
     const scopedFloor = sportsScopeFloor(floor, scopedBuilding);
     const hallFloor = outdoorPassageFloorView(
       withLibraryPassageFloor(
-        pirogovskayaRooms(getHallAdjacencyView(scopedFloor)),
+        pirogovskayaRooms(getObservedFloorView(scopedFloor)),
       ),
     );
     const components = scopedBuilding
@@ -3393,10 +3394,13 @@ export class AtlasScene {
           ...renderFloor,
           walls: drawn.walls,
           doors: drawn.doors,
+          polygons: peers
+            ? [...renderFloor.polygons, ...peers.polygons]
+            : renderFloor.polygons,
           stacked: Boolean(this.stackDisplay),
         },
         flatGeometry,
-        roomShapes,
+        shapes,
       );
       if (extras) this.hallDetails.add(extras);
       this.hallDetails.visible = this.qualityProfile?.detail !== false;
@@ -4411,7 +4415,7 @@ export class AtlasScene {
   selectRoom(room, { focus = true, padding } = {}) {
     this.invalidate();
     cleanup(this.selection);
-    const floor = room && pirogovskayaRooms(getHallAdjacencyView(this.floor));
+    const floor = room && pirogovskayaRooms(getObservedFloorView(this.floor));
     const hallId = floor?.userConfirmedDisplayAdjacency?.sourceHallId;
     const id = hallId && room?.sourcePolygonId === hallId ? hallId : room?.id;
     this.selectedId = id;
@@ -5382,6 +5386,7 @@ export class AtlasScene {
     if (this.dirty) {
       this.dirty = false;
       if (mapChanged) {
+        updateClassroomDetails(this.hallDetails, this.controls.target);
         this.updateRoute();
         this.updateLabels();
         if (this.labelLayer?.style?.visibility === "hidden")

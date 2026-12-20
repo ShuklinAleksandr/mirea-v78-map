@@ -12,6 +12,7 @@ import {
   physicalLabel,
 } from "../src/data/wayfinding-labels.js";
 import { entryForPart } from "../src/data/numbered-rooms.js";
+import { withG309Room, withG309Search } from "../src/data/g309.js";
 import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
 import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import {
@@ -344,6 +345,8 @@ function harness({
     planLabel,
     physicalLabel,
     geometryEvidence,
+    withG309Room,
+    withG309Search,
     withPirogovskayaPlan,
     withSportsPassageFloors,
     LARGE_HALL,

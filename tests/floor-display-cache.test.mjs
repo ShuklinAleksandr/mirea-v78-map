@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { AtlasScene } from "../src/map/scene.js";
 import { mapQuality } from "../src/map/quality.js";
+import { resolveRoom } from "../src/data/utils.js";
+import { pointInLocationPolygon } from "../src/location.js";
 
 const floors = [0, 1, 2, 3, 4].map((level) =>
   JSON.parse(
@@ -121,11 +123,22 @@ test("all 26 building/physical-floor scopes retain their assigned rooms inside t
       const ids = new Set(prepared.renderFloor.polygons.map(({ id }) => id));
       for (const polygon of floor.polygons.filter(
         (p) => p.building === building,
-      ))
+      )) {
+        // A historical part of a merged room must still resolve to the
+        // same place and remain physically inside the displayed boundary.
+        const shown = ids.has(polygon.id)
+          ? polygon
+          : resolveRoom(prepared.renderFloor, polygon.id);
         assert.ok(
-          ids.has(polygon.id),
+          shown && ids.has(shown.id),
           `${building} ${floor.id}: ${polygon.id}`,
         );
+        if (shown !== polygon) {
+          assert.equal(shown.label, polygon.label);
+          assert.equal(shown.building, building);
+          assert.ok(pointInLocationPolygon(polygon.center, shown));
+        }
+      }
       scopes++;
     }
   assert.equal(scopes, 26);

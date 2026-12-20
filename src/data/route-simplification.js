@@ -2,7 +2,7 @@ import hallAdjacency from "./hall-adjacency.json" with { type: "json" };
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
 import { getEntranceLayout } from "../map/entrance-layout.js";
 import { getStairDisplayCutouts, getStairFootprints } from "../map/stairs.js";
-import { getHallAdjacencyView } from "../map/hall-adjacency.js";
+import { getObservedFloorView } from "../map/hall-adjacency.js";
 import { getStairPartitionView } from "../map/stair-partitions.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
 
@@ -22,7 +22,7 @@ function prepareFloor(sourceFloor) {
   if (floorGeometry.has(sourceFloor)) return floorGeometry.get(sourceFloor);
   let prepared = null;
   try {
-    const floor = withLibraryPassageFloor(getHallAdjacencyView(sourceFloor));
+    const floor = withLibraryPassageFloor(getObservedFloorView(sourceFloor));
     const entrance = getEntranceLayout(sourceFloor);
     const regions = [
       ...getStairDisplayCutouts(floor),

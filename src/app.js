@@ -17,6 +17,7 @@ import {
   withPirogovskayaPlan,
   withPirogovskayaPlaces,
 } from "./data/pirogovskaya-navigation.js";
+import { withG309Room, withG309Search } from "./data/g309.js";
 import { publicStops } from "./data/hall-stops.js";
 import { campusArrivals } from "./data/campus-arrivals.js";
 import {
@@ -84,7 +85,10 @@ import {
 } from "./map/stairs.js";
 import { AtlasScene } from "./map/scene.js";
 import { cutawaySpans } from "./map/silhouette-fit.js";
-import { getHallAdjacencyView } from "./map/hall-adjacency.js";
+import {
+  getHallAdjacencyView,
+  getObservedFloorView,
+} from "./map/hall-adjacency.js";
 import {
   entranceHint,
   facilityDestinations,
@@ -350,7 +354,7 @@ if (scene) {
     ) => {
       const source = state.floorData.find((f) => f.id === selection?.floorId);
       if (!source) return false;
-      const hall = getHallAdjacencyView(source);
+      const hall = getObservedFloorView(source);
       const building = acrossBuildings ? null : selection.building;
       const floor = building
         ? getBuildingFloorView(hall, selection.building)
@@ -925,9 +929,9 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     const campus = state.manifest.campuses.find((c) => c.id === id);
     if (!campus) throw new Error("Кампус отсутствует в доступном каталоге.");
     const floors = withSportsPassageFloors(
-      (await Promise.all(campus.floors.map((f) => getJSON(f.url)))).map(
-        withPirogovskayaPlan,
-      ),
+      (await Promise.all(campus.floors.map((f) => getJSON(f.url))))
+        .map(withPirogovskayaPlan)
+        .map(withG309Room),
     );
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;
@@ -938,7 +942,10 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.zoomSpan = null;
     state.search = withConfirmedStairSearch(
       facilityDestinations(
-        state.searchCatalog.filter((item) => item.campusId === id),
+        withG309Search(
+          state.searchCatalog.filter((item) => item.campusId === id),
+          floors,
+        ),
         floors,
       ),
       floors,

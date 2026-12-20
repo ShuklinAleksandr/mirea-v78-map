@@ -20,6 +20,8 @@ import {
 import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
+import { withG309Access } from "./g309.js";
+import { withLectureAccess } from "./lecture-entrances.js";
 import { v86Observation } from "./vernadsky86-places.js";
 
 import {
@@ -40,11 +42,15 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
   horizontalMetres / 1.1 + transitions * 30;
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-/** Original graph only; the exporter retains rejected edges for audit. */
+function classroomAccess(graph) {
+  return withG309Access(withLectureAccess(graph));
+}
+
+/** Apply entrance observations to a copy, keeping the archived graph intact. */
 export function loadRouting(campusId) {
   if (!/^(v-78|v-86|s-20|mp-1)$/.test(campusId))
     return Promise.reject(new Error("Неизвестная площадка"));
-  return getJSON(`/data/routing/${campusId}.json`);
+  return getJSON(`/data/routing/${campusId}.json`).then(classroomAccess);
 }
 
 function rootOf(components, i) {
@@ -237,8 +243,9 @@ class MinHeap {
   }
 }
 
-function roomKey(room) {
-  return typeof room === "string" ? room : room?.roomId || room?.id;
+function roomKey(graph, room) {
+  const id = typeof room === "string" ? room : room?.roomId || room?.id;
+  return graph.rooms[id]?.aliasOf || id;
 }
 
 function floorName(node) {
@@ -328,7 +335,7 @@ function turnsForSegment(segment, schematic) {
 }
 
 function endpointAnchors(graph, value, otherId) {
-  const id = roomKey(value),
+  const id = roomKey(graph, value),
     room = graph.rooms[id];
   // Keep the map marker, spoken instructions and shared route consistent
   // with the number on the door, without renaming the original graph node.
@@ -380,7 +387,9 @@ function endpointAnchors(graph, value, otherId) {
  * attachment, straight-line fallback, real-time positioning or access claims.
  */
 export function findRoute(graph, fromRoom, toRoom, options = {}) {
-  graph = withSportsComplexGraph(withLibraryPassageGraph(graph));
+  graph = withSportsComplexGraph(
+    withLibraryPassageGraph(classroomAccess(graph)),
+  );
   if (
     (fromRoom?.campusId && fromRoom.campusId !== graph.campusId) ||
     (toRoom?.campusId && toRoom.campusId !== graph.campusId)
@@ -420,8 +429,8 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
     if (key === "from") fromRoom = attached.endpoint;
     else toRoom = attached.endpoint;
   }
-  const fromId = roomKey(fromRoom);
-  const toId = roomKey(toRoom);
+  const fromId = roomKey(graph, fromRoom);
+  const toId = roomKey(graph, toRoom);
   const origins = endpointAnchors(graph, fromRoom, toId);
   const destinations = endpointAnchors(graph, toRoom, fromId);
   if (!origins?.length || !destinations?.length)
