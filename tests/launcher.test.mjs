@@ -98,27 +98,31 @@ async function assertReleased(port) {
   await new Promise((resolve) => probe.close(resolve));
 }
 
-test(
-  "two simultaneous launches leave only one server for the project",
-  { timeout: 20000 },
-  async (t) => {
-    const f = await fixture(t),
-      port = await freePort();
-    const first = f.start(["dev", "--port", String(port)]);
-    const second = f.start(["dev", "--port", String(port)]);
-    await Promise.race([exited(first), exited(second)]);
-    const running = [first, second].filter(
-      (child) => child.exitCode === null && child.signalCode === null,
-    );
-    assert.equal(running.length, 1);
-    const url = await ready(running[0]);
-    assert.equal(Number(new URL(url).port), port);
-    assert.match(await (await fetch(url)).text(), /launcher fixture/);
-    await exited(f.start(["stop"]));
-    await Promise.all([exited(first), exited(second)]);
-    await assertReleased(port);
-  },
-);
+for (const count of [2, 4])
+  test(
+    `${count} simultaneous launches leave one reachable server and no failed processes`,
+    { timeout: 25000 },
+    async (t) => {
+      const f = await fixture(t),
+        port = await freePort();
+      const children = Array.from({ length: count }, () =>
+        f.start(["dev", "--port", String(port)]),
+      );
+      const running = () =>
+        children.filter((c) => c.exitCode === null && c.signalCode === null);
+      const deadline = Date.now() + 14000;
+      while (running().length > 1 && Date.now() < deadline) await pause(50);
+      const output = () => children.map((c) => c.output).join("\n---\n");
+      assert.equal(running().length, 1, output());
+      const url = await ready(running()[0]);
+      assert.equal(Number(new URL(url).port), port);
+      assert.match(await (await fetch(url)).text(), /launcher fixture/);
+      assert.equal((await exited(f.start(["stop"])))[0], 0);
+      for (const child of children)
+        assert.deepEqual(await exited(child), [0, null], output());
+      await assertReleased(port);
+    },
+  );
 
 test(
   "relaunch replaces this project's server on the same port; stop releases it",

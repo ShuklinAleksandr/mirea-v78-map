@@ -35,7 +35,12 @@ async function requestStop(endpoint) {
     });
     socket.on("end", () => resolve(reply.includes("stopped")));
     socket.on("error", (error) => {
-      if (["ENOENT", "ECONNREFUSED"].includes(error.code)) resolve(false);
+      // Another launch can finish the same shutdown after this connection
+      // opened but before the stop command or its reply could be delivered.
+      if (
+        ["ENOENT", "ECONNREFUSED", "EPIPE", "ECONNRESET"].includes(error.code)
+      )
+        resolve(false);
       else reject(error);
     });
   });
@@ -59,18 +64,38 @@ async function claimControl(control, endpoint) {
       });
       return;
     } catch (error) {
-      if (error.code !== "EADDRINUSE") throw error;
+      // A competing bind(2) can also surface as EEXIST on macOS while
+      // the previous Unix socket is being replaced.
+      if (error.code !== "EADDRINUSE" && error.code !== "EEXIST") throw error;
       const before =
         process.platform === "win32"
           ? null
           : await lstat(endpoint).catch(() => null);
+      if (before && !before.isSocket()) throw error;
       if (await requestStop(endpoint)) {
-        console.log("Предыдущий сервер проекта остановлен; порт освобождён.");
-      } else if (before?.isSocket()) {
-        // A killed process can leave a socket file. Never remove a replacement
-        // created by another concurrent launch while we were checking it.
-        const after = await lstat(endpoint).catch(() => null);
-        if (after?.ino === before.ino) await unlink(endpoint).catch(() => {});
+        console.log("Предыдущий сервер проекта остановлен. Порт освобождён.");
+      } else if (before) {
+        // The socket exists between bind and listen, but it may briefly
+        // refuse connections. Only reclaim a stale socket after observing
+        // the same identity and two failed connections on separate ticks.
+        await delay(75);
+        const sameSocket = async () => {
+          const stat = await lstat(endpoint).catch(() => null);
+          return (
+            stat?.isSocket() &&
+            stat.dev === before.dev &&
+            stat.ino === before.ino &&
+            stat.ctimeMs === before.ctimeMs
+          );
+        };
+        if (
+          (await sameSocket()) &&
+          !(await requestStop(endpoint)) &&
+          (await sameSocket())
+        )
+          await unlink(endpoint).catch((err) => {
+            if (err.code !== "ENOENT") throw err;
+          });
       }
       await delay(50);
     }
