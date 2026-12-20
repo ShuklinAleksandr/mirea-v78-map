@@ -89,6 +89,7 @@ export function withG309Room(floor) {
     center,
     legacyRoomIds: parts.slice(1),
     geometryStatus: "user-confirmed-single-classroom",
+    entranceLandmark: "Вход из коридора со стороны Г-326",
   };
   walls.push({ a: closed.a, b: closed.b, source: "user-g309-single-entrance" });
   const view = {
@@ -111,7 +112,13 @@ export function withG309Search(records, floors) {
     .filter((p) => !merged.legacyRoomIds.includes(p.id))
     .map((p) =>
       p.id === room
-        ? { ...p, center: merged.center, legacyRoomIds: merged.legacyRoomIds }
+        ? {
+            ...p,
+            center: merged.center,
+            legacyRoomIds: merged.legacyRoomIds,
+            geometryStatus: merged.geometryStatus,
+            entranceLandmark: merged.entranceLandmark,
+          }
         : p,
     );
 }

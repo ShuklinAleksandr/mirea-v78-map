@@ -8,6 +8,9 @@ import {
   withLectureEntrances,
 } from "../src/data/lecture-entrances.js";
 import { findRoute } from "../src/data/routing.js";
+import { numberedChoice } from "../src/data/numbered-rooms.js";
+import { placeLocation } from "../src/data/place-location.js";
+import { resolveRoom } from "../src/data/utils.js";
 import {
   withG309Access,
   withG309Room,
@@ -104,6 +107,30 @@ test("Г-309 is one continuous room with just the corridor entrance facing Г-32
       assert.deepEqual(record.center, floor.g309.center);
     }
   }
+});
+
+test("Г-309 shows the corridor entrance from its card, search and old links without a part number", () => {
+  const raw = floors[2];
+  const floor = withG309Room(raw);
+  const original = read("search-index.json");
+  const search = withG309Search(original, [floor]);
+  const parts = original.filter((p) => p.label === "Г-309");
+  assert.equal(parts.length, 3);
+  for (const part of parts) {
+    const saved = resolveSavedMapPlace(part.id, search, [floor], floor);
+    for (const place of [saved, resolveRoom(floor, part), floor.g309]) {
+      assert.equal(numberedChoice(place), "");
+      const location = placeLocation(place, floor);
+      assert.equal(location.summary, "Корпус Г · 3 этаж");
+      assert.equal(location.landmark, "Вход из коридора со стороны Г-326");
+    }
+    // The uncorrected plan must retain its own hints if the merge guards fail.
+    assert.match(placeLocation(part, raw).landmark, /из 3 на плане/);
+  }
+  const neighbours = search.filter((p) => p.label === "Г-310");
+  assert.equal(neighbours.length, 2);
+  for (const p of neighbours)
+    assert.match(placeLocation(p, floor).landmark, /из 2 на плане/);
 });
 
 test("Both directions and all saved Г-309 IDs use the same door and respect closures", () => {
