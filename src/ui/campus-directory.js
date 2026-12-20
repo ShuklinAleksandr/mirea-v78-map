@@ -316,4 +316,5 @@ export function bindCampusDirectory(state, getView) {
   window.addEventListener("resize", position);
   visual?.addEventListener("resize", position);
   visual?.addEventListener("scroll", position);
+  return { close: () => close(false) };
 }

@@ -422,6 +422,14 @@ export function bindSearch({
   return {
     renderCategories,
     getLabelCategory: () => requestedMapCategory($("#search").value, category),
+    reset() {
+      close();
+      category = null;
+      expanded = false;
+      $("#search").value = "";
+      state.searchSelectionLabel = "";
+      syncField();
+    },
     showSelection(room) {
       if (category && category !== placeCategory(room)) {
         category = null;
