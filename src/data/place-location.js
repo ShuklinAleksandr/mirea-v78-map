@@ -41,7 +41,14 @@ const hallPlaces = {
     kind: "cloakroom",
     physicalLevel: 2,
     description:
-      "Гардеробная в главном холле на 2 этаже. Рядом спуск к коридору с библиотекой и соединением с корпусом И: первый марш к стене главного входа с улицы, затем площадка и разворот на 180°. Физический этаж нижнего коридора и размеры уточняются.",
+      "Слева от главного входа, за длинной стойкой. Рядом спуск к коридору с библиотекой и соединением с корпусом И. Первый марш идёт к стене главного входа, затем площадка и разворот на 180°.",
+  },
+  "v-78--floor-2--9y7": {
+    kind: "cafeteria",
+    physicalLevel: 2,
+    confirmedAt: "2026-12-21",
+    description:
+      "Справа от главного входа. Напротив столовой вдоль стены стоят круглые столики со стульями.",
   },
   ...Object.fromEntries(
     ["v-78--floor-2--9z2", "v-78--floor-2--a05"].map((id) => [
@@ -49,6 +56,7 @@ const hallPlaces = {
       {
         kind: "cafeteria",
         label: "Буфет",
+        location: "У главной лестницы",
         physicalLevel: 2,
         description:
           "Открытый буфет у главной лестницы: со стороны коридора проход без стены, со стороны кабинетов и входного холла перегородки сохраняются. Внутри столы и стойка. Уточнено пользователем; часы работы и меню пока не указаны.",
@@ -256,7 +264,7 @@ export function placeLocation(room, floor, landmarks = null) {
   const summary = building
     ? `${buildingLabel(building)} · ${level == null ? `этаж уточняется · ${sourceLabel.toLocaleLowerCase("ru")}` : physicalLabel(level)}`
     : confirmed
-      ? `${confirmed.kind === "cafeteria" ? "У главной лестницы" : "Главный холл"} · ${physicalLabel(level)}`
+      ? `${confirmed.location || "Главный холл"} · ${physicalLabel(level)}`
       : level != null
         ? `Корпус уточняется · ${physicalLabel(level)}`
         : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;

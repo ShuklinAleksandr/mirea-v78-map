@@ -10,7 +10,14 @@
 - [Запустить веб-версию локально](../README.md#локальный-запуск) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.39/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39)
 
-## Обновления от 20 декабря 2026 года
+## 21 декабря 2026 года
+
+[Веб-карта 0.5.44. Главный холл на Вернадского, 78](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&view=floor&projection=3d&floor=v-78-floor2&room=v-78-floor2-area-6)
+
+- [Гардероб](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&view=floor&projection=3d&floor=v-78-floor2&room=v-78--floor-2--9yc) слева от входа. Убрали стену перед [длинной стойкой](evidence/2026-12-21/v78-hall-counter.webp).
+- [Столовая](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&view=floor&projection=3d&floor=v-78-floor2&room=v-78--floor-2--9y7) справа от входа. Убрали перегородку и два растения рядом со столиками. Теперь [столики со стульями стоят вдоль всей стены](evidence/2026-12-21/v78-hall-tables.webp). Их количество на модели условное.
+
+## 20 декабря 2026 года
 
 - [Веб-карта 0.5.43. Вход в Г-309, парты в кабинетах и лекционные залы А-1…А-18](WEB_CLASSROOMS.md)
 - [Веб-карта 0.5.41. Из корпуса Д к раздевалкам и в большой зал на В78](WEB_D_SPORTS.md)

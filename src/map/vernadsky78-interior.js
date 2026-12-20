@@ -192,45 +192,24 @@ function upperHall(kit) {
       box(x, 0.249 + i * 0.355, z, 0.765, 0.015, 0.764, 0xf6e2bf);
     box(x, 1.29, z, 0.797, 0.123, 0.794, ink);
   }
-  // Cafe rail parallel to the street-side glazing. Segmented to preserve
-  // both cross aisles, with the pale circuit pattern seen in the photos.
-  const terrace = localFrame(kit, 78.72, 14.918, -0.269);
-  for (const row of [0, 1, 2, 3, 4, 5]) {
-    const v = row * 1.773;
-    terrace.box(-0.33, 0.463, v, 0.081, 0.854, 1.731, 0xb7d3de);
-    terrace.box(-0.33, 0.94, v, 0.089, 0.091, 1.789, iron);
-    for (let i = -3; i <= 3; i++) {
-      terrace.box(
-        -0.388,
-        0.437,
-        v + i * 0.231,
-        0.048,
-        i % 2 ? 0.593 : 0.376,
-        0.034,
-        porcelain,
-      );
-      terrace.box(
-        -0.405,
-        i % 2 ? 0.74 : 0.633,
-        v + i * 0.231,
-        0.036,
-        0.034,
-        0.192,
-        porcelain,
-      );
-    }
-  }
-  for (let i = 0; i < 4; i++) {
-    const v = 1.114 + i * 2.166;
-    terrace.shade(0.881, v, 0.98, 0.98);
-    terrace.round(0.881, 0.68, v, 0.494, 0.069, iron);
-    terrace.round(0.881, 0.341, v, 0.062, 0.676, ink);
+  // Follow the full east edge of the entrance hall. Equal half-pitches
+  // at the corners leave room for both end chairs and the stair approach.
+  const [x0, z0] = [83.248, 11.0044];
+  const dx = 71.465 - x0,
+    dz = 43.0334 - z0;
+  const terrace = localFrame(kit, x0, z0, Math.atan2(dx, dz));
+  const count = 15,
+    pitch = Math.hypot(dx, dz) / count,
+    u = -0.78;
+  for (let i = 0; i < count; i++) {
+    const v = (i + 0.5) * pitch;
+    terrace.shade(u, v, 0.98, 0.98);
+    terrace.round(u, 0.68, v, 0.494, 0.069, iron);
+    terrace.round(u, 0.341, v, 0.062, 0.676, ink);
     for (const side of [-1, 1])
-      chair(terrace, 0.881, v + 0.63 * side, side > 0 ? 0 : Math.PI, 0x3e5366);
+      chair(terrace, u, v + 0.7 * side, side > 0 ? 0 : Math.PI, 0x3e5366);
   }
   for (const [x, z] of [
-    [79.536, 14.56],
-    [77.079, 24.298],
     [62.04, 30.96],
     [33.83, 27.47],
   ]) {

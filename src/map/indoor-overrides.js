@@ -100,6 +100,15 @@ export const OPEN_HALL_PASSAGE = {
   },
 };
 
+// This edge fronts the continuous wardrobe counter. Keep the two end
+// walls, including the return beside the library stairs.
+const wardrobeFront = {
+  id: "A2-open-wardrobe-counter",
+  a: [27.905, 6.8954],
+  b: [32.125, 29.8304],
+  doorId: "v-78-floor2-door-83",
+};
+
 const tolerance = 0.005;
 const epsilon = 1e-7;
 function spanCoordinates(point, opening) {
@@ -229,6 +238,25 @@ export function getIndoorDisplayGeometry(floor) {
   );
   const hall = getConfirmedHallDisplay(floor);
   const entrance = getEntranceLayout(floor);
+  if (
+    floor.id === "v-78-floor2" &&
+    floor.doors?.some(
+      (d) => d.id === wardrobeFront.doorId && onOpening(d, wardrobeFront),
+    ) &&
+    floor.polygons?.some(
+      (p) =>
+        p.id === "v-78--floor-2--9yc" &&
+        p.kind === "cloakroom" &&
+        hasSourceEdge(p, wardrobeFront),
+    ) &&
+    floor.polygons.some(
+      (p) =>
+        p.id === "v-78-floor2-area-6" &&
+        p.kind === "unclassified" &&
+        hasSourceEdge(p, wardrobeFront),
+    )
+  )
+    applicable.push(wardrobeFront);
   if (!applicable.length && !hall.buffets.length && !hall.passage && !entrance)
     return {
       walls: floor.walls || [],

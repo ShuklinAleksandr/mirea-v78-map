@@ -15,7 +15,7 @@
 
 **На телефоне и компьютере** достаточно [открыть сайт](https://shuklinaleksandr.github.io/mirea-v78-map/). На iPhone карту можно добавить на экран «Домой» через меню «Поделиться» в Safari. Чтобы пользоваться картой без сети, откройте её заранее и дождитесь сообщения «Карты кампусов сохранены» в настройках.
 
-**На Android 7.0 и новее** можно установить [тестовый APK 0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39). Планы уже в приложении. Для маршрутов в спорткомплекс на Вернадского, 78 и [просмотра аудиторий с мебелью](docs/WEB_CLASSROOMS.md) откройте [веб-версию 0.5.43](https://shuklinaleksandr.github.io/mirea-v78-map/).
+**На Android 7.0 и новее** можно установить [тестовый APK 0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39). Планы уже в приложении. В [веб-версии 0.5.44](https://shuklinaleksandr.github.io/mirea-v78-map/) есть маршруты в спорткомплекс, [аудитории с мебелью](docs/WEB_CLASSROOMS.md) и обновлённый [холл у главного входа на Вернадского, 78](https://shuklinaleksandr.github.io/mirea-v78-map/#campus=v-78&view=floor&projection=3d&floor=v-78-floor2&room=v-78-floor2-area-6).
 
 1. На сайте нажмите на адрес вверху, выберите кампус и найдите нужное место через поиск.
 2. Нажмите «Маршрут сюда». Укажите вход, другую аудиторию или точку на плане.
