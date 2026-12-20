@@ -6,7 +6,13 @@ import { fileURLToPath } from "node:url";
 import { findPlaces } from "../src/data/place-search.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
+  buildPlaceLandmarks,
+  placeLocation,
+} from "../src/data/place-location.js";
+import choices from "../src/data/numbered-room-hints.json" with { type: "json" };
+import {
   entryForPart,
+  numberedChoice,
   numberedDestinations,
   secondaryRoomIds,
 } from "../src/data/numbered-rooms.js";
@@ -24,6 +30,80 @@ const read = (path) =>
   );
 const all = read("search-index");
 const byId = new Map(all.map((r) => [r.id, r]));
+test("Numbered choices remain distinct and only describe the matched plan records", () => {
+  const groups = new Map();
+  for (const [
+    id,
+    [label, index, total, hasDoor, near, distance],
+  ] of Object.entries(choices)) {
+    const room = byId.get(id);
+    assert.equal(room.kind, "room");
+    assert.equal(room.label, label);
+    assert.ok(total > 1 && index >= 1 && index <= total);
+    const key = [room.floorId, room.building, label].join("|");
+    if (!groups.has(key)) groups.set(key, new Set());
+    const text = numberedChoice(room);
+    assert.ok(text.startsWith(index + " из " + total + " на плане"));
+    assert.ok(!groups.get(key).has(text));
+    groups.get(key).add(text);
+    assert.equal(numberedChoice({ ...room, kind: "entrance" }), "");
+    assert.equal(numberedChoice({ ...room, label: "другой номер" }), "");
+    assert.equal(text.includes("дверь не отмечена"), !hasDoor);
+    if (near) {
+      assert.ok(hasDoor && near !== label);
+      assert.ok(distance > 0 && distance <= 15);
+      assert.ok(text.endsWith("около " + distance + " м от " + near));
+    } else assert.ok(!text.includes("около"));
+  }
+  assert.equal(Object.keys(choices).length, 305);
+  assert.equal(numberedChoice({ kind: "room", id: "constructor" }), "");
+});
+
+test("Both Д-201 choices use a corridor walk from the actual door to Д-203", () => {
+  const graph = read("routing/v-78");
+  const pair = ["v-78--floor-1--6fv", "v-78--floor-1--6gc"];
+  const numberedDoorIds = new Set(pair);
+  const hints = buildPlaceLandmarks(graph, all, {
+    numberedDoorIds,
+    maxDistance: 15,
+  });
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  const edges = new Map(graph.edges.map((e) => [e.id, e]));
+  for (const [i, id] of pair.entries()) {
+    const room = byId.get(id);
+    const hint = hints.get(id);
+    assert.equal(hint.label, "Д-203");
+    assert.equal(hint.building, room.building);
+    assert.equal(hint.floorId, room.floorId);
+    assert.equal(Math.round(hint.distanceMeters), [9, 5][i]);
+    assert.equal(
+      placeLocation(room, graph.floors[room.floorId]).landmark,
+      numberedChoice(room),
+    );
+    let node;
+    let length = 0;
+    for (const edgeId of hint.edgeIds) {
+      const e = edges.get(edgeId);
+      assert.ok(e.eligible && ["door", "corridor"].includes(e.kind));
+      if (!node) {
+        node = nodes.get(e.from).areaId === id ? e.from : e.to;
+        assert.equal(nodes.get(node).kind, "door");
+        assert.equal(nodes.get(node).areaId, id);
+      }
+      assert.ok(e.from === node || (e.bidirectional && e.to === node));
+      node = e.from === node ? e.to : e.from;
+      assert.equal(nodes.get(node).floorId, room.floorId);
+      length += e.distanceMeters;
+    }
+    assert.equal(nodes.get(node).areaId, hint.roomId);
+    assert.equal(nodes.get(node).kind, "door");
+    assert.equal(length, hint.distanceMeters);
+  }
+  assert.equal(
+    buildPlaceLandmarks(graph, all, { numberedDoorIds, maxDistance: 2 }).size,
+    0,
+  );
+});
 test("All secondary pieces have an adjacent numbered entry with an exact route ending at a real door", () => {
   const text = execFileSync(
     process.execPath,

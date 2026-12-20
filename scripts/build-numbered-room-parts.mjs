@@ -1,3 +1,4 @@
+import { buildPlaceLandmarks } from "../src/data/place-location.js";
 // Derive a small display index from the exported plans, never from proximity
 // alone. Run with --check after rebuilding campus data.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -13,6 +14,7 @@ const read = (file) =>
   );
 const all = read("search-index");
 const index = [];
+const alternatives = {};
 const segmentKey = (pts, i) =>
   [pts[i].join(","), pts[(i + 1) % pts.length].join(",")].sort().join(";");
 function sharedWall(a, b) {
@@ -86,7 +88,51 @@ for (const { id, entranceId } of campusDirectory) {
       continue;
     index.push([entry.label, entry.id, ...candidates.map((r) => r.id).sort()]);
   }
+
+  // Give only genuinely ambiguous choices a stable index and, where possible,
+  // an adjacent destination reached through an eligible horizontal passage.
+  const suppressed = new Set(index.flatMap(([, , ...other]) => other));
+  const remaining = Object.values(groups)
+    .map((rs) => rs.filter((p) => !suppressed.has(p.id)))
+    .filter((rs) => rs.length > 1);
+  const numberedDoorIds = new Set(remaining.flat().map((p) => p.id));
+  const hints = buildPlaceLandmarks(graph, all, {
+    maxDistance: 15,
+    numberedDoorIds,
+  });
+  for (const rs of remaining) {
+    rs.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    rs.forEach((p, i) => {
+      const hint = hints.get(p.id);
+      alternatives[p.id] = [
+        p.label,
+        i + 1,
+        rs.length,
+        doors.has(p.id),
+        ...(hint
+          ? [hint.label, Math.max(1, Math.round(hint.distanceMeters))]
+          : []),
+      ];
+    });
+  }
 }
+const hintsFile = new URL(
+  "../src/data/numbered-room-hints.json",
+  import.meta.url,
+);
+if (process.argv.includes("--check")) {
+  if (
+    JSON.stringify(JSON.parse(readFileSync(hintsFile, "utf8"))) !==
+    JSON.stringify(alternatives)
+  )
+    throw new Error("Refresh numbered-room-hints.json");
+} else writeFileSync(hintsFile, JSON.stringify(alternatives, null, 2) + "\n");
+console.log(
+  Object.keys(alternatives).length,
+  "places with alternatives,",
+  Object.values(alternatives).filter((a) => a.length === 6).length,
+  "with horizontal landmarks",
+);
 const output = new URL("../src/data/numbered-room-parts.json", import.meta.url);
 const result = JSON.stringify(index);
 if (process.argv.includes("--check")) {

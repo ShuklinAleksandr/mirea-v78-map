@@ -1,3 +1,6 @@
+import { numberedChoice } from "./numbered-rooms.js";
+import { getStairBlockedEdges } from "./stair-partition-routing.js";
+import { getSurveyBlockedEdges } from "./survey-routing.js";
 import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
 import { vendingStop } from "./vending.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
@@ -211,7 +214,7 @@ export function placeLocation(room, floor, landmarks = null) {
     summary,
     landmark: landmark
       ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
-      : "",
+      : numberedChoice(room),
     landmarkEvidence: landmark || null,
     locationEvidence: observed
       ? { type: "campus-photo", date: "2026-12-19" }
@@ -294,7 +297,11 @@ class MinHeap {
  * No Euclidean nearest-room guess, stair edge, rejected edge, or shortcut
  * through another named room can supply an association. The input is unchanged.
  */
-export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
+export function buildPlaceLandmarks(
+  graph,
+  records,
+  { maxDistance = 25, numberedDoorIds = null } = {},
+) {
   const result = new Map();
   if (
     graph?.status !== "source-graph" ||
@@ -309,11 +316,14 @@ export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
       .map((room) => [room.id, room]),
   );
   const adjacency = new Map(graph.nodes.map((node) => [node.id, []]));
+  const blocked = getStairBlockedEdges(graph);
+  for (const id of getSurveyBlockedEdges(graph)) blocked.add(id);
   for (const edge of graph.edges) {
     const from = nodes.get(edge.from),
       to = nodes.get(edge.to);
     if (
       !edge.eligible ||
+      blocked.has(edge.id) ||
       !["corridor", "door"].includes(edge.kind) ||
       !from ||
       !to ||
@@ -325,14 +335,33 @@ export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
     adjacency.get(from.id).push({ to: to.id, edge });
     if (edge.bidirectional) adjacency.get(to.id).push({ to: from.id, edge });
   }
+  // For identically named rooms, measure from the doors, not the room
+  // centroids. Do not synthesize a starting point for an unmarked entrance.
+  const startsByRoom = new Map();
+  if (numberedDoorIds)
+    for (const node of nodes.values()) {
+      if (node.kind !== "door" || !numberedDoorIds.has(node.areaId)) continue;
+      if (!startsByRoom.has(node.areaId)) startsByRoom.set(node.areaId, []);
+      startsByRoom.get(node.areaId).push(node.id);
+    }
   for (const room of rooms.values()) {
-    if (!amenityKinds.has(room.kind)) continue;
+    if (
+      numberedDoorIds
+        ? !numberedDoorIds.has(room.id)
+        : !amenityKinds.has(room.kind)
+    )
+      continue;
     const source = graph.rooms?.[room.id];
-    if (!source || !nodes.has(source.nodeId)) continue;
-    const distances = new Map([[source.nodeId, 0]]);
+    const starts = numberedDoorIds
+      ? startsByRoom.get(room.id)
+      : source && nodes.has(source.nodeId)
+        ? [source.nodeId]
+        : null;
+    if (!starts?.length) continue;
+    const distances = new Map(starts.map((id) => [id, 0]));
     const previous = new Map();
     const queue = new MinHeap();
-    queue.push({ id: source.nodeId, distance: 0 });
+    for (const id of starts) queue.push({ id, distance: 0 });
     while (queue.values.length) {
       const { id, distance } = queue.pop();
       if (distance > distances.get(id) || distance > maxDistance) continue;
@@ -343,7 +372,16 @@ export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
         const floor = graph.floors?.[target.floorId];
         const building = placeBuilding(target, floor);
         const level = building ? physicalLevel(floor, building) : null;
-        if (target.kind === "room" && building && level != null) {
+        if (
+          target.kind === "room" &&
+          building &&
+          level != null &&
+          (!numberedDoorIds ||
+            (node.kind === "door" &&
+              building === room.building &&
+              target.label !== room.label &&
+              /\d/u.test(target.label)))
+        ) {
           const edgeIds = [];
           let cursor = id;
           while (previous.has(cursor)) {

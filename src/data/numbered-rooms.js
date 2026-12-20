@@ -1,3 +1,4 @@
+import choices from "./numbered-room-hints.json" with { type: "json" };
 import groups from "./numbered-room-parts.json" with { type: "json" };
 
 // Numbered subdivisions with one verified door from the main entrance.
@@ -47,4 +48,15 @@ export function secondaryRoomIds(records) {
 export function numberedDestinations(records) {
   const skip = secondaryRoomIds(records);
   return skip.size ? records.filter((r) => !skip.has(r.id)) : records;
+}
+
+// These indices distinguish map choices, not physical entrance numbers.
+export function numberedChoice(room) {
+  if (room?.kind !== "room") return "";
+  const data = choices[room.roomId || room.id];
+  if (!Array.isArray(data) || data[0] !== room.label) return "";
+  const [, index, total, hasDoor, near, distance] = data;
+  const text = index + " из " + total + " на плане";
+  if (!hasDoor) return text + " · дверь не отмечена";
+  return near ? text + " · около " + distance + " м от " + near : text;
 }
