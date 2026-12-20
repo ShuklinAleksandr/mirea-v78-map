@@ -145,6 +145,9 @@ export function bindPlaceMap({
       button.onclick = () => choose(room);
       list.append(button);
     }
+    // A replacement may still overflow. Start every new filter at its
+    // first place instead of keeping the previous list's pixel offset.
+    list.scrollTop = 0;
   }
   function filter(places, floorId, kind) {
     return places.filter(
@@ -162,6 +165,7 @@ export function bindPlaceMap({
       $("#place-map-level-label").hidden && $("#place-map-type-label").hidden;
     showResults(items);
     dialog.showModal();
+    list.scrollTop = 0;
     dialog.scrollTop = 0;
     $("#place-map-filters").scrollTop = 0;
   }

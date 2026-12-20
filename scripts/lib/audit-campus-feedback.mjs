@@ -894,7 +894,14 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
         assert.equal(await rows.count(), count);
         await checkPlaceRows(page, campus + " stairs");
         if (campus === "v-86") await accessibility(page, "stair map");
+        await rows.last().scrollIntoViewIfNeeded();
         await page.selectOption("#place-map-level", `${campus}-floor1`);
+        assert.equal(
+          await page
+            .locator("#place-map-items")
+            .evaluate((list) => list.scrollTop),
+          0,
+        );
         assert.ok((await rows.count()) > 0 && (await rows.count()) < count);
         await press("#place-map-apply");
         await press("#place-map-list");

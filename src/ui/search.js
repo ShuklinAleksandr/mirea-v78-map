@@ -365,6 +365,7 @@ export function bindSearch({
     searchRooms();
   });
   $("#search").addEventListener("input", () => {
+    $("#results").scrollTop = 0;
     // A guide-only category has no catalogue rows to filter. Keep free
     // typing useful after a visitor opens a floor hint instead of a pin.
     if (
