@@ -69,6 +69,7 @@ import {
   withConfirmedStairSearch,
 } from "./map/stairs.js";
 import { AtlasScene } from "./map/scene.js";
+import { cutawaySpans } from "./map/silhouette-fit.js";
 import { getHallAdjacencyView } from "./map/hall-adjacency.js";
 import {
   entranceHint,
@@ -423,11 +424,17 @@ function refreshLocationFloorContext() {
 }
 const cutawayHint = "Отдалите карту, чтобы увидеть здание";
 let cutawayHintShown = false;
+function restoreExterior(keepCamera) {
+  if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
+  overview({ perspective: true, keepCamera });
+}
+
 function refreshCampusCutaway() {
   // Compare settled views. The final frames of an eased zoom are separated
   // by a fraction of a pixel, even after a large change in scale.
   if (!scene || !campusArrivals[state.campus?.id] || scene.transition) return;
-  const span = scene.cameraViewDistance() * scene.cameraHalfFovTangent() * 2;
+  const spanPerUnit = scene.cameraHalfFovTangent() * 2;
+  const span = scene.cameraViewDistance() * spanPerUnit;
   const previous = state.zoomSpan;
   state.zoomSpan = span;
   if (
@@ -442,14 +449,25 @@ function refreshCampusCutaway() {
     !Number.isFinite(previous)
   )
     return;
-  const threshold =
-    scene.host.clientWidth < scene.host.clientHeight ? 152 : 101;
-  if (state.mode === "overview" && span < threshold && previous - span > 0.05) {
+  const threshold = cutawaySpans(
+    scene.host.clientWidth < scene.host.clientHeight,
+    scene.fittedZoomDistance * spanPerUnit,
+    scene.controls.maxDistance * spanPerUnit,
+  );
+  if (
+    state.mode === "overview" &&
+    span < threshold.open &&
+    previous - span > 0.05
+  ) {
     // At street height, the visitor wants to inspect the facade. Tilting or
     // panning at a constant distance should also leave the roof in place.
     if (scene.controls.getPolarAngle() > 1.12) return;
+    const zoomOrigin = scene.buttonZoomOrigin;
     if (openInterior({ returning: true })) {
       state.cutawayFloor = state.floor;
+      // Moving the pivot down to the floor is part of this same zoom. A
+      // subsequent drag, pinch or explicit fit still cancels the button series.
+      scene.buttonZoomOrigin = zoomOrigin;
       if (!cutawayHintShown) {
         toast(cutawayHint);
         cutawayHintShown = true;
@@ -458,11 +476,10 @@ function refreshCampusCutaway() {
   } else if (
     state.mode === "floor" &&
     state.cutawayFloor === state.floor &&
-    span > threshold * 1.65 &&
+    span > threshold.close &&
     span - previous > 0.05
   ) {
-    if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
-    overview({ perspective: true, keepCamera: true });
+    restoreExterior(true);
   }
 }
 
@@ -1317,8 +1334,17 @@ $("#fit").onclick = () => {
     roomPadding(),
   );
 };
-$("#zoom-in").onclick = () => scene.zoom(0.75);
-$("#zoom-out").onclick = () => scene.zoom(1 / 0.75);
+function zoomByButton(factor) {
+  scene.zoom(factor);
+  // An exact reversal re-enables automatic framing. A cutaway discarded the
+  // original bounds, so restore the exterior fit before the next rotation.
+  if (scene.manualCamera || scene.lastBounds || scene.plan) return;
+  if (state.mode === "overview") scene.setOverview(state.building);
+  else if (state.floor && state.cutawayFloor === state.floor)
+    restoreExterior(false);
+}
+$("#zoom-in").onclick = () => zoomByButton(0.75);
+$("#zoom-out").onclick = () => zoomByButton(1 / 0.75);
 $("#labels").onchange = () => {
   scene.labelsOn = $("#labels").checked;
   scene.invalidate();

@@ -1,3 +1,17 @@
+// Spans are the visible height at the orbit target, in map units. On compact
+// sites the regular exit threshold can lie beyond the camera's zoom limit.
+// Return just before the fitted view, with room for rounding and damping.
+export function cutawaySpans(portrait, fittedSpan, maxSpan) {
+  const normal = portrait ? 152 : 101;
+  const close = Math.min(
+    normal * 1.65,
+    fittedSpan > 0 ? fittedSpan * 0.98 : Infinity,
+    maxSpan > 0 ? maxSpan * 0.95 : Infinity,
+  );
+  // Keep the thresholds separate when the viewport is resized mid-gesture.
+  return { open: Math.min(normal, close * 0.8), close };
+}
+
 // Find the closest camera that contains a silhouette in the remaining
 // viewport, even with a sidebar on just one side. In each projected axis
 // a point (u, depth) constrains the camera shift s to

@@ -4,7 +4,45 @@ import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import { campusArrivals } from "../src/data/campus-arrivals.js";
 import { campusDirectory } from "../src/data/campus-directory.js";
-import { fitSilhouette } from "../src/map/silhouette-fit.js";
+import { cutawaySpans, fitSilhouette } from "../src/map/silhouette-fit.js";
+
+test("the fitted Pirogovskaya overview restores its roof on unfolded and tablet displays", () => {
+  for (const [fit, limit] of [
+    [208.84, 240.17], // Galaxy Z Fold 7, 984 × 1016
+    [222, 257], // Galaxy Tab S9
+  ]) {
+    const { open, close } = cutawaySpans(true, fit, limit);
+    assert.ok(open > fit * 0.75 ** 2);
+    assert.ok(close < fit);
+    assert.ok(close > open);
+    assert.ok(close < limit);
+  }
+});
+
+test("the roof threshold remains reachable after a resize without flickering around the entry scale", () => {
+  for (const portrait of [true, false]) {
+    for (const fit of [56, 125, 202, 318, 1000, undefined]) {
+      for (const limit of [172, 212, 240, 570, Infinity]) {
+        const { open, close } = cutawaySpans(portrait, fit, limit);
+        assert.ok(open > 0 && open <= close * 0.8);
+        assert.ok(close < limit);
+        if (fit) assert.ok(close < fit);
+      }
+    }
+  }
+});
+
+test("large campus cutaways keep their usual entry and return scales", () => {
+  for (const [portrait, base] of [
+    [true, 152],
+    [false, 101],
+  ]) {
+    assert.deepEqual(cutawaySpans(portrait, 600, 700), {
+      open: base,
+      close: base * 1.65,
+    });
+  }
+});
 
 test("each indoor campus has a street camera and opens the plan showing its entrance", () => {
   for (const { id, entranceId, indoor } of campusDirectory) {
