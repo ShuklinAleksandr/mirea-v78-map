@@ -73,6 +73,15 @@ export async function checkPirogovskaya(browser, url) {
           await id("route-dock-meta").innerText(),
           new RegExp("шаг " + (i + 1) + " из " + steps.length, "i"),
         );
+        const progress = id("route-dock-progress-bar");
+        assert.equal(
+          await progress.getAttribute("aria-valuetext"),
+          `Шаг ${i + 1} из ${steps.length}`,
+        );
+        assert.equal(
+          await progress.evaluate((bar) => bar.value),
+          Math.round((100 * i) / (steps.length - 1)),
+        );
         if (s.kind === "passage") {
           assert.match(
             await id("route-dock-instruction").innerText(),

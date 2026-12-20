@@ -204,6 +204,21 @@ function pathProgress(route, guide, sample, mode = "live") {
   };
 }
 
+// On a schematic the drawing scale can change between floors. A series of
+// landings may also have no horizontal extent at all. Count instructions
+// between the first and last stops, including each confirmed stair flight.
+function schematicProgress(route, stepIndex) {
+  const count = route.steps.length;
+  if (count < 2) return null;
+  return {
+    percent: Math.round((100 * stepIndex) / (count - 1)),
+    completed: "Начало",
+    remaining: "Финиш",
+    valueText: `Шаг ${stepIndex + 1} из ${count}`,
+    label: "Шаги маршрута",
+  };
+}
+
 /** Compact navigation uses the same tracker evidence as the classic view.
  * This presentation never changes floors or supplies a synthetic position. */
 export function nextRouteReadout({
@@ -293,16 +308,18 @@ export function nextRouteReadout({
     direction,
     distance,
     progress:
-      guiding && automatic && !previewing
-        ? pathProgress(route, guide, acceptedProgress)
-        : guiding && manualProgress
-          ? pathProgress(
-              route,
-              guide,
-              manualProgress,
-              previewing ? "preview" : "steps",
-            )
-          : null,
+      guiding && route?.schematic && !previewing
+        ? schematicProgress(route, stepIndex)
+        : guiding && automatic && !previewing
+          ? pathProgress(route, guide, acceptedProgress)
+          : guiding && manualProgress
+            ? pathProgress(
+                route,
+                guide,
+                manualProgress,
+                previewing ? "preview" : "steps",
+              )
+            : null,
     meta:
       !guiding && route?.schematic
         ? "Маршрут по схеме"

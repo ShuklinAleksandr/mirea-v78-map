@@ -969,7 +969,7 @@ export function bindRoutes({
     const nextElements = nextInterface
       ? `<span class="next-route-distance" id="route-dock-distance" hidden></span>
         <div class="route-dock-progress" id="route-dock-progress" hidden>
-          <progress id="route-dock-progress-bar" max="100" value="0" aria-label="Пройденная часть маршрута"></progress>
+          <progress id="route-dock-progress-bar" max="100" value="0" aria-label="Ход маршрута"></progress>
           <div class="route-dock-progress-labels" aria-hidden="true">
             <span id="route-dock-completed"></span><span id="route-dock-remaining"></span>
           </div>
@@ -1250,6 +1250,7 @@ export function bindRoutes({
         if (view.progress) {
           const bar = $("#route-dock-progress-bar");
           bar.value = view.progress.percent;
+          bar.setAttribute("aria-label", view.progress.label || "Ход маршрута");
           bar.setAttribute("aria-valuetext", view.progress.valueText);
           $("#route-dock-completed").textContent = view.progress.completed;
           $("#route-dock-remaining").textContent = view.progress.remaining;
