@@ -26,18 +26,24 @@ function regionRoutingReport(graph, active) {
   const regions = [];
   if (!active.length) return { blockedEdgeIds: [], regions };
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  // Keep the original iteration order in each area for reproducible
+  // audit reports. Each edge can meet at most two source areas.
+  const edgesByArea = new Map(active.map((region) => [region.areaId, []]));
+  for (const edge of graph.edges) {
+    if (!edge.eligible || (edge.kind !== "corridor" && edge.kind !== "door"))
+      continue;
+    const a = nodes.get(edge.from),
+      b = nodes.get(edge.to);
+    if (!a || !b || a.floorId !== b.floorId) continue;
+    edgesByArea.get(a.areaId)?.push(edge);
+    if (b.areaId !== a.areaId) edgesByArea.get(b.areaId)?.push(edge);
+  }
   for (const region of active) {
     const blockedEdgeIds = [];
-    for (const edge of graph.edges) {
-      if (!edge.eligible || !["corridor", "door"].includes(edge.kind)) continue;
+    for (const edge of edgesByArea.get(region.areaId)) {
       const a = nodes.get(edge.from),
         b = nodes.get(edge.to);
-      if (
-        a?.floorId !== region.floorId ||
-        b?.floorId !== region.floorId ||
-        (a.areaId !== region.areaId && b.areaId !== region.areaId)
-      )
-        continue;
+      if (a.floorId !== region.floorId) continue;
       if (segmentCrossesSurveyInterior(a.position, b.position, region.points)) {
         blocked.add(edge.id);
         blockedEdgeIds.push(edge.id);

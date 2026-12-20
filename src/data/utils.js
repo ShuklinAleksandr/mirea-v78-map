@@ -1,3 +1,5 @@
+import { physicalLabel } from "./wayfinding-labels.js";
+
 /** Data adapters. These functions never infer dimensions or a room's identity. */
 export function pointOf(object) {
   for (const value of [object?.center, object?.position]) {
@@ -24,8 +26,7 @@ export function physicalLevel(floor, building = null) {
 
 export function levelLabel(floor, building = null) {
   const value = physicalLevel(floor, building);
-  if (building && value != null)
-    return value === -1 ? "Цоколь" : `${value} этаж`;
+  if (building && value != null) return physicalLabel(value);
   return Number.isFinite(floor?.level)
     ? `Уровень ${floor.level}`
     : "Уровень не указан";
@@ -44,7 +45,7 @@ export function floorsForBuilding(floors, building = null) {
 
 /** Normalized point markers, including stairs without polygon footprints.
  * Two graph transitions meeting at one location become one marker with targets.
- * A target is a proven connection; missing targets (MP-1) must remain missing.
+ * Do not infer missing connections from the proximity of icons on a floor.
  */
 export function getFloorMarkers(floor) {
   const groups = new Map();
@@ -80,7 +81,7 @@ export function getFloorMarkers(floor) {
           source.label || (kind === "stairs" ? "Лестница" : "Объект плана"),
         hasPolygon: false,
         sourceIds: [],
-        targets: [],
+        targets: [...(source.targets || [])],
       };
       groups.set(key, marker);
     }

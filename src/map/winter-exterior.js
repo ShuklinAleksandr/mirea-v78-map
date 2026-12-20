@@ -4,6 +4,7 @@ import { createCourtyardFir } from "./winter-fir.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
 import {
   ENTRANCE_WALK,
+  landingRise,
   entranceWalkLength,
   sampleEntranceWalk,
 } from "./entrance-walk.js";
@@ -19,50 +20,79 @@ function noise(seed) {
   return v - Math.floor(v);
 }
 
-function buildSnowbanks() {
+function buildSnowbanks(detail, riseAt) {
   const positions = [],
-    colors = [],
-    indices = [];
-  const baseColor = new THREE.Color();
-  // Windward lip, packed ridge and a longer soft shoulder at the curb.
-  const profile = [
-    [-1, 0.015],
-    [-0.62, 0.37],
-    [-0.28, 0.82],
-    [0.03, 1],
-    [0.46, 0.69],
-    [1, 0.018],
-  ];
+    indices = [],
+    colors = [];
+  const baseColor = new THREE.Color(),
+    white = new THREE.Color(0xfafcff);
+  // Rounded ridges, a compacted inner lip and loose clumps on the shoulders.
+  // Leave the seam between the stone step and the cleared walk uncovered.
+  const profile = detail
+    ? [
+        -1, -0.91, -0.78, -0.61, -0.47, -0.26, -0.09, 0.12, 0.29, 0.49, 0.71,
+        0.87, 1,
+      ]
+    : [-1, -0.78, -0.48, -0.19, 0.12, 0.45, 0.76, 1];
   for (const side of [-1, 1]) {
-    let distance = 1.1 + noise(side) * 1.1;
+    let distance = 1.72 + noise(side) * 0.28;
     let seed = side + 2;
     while (distance < entranceWalkLength - 2.3) {
-      const length = Math.min(
-        3.6 + noise(++seed) * 7.5,
-        entranceWalkLength - 1.4 - distance,
-      );
-      const steps = Math.ceil(length / 0.65);
-      const height = 0.28 + noise(++seed) * 0.54;
+      const onStep = distance < 3;
+      let length = onStep
+        ? side < 0
+          ? 0.98
+          : 1.75
+        : Math.min(
+            2.28 + noise(++seed) * 5.7,
+            entranceWalkLength - 1.29 - distance,
+          );
+      // A short remaining gap can strand a ridge before the final bend.
+      const remaining = entranceWalkLength - distance;
+      if (remaining - length < 3.36) length = remaining - 1.21;
+      const steps = Math.max(6, Math.ceil(length / (detail ? 0.23 : 0.46)));
+      const height = onStep ? 0.194 : 0.25 + noise(++seed) * 0.42;
       const start = positions.length / 3;
       for (let row = 0; row <= steps; row++) {
-        const t = row / steps;
-        const taper = 0.07 + 0.93 * Math.sin(Math.PI * t) ** 0.52;
-        const d = distance + t * length;
+        const t = row / steps,
+          d = distance + t * length;
+        const taper = 0.07 + 0.93 * Math.sin(t * Math.PI) ** 0.39;
         const ridge =
-          ENTRANCE_WALK.width / 2 - 1.05 + 0.25 * Math.sin(0.85 * d + side);
-        const width = (0.79 + 0.2 * Math.cos(d * 1.5)) * taper;
-        for (const [col, [offset, rise]] of profile.entries()) {
-          const grain = noise(seed + row * 7 + col * 41);
-          const at = sampleEntranceWalk(d, side * (ridge + width * offset));
+          4.97 +
+          0.157 * Math.sin(d * 1.17 + side) +
+          0.085 * Math.sin(2.65 * d + seed);
+        const width =
+          (0.79 +
+            0.11 * Math.cos(d * 1.85) +
+            0.065 * Math.cos(d * 4.29 + side)) *
+          taper;
+        const peak =
+          height *
+          taper *
+          (0.83 +
+            0.135 * Math.sin(d * 2.39 + seed) +
+            0.07 * Math.sin(5.41 * d + side));
+        for (const [col, offset] of profile.entries()) {
+          const grain = noise(seed * 43 + row * 23 + col * 13);
+          const bump = Math.max(0, 1 - Math.abs(offset) ** 1.66) ** 1.57;
+          const folds =
+            0.088 * Math.sin(d * 6.4 - offset * 6 + side) +
+            0.044 * Math.sin(d * 9 + offset * 11);
+          const at = sampleEntranceWalk(
+            d,
+            side * (ridge + width * (offset + 0.066 * (grain - 0.5))),
+          );
           positions.push(
             at.x,
-            0.012 + rise * height * taper * (0.82 + 0.23 * grain),
+            riseAt(at.x, at.z) +
+              0.007 +
+              peak * bump * (0.92 + 0.16 * grain + folds),
             at.z,
           );
-          baseColor.setHex(
-            offset < -0.5 ? 0xc4d5e6 : offset > 0.6 ? 0xd6e3ec : 0xf4f8ff,
-          );
-          baseColor.multiplyScalar(0.91 + grain * 0.08);
+          baseColor
+            .setHex(offset < 0 ? 0xb5c6cf : 0xc9d5d9)
+            .lerp(white, Math.min(1, bump * 1.62 + 0.18 * grain));
+          baseColor.multiplyScalar(0.935 + grain * 0.075 + folds * 0.29);
           colors.push(baseColor.r, baseColor.g, baseColor.b);
           if (!row || !col) continue;
           const i = start + row * profile.length + col;
@@ -73,7 +103,9 @@ function buildSnowbanks() {
           else indices.push(a, b, c, b, i, c);
         }
       }
-      distance += length + 0.18 + noise(++seed) * 1.3;
+      distance = onStep
+        ? 5.08 + noise(++seed) * 0.27
+        : distance + length + 0.067 + noise(++seed) * 0.74;
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -96,23 +128,50 @@ function buildSnowbanks() {
   return banks;
 }
 
-// Thin scuffs in leftover powder beside the cleared lane. All marks share one draw.
-function buildShovelMarks() {
+// Rounded streaks of compacted powder, including the small clumps left at
+// their ends. Keep the centre of the walkway clear at all zoom levels.
+function buildShovelMarks(detail) {
   const positions = [],
     colors = [];
   const tint = new THREE.Color();
-  for (let i = 0; i < 96; i++) {
+  const count = detail ? 212 : 102;
+  for (let i = 0; i < count; i++) {
     const side = i % 2 ? -1 : 1;
-    const d = 1.5 + noise(i + 23) * (entranceWalkLength - 3);
-    const edge = side * (3.77 + noise(i + 41) * 0.92);
-    const length = 0.38 + noise(i + 72) * 1.08;
-    const width = 0.03 + noise(i + 51) * 0.09;
-    const a = sampleEntranceWalk(d, edge);
-    const b = sampleEntranceWalk(d + length * 0.62, edge - side * width);
-    const c = sampleEntranceWalk(d + length, edge + side * 0.1);
-    tint.setHex(i % 3 ? 0xd4e0e7 : 0xaabfca);
-    positions.push(a.x, 0.012, a.z, b.x, 0.012, b.z, c.x, 0.012, c.z);
-    for (let n = 0; n < 3; n++) colors.push(tint.r, tint.g, tint.b);
+    const d = 5.1 + noise(i + 23) * (entranceWalkLength - 7.9);
+    const edge = side * (3.92 + noise(i + 41) * 0.92);
+    const length = 0.04 + noise(i + 72) ** 2 * 0.47;
+    const width = 0.022 + noise(i + 51) * 0.087;
+    const skew = (noise(i) - 0.5) * length * 0.41;
+    const center = sampleEntranceWalk(d, edge);
+    const steps = detail ? 10 : 6;
+    const rim = (k) => {
+      const theta = ((k % steps) * Math.PI * 2) / steps;
+      const r = 0.78 + 0.29 * noise(i * 23 + (k % steps));
+      return sampleEntranceWalk(
+        d + length * r * Math.cos(theta),
+        edge + r * (width * Math.sin(theta) + skew * Math.cos(theta)),
+      );
+    };
+    const shade = i % 3 ? 0xcbd6de : 0xb8c9d4;
+    for (let k = 0; k < steps; k++) {
+      const left = rim(k),
+        right = rim(k + 1);
+      positions.push(
+        center.x,
+        0.022 + width * 0.24,
+        center.z,
+        left.x,
+        0.008,
+        left.z,
+        right.x,
+        0.008,
+        right.z,
+      );
+      for (const color of [i % 4 ? 0xf9fcff : 0xd9e4e9, shade, shade]) {
+        tint.setHex(color);
+        colors.push(tint.r, tint.g, tint.b);
+      }
+    }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
@@ -282,6 +341,7 @@ function walkingPose(person, cycle, t) {
   const along = returning ? 2 * sitesPerSection - n - t : n + t;
   const d = person.start + (along * person.span) / sitesPerSection;
   const p = sampleEntranceWalk(d, person.side * 3.38);
+  p.rise = person.riseAt(p.x, p.z, 0.69);
   // Average tangents through the bend by the pavilion.
   const a = sampleEntranceWalk(d - 0.45, person.side * 3.38);
   const b = sampleEntranceWalk(d + 0.45, person.side * 3.38);
@@ -367,7 +427,16 @@ function poseLimbs(person, t, at) {
     const dx = mix(from.x, to.x, weight) - at.x,
       dz = mix(from.z, to.z, weight) - at.z;
     const lift = 0.19 * Math.sin(Math.PI * swing) ** 2;
-    extremity.set(dx * cos - dz * sin, 0.12 + lift, dx * sin + dz * cos);
+    const ankle = mix(
+      person.riseAt(from.x, from.z),
+      person.riseAt(to.x, to.z),
+      weight,
+    );
+    extremity.set(
+      dx * cos - dz * sin,
+      0.12 + lift + ankle - at.rise,
+      dx * sin + dz * cos,
+    );
     shoulder.set(side * 0.17, 0, 0).applyMatrix4(torso.matrix);
     drawLimb(limbs, foot * 3, shoulder, extremity, legPole, 0.45, 0.14);
     part.rotation.set(0, mix(from.heading, to.heading, weight) - at.heading, 0);
@@ -402,6 +471,7 @@ function setBlade(tool, stroke, turn, lift = 0) {
 export function createWinterExterior({
   floor,
   groundY = ENTRANCE_WALK.surfaceY,
+  entranceEdge,
   detail = true,
 } = {}) {
   const group = new THREE.Group();
@@ -409,7 +479,8 @@ export function createWinterExterior({
   if (!getMainEntranceApproach(floor)) return { group, update: () => false };
   group.position.y = groundY;
   const fir = createCourtyardFir(detail);
-  group.add(buildSnowbanks(), buildShovelMarks(), fir);
+  const riseAt = landingRise(entranceEdge, groundY);
+  group.add(buildSnowbanks(detail, riseAt), buildShovelMarks(detail), fir);
 
   const snow = new THREE.MeshStandardMaterial({
     color: 0xf4f9ff,
@@ -454,6 +525,7 @@ export function createWinterExterior({
     group.add(worker.figures);
     return {
       ...worker,
+      riseAt,
       load,
       side: i % 2 ? 1 : -1,
       period,
@@ -535,9 +607,9 @@ export function createWinterExterior({
       prepareSteps(person, Math.floor(cycle));
       const t = ease(phase, 0, walkEnds);
       const at = t === 1 ? person.site : walkingPose(person, person.cycle, t);
-      person.figures.position.set(at.x, 0.02, at.z);
+      person.figures.position.set(at.x, 0.02 + at.rise, at.z);
       person.figures.rotation.y = at.heading;
-      node.position.set(at.x + 0.07, 0.018, at.z - 0.09);
+      node.position.set(at.x + 0.07, 0.018 + riseAt(at.x, at.z), at.z - 0.09);
       node.rotation.set(0, at.heading, 0);
       node.scale.set(0.51, 1, 0.74);
       node.updateMatrix();
@@ -575,7 +647,7 @@ export function createWinterExterior({
       const patch = Math.min(1 - fill, ease(phase, 0, 0.18));
       node.position.set(
         site.x + sin * 1.22 + cos * 0.12,
-        0.04,
+        0.04 + site.rise,
         site.z + cos * 1.22 - sin * 0.12,
       );
       node.rotation.set(0, site.heading, 0);
@@ -593,7 +665,7 @@ export function createWinterExterior({
         const sideways = launch.x + (0.42 + ((j % 5) - 2) * 0.33) * seconds;
         node.position.set(
           site.x + forward * sin + sideways * cos,
-          0.02 + height,
+          0.02 + height + site.rise,
           site.z + forward * cos - sideways * sin,
         );
         node.rotation.set(seconds * 4, seconds * 5, j);

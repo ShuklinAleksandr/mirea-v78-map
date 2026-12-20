@@ -15,6 +15,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
+from lib.mp1_routes import OVERLAY, add_routes
 from lib.plan_entrances import apply_plan_entrances
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -245,6 +246,8 @@ def build(campus):
     }
     if cid == "v-78":
         apply_plan_entrances(result, floors, ROOT / "scripts/v78-plan-entrances.json")
+    if cid == "mp-1":
+        write(OVERLAY, add_routes(result, floors, original))
     write(ROOT / f"public/data/routing/{cid}.json", result)
     return stats
 

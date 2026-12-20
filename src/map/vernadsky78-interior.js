@@ -1,3 +1,6 @@
+import { cyberVending } from "../data/vending.js";
+import { vendingMachine } from "./vending-machine.js";
+import { billiardsHall } from "./billiards-hall.js";
 import { random } from "./surface-noise.js";
 import {
   iron,
@@ -266,6 +269,11 @@ function wardrobe(kit) {
 
 export function vernadsky78Interior(kit, areas, floor, tile) {
   if (floor.id === "v-78-floor1") {
+    if (areas.has(cyberVending.approach.area)) {
+      tile([cyberVending.approach.area], { tint: 0xe7dcca, repeat: 3.64 });
+      billiardsHall(kit, false);
+      vendingMachine(kit, cyberVending.machine, 0.303 - Math.PI / 2, 0x596573);
+    }
     if (areas.has("v-78--floor-1--6h2")) {
       tile(["v-78--floor-1--6h2"], {
         tint: 0x5b536f,
@@ -290,6 +298,15 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
   if (areas.has("v-78-floor2-area-6")) {
     tile(["v-78-floor2-area-6"], { tint: 0xf7ecdc, repeat: 3.64 });
     upperHall(kit);
+  }
+  if (areas.has("v-78-floor2-area-328")) {
+    tile(["v-78-floor2-area-328"], {
+      tint: 0xe9bb83,
+      dark: 0x9c745a,
+      repeat: 1.18,
+      parquet: true,
+    });
+    billiardsHall(kit, true);
   }
   if (areas.has("v-78--floor-2--9yc")) wardrobe(kit);
 }

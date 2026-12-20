@@ -1,0 +1,183 @@
+// Exhaustive regression audit for the non-metric plans. Run explicitly after
+// changes to the archive, path review, shortest path or turn instructions.
+import { readFileSync } from "node:fs";
+import { findRoute } from "../src/data/routing.js";
+import { withRouteCheckpoints } from "../src/map/route-guidance.js";
+
+const graph = JSON.parse(
+  readFileSync(new URL("../public/data/routing/mp-1.json", import.meta.url)),
+);
+const index = new Map(graph.nodes.map((node, id) => [node.id, id]));
+// Independent reference costs. This deliberately does not import any
+// adjacency, endpoint or path reconstruction code from the application.
+// The source labels the basement −1 and the ground floor 1.
+const order = (level) => (level === -1 ? 0 : level);
+const n = index.size;
+const costs = Array.from({ length: n }, (_, i) => {
+  const row = new Float64Array(n).fill(Infinity);
+  row[i] = 0;
+  return row;
+});
+for (const edge of graph.edges) {
+  if (!edge.eligible) continue;
+  const a = index.get(edge.from),
+    b = index.get(edge.to);
+  costs[a][b] = Math.min(costs[a][b], edge.cost);
+  if (edge.bidirectional) costs[b][a] = Math.min(costs[b][a], edge.cost);
+}
+for (const via of index.values()) {
+  const tail = costs[via];
+  for (const row of costs) {
+    const prefix = row[via];
+    if (!Number.isFinite(prefix)) continue;
+    for (let j = 0; j < n; j++) {
+      if (row[j] > prefix + tail[j]) row[j] = prefix + tail[j];
+    }
+  }
+}
+
+const places = Object.entries(graph.rooms);
+const counts = {
+  places: places.length,
+  identical: 0,
+  directed: 0,
+  sameApproach: 0,
+  corridorOrLanding: 0,
+  includesLandmark: 0,
+  viaPassage: 0,
+  multiLevel: 0,
+  instructions: 0,
+  errors: 0,
+};
+function check(from, to) {
+  const [a, origin] = from;
+  const [b, target] = to;
+  const r = withRouteCheckpoints(findRoute(graph, a, b));
+  if (a === b) {
+    counts.identical++;
+    return r.code === "same-place" && !r.ok ? null : "self";
+  }
+  counts.directed++;
+  if (!r.ok) return r.code || "no result";
+  if (
+    !r.schematic ||
+    r.distanceMeters !== null ||
+    r.durationMinutes !== null ||
+    r.horizontalDistanceMeters !== null
+  )
+    return "false precision";
+  const expected = costs[index.get(origin.nodeId)][index.get(target.nodeId)];
+  const actual = r.edges.reduce((v, e) => v + e.cost, 0);
+  if (
+    !Number.isFinite(expected) ||
+    Math.abs(actual - expected) > 1e-6 ||
+    Math.abs(actual - r.diagnostics.routingCost) > 1e-6
+  )
+    return "cost";
+  if (
+    r.graphNodes[0].id !== origin.nodeId ||
+    r.graphNodes.at(-1).id !== target.nodeId ||
+    r.graphNodes.length !== r.edges.length + 1 ||
+    r.start.roomId !== a ||
+    r.end.roomId !== b
+  )
+    return "endpoints";
+  if (r.sharedApproach !== (expected === 0)) return "shared";
+  if (r.sharedApproach) {
+    counts.sameApproach++;
+    if (r.steps.length !== 1 || !r.commonLabel) return "shared steps";
+  }
+  if (
+    !!r.firstLeg !== (origin.endpointKind === "schematic-landmark") ||
+    !!r.lastLeg !== (target.endpointKind === "schematic-landmark") ||
+    !!r.partial !== !!(r.firstLeg || r.lastLeg)
+  )
+    return "unmarked landmark";
+  if (r.partial) counts.includesLandmark++;
+  else counts.corridorOrLanding++;
+  let via = false,
+    stairs = 0;
+  for (const [i, e] of r.edges.entries()) {
+    const u = r.graphNodes[i],
+      v = r.graphNodes[i + 1];
+    if (
+      !(
+        (e.from === u.id && e.to === v.id) ||
+        (e.bidirectional && e.to === u.id && e.from === v.id)
+      )
+    )
+      return "disconnected";
+    if (e.passage) via = true;
+    if (e.kind === "stairs") {
+      stairs++;
+      if (
+        !u.shaftId ||
+        u.shaftId !== v.shaftId ||
+        Math.abs(order(u.sourceLevel) - order(v.sourceLevel)) !== 1
+      )
+        return "stairs";
+    } else if (u.floorId !== v.floorId) return "floor jump";
+  }
+  if (
+    via !== !!r.passage ||
+    via !== r.steps.some((s) => s.kind === "passage") ||
+    (via && !r.accessNote)
+  )
+    return "passage warning";
+  if (via) counts.viaPassage++;
+  if (
+    stairs !== r.transitions.length ||
+    stairs !== r.steps.filter((s) => s.targetFloorId).length ||
+    r.segments.length !== stairs + 1
+  )
+    return "floor changes";
+  if (stairs) counts.multiLevel++;
+  if (!r.hasCheckpoints || !r.steps.length) return "no checkpoints";
+  let section = 0,
+    position = -1;
+  for (const s of r.steps) {
+    const { sectionIndex, distance } = s.checkpoint;
+    if (
+      !Number.isFinite(distance) ||
+      !s.position.every(Number.isFinite) ||
+      s.floorId !== r.segments[sectionIndex].floorId ||
+      sectionIndex < section ||
+      sectionIndex > section + 1 ||
+      (sectionIndex === section && distance + 1e-6 < position)
+    )
+      return "out of order";
+    if (!s.text || /undefined|NaN|null/.test(s.text))
+      return "invalid instruction";
+    section = sectionIndex;
+    position = distance;
+    counts.instructions++;
+  }
+  if (
+    section !== stairs ||
+    r.steps[0].floorId !== origin.floorId ||
+    r.steps.at(-1).floorId !== target.floorId
+  )
+    return "missing floor";
+  return null;
+}
+const problems = new Map();
+for (const from of places) {
+  for (const to of places) {
+    const error = check(from, to);
+    if (!error) continue;
+    counts.errors++;
+    if (!problems.has(error)) {
+      problems.set(error, 0);
+      console.error(error, from[0], to[0]);
+    }
+    problems.set(error, problems.get(error) + 1);
+  }
+}
+console.log(
+  JSON.stringify(
+    { ...counts, problems: Object.fromEntries(problems) },
+    null,
+    2,
+  ),
+);
+if (counts.errors || !counts.directed) process.exitCode = 1;

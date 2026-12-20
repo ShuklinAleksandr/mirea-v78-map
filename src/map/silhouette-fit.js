@@ -12,6 +12,19 @@ export function cutawaySpans(portrait, fittedSpan, maxSpan) {
   return { open: Math.min(normal, close * 0.8), close };
 }
 
+// The viewport inset translates both the eye and the pivot. On a narrow
+// screen that would move the eye into the row of trees along the avenue.
+// Yaw the view by the opposite angle, preserving its tilt and the space
+// reserved for the controls. The vectors passed to fitSilhouette use this
+// same adjusted frame.
+export function walkViewYaw(direction, tanY, aspect, offsetX, offsetY) {
+  const horizontal = Math.hypot(direction.x, direction.z);
+  return Math.atan2(
+    offsetX * tanY * aspect * direction.length(),
+    horizontal + offsetY * tanY * direction.y,
+  );
+}
+
 // Find the closest camera that contains a silhouette in the remaining
 // viewport, even with a sidebar on just one side. In each projected axis
 // a point (u, depth) constrains the camera shift s to

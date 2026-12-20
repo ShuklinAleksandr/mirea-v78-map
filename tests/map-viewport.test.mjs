@@ -119,6 +119,16 @@ test("a Flip cover frames a route to the left of the horizontal controls", () =>
   assert.deepEqual(padding, { left: 16, right: 210, top: 64, bottom: 190 });
 });
 
+test("the horizontal toolbar leaves space beside a tall campus selector on a cover screen", () => {
+  const padding = measuredPortraitPadding(320, 278, {
+    top: rect(8, 8, 204, 44),
+    settings: rect(268, 8, 44, 44),
+    tools: rect(122, 102, 188, 44),
+    sidebar: rect(8, 152, 248, 118),
+  });
+  assert.deepEqual(padding, { left: 16, right: 210, top: 64, bottom: 138 });
+});
+
 test("portrait camera fits above the actual open card, route dock or point confirmation", () => {
   assert.deepEqual(
     measuredPortraitPadding(380, 844, {

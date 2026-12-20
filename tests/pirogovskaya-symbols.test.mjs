@@ -55,3 +55,30 @@ test("A changed SVG or a moved anchor cannot borrow the old stair symbol", () =>
   assert.equal(schematicStairIcon(floor, marker), null);
   assert.deepEqual(otherStairIcons(floor), []);
 });
+
+test("3D pictograms stay inside their printed outlines and never double-paint paired fourth-floor symbols", () => {
+  for (let n = 0; n < 6; n++) {
+    const floor = read(n);
+    const placed = [];
+    for (const marker of getMapStairMarkers(floor)) {
+      const flat = new Box3().setFromObject(schematicStairIcon(floor, marker));
+      const badge = schematicStairIcon(floor, marker, { relief: true });
+      const box = new Box3().setFromObject(badge);
+      for (const axis of ["x", "z"])
+        for (const limit of ["min", "max"])
+          assert.ok(Math.abs(flat[limit][axis] - box[limit][axis]) < 1e-4);
+      assert.ok(box.max.y > 0.29 && box.max.y < 0.35);
+      assert.equal(badge.userData.room, marker);
+      placed.push({ center: badge.userData.geometryCenter });
+    }
+    assert.equal(otherStairIcons(floor, placed).length, 0);
+    if (n === 4) {
+      const first = otherStairIcons(floor)[0];
+      assert.equal(
+        otherStairIcons(floor, [{ center: first.userData.geometryCenter }])
+          .length,
+        1,
+      );
+    }
+  }
+});

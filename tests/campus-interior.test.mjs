@@ -125,6 +125,8 @@ test("A change of the source coordinates no longer gets the campus-specific open
 });
 
 const specific = new Set([
+  "v-78-floor1-area-466",
+  "v-78-floor2-area-328",
   "v-78--floor-1--6h2",
   "v-78--floor-1--6je",
   "v-78-floor1-area-475",

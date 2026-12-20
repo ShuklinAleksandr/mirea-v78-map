@@ -26,6 +26,7 @@ import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surf
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
+  exactPlaceName,
   normalizePlaceQuery,
   requestedMapCategory,
   placeSuggestions,
@@ -38,6 +39,7 @@ import placeLandmarks from "../src/data/place-landmarks.json" with { type: "json
 import {
   nextRouteReadout,
   partialRouteInfo,
+  routeEstimateLabel,
   routePreviewInfo,
 } from "../src/ui/next-route.js";
 import {
@@ -241,9 +243,10 @@ function harness(file, exports, saved = {}, options = {}) {
     physicalLabel,
     sharedPhysicalLevel,
     numberedDestinations,
+    exactPlaceName,
     normalizePlaceQuery,
     campusEntrance,
-    campusHasRoutes,
+    campusHasRoutes: (id) => id === "a" || id === "b" || campusHasRoutes(id),
     requestedMapCategory,
     placeSuggestions,
     placeLocation,
@@ -251,6 +254,7 @@ function harness(file, exports, saved = {}, options = {}) {
     placeLandmarks,
     nextRouteReadout,
     partialRouteInfo,
+    routeEstimateLabel,
     routePreviewInfo,
     watchCampusWinter: (onChange) => onChange(false),
     isNextInterface: () => options.nextInterface === true,

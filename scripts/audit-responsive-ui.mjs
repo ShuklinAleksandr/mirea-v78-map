@@ -1,3 +1,4 @@
+import { checkPirogovskaya } from "./lib/audit-pirogovskaya-ui.mjs";
 import { checkDeviceProfiles } from "./lib/audit-device-profiles.mjs";
 import { checkProjectPage } from "./lib/audit-project-page.mjs";
 import { checkCampusFeedback } from "./lib/audit-campus-feedback.mjs";
@@ -641,6 +642,7 @@ async function run(engine, url) {
     if (extended) return;
     await checkCampusSwitcher(browser, url);
     await checkCampusNavigation(browser, url);
+    await checkPirogovskaya(browser, url);
     await checkTypedRoute(browser, url);
     await checkLandmarkPreviews(browser, url);
     await checkWinterSeason(browser, url);

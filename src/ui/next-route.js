@@ -1,16 +1,41 @@
-import { buildingLabel } from "../data/wayfinding-labels.js";
+import { buildingLabel, physicalLabel } from "../data/wayfinding-labels.js";
 /** The drawn route ends at the recorded entrance, not an unknown target door. */
 export function partialRouteInfo(route) {
   const leg = route?.lastLeg;
   if (
     !route?.partial ||
-    !["inside-parent", "nearby-room", "area-landmark"].includes(leg?.kind) ||
+    ![
+      "inside-parent",
+      "nearby-room",
+      "area-landmark",
+      "schematic-landmark",
+    ].includes(leg?.kind) ||
     leg.geometryAvailable !== false
   )
     return null;
   const via = leg.viaLabel || route.end?.label;
   const destination = route.requestedDestination?.label || leg.label;
   if (!via || !destination) return null;
+  if (leg.kind === "schematic-landmark")
+    return {
+      via,
+      destination,
+      summary: `До ориентира «${via}»`,
+      instruction: leg.message,
+      note: `Дальше путь к ${destination} уточните на месте.`,
+      completion: `Путь до ориентира «${via}» завершён.`,
+    };
+  if (leg.kind === "area-landmark" && leg.directions)
+    return {
+      via,
+      destination,
+      viaTarget: "лестницы у К-8",
+      summary: "К медпункту Л-036",
+      instruction: leg.message,
+      note: leg.directions,
+      finalNote: "Участок до двери Л-036 на плане не отмечен.",
+      completion: "Путь до лестницы у К-8 завершён.",
+    };
   if (leg.kind === "area-landmark")
     return {
       via,
@@ -44,10 +69,11 @@ export function partialRouteInfo(route) {
 }
 
 function landmarkNote(leg, label, origin = false) {
+  if (leg.directions) return leg.directions;
   function locationText(building, level) {
     return [
       building && buildingLabel(building, "inline"),
-      Number.isFinite(level) && (level === -1 ? "цоколь" : `${level} этаж`),
+      Number.isFinite(level) && physicalLabel(level).toLocaleLowerCase("ru"),
     ]
       .filter(Boolean)
       .join(", ");
@@ -80,6 +106,32 @@ function landmarkNote(leg, label, origin = false) {
 export function routePreviewInfo(route) {
   const end = partialRouteInfo(route);
   const first = route?.firstLeg;
+  if (route?.schematic) {
+    const start = first?.viaLabel || route.start.label;
+    const finish = end?.via || route.end.label;
+    const shared = route.sharedApproach;
+    return {
+      summary: shared
+        ? `${route.start.label} → ${route.end.label}`
+        : `${start} → ${finish}`,
+      note: [
+        route.accessNote,
+        shared
+          ? start === finish
+            ? `Общий ориентир — ${start}. Сверьтесь с табличками.`
+            : "Одна точка на схеме. Сверьтесь с табличками."
+          : end?.note ||
+            (first
+              ? `Начните у ориентира «${start}».`
+              : !route.accessNote &&
+                (route.end.endpointKind === "schematic-approach"
+                  ? "Путь до коридора. Вход уточните на месте."
+                  : "Сверяйтесь с указателями на месте.")),
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
   if (!route?.partial || !first || first.geometryAvailable !== false)
     return end;
   const via = first.viaLabel || route.start?.label;
@@ -96,6 +148,19 @@ export function routePreviewInfo(route) {
       : `${start} Финиш — ${route.end.label}.`,
     note: end ? `${startNote} ${end.note}` : startNote,
   };
+}
+
+export function routeEstimateLabel(route, partial = partialRouteInfo(route)) {
+  const parts = [];
+  if (route?.durationMinutes != null)
+    parts.push(`≈ ${route.durationMinutes} мин`);
+  if (route?.distanceMeters != null)
+    parts.push(`≈ ${Math.round(route.distanceMeters)} м`);
+  if (partial)
+    parts.push(
+      (parts.length ? "до " : "До ") + (partial.viaTarget || partial.via),
+    );
+  return parts.join(" · ") || "Маршрут готов";
 }
 
 function pathProgress(route, guide, sample, mode = "live") {
@@ -221,7 +286,7 @@ export function nextRouteReadout({
     tracking &&
     !manualOnly &&
     Number.isFinite(liveProgress?.distanceToNextMeters)
-      ? `≈ ${Math.max(0, Math.round(liveProgress.distanceToNextMeters))} м${manualEntry ? ` до ${partial.via}` : ""}`
+      ? `≈ ${Math.max(0, Math.round(liveProgress.distanceToNextMeters))} м${manualEntry ? ` до ${partial.viaTarget || partial.via}` : ""}`
       : "";
   return {
     status,
@@ -238,35 +303,44 @@ export function nextRouteReadout({
               previewing ? "preview" : "steps",
             )
           : null,
-    meta: guiding
-      ? `${partial && !partial.nearby ? `До ${partial.via}` : to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
-      : `${route?.durationMinutes != null ? `≈ ${route.durationMinutes} мин · ` : ""}${route?.distanceMeters != null ? `≈ ${Math.round(route.distanceMeters)} м` : "Маршрут готов"}${partial ? ` · до ${partial.via}` : ""}`,
+    meta:
+      !guiding && route?.schematic
+        ? "Маршрут по схеме"
+        : guiding
+          ? `${partial && !partial.nearby ? `До ${partial.viaTarget || partial.via}` : to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
+          : routeEstimateLabel(route, partial),
     note: guiding
       ? previewing
-        ? `${partial ? `Демонстрация до ${partial.via}` : "Демонстрация"} · это не ваше движение`
+        ? `${partial ? `Демонстрация до ${partial.viaTarget || partial.via}` : "Демонстрация"} · это не ваше движение`
         : manualEntry
           ? partial.nearby
             ? ""
             : liveProgress?.arrived && automatic
-              ? `По GPS — у входа в ${partial.via}. ${partial.note}`
-              : partial.note
+              ? partial.finalNote
+                ? `По GPS вы у ориентира «${partial.via}». ${partial.finalNote}`
+                : `По GPS — у входа в ${partial.via}. ${partial.note}`
+              : partial.finalNote || partial.note
           : locationHeld
             ? "Уточняем положение · показана последняя подтверждённая точка"
             : notes[status] || notes.waiting
       : routePreviewInfo(route)?.note || "Расстояние и время приблизительные",
-    nextLabel: !guiding
-      ? "В путь"
-      : finalStep
-        ? partial
-          ? "Закрыть маршрут"
-          : "Завершить"
-        : transition
-          ? Number.isFinite(transitionLevel)
-            ? transitionLevel === -1
-              ? "Я в цоколе"
-              : `Я на ${transitionLevel} этаже`
-            : "Я на следующем этаже"
-          : "Следующий шаг",
+    nextLabel: route?.sharedApproach
+      ? "Понятно"
+      : !guiding
+        ? "В путь"
+        : finalStep
+          ? partial
+            ? "Закрыть маршрут"
+            : "Завершить"
+          : transition
+            ? Number.isFinite(transitionLevel)
+              ? transitionLevel === -1
+                ? "Я в цоколе"
+                : transitionLevel === 0
+                  ? "Я на уровне 0"
+                  : `Я на ${transitionLevel} этаже`
+              : "Я на следующем этаже"
+            : "Следующий шаг",
     showNext: Boolean(route?.steps?.length),
     contextAction,
     contextLabel: {

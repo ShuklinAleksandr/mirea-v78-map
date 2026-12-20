@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
+import { routeLandmark } from "../src/data/route-landmark.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { presentPlaceIdentity } from "../src/data/place-location.js";
 import { vendingStops } from "../src/data/vending.js";
@@ -72,6 +73,28 @@ for (const campus of selected) {
         assert.ok(result.message?.trim());
         assert.ok(!result.segments?.length);
         continue;
+      }
+      for (const [requested, endpoint, label, leg] of [
+        [from, result.start, result.requestedOrigin, result.firstLeg],
+        [to, result.end, result.requestedDestination, result.lastLeg],
+      ]) {
+        if (!leg) {
+          assert.equal(endpoint.roomId, requested.id);
+          continue;
+        }
+        const marker = routeLandmark(graph, requested.id);
+        assert.equal(result.partial, true);
+        assert.equal(leg.geometryAvailable, false);
+        assert.equal(leg.scope, "same-floor");
+        assert.equal(label.roomId, requested.id);
+        assert.equal(endpoint.roomId, marker.via);
+        assert.ok(result.nodes.every((n) => n.areaId !== requested.id));
+        if (!marker.landing) {
+          assert.ok(marker.meters <= 10);
+          assert.equal(graph.rooms[marker.via]?.floorId, requested.floorId);
+        } else {
+          assert.equal(endpoint.endpointKind, "stairs");
+        }
       }
       assert.equal(result.start.floorId, from.floorId);
       assert.equal(result.end.floorId, to.floorId);

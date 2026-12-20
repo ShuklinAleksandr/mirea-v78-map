@@ -57,13 +57,29 @@ function campusMaterials(entry, campus, inMenu) {
     entry.name,
     entry.metro && "м. " + entry.metro,
     campus?.floors.length && "Уровней на карте: " + campus.floors.length,
-    entry.id === "mp-1" && "Схематические планы без маршрутов",
+    entry.id === "mp-1" && "Маршруты по схеме, без расчёта времени",
     entry.plan && "Схема этажей 1, 2, 3 и 6",
   ]
     .filter(Boolean)
     .join(" · ");
   const links = [
     [entry.plan, "Схема Студсоюза · PDF, 2023"],
+    ...(entry.id === "mp-1"
+      ? [
+          [
+            "https://www.openstreetmap.org/copyright",
+            "Проходы · © OpenStreetMap contributors (ODbL)",
+          ],
+          [
+            "https://sumirea.ru/wp-content/uploads/2023/08/Методичка-первокурсника-2023.pdf#page=85",
+            "Схема Студсоюза · PDF, 2023",
+          ],
+          [
+            "https://t.me/sumirea/10475",
+            "Аудитории и галерея · фото Студсоюза",
+          ],
+        ]
+      : []),
     [entry.officialMap, "Официальная карта · Пульс"],
     [
       "https://yandex.ru/maps/?text=" + encodeURIComponent(address),

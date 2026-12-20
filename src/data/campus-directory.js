@@ -42,6 +42,7 @@ export const campusDirectory = [
   {
     id: "mp-1",
     gallery: "mp5",
+    entranceId: "mp-1-main-entrance",
     metro: "Фрунзенская",
     city: "Москва",
     address: "Малая Пироговская улица, 1, стр. 5",
@@ -111,5 +112,5 @@ export function campusEntrance(campusId, places) {
 }
 
 export function campusHasRoutes(campusId) {
-  return campusId !== "mp-1";
+  return indoorCampusIds.includes(campusId);
 }

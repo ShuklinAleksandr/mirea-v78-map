@@ -6,6 +6,7 @@ import { pointInLocationPolygon } from "../src/location.js";
 import { getMainEntranceApproach } from "../src/data/navigation.js";
 import {
   entranceWalkLength,
+  landingRise,
   sampleEntranceWalk,
 } from "../src/map/entrance-walk.js";
 import { createWinterExterior } from "../src/map/winter-exterior.js";
@@ -217,5 +218,54 @@ test("unrelated floors get no outdoor decoration", () => {
     const { group, update } = createWinterExterior({ floor: badFloor });
     assert.equal(group.children.length, 0);
     assert.equal(update(1000), false);
+  }
+});
+
+test("the stone threshold supports the snow and boots on both sides of the oblique V-78 entrance", () => {
+  const edge = JSON.parse(
+    readFileSync(new URL("../public/data/exterior-hall.json", import.meta.url)),
+  ).entranceFrontSegment;
+  const rise = landingRise(edge);
+  const reference = [-4.9, 4.9].map((side) => sampleEntranceWalk(3.63, side));
+  assert.equal(rise(reference[0].x, reference[0].z), 0);
+  assert.ok(rise(reference[1].x, reference[1].z) > 0.1);
+  assert.equal(landingRise(null)(reference[1].x, reference[1].z), 0);
+  for (const detail of [false, true]) {
+    const { group, update } = createWinterExterior({
+      floor,
+      entranceEdge: edge,
+      detail,
+    });
+    const geo = group.getObjectByName("Сугробы по краям прохода").geometry;
+    const pos = geo.attributes.position;
+    const landings = new Set();
+    for (let i = 0; i < pos.count; i++) {
+      const ground = rise(pos.getX(i), pos.getZ(i));
+      landings.add(ground);
+      assert.ok(pos.getY(i) >= ground);
+      assert.ok(geo.attributes.normal.getY(i) > 0);
+    }
+    assert.equal(landings.size, 2);
+    assert.ok(pos.count < (detail ? 8000 : 3000));
+    const worker = group.getObjectByName("Студент с лопатой 1");
+    const limbs = worker.getObjectByName("Руки и ноги");
+    const matrix = new THREE.Matrix4(),
+      foot = new THREE.Vector3();
+    const stepped = new Set();
+    for (let time = 0; time < 57000; time += 96) {
+      update(time);
+      group.updateMatrixWorld(true);
+      for (const index of [2, 5]) {
+        limbs.getMatrixAt(index, matrix);
+        limbs.localToWorld(foot.setFromMatrixPosition(matrix));
+        const ground = rise(foot.x, foot.z) + group.position.y;
+        assert.ok(
+          foot.y - ground >= 0.05,
+          "a boot must clear the top of the step",
+        );
+        if (foot.y - ground < 0.15) stepped.add(ground);
+      }
+    }
+    assert.equal(stepped.size, 2);
   }
 });

@@ -1,196 +1,244 @@
 import * as THREE from "three";
 import polygonClipping from "polygon-clipping";
 
-const STONE = [0x635a64, 0x786973, 0x88767c, 0x747177, 0x99878b].map(
+// The centre faces the alley. In the frontal university photograph the
+// darker waves bend around two broad fields of limestone, above a continuous
+// transom. The close side view supplies the rosier stone and brass folds.
+const STONE = [0x80717a, 0x94838a, 0x89787e, 0x756e77, 0x998487, 0xa69799].map(
   (hex) => new THREE.Color(hex),
 );
-const GOLD = new THREE.Color(0xc39d55);
-const OCHRE = new THREE.Color(0x947643);
+const GOLD = new THREE.Color(0xe4b858);
+const OCHRE = new THREE.Color(0x9e7537);
 const FACING_OFFSET = 0.105;
-const FACADE_ASPECT = 4;
+const claddings = new WeakMap();
+
+// The walls of the set-back top floor and the outer skin are different
+// surfaces. Follow the outermost chain of the existing lower edges, spanning
+// small recesses but retaining the original curvature. The two end returns
+// stay inside the horizontal extent of the upper storey.
+export function mosaicCladding(hall) {
+  if (hall?.id !== "main-entrance-hall" || !hall.visibleTopWallSegments?.length)
+    return null;
+  if (claddings.has(hall)) return claddings.get(hall);
+  const walls = hall.visibleTopWallSegments;
+  const bottom = Math.min(...walls.map((w) => w.base));
+  const top = Math.max(...walls.map((w) => w.top));
+  const upper = walls
+    .filter((w) => w.top === top)
+    .flatMap((w) => [w.a[0], w.b[0]]);
+  const low = walls.filter((w) => w.base === bottom).flatMap((w) => [w.a, w.b]);
+  // The steepest oblique frontage edge has |dz/dx| = 0.33. Reject the
+  // geometrically deeper secondary contours within the same frontage.
+  const profile = low
+    .filter(
+      ([x, z]) =>
+        x >= Math.min(...upper) &&
+        x <= Math.max(...upper) &&
+        !low.some(([u, v]) => v - z > 0.42 * Math.abs(u - x) + 0.001),
+    )
+    .sort(([x], [u]) => x - u)
+    .filter(([x], i, all) => !i || x > all[i - 1][0] + 0.01)
+    .map(([x, z]) => [x, z + 0.22]);
+  if (profile.length < 2 || top - bottom < 5) return null;
+  const segments = profile.slice(1).map((b, i) => {
+    const a = profile[i];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return {
+      a,
+      b,
+      base: bottom + 2.48,
+      top,
+      outwardNormal: [(a[1] - b[1]) / len, (b[0] - a[0]) / len],
+    };
+  });
+  const result = { id: hall.id, visibleTopWallSegments: segments, bottom };
+  claddings.set(hall, result);
+  return result;
+}
 
 function mineralPanels() {
   const panels = [];
-  // The pale wall remains visible as the mortar and as the open fields
-  // between the scalloped courses. Stagger the joints in successive courses.
-  const bays = [
-    [-0.08, 0.229, 0.31],
-    [0.275, 0.456, 0.19],
-    [0.473, 0.529, 0.43],
-    [0.569, 0.631, 0.43],
-    [0.652, 0.834, 0.1],
-    [0.877, 1.11, 0.34],
+  // Hand-drawn guide curves for the two fans of the frieze. Each pair of
+  // curves defines a row of individual, staggered stones. Normalised to the
+  // width of the facade, so the courses stay aligned across its bends.
+  const fans = [
+    [
+      [
+        [0.008, 0.1],
+        [0.056, 0.02],
+        [0.136, 0.04],
+        [0.179, 0.24],
+        [0.2, 0.55],
+        [0.214, 0.99],
+      ],
+      [
+        [0.008, 0.255],
+        [0.053, 0.159],
+        [0.119, 0.17],
+        [0.149, 0.32],
+        [0.179, 0.59],
+        [0.201, 0.99],
+      ],
+      [
+        [0.008, 0.477],
+        [0.048, 0.437],
+        [0.086, 0.315],
+        [0.132, 0.412],
+        [0.154, 0.681],
+        [0.182, 0.99],
+      ],
+      [
+        [0.008, 0.647],
+        [0.048, 0.612],
+        [0.076, 0.485],
+        [0.111, 0.507],
+        [0.138, 0.719],
+        [0.16, 0.99],
+      ],
+      [
+        [0.008, 0.815],
+        [0.039, 0.817],
+        [0.071, 0.625],
+        [0.103, 0.676],
+        [0.12, 0.856],
+        [0.132, 0.99],
+      ],
+      [
+        [0.008, 0.99],
+        [0.028, 0.99],
+        [0.058, 0.93],
+        [0.088, 0.954],
+        [0.106, 0.976],
+        [0.111, 0.99],
+      ],
+    ],
+    [
+      [
+        [0.314, 0.99],
+        [0.36, 0.821],
+        [0.402, 0.45],
+        [0.423, 0.158],
+        [0.474, 0.046],
+      ],
+      [
+        [0.342, 0.99],
+        [0.381, 0.83],
+        [0.419, 0.53],
+        [0.439, 0.291],
+        [0.476, 0.211],
+      ],
+      [
+        [0.365, 0.99],
+        [0.394, 0.872],
+        [0.429, 0.681],
+        [0.456, 0.43],
+        [0.48, 0.392],
+      ],
+      [
+        [0.391, 0.99],
+        [0.406, 0.909],
+        [0.433, 0.852],
+        [0.457, 0.65],
+        [0.481, 0.481],
+      ],
+      [
+        [0.415, 0.99],
+        [0.431, 0.954],
+        [0.45, 0.899],
+        [0.466, 0.783],
+        [0.483, 0.718],
+      ],
+      [
+        [0.439, 0.99],
+        [0.45, 0.986],
+        [0.463, 0.988],
+        [0.475, 0.918],
+        [0.485, 0.908],
+      ],
+    ],
   ];
-  for (const [bay, [left, right, low]] of bays.entries()) {
-    const point = (along, level) => {
-      const phase = along + (bay % 2 ? -0.1 : 0.1) * Math.sin(along * Math.PI);
-      const arch = Math.sin(phase * Math.PI);
-      const sweep = arch * (bay % 2 ? 1 : -1);
-      const x = left + (right - left) * (along + 0.075 * sweep * (1 - level));
-      const bottom = 0.92 - (0.92 - low) * arch ** 1.3;
-      const y = bottom + (0.99 - bottom) * level;
-      return [x, y];
+  for (const mirror of [false, true]) {
+    const reflect = ([x, y]) => {
+      // Leave space for the raised brass folds, even at grazing angles.
+      const u = x < 0.25 ? 0.034 + 0.911 * x : 0.81 * x + 0.069;
+      return [mirror ? 1 - u : u, y];
     };
-    const columns = Math.max(3, Math.round((right - left) * 24));
-    const rows = 4;
-    for (let row = 0; row < rows; row++) {
-      const stagger = (row % 2) * 0.48;
-      for (let column = -1; column < columns; column++) {
-        const from = Math.max(0, (column + stagger + 0.05) / columns);
-        const to = Math.min(1, (column + 0.96 + stagger) / columns);
-        if (to - from < 0.02) continue;
-        const upper = (row + 0.94) / rows;
-        const lower = (row + 0.07) / rows;
-        panels.push({
-          contour: [
-            point(from, lower),
-            point(to, lower),
-            point(to, upper),
-            point(from, upper),
-          ],
-          color: STONE[(bay + row * 3 + column + 1) % STONE.length],
-        });
+    const mix = ([x, y], [a, b], t) => [x + (a - x) * t, y + (b - y) * t];
+    for (const [f, rows] of fans.entries()) {
+      for (let j = 1; j < rows.length; j++) {
+        const lower = rows[j - 1],
+          upper = rows[j];
+        const from = (col, t) => mix(lower[col], upper[col], t);
+        for (let i = 1; i < lower.length; i++) {
+          const fold = ((i + j) % 2 ? 1 : -1) * 0.064;
+          const inset = (s, t) =>
+            mix(from(i - 1, t), from(i, t), s + fold * (t - 0.5));
+          const contour = [
+            inset(0.055, 0.08),
+            inset(0.937, 0.08),
+            inset(0.927, 0.901),
+            inset(0.047, 0.901),
+          ];
+          panels.push({
+            contour: contour.map(reflect),
+            color: STONE[(i * 3 + j * 5 + f + Number(mirror)) % STONE.length],
+          });
+        }
       }
     }
   }
 
-  // Ochre vertical inlays and short lightning strokes in the light stone.
-  for (const [center, width, height] of [
-    [0.252, 0.82, 0.92],
-    [0.548, 0.72, 0.85],
-    [0.852, 0.94, 0.98],
+  // The narrow glints are split into light and shadow planes.
+  for (const [center, ratio] of [
+    [0.019, 0.39],
+    [0.5, 0.91],
+    [0.981, 0.39],
   ]) {
     const motif = (contour, color) =>
       panels.push({
-        contour: contour.map(([x, y]) => [
-          center + x * width,
-          0.04 + y * height,
-        ]),
+        contour: contour.map(([x, y]) => [center + x * ratio, 0.04 + y * 0.94]),
         color,
       });
     for (const [x, tip, foot] of [
-      [-0.019, 0.66, 0.1],
-      [-0.006, 0.94, 0],
-      [0.009, 0.99, 0.04],
-      [0.022, 0.79, 0.15],
+      [-0.012, 0.902, 0.136],
+      [-0.004, 0.994, 0.002],
+      [0.005, 0.99, 0.024],
+      [0.013, 0.8, 0.152],
     ]) {
-      const high = [x + 0.004, tip];
-      const low = [x - 0.008, foot];
-      motif([high, [x + 0.003, tip * 0.47], low], GOLD);
-      motif([high, low, [x - 0.005, tip * 0.55]], OCHRE);
+      const high = [x + 0.0007, tip],
+        low = [x - 0.001, foot];
+      motif([high, [x + 0.0038, tip * 0.43], low], GOLD);
+      motif([high, low, [x - 0.0036, tip * 0.58]], OCHRE);
     }
-    for (const side of [-1, 1]) {
+    for (const s of [-1, 1]) {
       motif(
         [
-          [side * 0.025, 0.41],
-          [side * 0.032, 0.6],
-          [side * 0.033, 0.48],
-          [side * 0.026, 0.34],
+          [s * 0.016, 0.47],
+          [s * 0.022, 0.665],
+          [s * 0.025, 0.457],
+          [s * 0.018, 0.341],
         ],
         GOLD,
       );
       motif(
         [
-          [side * 0.032, 0.6],
-          [side * 0.041, 0.49],
-          [side * 0.041, 0.42],
-          [side * 0.031, 0.53],
+          [s * 0.022, 0.665],
+          [s * 0.032, 0.538],
+          [s * 0.038, 0.62],
+          [s * 0.032, 0.426],
+          [s * 0.024, 0.535],
         ],
         OCHRE,
       );
     }
-  }
-  // A profile in the western field and an orbit in the eastern one give the
-  // stonework a readable silhouette even when its smallest joints disappear.
-  const stroke = (points, thickness, color) => {
-    const edges = points.map(([x, y], i) => {
-      const before = points[Math.max(0, i - 1)];
-      const after = points[Math.min(points.length - 1, i + 1)];
-      const tangent = Math.atan2(
-        after[1] - before[1],
-        (after[0] - before[0]) * FACADE_ASPECT,
-      );
-      const dx = (-Math.sin(tangent) * thickness) / FACADE_ASPECT;
-      const dy = Math.cos(tangent) * thickness;
-      return [
-        [x + dx, y + dy],
-        [x - dx, y - dy],
-      ];
-    });
-    for (let i = 1; i < edges.length; i++)
-      panels.push({
-        contour: [edges[i - 1][0], edges[i - 1][1], edges[i][1], edges[i][0]],
-        color,
-      });
-  };
-  stroke(
-    [
-      [0.095, 0.2],
-      [0.104, 0.31],
-      [0.112, 0.37],
-      [0.126, 0.4],
-      [0.14, 0.39],
-      [0.15, 0.35],
-      [0.153, 0.3],
-      [0.161, 0.255],
-      [0.154, 0.246],
-      [0.154, 0.21],
-      [0.149, 0.18],
-      [0.14, 0.17],
-      [0.143, 0.115],
-      [0.16, 0.07],
-    ],
-    0.01,
-    STONE[0],
-  );
-  stroke(
-    [
-      [0.12, 0.303],
-      [0.132, 0.33],
-      [0.144, 0.31],
-      [0.137, 0.29],
-      [0.131, 0.29],
-    ],
-    0.009,
-    STONE[1],
-  );
-  stroke(
-    [
-      [0.124, 0.355],
-      [0.135, 0.365],
-      [0.148, 0.35],
-    ],
-    0.009,
-    STONE[0],
-  );
-  stroke(
-    [
-      [0.112, 0.326],
-      [0.115, 0.25],
-      [0.11, 0.17],
-      [0.116, 0.09],
-    ],
-    0.013,
-    STONE[2],
-  );
-  for (const tilt of [-0.42, 0.42]) {
-    const points = Array.from({ length: 15 }, (_, i) => {
-      const angle = (i * Math.PI * 2) / 14;
-      const x = 0.143 * Math.cos(angle),
-        y = 0.036 * Math.sin(angle);
-      return [
-        0.947 + (x * Math.cos(tilt) - y * Math.sin(tilt)) / FACADE_ASPECT,
-        0.2 + x * Math.sin(tilt) + y * Math.cos(tilt),
-      ];
-    });
-    stroke(points, 0.009, STONE[1]);
   }
   return panels;
 }
 
 let panels;
 const templates = new WeakMap();
-const photo = "https://english.mirea.ru/upload/files/foto-gallery/IMG_8053.jpg";
+const photo =
+  "https://www.mirea.ru/upload/medialibrary/ba8/u6b73f1rzw4p9fwnhpmhpzdqzfh1q4cb/02.jpg";
 
 function clipMosaicToHall(hall) {
   const segments = (hall?.visibleTopWallSegments || []).filter(
@@ -233,26 +281,26 @@ function clipMosaicToHall(hall) {
         contour.every(([, y]) => y < bottom)
       )
         continue;
-      const [part] = polygonClipping.intersection([contour], [boundary]);
-      if (!part?.length) continue;
-      const ring = part[0].slice(0, -1);
-      const first = positions.length / 3;
-      for (const [u, v] of ring) {
-        const t = (u - start) / (end - start);
-        positions.push(
-          minX + u * width + nx * FACING_OFFSET,
-          minY + v * height,
-          a[1] + (b[1] - a[1]) * t + nz * FACING_OFFSET,
+      for (const part of polygonClipping.intersection([contour], [boundary])) {
+        const ring = part[0].slice(0, -1);
+        const first = positions.length / 3;
+        for (const [u, v] of ring) {
+          const t = (u - start) / (end - start);
+          positions.push(
+            minX + u * width + nx * FACING_OFFSET,
+            minY + v * height,
+            a[1] + (b[1] - a[1]) * t + nz * FACING_OFFSET,
+          );
+          normals.push(nx, 0, nz);
+          colors.push(color.r, color.g, color.b);
+        }
+        const triangles = THREE.ShapeUtils.triangulateShape(
+          ring.map(([u, v]) => new THREE.Vector2(u, v)),
+          [],
         );
-        normals.push(nx, 0, nz);
-        colors.push(color.r, color.g, color.b);
+        for (const [i, j, k] of triangles)
+          indices.push(first + i, first + j, first + k);
       }
-      const triangles = THREE.ShapeUtils.triangulateShape(
-        ring.map(([u, v]) => new THREE.Vector2(u, v)),
-        [],
-      );
-      for (const [i, j, k] of triangles)
-        indices.push(first + i, first + j, first + k);
     }
   }
   if (!positions.length) return null;

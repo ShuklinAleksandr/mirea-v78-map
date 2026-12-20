@@ -1,4 +1,8 @@
-import { routeLandmark, labelLandmark } from "./route-landmark.js";
+import {
+  routeLandmark,
+  labelLandmark,
+  landmarkEndpoint,
+} from "./route-landmark.js";
 import { findRoute } from "./routing.js";
 import { entranceHint } from "./entrance-hints.js";
 import { indexedRoomNeighbors } from "./indexed-room-neighbors.js";
@@ -248,8 +252,7 @@ function findKnownRoute(graph, from, to, options) {
 
 export function findNavigationRoute(graph, from, to, options = {}) {
   const known = findKnownRoute(graph, from, to, options);
-  if (known.ok || known.code !== "no-path" || graph.campusId !== "v-78")
-    return known;
+  if (known.ok || known.code !== "no-path") return known;
   const fromId = roomKey(from),
     toId = roomKey(to);
   const start = routeLandmark(graph, fromId),
@@ -260,18 +263,16 @@ export function findNavigationRoute(graph, from, to, options = {}) {
   for (const [a, b] of [
     [null, end],
     [start, null],
-    [start, end],
+    ...(start && end ? [[start, end]] : []),
   ]) {
     if (!a && !b) continue;
-    const origin = a
-      ? { kind: "plan-landmark-door", roomId: a.via, doorEdgeId: a.edge }
-      : from;
-    const destination = b
-      ? { kind: "plan-landmark-door", roomId: b.via, doorEdgeId: b.edge }
-      : to;
+    const origin = a ? landmarkEndpoint(a) : from;
+    const destination = b ? landmarkEndpoint(b) : to;
     let result = findKnownRoute(graph, origin, destination, options);
     if (
       result.code === "same-place" &&
+      !a?.landing &&
+      !b?.landing &&
       roomKey(origin) === roomKey(destination)
     )
       result =

@@ -176,7 +176,7 @@ function furniture({ add }, detail) {
   // Continuous pale curbs, benches on stone supports, square bins and dark
   // globe lamps match the university's head-on photo of the entrance alley.
   for (const side of [-1, 1]) {
-    for (let start = 1; start < entranceWalkLength - 0.5; start += 2) {
+    for (let start = 5.55; start < entranceWalkLength - 0.5; start += 2) {
       const end = Math.min(entranceWalkLength, start + 2);
       const a = point(start, side * half),
         b = point(end, side * half);
@@ -193,7 +193,7 @@ function furniture({ add }, detail) {
       );
     }
     for (let i = 0; i < 7; i++) {
-      const d = 6 + i * 7;
+      const d = 8.44 + i * 6.72;
       const bench = point(d, side * (half - 0.44));
       add(
         "shadow",
@@ -255,11 +255,11 @@ function furniture({ add }, detail) {
       }
     }
     for (let i = 0; i < 5; i++) {
-      const lamp = point(5 + i * 11.65, side * (half + 0.28));
-      add("post", 0x52616a, lamp.x, 1.98, lamp.z, 0.15, 4.02, 0.15);
-      add("post", 0x414f56, lamp.x, 3.98, lamp.z, 0.31, 0.2, 0.31);
-      add("globe", 0xffdfa5, lamp.x, 4.26, lamp.z, 0.3, 0.31, 0.3);
-      add("globe", 0x5c6060, lamp.x, 4.43, lamp.z, 0.3, 0.145, 0.3);
+      const lamp = point(8.15 + i * 10.85, side * (half + 0.87));
+      add("post", 0x52616a, lamp.x, 1.81, lamp.z, 0.112, 3.69, 0.112);
+      add("post", 0x414f56, lamp.x, 3.64, lamp.z, 0.237, 0.131, 0.237);
+      add("globe", 0xffdfa5, lamp.x, 3.845, lamp.z, 0.238, 0.241, 0.238);
+      add("globe", 0x5c6060, lamp.x, 3.98, lamp.z, 0.236, 0.109, 0.236);
     }
   }
 }

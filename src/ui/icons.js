@@ -1,4 +1,6 @@
 const icons = {
+  plus: '<path d="M5 12h14M12 5v14" stroke-width="2.5"/>',
+  minus: '<path d="M5 12h14" stroke-width="2.5"/>',
   vending:
     '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 5h7v8H7zM7 9h7m3-3v2m0 3v1M8 17h8v2H8z"/>',
   cafeteria: '<path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m12 0V3c-3 1-5 5-5 10h5"/>',

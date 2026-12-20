@@ -1348,9 +1348,18 @@ test("late tool reflow after a Fold cover rotation corrects the exterior once an
   view.refreshAutomaticFrame();
   view.refreshAutomaticFrame();
   assert.deepEqual(calls, [[bounds, false, pad, options]]);
+  view.streetApproach = true;
+  view.lastFitPadding = { ...pad, right: 64 };
+  view.refreshAutomaticFrame();
+  view.refreshAutomaticFrame();
+  assert.equal(
+    calls.length,
+    2,
+    "the unattended street view follows the tools once",
+  );
+  assert.deepEqual(calls[1], [bounds, false, pad, options]);
   for (const key of [
     "manualCamera",
-    "streetApproach",
     "route",
     "selectedId",
     "locationPicking",
@@ -1360,5 +1369,5 @@ test("late tool reflow after a Fold cover rotation corrects the exterior once an
     view.refreshAutomaticFrame();
     view[key] = false;
   }
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
 });

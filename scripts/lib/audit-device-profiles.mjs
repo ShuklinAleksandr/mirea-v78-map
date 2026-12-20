@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { devices } from "playwright-core";
+import { assertV78Approach } from "./audit-entry-view.mjs";
 import { checkControlLayout } from "./audit-control-layout.mjs";
 import { checkCategoryPins } from "./audit-campus-feedback.mjs";
 
@@ -242,6 +243,7 @@ async function throughProfile(page, url, name, theme, check) {
     "Pixel 10 Pro XL",
     "Galaxy S24",
     "Galaxy Z Fold 7 Cover",
+    "Galaxy Z Flip 6 Cover",
     "iPhone 17 Pro Max",
     "iPhone Air",
     "iPad Pro 11",
@@ -274,10 +276,27 @@ async function throughProfile(page, url, name, theme, check) {
       () => window.__atlas.scene.viewportWidth === innerWidth,
     );
   }
-  await open("campus=v-78&view=floor&floor=v-78-floor2&projection=3d");
+  await open("campus=v-78&projection=building&view=overview");
+  await tap("#entrance-view");
+  await check("main entrance");
+  await assertV78Approach(page, name);
+  if (rotate) {
+    for (const key of [name + " landscape", name]) {
+      await page.setViewportSize(devices[key].viewport);
+      await page.waitForFunction(
+        () => window.__atlas.scene.viewportWidth === innerWidth,
+      );
+      await assertV78Approach(page, key);
+    }
+  }
+  await tap("#entrance-view");
   await page.waitForFunction(
     () => window.__atlas.state.floor?.id === "v-78-floor2",
   );
+  await ready(page);
+  assert.equal(await page.evaluate(() => window.__atlas.scene.plan), false);
+  await check("lobby");
+  await tap("#fit");
   await check("floor");
   await open(
     "campus=v-78&view=floor&floor=v-78-floor2&projection=3d&room=v-78--floor-2--9yb",

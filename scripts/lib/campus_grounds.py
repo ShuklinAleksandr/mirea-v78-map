@@ -6,7 +6,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 
-def campus_grounds(campus, plan, roads, gate, carparks, parts, serialize):
+def campus_grounds(campus, plan, roads, gate, carparks, parts, serialize, hall_front):
     # Only the academic frontage and adjoining parcel of Koshtoyantsa Street
     # are in view. The site edge and gate use the registration from the importer.
     frontage = Polygon([(-266, -7), (-195, -30), (-30, -84), (53, -98),
@@ -55,6 +55,9 @@ def campus_grounds(campus, plan, roads, gate, carparks, parts, serialize):
     frontage_verge = Polygon([(-117,111), (245,84), (257,130), (-121,155)])
     plot_bases = [lot.convex_hull.buffer(1.65) for lot in courts]
     surfaces['lawn'] = polygons(unary_union([site, frontage_verge, street.buffer(11), *plot_bases]))
+    # The paved forecourt wraps around the curved lower lobby in the
+    # frontal photo. Keep it tied to the entrance hall's floor-plan edge.
+    paths.append(LineString(hall_front).buffer(5.55, single_sided=True))
     pavement = unary_union(paths).difference(street).difference(plan)
     gate_walk = Polygon([(40.3, 105.4), (58.7, 104.4), (58.7, 114.3), (40.4, 115.2)])
     surfaces['streets'] = polygons(street)
@@ -71,14 +74,19 @@ def campus_grounds(campus, plan, roads, gate, carparks, parts, serialize):
     trees = []
 
     def plant(x, z, scale):
+        # The seasonal fir stands here, east of the entrance alley.
+        if math.hypot(x-65, z-52) <= 3.0 + 2.5 * scale: return
         if not available.contains(Point(x, z)): return
         if any(math.hypot(x-t[0], z-t[1]) < 5.2 for t in trees): return
         trees.append([round(x, 2), round(z, 2), round(scale, 2)])
 
+    # Keep both the near crowns and the distant birches outside the
+    # sightline from the gate. Short screens see the full alley.
     for i in range(9):
         z = 46 + i * 5.85
+        setback = 15.7 if i < 3 else 14.3 if i < 5 else 12.35
         for side in (-1, 1):
-            plant(49.53 + (z - 38.89) * .0696 + side * (10.8 + rng.random()*1.8),
+            plant(49.53 + (z - 38.89) * .0696 + side * (setback + rng.random()*1.8),
                   z + rng.uniform(-.9, .9), rng.uniform(.91, 1.23))
         for x in (32, 69):
             plant(x + rng.uniform(-2, 2), z + rng.uniform(-1.8,1.8), rng.uniform(.94,1.22))

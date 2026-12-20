@@ -183,7 +183,7 @@ test("stair discovery keeps source landings, real targets and unlinked schematic
         const marker = markers.get(r.id);
         assert.deepEqual(r.targets, marker.targets);
         assert.deepEqual(r.center, marker.center);
-        assert.match(r.searchSummary, /этаж →/);
+        assert.match(r.searchSummary, /(?:этаж|Уровень 0) →/);
       }
     }
   }
@@ -212,4 +212,34 @@ test("vertically aligned landings open on the saved floor even after changing pl
       assert.deepEqual(saved.sourceIds, ["v-86:edge:5794"]);
     }
   }
+});
+
+test("Exact recorded place numbers sort ahead of a similarly named room on the current floor", () => {
+  const office = {
+    id: "office",
+    label: "Медпункт Л-036",
+    searchAliases: ["Л-036"],
+    floorId: "other",
+    campusId: "v-86",
+    kind: "medical",
+  };
+  const annex = {
+    id: "annex",
+    label: "Л-036.1",
+    floorId: "here",
+    campusId: "v-86",
+    kind: "room",
+  };
+  for (const finder of [findPlaces, findNextPlaces])
+    for (const query of ["Л-036", "каб. Л 036", "л036"]) {
+      const results = finder([annex, office], {
+        query,
+        campusId: "v-86",
+        floorId: "here",
+      });
+      assert.deepEqual(
+        results.map((r) => r.id),
+        ["office", "annex"],
+      );
+    }
 });

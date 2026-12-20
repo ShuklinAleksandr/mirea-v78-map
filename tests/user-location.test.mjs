@@ -1,4 +1,4 @@
-import { buildingLabel } from "../src/data/wayfinding-labels.js";
+import { buildingLabel, physicalLabel } from "../src/data/wayfinding-labels.js";
 import { hasRouteEndpoint } from "../src/data/route-endpoint-availability.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -225,6 +225,7 @@ function harness({
   }
   const sandbox = {
     buildingLabel,
+    physicalLabel,
     $,
     Capacitor: {
       isNativePlatform: () => native,
@@ -661,6 +662,27 @@ test("a center pin waits for confirmation and keeps exact corridor coordinates i
   assert.equal(h.origins.length, 0);
   assert.equal(h.scene.locationPicking, false);
   assert.equal(h.$("#location-crosshair").hidden, true);
+});
+
+test("A manual location tap recentres the preview without accepting a point or moving a survey pin", () => {
+  const h = harness();
+  const tap = { clientX: 108, clientY: 206 };
+  let calls = 0;
+  h.scene.centerPickOnTap = (event) => {
+    assert.equal(event, tap);
+    calls++;
+    return true;
+  };
+  h.controller.tapPicking(tap);
+  assert.equal(calls, 0);
+  h.controller.beginPicking();
+  h.controller.tapPicking(tap);
+  assert.equal(calls, 1);
+  assert.ok(!h.state.userLocation);
+  h.$("#location-pick-cancel").onclick();
+  h.controller.beginPicking({ purpose: "gps-survey" });
+  h.controller.tapPicking(tap);
+  assert.equal(calls, 1);
 });
 
 test("an invalid center cannot be confirmed and cancel leaves the current point unchanged", () => {

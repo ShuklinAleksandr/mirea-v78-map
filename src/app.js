@@ -4,6 +4,10 @@ import {
   planLabel,
 } from "./data/wayfinding-labels.js";
 import { entryForPart } from "./data/numbered-rooms.js";
+import {
+  withPirogovskayaPlan,
+  withPirogovskayaPlaces,
+} from "./data/pirogovskaya-navigation.js";
 import { vendingStops } from "./data/vending.js";
 import { campusArrivals } from "./data/campus-arrivals.js";
 import {
@@ -721,7 +725,7 @@ function updateUI() {
     state.campus.id === "mp-1" ? "Схема ≈" : "Высоты ≈";
   $("#scale-note").textContent =
     state.campus.id === "mp-1"
-      ? "Условные единицы · не измерительные данные"
+      ? "Схематичные проходы · расстояния не измерены"
       : "Масштаб источника: метры · высоты приблизительны";
 
   const approach = $("#entrance-view");
@@ -807,7 +811,9 @@ async function loadCampus(id, { navigationToken = null } = {}) {
   try {
     const campus = state.manifest.campuses.find((c) => c.id === id);
     if (!campus) throw new Error("Кампус отсутствует в доступном каталоге.");
-    const floors = await Promise.all(campus.floors.map((f) => getJSON(f.url)));
+    const floors = (
+      await Promise.all(campus.floors.map((f) => getJSON(f.url)))
+    ).map(withPirogovskayaPlan);
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;
     scene.placeMap?.clear();
@@ -1492,9 +1498,10 @@ async function boot() {
       special,
     } = data;
     state.manifest = manifest;
-    state.searchCatalog = [...data.search, ...vendingStops].map((place) =>
-      presentPlaceIdentity(presentStairIdentity(place)),
-    );
+    state.searchCatalog = withPirogovskayaPlaces([
+      ...data.search,
+      ...vendingStops,
+    ]).map((place) => presentPlaceIdentity(presentStairIdentity(place)));
     state.photos = Array.isArray(photos)
       ? photos
       : photos.photos || photos.images;

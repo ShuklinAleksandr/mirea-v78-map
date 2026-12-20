@@ -15,10 +15,10 @@ import {
 } from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import {
-  rankNearbyPlaces,
+  nearbyFallback as rankNearbyPlaces,
   nearbyDistanceLabel,
   canRankNearbyRoutes,
-} from "../data/nearby-places.js";
+} from "../data/nearby-results.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
 import { isNextInterface } from "./variant.js";
 import { findNextPlaces } from "../data/next-place-search.js";
@@ -101,6 +101,7 @@ export function bindSearch({
           records,
           position,
           manifest: state.manifest,
+          walkingFloorIds: state.floorData?.map((floor) => floor.id) || [],
           interfaceMode,
         });
       } catch {

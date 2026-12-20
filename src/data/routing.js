@@ -1,4 +1,5 @@
-import { buildingLabel } from "./wayfinding-labels.js";
+import { schematicDirections } from "./schematic-directions.js";
+import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
 import { vendingStop, withVendingStops } from "./vending.js";
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
@@ -27,6 +28,8 @@ const publicRoomKinds = new Set([
 ]);
 const verticalKinds = new Set(["stairs", "elevator", "lift"]);
 const failure = (code, message) => ({ ok: false, code, message });
+export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
+  horizontalMetres / 1.1 + transitions * 30;
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Original graph only; the exporter retains rejected edges for audit. */
@@ -232,9 +235,12 @@ function roomKey(room) {
 
 function floorName(node) {
   if (node.physicalLevel != null)
-    return node.physicalLevel === -1
-      ? "цоколь"
-      : `${node.physicalLevel} этаж${node.building ? `, ${buildingLabel(node.building, "inline")}` : ""}`;
+    return (
+      physicalLabel(node.physicalLevel).toLocaleLowerCase("ru") +
+      (node.building && node.physicalLevel !== -1
+        ? `, ${buildingLabel(node.building, "inline")}`
+        : "")
+    );
   return `уровень ${node.sourceLevel} плана`;
 }
 
@@ -249,7 +255,11 @@ function doorwayPoint(a, b, room) {
   };
 }
 
-function turnsForSegment(segment) {
+function turnsForSegment(segment, schematic) {
+  // A reviewed schematic records each bend explicitly. A doorway projection
+  // immediately before a corner is not a turn, and a short dogleg has two.
+  const windowSize = schematic ? 0 : 2;
+  const minInterval = schematic ? 0 : 4;
   const points = segment.points;
   const cumulative = [0];
   for (let i = 1; i < points.length; i++)
@@ -259,11 +269,15 @@ function turnsForSegment(segment) {
   const turns = [];
   let lastTurnDistance = -Infinity;
   for (let i = 1; i < points.length - 1; i++) {
-    if (cumulative[i] - lastTurnDistance < 4) continue;
+    if (cumulative[i] - lastTurnDistance < minInterval) continue;
     let before = i - 1,
       after = i + 1;
-    while (before > 0 && cumulative[i] - cumulative[before] < 2) before--;
-    while (after < points.length - 1 && cumulative[after] - cumulative[i] < 2)
+    while (before > 0 && cumulative[i] - cumulative[before] < windowSize)
+      before--;
+    while (
+      after < points.length - 1 &&
+      cumulative[after] - cumulative[i] < windowSize
+    )
       after++;
     const a = points[before],
       b = points[i],
@@ -360,10 +374,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
-  if (
-    graph.campusId === "v-86" &&
-    (vendingStop(fromRoom) || vendingStop(toRoom))
-  )
+  if (vendingStop(fromRoom) || vendingStop(toRoom))
     graph = withVendingStops(graph, options.blockedEdgeIds);
   for (const [key, endpoint] of [
     ["from", fromRoom],
@@ -399,7 +410,10 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
         toRoom?.doorEdgeId &&
         fromRoom.doorEdgeId !== toRoom.doorEdgeId
       )) ||
-    origins.some((from) => destinations.some((to) => from.nodeId === to.nodeId))
+    (graph.status !== "schematic" &&
+      origins.some((from) =>
+        destinations.some((to) => from.nodeId === to.nodeId),
+      ))
   )
     return failure("same-place", "Начало и конец совпадают.");
   let best = null;
@@ -473,7 +487,13 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     visited++;
     if (current.id === targetIndex) break;
     for (const next of adjacency[current.id]) {
-      if (hasClosures && blockedEdgeIds.has(next.edge.id)) continue;
+      if (
+        hasClosures &&
+        (blockedEdgeIds.has(next.edge.id) ||
+          (next.edge.originalSourceEdgeId &&
+            blockedEdgeIds.has(next.edge.originalSourceEdgeId)))
+      )
+        continue;
       // Enter and leave a landmark through the indicated opening, including
       // rooms with several doors. Other rooms never become transit areas.
       if (
@@ -522,7 +542,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       heap.push(next.to, cost);
     }
   }
-  if (startIndexInGraph === targetIndex || seen[targetIndex] !== generation) {
+  if (seen[targetIndex] !== generation) {
     const isolatedNodeCount = isolatedRoomComponentSize(
       graph,
       index,
@@ -642,13 +662,19 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         const label =
           previousNode.floorId === node.floorId
             ? "Пройдите по лестничному переходу"
-            : `${ascending ? "Поднимитесь" : "Спуститесь"} на ${floorName(node)}`;
+            : `${ascending ? "Поднимитесь" : "Спуститесь"}${previousNode.landmark ? ` по лестнице у ${previousNode.landmark}` : ""} ${node.physicalLevel === -1 ? "в" : "на"} ${floorName(node)}`;
         transitions.push({
           fromFloorId: previousNode.floorId,
           toFloorId: node.floorId,
           point: previousNode.position,
           targetPoint: node.position,
           label,
+          ...(graph.status === "schematic" && previousNode.landmark
+            ? {
+                mapLabel: `${ascending ? "↑" : "↓"} ${node.physicalLevel === -1 ? "Цоколь" : node.physicalLevel + " этаж"} · ${previousNode.landmark}`,
+                arrivalLabel: `${previousNode.physicalLevel === -1 ? "Из цоколя" : (previousNode.physicalLevel === 2 ? "Со " : "С ") + previousNode.physicalLevel + "-го этажа"} · ${node.building}`,
+              }
+            : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
         });
@@ -707,7 +733,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         floorId: segment.floorId,
         position: segment.points[0],
       });
-    segmentSteps.push(...turnsForSegment(segment));
+    segmentSteps.push(
+      ...turnsForSegment(segment, graph.status === "schematic"),
+    );
     steps.push(...withAIOutdoorInstructions(graph, segment, segmentSteps));
     const transition = transitions.find(
       (t) =>
@@ -730,7 +758,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     position: routeNodes.at(-1).position,
   });
   const metric = graph.units === "meters";
-  return {
+  const result = {
     ok: true,
     campusId: graph.campusId,
     start: {
@@ -759,7 +787,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     durationMinutes: metric
       ? Math.max(
           1,
-          Math.ceil((horizontalDistance / 1.1 + transitions.length * 30) / 60),
+          Math.ceil(
+            estimateWalkingSeconds(horizontalDistance, transitions.length) / 60,
+          ),
         )
       : null,
     durationModel:
@@ -793,4 +823,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       stairOpeningBlockedEdgeIds,
     },
   };
+  return graph.status === "schematic"
+    ? schematicDirections(result, from, to)
+    : result;
 }

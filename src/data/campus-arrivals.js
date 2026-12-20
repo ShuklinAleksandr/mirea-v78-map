@@ -10,7 +10,22 @@ export const campusArrivals = {
   "v-78": {
     outside: [29, 35, 70, 42],
     height: 11,
-    direction: [0.17, 0.16, 1],
+    direction: [0.06, 0.205, 1],
+    // Keep the five bays on the central axis of the alley. The mosaic
+    // rises one roof depth behind them and has a different projected height.
+    approach: {
+      alignWithWalk: true,
+      campusView: {
+        wide: [0.063, 0.145, 1],
+        square: [0.067, 0.216, 1],
+        tall: [0.064, 0.263, 1],
+      },
+      fitPoints: [
+        ...corners(36.57, 62.55, 39.9, 41.92, 5.22),
+        ...corners(41.8, 57.16, 38.3, 42.8, 7.54),
+        [49.5, 18, -4],
+      ],
+    },
     floorId: "v-78-floor2",
     inside: [30, 0, 70, 40],
   },
@@ -42,13 +57,13 @@ export const campusArrivals = {
     inside: [-56, -10, -42, 22],
   },
   "mp-1": {
-    // The schematised plan has no surveyed entrance or route graph.
+    // The street entrance is located using the indoor reference, without a field survey.
     outside: [-14, -57, 14, -51],
     height: 16.4,
     direction: [-0.24, 0.16, -1],
     floorId: "mp-1-floor1",
     inside: [-12, -55, 12, -19],
-    streetLabel: "С улицы",
-    insideLabel: "Первый этаж",
+    streetLabel: "Главный вход",
+    insideLabel: "Вестибюль",
   },
 };

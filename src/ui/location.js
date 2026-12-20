@@ -1,4 +1,4 @@
-import { buildingLabel } from "../data/wayfinding-labels.js";
+import { buildingLabel, physicalLabel } from "../data/wayfinding-labels.js";
 import { hasRouteEndpoint } from "../data/route-endpoint-availability.js";
 import { $ } from "./dom.js";
 import { Capacitor } from "@capacitor/core";
@@ -536,7 +536,7 @@ export function bindLocation({
         ? [
             location.label,
             Number.isFinite(location.physicalLevel)
-              ? `${location.physicalLevel} этаж`
+              ? physicalLabel(location.physicalLevel)
               : null,
           ]
             .filter(Boolean)
@@ -549,12 +549,12 @@ export function bindLocation({
           location.label,
           location.building ? buildingLabel(location.building, "inline") : null,
           Number.isFinite(location.physicalLevel)
-            ? `${location.physicalLevel} этаж`
+            ? physicalLabel(location.physicalLevel)
             : "этаж участка не установлен",
         ]
           .filter(Boolean)
           .join(" · ")
-      : "Передвиньте карту: метка должна быть на полу, вне стены и лестничного проёма.";
+      : "Поставьте метку на пол, вдали от стен и лестничных проёмов.";
     return pick;
   }
   function beginPicking({ onPicked, onCanceled, purpose = "manual" } = {}) {
@@ -594,7 +594,7 @@ export function bindLocation({
         ? "Отметьте место замера. Эта метка не изменит вашу геопозицию."
         : purpose === "route-origin"
           ? "Нажмите на план или передвиньте карту под меткой"
-          : "Выберите этаж и передвиньте карту под меткой к своему месту.";
+          : "Выберите этаж и коснитесь своего места на плане или передвиньте карту.";
     $("#location-pick-confirm").textContent =
       purpose === "gps-survey"
         ? "Место замера"
@@ -802,7 +802,7 @@ export function bindLocation({
     refresh,
     beginPicking,
     tapPicking(event) {
-      if (pickPurpose !== "route-origin") return;
+      if (!scene.locationPicking || pickPurpose === "gps-survey") return;
       if (!scene.centerPickOnTap(event))
         toast("Выберите точку внутри помещения или коридора.");
     },

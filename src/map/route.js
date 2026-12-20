@@ -434,13 +434,34 @@ export function createRouteLayer(
       route.start.point[0] - route.end.point[0],
       route.start.point[1] - route.end.point[1],
     ) < 0.001;
+  // On a through stair the arrival, start and next ascent can occupy the
+  // very same landing. Keep each checkpoint, but only label the next action.
+  const samePoint = (a, b) =>
+    isPoint(a) && isPoint(b) && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.001;
+  const departsHere = (p) =>
+    (route?.schematic || route?.start?.endpointKind === "stairs") &&
+    route.transitions.some(
+      (t) => t.fromFloorId === floorId && samePoint(t.point, p),
+    );
   if (route?.start?.floorId === floorId && !(sameEndpoints && endCheckpoint))
-    marker(route.start.point, "start", "Старт", startCheckpoint);
+    marker(
+      route.start.point,
+      "start",
+      departsHere(route.start.point)
+        ? null
+        : route.schematic && route.firstLeg
+          ? `Старт · ${route.firstLeg.viaLabel}`
+          : "Старт",
+      startCheckpoint,
+    );
   if (route?.end?.floorId === floorId)
     marker(
       route.end.point,
       "end",
-      route.end.label || "Назначение",
+      route.commonLabel ||
+        (route.lastLeg?.kind === "schematic-landmark"
+          ? `Ориентир · ${route.lastLeg.viaLabel}`
+          : route.end.label || "Назначение"),
       endCheckpoint,
     );
   for (const transition of route?.transitions || []) {
@@ -448,17 +469,28 @@ export function createRouteLayer(
       marker(
         transition.point,
         "transition",
-        transition.label || "Переход на другой этаж",
+        transition.mapLabel || transition.label || "Переход на другой этаж",
         transitionCheckpoints.get(transition),
       );
     if (transition.toFloorId === floorId)
       marker(
         transition.targetPoint,
         "arrival",
-        "Продолжение маршрута",
+        departsHere(transition.targetPoint) ||
+          ((route.schematic || route.end?.endpointKind === "stairs") &&
+            route.end?.floorId === floorId &&
+            samePoint(transition.targetPoint, route.end.point))
+          ? null
+          : transition.arrivalLabel || "Продолжение маршрута",
         arrivalCheckpoints.get(transition),
       );
   }
+  if (route?.passage?.floorId === floorId && route?.passage)
+    labels.push({
+      point: route.passage.point,
+      text: "Переход А–Б",
+      type: "passage",
+    });
   for (const leg of legs.values()) arrows.push(...leg.arrows);
   const candidates = [
     ...checkpoints,

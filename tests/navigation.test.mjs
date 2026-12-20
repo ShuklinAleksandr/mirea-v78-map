@@ -4,6 +4,7 @@ import {
   physicalLabel,
 } from "../src/data/wayfinding-labels.js";
 import { entryForPart } from "../src/data/numbered-rooms.js";
+import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
 import { campusArrivals } from "../src/data/campus-arrivals.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -325,6 +326,7 @@ function harness({
     planLabel,
     physicalLabel,
     geometryEvidence,
+    withPirogovskayaPlan,
     withConfirmedStairSearch,
     getFloorMarkers: () => [],
     getMapStairMarkers: () => stairMarkers,

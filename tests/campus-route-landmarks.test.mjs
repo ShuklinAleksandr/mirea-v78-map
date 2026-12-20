@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import plans from "../src/data/campus-route-landmarks.json" with { type: "json" };
+import { findRoute } from "../src/data/routing.js";
+import { findNavigationRoute } from "../src/data/entrance-route.js";
+import { routeLandmark } from "../src/data/route-landmark.js";
+import { rankGraphPlaces } from "../src/data/nearby-places.js";
+import { withRouteCheckpoints } from "../src/map/route-guidance.js";
+import { requestedRoomLabels } from "../src/map/route-context.js";
+import { routeEstimateLabel, partialRouteInfo } from "../src/ui/next-route.js";
+
+const read = (path) =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + path + ".json", import.meta.url)),
+  );
+const chemistry = read("routing/v-86");
+const entry = "v-86--floor-3--2ni";
+const clinic = "v-86--floor-0--hz";
+
+for (const [campus, expected] of [
+  ["v-86", 99],
+  ["s-20", 112],
+]) {
+  test(
+    campus +
+      " fallback routes end at existing numbered doors on the same level in both directions",
+    () => {
+      const graph = read("routing/" + campus);
+      const main = Object.keys(graph.rooms).find(
+        (key) => graph.rooms[key].kind === "entrance",
+      );
+      const floors = new Map(
+        Object.keys(graph.floors).map((id) => [
+          id,
+          read("campuses/" + campus + "/" + id),
+        ]),
+      );
+      const edges = new Map(graph.edges.map((e) => [e.id, e]));
+      const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+      const markers = Object.entries(plans[campus].rooms);
+      assert.equal(markers.length, expected);
+      for (const [id, marker] of markers) {
+        const target = graph.rooms[id],
+          via = graph.rooms[marker.via];
+        assert.equal(findRoute(graph, main, id).code, "no-path", id);
+        assert.equal(via.floorId, target.floorId);
+        assert.match(via.label, /\d/);
+        if (target.building) assert.equal(via.building, target.building);
+        assert.ok(marker.meters <= (target.building ? 10 : 4));
+        const edge = edges.get(marker.edge);
+        assert.equal(edge.kind, "door");
+        assert.ok(edge.eligible && edge.bidirectional);
+        const [a, b] = [
+          nodes.get(edge.from).position,
+          nodes.get(edge.to).position,
+        ];
+        const middle = a.map((v, i) => (v + b[i]) / 2);
+        const opening = floors
+          .get(target.floorId)
+          .doors.find((d) => d.id === marker.opening);
+        const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        assert.ok(
+          dist(opening.a, middle) + dist(middle, opening.b) <=
+            dist(opening.a, opening.b) + 0.06,
+        );
+        for (const reverse of [true, false]) {
+          const route = reverse
+            ? findNavigationRoute(graph, id, main)
+            : findNavigationRoute(graph, main, id);
+          assert.equal(route.partial, true, id);
+          const leg = reverse ? route.firstLeg : route.lastLeg;
+          assert.equal(leg.geometryAvailable, false);
+          assert.equal(leg.scope, "same-floor");
+          assert.equal(
+            (reverse ? route.requestedOrigin : route.requestedDestination)
+              .roomId,
+            id,
+          );
+          const anchor = reverse ? route.start : route.end;
+          assert.equal(anchor.roomId, marker.via);
+          assert.deepEqual(anchor.point, middle);
+          assert.ok(!route.nodes.some((node) => node.areaId === id));
+        }
+      }
+      const [target, marker] = markers[0];
+      const changed = {
+        ...graph,
+        source: { ...graph.source, geometrySha256: {} },
+      };
+      assert.equal(routeLandmark(changed, target), null);
+      assert.equal(findNavigationRoute(changed, main, target).code, "no-path");
+      assert.equal(
+        findNavigationRoute(graph, main, target, {
+          blockedEdgeIds: [marker.edge],
+        }).code,
+        "no-path",
+      );
+    },
+  );
+}
+test("Л-036 retains the uncharted last leg after the lower landing at К-8", () => {
+  assert.equal(findRoute(chemistry, entry, clinic).code, "no-path");
+  const route = withRouteCheckpoints(
+    findNavigationRoute(chemistry, entry, clinic),
+  );
+  assert.equal(route.partial, true);
+  assert.equal(route.end.floorId, "v-86-floor0");
+  assert.equal(route.end.endpointKind, "stairs");
+  assert.deepEqual(route.end.point, route.transitions.at(-1).targetPoint);
+  assert.equal(route.segments.at(-1).points.length, 1);
+  assert.equal(route.end.label, "Лестница у К-8");
+  assert.equal(route.requestedDestination.label, "Медпункт Л-036");
+  assert.equal(route.steps.at(-1).kind, "manual-entry");
+  assert.match(route.steps.at(-1).text, /Л-036.*справа/);
+  const info = partialRouteInfo(route);
+  assert.match(info.finalNote, /до двери/);
+  assert.match(routeEstimateLabel(route), /до лестницы у К-8/);
+  assert.notEqual(info.finalNote, route.steps.at(-1).text);
+  const reverse = withRouteCheckpoints(
+    findNavigationRoute(chemistry, clinic, entry),
+  );
+  assert.equal(reverse.requestedOrigin.roomId, clinic);
+  assert.deepEqual(reverse.start, route.end);
+  assert.ok(reverse.steps.every((s) => !s.text.includes("..")));
+  const blocked = findNavigationRoute(chemistry, entry, clinic, {
+    blockedEdgeIds: ["v-86:edge:5787"],
+  });
+  assert.equal(blocked.code, "no-path");
+  const floor = read("campuses/v-86/v-86-floor0");
+  const labels = [{ id: clinic, position: { x: 24.3, z: 38.9 } }];
+  assert.deepEqual(requestedRoomLabels(floor, route, labels), [
+    { id: clinic, text: "Л-036", point: [24.3, 38.9] },
+  ]);
+  assert.deepEqual(
+    requestedRoomLabels({ ...floor, id: "v-86-floor1" }, route, labels),
+    [],
+  );
+});
+test("A partial route cannot become the nearest complete walk, even with a manual position", () => {
+  const record = { ...chemistry.rooms[clinic], campusId: "v-86", id: clinic };
+  const result = rankGraphPlaces(
+    [record],
+    { campusId: "v-86", floorId: "v-86-floor1", placeId: entry },
+    chemistry,
+  );
+  assert.equal(result.nearest, null);
+  assert.equal(result.items[0].distanceKind, "landmark");
+  assert.equal(result.items[0].minutes, null);
+  assert.equal(result.items[0].distanceMeters, null);
+});

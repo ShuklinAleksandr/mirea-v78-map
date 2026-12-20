@@ -4,7 +4,7 @@ import { getSurveyBlockedEdges } from "./survey-routing.js";
 // The campus photographs locate the machines relative to the windows, doors,
 // stairs and benches. Pins and directions refer to the public walking area
 // in front of each bank, not a measured machine footprint or a new room.
-export const vendingStops = [
+const vernadsky86 = [
   {
     id: "v-86-vending-k",
     label: "Автоматы у скамеек",
@@ -43,35 +43,73 @@ export const vendingStops = [
   placeEvidence: { type: "campus-photo", date: "2026-12-19", physicalLevel: 1 },
 }));
 
+// ИИТ, «Бильярдный стол, корпус И, 1 этаж». The glazed entrance to the
+// gallery, stairs and pair of machines are in the same shot. Route only
+// to an existing public waypoint in this hall, several metres from the bank.
+export const cyberVending = {
+  id: "v-78-vending-i",
+  campusId: "v-78",
+  floorId: "v-78-floor1",
+  level: 1,
+  kind: "vending",
+  building: "И",
+  label: "Автоматы в холле И",
+  center: [-49.291, 45.23843],
+  machine: [-45.787, 47.329],
+  approach: { area: "v-78-floor1-area-466", node: "v-78:floor-1:6jm:n3" },
+  landmark: "У стеклянных дверей между галереей и лестницей",
+  description:
+    "Ищите автоматы у стеклянных дверей перед Киберзоной, рядом с бильярдным столом. Маршрут ведёт в холл. С момента съёмки автоматы могли переставить.",
+  placeEvidence: {
+    type: "campus-photo",
+    physicalLevel: 1,
+    url: "https://vika-it.rtuitlab.dev/infrastructure",
+  },
+};
+
+export const vendingStops = [...vernadsky86, cyberVending];
+const byId = new Map(vendingStops.map((place) => [place.id, place]));
 export function vendingStop(place) {
-  const id = typeof place === "string" ? place : place?.id;
-  return vendingStops.find((stop) => stop.id === id);
+  return byId.get(
+    typeof place === "string" ? place : place?.roomId || place?.id,
+  );
 }
 
-const geometry =
-  "ddca8ead8ebdd4d50eaa8f0787353ad9aca4737b396357b766948240192fe488";
+const geometry = {
+  "v-86-floor1":
+    "ddca8ead8ebdd4d50eaa8f0787353ad9aca4737b396357b766948240192fe488",
+  "v-78-floor1":
+    "00662efaf0d44e68ba615e0e8cb2d3a77b5e8a4a6d0eafadeae0052b9084da7c",
+};
 const cached = new WeakMap();
 
 // Only attach the known corridor waypoint or a subdivision of the existing
 // bidirectional corridor. Never connect adjacent rooms or trust a position
 // from a URL. An updated floor or blocked source passage fails closed.
 export function withVendingStops(graph, blocked = []) {
-  if (
-    graph?.campusId !== "v-86" ||
-    graph.source?.geometrySha256?.["v-86-floor1"] !== geometry ||
-    !graph.nodes?.length ||
-    !graph.edges
-  )
-    return graph;
+  if (!graph?.nodes?.length || !graph.edges) return graph;
+  const stops = vendingStops.filter(
+    (stop) =>
+      stop.campusId === graph.campusId &&
+      !graph.rooms?.[stop.id] &&
+      graph.source?.geometrySha256?.[stop.floorId] === geometry[stop.floorId],
+  );
+  if (!stops.length) return graph;
   const skip = new Set(blocked);
-  if (!skip.size && cached.has(graph)) return cached.get(graph);
-  for (const id of getStairBlockedEdges(graph)) skip.add(id);
-  for (const id of getSurveyBlockedEdges(graph)) skip.add(id);
+  // Wrapping a known waypoint creates no edge. Its path still obeys
+  // every closure enforced by the route engine. Only a split needs the
+  // parent edge's eligibility and survey checks up front.
+  const splitsEdge = stops.some((stop) => stop.approach.edge);
+  const cacheable = !splitsEdge || skip.size === 0;
+  if (cacheable && cached.has(graph)) return cached.get(graph);
+  if (splitsEdge) {
+    for (const id of getStairBlockedEdges(graph)) skip.add(id);
+    for (const id of getSurveyBlockedEdges(graph)) skip.add(id);
+  }
   const addedNodes = [],
     addedEdges = [],
     rooms = {};
-  for (const stop of vendingStops) {
-    if (graph.rooms[stop.id]) continue;
+  for (const stop of stops) {
     const { area, edge, node, fraction } = stop.approach;
     const lookup = (id) =>
       graph.nodes.find(
@@ -138,13 +176,14 @@ export function withVendingStops(graph, blocked = []) {
       endpointKind: "vending",
     };
   }
+  if (!Object.keys(rooms).length) return graph;
   const extended = {
     ...graph,
-    nodes: [...graph.nodes, ...addedNodes],
-    edges: [...graph.edges, ...addedEdges],
+    nodes: addedNodes.length ? [...graph.nodes, ...addedNodes] : graph.nodes,
+    edges: addedEdges.length ? [...graph.edges, ...addedEdges] : graph.edges,
     rooms: { ...graph.rooms, ...rooms },
   };
-  if (!skip.size) cached.set(graph, extended);
+  if (cacheable) cached.set(graph, extended);
   return extended;
 }
 

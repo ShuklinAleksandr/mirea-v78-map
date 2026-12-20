@@ -78,7 +78,7 @@ export function measuredPortraitPadding(width, height, rectangles) {
     ),
     bottom: Math.max(16, ...bottom.map((rect) => height - rect.top + 12)),
   };
-  if (toolsOnLeft && visible("dock")) {
+  if (toolsOnLeft && (visible("dock") || visible("sidebar"))) {
     // On a very short cover screen the right-hand controls become a row.
     // The remaining map is to their left, not below the entire row.
     if (tools.right > width * 0.75 && tools.left - 28 >= width / 4) {

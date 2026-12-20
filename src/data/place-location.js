@@ -184,7 +184,7 @@ export function placeLocation(room, floor, landmarks = null) {
       physicalLevel: 1,
       sourceLabel: "Уровень 1",
       summary: stop.building
-        ? "Корпус К · 1 этаж"
+        ? `Корпус ${stop.building} · 1 этаж`
         : "Переход к корпусу Л · 1 этаж",
       landmark: stop.landmark + ". Место указано примерно.",
       landmarkEvidence: null,
@@ -195,7 +195,7 @@ export function placeLocation(room, floor, landmarks = null) {
   const confirmed = confirmedHallPlace(room, floor);
   const observed = v86Observation(room, floor);
   const level = observed
-    ? 1
+    ? (observed.evidence?.physicalLevel ?? 1)
     : (confirmed?.physicalLevel ??
       (building ? physicalLevel(floor, building) : sharedPhysicalLevel(floor)));
   const sourceLabel = Number.isFinite(floor?.level)
@@ -236,7 +236,7 @@ export function placeLocation(room, floor, landmarks = null) {
         : numberedChoice(room),
     landmarkEvidence: landing || landmark || null,
     locationEvidence: observed
-      ? { type: "campus-photo", date: "2026-12-19" }
+      ? observed.evidence || { type: "campus-photo", date: "2026-12-19" }
       : confirmed
         ? {
             type: "user-confirmed",

@@ -326,7 +326,8 @@
     max-width: calc(
       100vw - 158px - var(--landscape-left) - var(--landscape-right)
     );
-    padding: 8px 12px;
+    padding: 4px 12px;
+    line-height: 1.15;
     font-size: 13px;
   }
 }

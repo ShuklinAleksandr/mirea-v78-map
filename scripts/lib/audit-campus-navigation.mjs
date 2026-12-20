@@ -39,17 +39,14 @@ export async function checkCampusNavigation(browser, url) {
       { id, ...view, mode: exteriorArrival ? "overview" : view.mode },
     );
     if (exteriorArrival) {
-      // The schematic campus has no confirmed entrance position.
+      // On the schematic campus the entrance opens the vestibule.
       const schematic = id === "mp-1";
       const approach = page.locator("#entrance-view");
-      assert.equal(
-        await approach.innerText(),
-        schematic ? "С улицы" : "Главный вход",
-      );
+      assert.equal(await approach.innerText(), "Главный вход");
       await approach.click();
       assert.equal(
         await approach.innerText(),
-        schematic ? "Первый этаж" : "Войти в холл",
+        schematic ? "Вестибюль" : "Войти в холл",
       );
       await approach.click();
       await page.waitForFunction(
@@ -172,7 +169,7 @@ export async function checkCampusNavigation(browser, url) {
       "v-78": ["Г-209", "v-78--floor-2--9yb"],
       "v-86": ["Л-015", "v-86--floor-3--2ni"],
       "s-20": ["206", "s-20--floor-0--11j"],
-      "mp-1": ["Б-410", null],
+      "mp-1": ["Б-410", "mp-1-main-entrance"],
     };
     for (const { id, floors } of manifest) {
       if (id !== "v-78") await selectCampus(id);
@@ -200,7 +197,7 @@ export async function checkCampusNavigation(browser, url) {
         source.officialMap ? [source.officialMap] : [],
       );
       if (id === "mp-1")
-        assert.match(await sourceBlock.innerText(), /без маршрутов/iu);
+        assert.match(await sourceBlock.innerText(), /маршруты по схеме/iu);
       await page.locator("#settings-close").click();
       if (id === "mp-1")
         assert.match(

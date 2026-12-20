@@ -58,6 +58,7 @@ export function pirogovskayaRooms(floor) {
 export function pirogovskayaPassages(floor, walls) {
   if (
     floor.campusId !== "mp-1" ||
+    floor.hasPirogovskayaPassages ||
     floor.source?.geometryStatus !== "schematic" ||
     floor.doors?.length
   )

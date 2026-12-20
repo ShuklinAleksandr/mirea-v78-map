@@ -23,7 +23,9 @@ test("A mixed wing plan still shows its source level while single-level campuses
           ? "Уровень плана " + f.level
           : f.level === -1
             ? "Цоколь"
-            : f.level + " этаж",
+            : f.level === 0
+              ? "Уровень 0"
+              : f.level + " этаж",
       );
     }
 });

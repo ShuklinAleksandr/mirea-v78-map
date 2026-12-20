@@ -71,6 +71,20 @@
     display: none;
   }
 }
+/* On a foldable cover, keep the full address but drop the redundant
+   caption. The four map controls can then stay grouped on the right. */
+@media (max-width: 519px) and (max-height: 380px) {
+  .sidebar.minimized #campus-directory-open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 44px;
+    padding-block: 4px;
+    padding-left: 12px;
+  }
+  .sidebar.minimized .campus-pin,
+  .sidebar.minimized .campus-choice > span {
+    display: none;
+  }
+}
 /* The room card and route editor use the same sheet as search. Keep its
    own space available to them while either is active. */
 .sidebar:not(.minimized, [data-desktop-collapsed="true"])[data-place="true"]

@@ -8,7 +8,7 @@ export function buildingLabel(building, form = "title") {
 }
 
 export const physicalLabel = (value) =>
-  value === -1 ? "Цоколь" : value + " этаж";
+  value === -1 ? "Цоколь" : value === 0 ? "Уровень 0" : value + " этаж";
 
 // Only В-78 combines wings whose physical floors have different numbers.
 // Its neutral picker stays in source levels until the user picks a wing.

@@ -37,6 +37,24 @@
   --glass-blur: 12px;
 }
 
+[data-theme="dark"] {
+  --glass-press-brightness: 1.21;
+}
+
+:is(
+    .map-tools button,
+    #route-open,
+    #settings-open,
+    #next-floor-open,
+    .route-dock-controls button,
+    .route-dock-secondary button,
+    .room-actions button,
+    .primary-button
+  ):active:not(:disabled) {
+  /* Keep the whole tap area active, including the outermost pixels. */
+  filter: brightness(var(--glass-press-brightness, 0.9));
+}
+
 dialog[open] {
   /* A native modal can sit above a separate backdrop compositing layer in Safari.
      Give its text a solid backing while retaining the glass rim and reflections. */
@@ -177,22 +195,7 @@ dialog[open] {
   .room-actions button,
   .primary-button
 ) {
-  transition:
-    scale 170ms var(--glass-easing),
-    filter 170ms var(--glass-easing);
-}
-
-:is(
-    .map-tools button,
-    #route-open,
-    #settings-open,
-    #next-floor-open,
-    .route-dock-controls button,
-    .route-dock-secondary button,
-    .room-actions button,
-    .primary-button
-  ):active:not(:disabled) {
-  scale: 0.96;
+  transition: filter 170ms var(--glass-easing);
 }
 
 @media (hover: hover) {

@@ -8,6 +8,7 @@ import {
   pirogovskayaPassages,
   pirogovskayaRooms,
 } from "./pirogovskaya-passages.js";
+import { routeRoomNumbers, requestedRoomLabels } from "./route-context.js";
 import { detailedNumberIds, secondaryRoomIds } from "../data/numbered-rooms.js";
 import {
   indoorOpenings,
@@ -18,12 +19,14 @@ import {
   setWalkwayHeight,
 } from "./indoor-scale.js";
 import { vendingStops } from "../data/vending.js";
+import { isGalleryRail } from "./pirogovskaya-interior.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
 import { createStromynkaExterior } from "./stromynka.js";
 import { campusArrivals } from "../data/campus-arrivals.js";
 import {
   fitSilhouette,
+  walkViewYaw,
   fitFlatContour,
   floorCamera,
 } from "./silhouette-fit.js";
@@ -500,11 +503,16 @@ export class AtlasScene {
     // Keyboard/browser bars change the height without navigation intent.
     // After a manual pan/pinch, even rotation must keep the chosen camera.
     const widthChanged = previousWidth != null && previousWidth !== width;
+    const refitApproach = this.streetApproach && previousHeight !== height;
     if (this.placeMap?.active) {
       // The window resize event can precede this observer. Fit with the
       // new camera aspect, and include the category toolbar in the padding.
       this.placeMap.fit();
-    } else if (this.lastBounds && widthChanged && !this.manualCamera) {
+    } else if (
+      this.lastBounds &&
+      (widthChanged || refitApproach) &&
+      !this.manualCamera
+    ) {
       this.fit(
         this.lastBounds,
         false,
@@ -1590,22 +1598,27 @@ export class AtlasScene {
       this.mode === "overview" &&
       !this.plan &&
       this.campus?.id === "v-78";
-    if (!enabled) {
+    const entranceEdge =
+      this.facadesOn !== false
+        ? this.entranceHall?.entranceFrontSegment
+        : undefined;
+    if (!enabled || this.winterExterior?.entranceEdge !== entranceEdge) {
       if (this.winterExterior) {
         this.winterExterior.group.removeFromParent();
         cleanup(this.winterExterior.group);
         this.winterExterior = null;
       }
-      return;
     }
-    if (this.winterExterior) return;
+    if (!enabled || this.winterExterior) return;
     const floor = this.floors.find((item) => getMainEntranceApproach(item));
     if (!floor) return;
     const exterior = createWinterExterior({
       floor,
+      entranceEdge,
       detail: this.qualityProfile?.detail !== false,
     });
     if (!exterior.group.children.length) return;
+    exterior.entranceEdge = entranceEdge;
     this.winterExterior = exterior;
     this.context.add(exterior.group);
   }
@@ -1873,13 +1886,23 @@ export class AtlasScene {
       (bounds[2] - bounds[0]) / 2,
       (bounds[3] - bounds[1]) / 2,
     );
+    // A long thin corridor can use the screen's long axis. Keep the
+    // stable square for movement and refit once when leaving the preview.
+    const halfWidth = sample.previewSection
+      ? Math.max(13, (bounds[2] - bounds[0]) / 2)
+      : halfSpan;
+    const halfDepth = sample.previewSection
+      ? Math.max(13, (bounds[3] - bounds[1]) / 2)
+      : halfSpan;
     const framingBounds = [
-      anchor.x - halfSpan,
-      anchor.z - halfSpan,
-      anchor.x + halfSpan,
-      anchor.z + halfSpan,
+      anchor.x - halfWidth,
+      anchor.z - halfDepth,
+      anchor.x + halfWidth,
+      anchor.z + halfDepth,
     ];
-    const key = `${sample.floorId}:${sample.sectionIndex}`;
+    const key =
+      `${sample.floorId}:${sample.sectionIndex}` +
+      (sample.previewSection ? ":preview" : "");
     const inset = padding || this.callbacks?.getViewportPadding?.() || {};
     const viewport = [
       this.host.clientWidth,
@@ -1965,6 +1988,7 @@ export class AtlasScene {
       this.routePreviewProgress || this.liveRouteProgress;
     if (displayedProgress || this.routeStepSelection)
       this.routeLayer.setProgress(displayedProgress, this.routeStepSelection);
+    this.routeLayer.contextRooms = routeRoomNumbers(this.floor, this.route);
     this.scene.add(this.routeLayer.group);
     for (const [index, label] of this.routeLayer.labels.entries()) {
       const element = this.addLabel(
@@ -1978,6 +2002,25 @@ export class AtlasScene {
       element.style.pointerEvents = "none";
       element.setAttribute("aria-hidden", "true");
       this.roomLabels.at(-1).offsetY = -24;
+    }
+    for (const { text, point, id } of requestedRoomLabels(
+      this.floor,
+      this.route,
+      this.roomLabels,
+    )) {
+      this.routeLayer.contextRooms?.delete(id);
+      const el = this.addLabel(
+        text,
+        point,
+        0.2,
+        "route",
+        null,
+        "route-room-" + id,
+        null,
+        { interactive: false },
+      );
+      el.classList.add("route-room");
+      el.setAttribute("aria-hidden", "true");
     }
     this.invalidate();
   }
@@ -2833,9 +2876,13 @@ export class AtlasScene {
       () => this.buildFloorModel(floor, building, scopedBuilding),
     );
     if (this.ground) {
-      this.ground.position.y = this.locationCutouts.length
-        ? -this.floorHeight - 0.5
-        : -0.28;
+      this.ground.position.y =
+        this.locationCutouts.length ||
+        (!this.plan &&
+          floor.hasPirogovskayaPassages &&
+          floor.id === "mp-1-floor2")
+          ? -this.floorHeight - 0.5
+          : -0.28;
       // The court, like the outdoor map, paints paving over lawns without
       // writing to the depth buffer. Draw the grid first on every cache hit.
       if (this.context?.children.some((child) => child.userData.cutawayCourt)) {
@@ -3033,8 +3080,33 @@ export class AtlasScene {
         }
       }
     }
-    if (renderFloor.id === "v-86-floor1") {
+    if (renderFloor.hasPirogovskayaPassages && !this.stackDisplay) {
+      for (const gate of renderFloor.markers) {
+        if (
+          gate.kind !== "entrance" ||
+          (building && building !== gate.building)
+        )
+          continue;
+        const label = this.addLabel(
+          gate.label,
+          gate.center,
+          this.plan ? 0.3 : 1.4,
+          "room",
+          () => this.callbacks.onRoom?.(gate),
+          gate.id,
+          gate.id === "mp-1-main-entrance" ? 1.6 : 1,
+          { category: "entrance" },
+        );
+        if (label) {
+          label.classList.add("plan-entrance");
+          label.title = gate.label;
+          label.insertAdjacentHTML("afterbegin", icon("entrance", 14));
+        }
+      }
+    }
+    if (renderFloor.level === 1) {
       for (const stop of vendingStops) {
+        if (renderFloor.id !== stop.floorId) continue;
         if (!renderFloor.polygons.some((p) => p.id === stop.approach.area))
           continue;
         this.addLabel(
@@ -3076,7 +3148,12 @@ export class AtlasScene {
           createStromynkaCourt(campusSites["s-20"], flatGeometry),
         );
       const extras = createCampusInterior(
-        { ...renderFloor, walls: drawn.walls, doors: drawn.doors },
+        {
+          ...renderFloor,
+          walls: drawn.walls,
+          doors: drawn.doors,
+          stacked: Boolean(this.stackDisplay),
+        },
         flatGeometry,
         roomShapes,
       );
@@ -3190,18 +3267,23 @@ export class AtlasScene {
     mesh.material.userData.darkColor = 0x647995;
     mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
+    const heightOf = (wall) =>
+      this.floor?.id === "mp-1-floor2" && isGalleryRail(wall)
+        ? 0.184
+        : wallHeight;
     for (let i = 0; i < valid.length; i++) {
       const w = valid[i],
         dx = w.b[0] - w.a[0],
         dz = w.b[1] - w.a[1];
+      const height = heightOf(w);
       dummy.position.set(
         (w.a[0] + w.b[0]) / 2,
-        wallHeight / 2 + 0.13,
+        height / 2 + 0.13,
         (w.a[1] + w.b[1]) / 2,
       );
       dummy.scale.set(
         Math.hypot(dx, dz),
-        wallHeight,
+        height,
         cutawayThickness(w, this.assumptions?.wallThickness),
       );
       dummy.rotation.y = -Math.atan2(dz, dx);
@@ -3230,15 +3312,10 @@ export class AtlasScene {
     // Thin dark caps make the floor plan readable even at a distant zoom.
     (this.navigationWalls ??= []).push(mesh);
     const vertices = [];
-    for (const w of valid)
-      vertices.push(
-        w.a[0],
-        wallHeight + 0.15,
-        w.a[1],
-        w.b[0],
-        wallHeight + 0.15,
-        w.b[1],
-      );
+    for (const w of valid) {
+      const top = heightOf(w) + 0.15;
+      vertices.push(w.a[0], top, w.a[1], w.b[0], top, w.b[1]);
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
     const caps = new THREE.LineSegments(
@@ -3286,7 +3363,10 @@ export class AtlasScene {
           p[1] > bounds[3] + 6);
       if (outsideFocus && !this.preserveSharedComponents) continue;
       const stair =
-        (!stairLayout && schematicStairIcon(floor, marker)) ||
+        (!stairLayout &&
+          schematicStairIcon(floor, marker, {
+            relief: !this.plan && !this.stackDisplay,
+          })) ||
         (this.plan
           ? null
           : createStaircase(marker, floor, this.assumptions, {
@@ -3317,7 +3397,9 @@ export class AtlasScene {
       }
       placed.push({ center, layoutId });
       const labelHeight = stair?.userData.svgIcon
-        ? 0.19
+        ? this.plan || this.stackDisplay
+          ? 0.19
+          : 0.34
         : this.plan
           ? 0.5
           : marker.shapeReviewStatus === "requires-correction"
@@ -3430,7 +3512,7 @@ export class AtlasScene {
     }
     if (treads.length) this.model.add(planOutline(treads));
     if (!this.building || this.neighborsOn)
-      for (const icon of otherStairIcons(floor)) this.model.add(icon);
+      for (const icon of otherStairIcons(floor, placed)) this.model.add(icon);
   }
   addNearbyRoads(polygons) {
     const geometries = polygons
@@ -3745,6 +3827,17 @@ export class AtlasScene {
           : [new THREE.Vector3(0.35, 0.95, 1)];
       let best = null;
       for (const direction of directions) {
+        if (options?.alignWithWalk)
+          direction.applyAxisAngle(
+            UP_AXIS,
+            walkViewYaw(
+              direction,
+              this.cameraHalfFovTangent(),
+              aspect,
+              offsetX,
+              offsetY,
+            ),
+          );
         direction.normalize();
         const right = new THREE.Vector3()
             .crossVectors(new THREE.Vector3(0, 1, 0), direction)
@@ -3810,7 +3903,8 @@ export class AtlasScene {
   refreshAutomaticFrame() {
     // Tools may reflow a frame after rotation (a column becomes a square
     // on narrow foldables). Measure the settled layout for the whole campus
-    // as well as a full floor. Preserve any chosen room, approach or gesture.
+    // as well as a full floor and the automatic entrance view. Preserve any
+    // chosen room or gesture, including a hand-adjusted street view.
     const floor = this.mode === "floor" && this.lastFitOptions?.floorView;
     const preview =
       this.mode === "floor" &&
@@ -3820,9 +3914,8 @@ export class AtlasScene {
       !this.routeOverview;
     const exterior =
       this.mode === "overview" &&
-      this.lastFitOptions?.campusView &&
-      !this.lastFitOptions.floorView &&
-      !this.streetApproach;
+      (this.lastFitOptions?.campusView || this.streetApproach) &&
+      !this.lastFitOptions?.floorView;
     if (
       this.manualCamera ||
       (!floor && !exterior && !preview) ||
@@ -4224,6 +4317,14 @@ export class AtlasScene {
       if (close && !this.navigationMode && !this.guidanceLayer) {
         for (const stair of this.stairCandidates || []) {
           const { marker, point, labelHeight } = stair;
+          // MP-1 often prints a pair of arrows per landing. Reveal actions
+          // only for the chosen symbol or the upcoming route instruction.
+          if (
+            marker.shaftId &&
+            this.floor?.campusId === "mp-1" &&
+            marker.id !== this.selectedId
+          )
+            continue;
           if (!onScreen(point, labelHeight)) continue;
           stair.targets ??= this.callbacks?.getStairTargets?.(marker) || [];
           const seen = new Set();
@@ -4471,6 +4572,12 @@ export class AtlasScene {
       const roomLabel = Boolean(label.roomRadius);
       const detailLabel = label.kind === "room" || stairName;
       const compact = label.roomNumber && !selected;
+      const routeNumber =
+        routeShown &&
+        compact &&
+        placeLabelsEnabled &&
+        !this.routeOverview &&
+        this.routeLayer?.contextRooms?.has(label.id);
       const showSelectedRoom =
         placeLabelsEnabled &&
         selected &&
@@ -4495,7 +4602,11 @@ export class AtlasScene {
         (label.category === "toilet" &&
           this.placeLabelCategory !== "toilet" &&
           !selected) ||
-        (!routeLabel && !showContext && !showSelectedRoom && !showStairName) ||
+        (!routeLabel &&
+          !showContext &&
+          !showSelectedRoom &&
+          !showStairName &&
+          !routeNumber) ||
         (routeLabel && this.cleanMap && this.buildingOverview) ||
         (countsTowardLimit && contextCount >= contextLimit)
       ) {
@@ -4559,6 +4670,11 @@ export class AtlasScene {
             ? Math.min(112, Math.max(24, label.el.textContent.length * 7 + 8))
             : Math.max(24, label.el.textContent.length * 7.5 + 16))) +
         (tappableFloor ? 4 : 0);
+      // Avoid drawing a room badge across the walking line on a small plan.
+      if (routeNumber && label.roomRadius / unitsPerPixel < w * 0.33) {
+        label.el.style.display = "none";
+        continue;
+      }
       const h = (label.boxHeight || 24) + (tappableFloor ? 16 : 0);
       const inset = h / 2 + 4;
       const wingBadge = String(label.id).startsWith("wing-");

@@ -1,10 +1,44 @@
+import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import { campusArrivals } from "../src/data/campus-arrivals.js";
 import { campusDirectory } from "../src/data/campus-directory.js";
-import { cutawaySpans, fitSilhouette } from "../src/map/silhouette-fit.js";
+import {
+  cutawaySpans,
+  fitSilhouette,
+  walkViewYaw,
+} from "../src/map/silhouette-fit.js";
+
+test("the eye stays on the V-78 alley when the toolbar moves across the frame", () => {
+  const { approach } = campusArrivals["v-78"];
+  assert.ok(approach.alignWithWalk);
+  const vertical = new Vector3(0, 1, 0);
+  for (const [w, h, left, right, top, bottom] of [
+    [360, 298, 16, 116, 64, 112],
+    [440, 956, 16, 66, 64, 120],
+    [956, 440, 340, 64, 64, 16],
+    [1366, 768, 390, 66, 72, 16],
+    [412, 915, 16, 16, 64, 116],
+  ]) {
+    const tan = Math.tan((19 * Math.PI) / 180);
+    const sx = (left - right) / w;
+    const sy = (bottom - top) / h;
+    for (const initial of Object.values(approach.campusView)) {
+      const direction = new Vector3(...initial);
+      const yaw = walkViewYaw(direction, tan, w / h, sx, sy);
+      direction.normalize().applyAxisAngle(vertical, yaw);
+      const x = vertical.clone().cross(direction).normalize();
+      const y = direction.clone().cross(x);
+      const eye = direction
+        .clone()
+        .addScaledVector(x, (-sx * tan * w) / h)
+        .addScaledVector(y, -sy * tan);
+      assert.ok(Math.abs(eye.x / eye.z - initial[0] / initial[2]) < 1e-10);
+    }
+  }
+});
 
 test("the fitted Pirogovskaya overview restores its roof on unfolded and tablet displays", () => {
   for (const [fit, limit] of [
@@ -57,13 +91,16 @@ test("each indoor campus has a street camera and opens the plan showing its entr
         ),
       ),
     );
-    if (!entranceId) {
-      assert.equal(arrival.insideLabel, "Первый этаж");
+    assert.ok(entranceId, id);
+    if (id === "mp-1") {
+      assert.equal(arrival.insideLabel, "Вестибюль");
       assert.equal(arrival.direction[2], -1);
       assert.equal(floor.level, 1);
-      continue;
     }
-    const entrance = floor.polygons.find((p) => p.id === entranceId);
+    const plan = withPirogovskayaPlan(floor);
+    const entrance = [...plan.polygons, ...plan.markers].find(
+      (p) => p.id === entranceId,
+    );
     assert.ok(entrance, id);
     const [x, z] = entrance.center;
     const [a, b, c, d] = arrival.inside;
