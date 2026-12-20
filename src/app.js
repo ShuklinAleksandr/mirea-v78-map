@@ -165,6 +165,7 @@ try {
       state.locationTracking?.enabled && state.locationTracking.following,
     shouldFollowRouteLine: () => state.routeSnapEnabled,
     getRouteLocationMatch: (location) => routes?.routeLocationMatch(location),
+    getWideFloorPadding: () => roomPadding(true),
     getResizePadding: () =>
       routes?.getRoute() ? routes.getViewportPadding() : roomPadding(),
     onMapInteraction: () => {
@@ -345,6 +346,7 @@ if (scene) {
   bindMapTools(() => {
     scene.invalidate();
     if (scene.placeMap?.active && !scene.manualCamera) scene.placeMap.fit();
+    else scene.refreshFloorFrame?.();
   });
 }
 function showError(message, e) {
@@ -751,8 +753,8 @@ function renderFocusedFloorStatus() {
         ? focusLocation.physicalLevel == null
           ? focusLocation.summary
           : `${focusLocation.physicalLevel === -1 ? "Цоколь" : `${focusLocation.physicalLevel} этаж`} · ${buildingLabel(focusBuilding, "inline")}`
-        : focusLocation.physicalLevel != null
-          ? `${focusLocation.physicalLevel} этаж · корпус уточняется`
+        : state.selected && focusLocation.physicalLevel != null
+          ? focusLocation.summary
           : planLabel(state.floor)
       : state.building
         ? building
@@ -901,6 +903,7 @@ function chooseFloor(
   if (preserveViewport && !keepCamera) scene.keepFloorViewport();
   if (keepPicking) scene.setLocationPicking(true);
   updateUI();
+  if (fit && !preserveViewport && !keepCamera) scene.refreshFloorFrame?.();
   saveView();
   return true;
 }
@@ -976,10 +979,11 @@ function dismissRoom() {
     saveView();
   }
 }
-function roomPadding() {
+function roomPadding(wideFloor = false) {
   if (document.body?.dataset.cleanMap === "true")
     return { top: 64, bottom: 16, left: 16, right: 16 };
-  if (viewportLayout() === "landscape") return landscapeMapPadding();
+  if (viewportLayout() === "landscape")
+    return landscapeMapPadding(wideFloor === true);
   if (viewportLayout() === "portrait") return portraitMapPadding();
   return desktopMapPadding();
 }
@@ -1041,7 +1045,9 @@ function stairTargetsFor(room) {
               : "Продолжение лестницы",
         label:
           physical != null
-            ? `${physical === -1 ? "Цоколь" : `${physical} этаж`}${targetLocation.building ? ` ${buildingLabel(targetLocation.building, "of")}` : " · корпус уточняется"}`
+            ? targetLocation.building
+              ? `${physicalLabel(physical)} ${buildingLabel(targetLocation.building, "of")}`
+              : targetLocation.summary
             : Number.isFinite(targetFloor?.level)
               ? `Уровень ${targetFloor.level} плана`
               : "Этаж пока недоступен",

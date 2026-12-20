@@ -500,6 +500,7 @@ export async function checkCampusFeedback(
   if (extended) {
     await checkFood(browser, url, axePath, accessibility);
     await checkZoom(browser, url, axePath);
+    await checkPlanWing(browser, url, axePath);
   }
 }
 
@@ -736,5 +737,52 @@ async function checkZoom(browser, url, axePath) {
   }
   console.log(
     `PASS ${browser.browserType().name()} four-campus exterior cutaway and zoom out, ordinary and reduced motion`,
+  );
+}
+
+async function checkPlanWing(browser, url, axePath) {
+  // The third physical floor of Б is on the second plan. A tap must not
+  // select the default floor of Б, even after the orientation changes.
+  await visit(
+    browser,
+    url,
+    "campus=v-78&view=floor&floor=v-78-floor2&projection=3d",
+    [430, 932],
+    axePath,
+    async (page, press) => {
+      const selector = '.wing-number[aria-label="Корпус Б, 3 этаж"]';
+      await page.waitForSelector(selector);
+      for (const [width, height] of [
+        [430, 932],
+        [932, 430],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(
+          ([w, h]) => {
+            const s = window.__atlas.scene;
+            return (
+              s.viewportWidth === w && s.viewportHeight === h && !s.transition
+            );
+          },
+          [width, height],
+        );
+        const bounds = await page.locator(selector).boundingBox();
+        assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+      }
+      await press(selector);
+      await page.waitForFunction(() => window.__atlas.state.building === "Б");
+      assert.deepEqual(
+        await page.evaluate(() => [
+          window.__atlas.state.floor.id,
+          window.__atlas.state.floor.buildingLevels.Б,
+        ]),
+        ["v-78-floor2", 3],
+      );
+    },
+  );
+  console.log(
+    "PASS " +
+      browser.browserType().name() +
+      " wing labels preserve physical floors after rotation",
   );
 }

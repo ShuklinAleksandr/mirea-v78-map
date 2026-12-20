@@ -656,7 +656,7 @@ test("the library descent button keeps an unknown physical floor neutral instead
   // while its building remains unknown. It must not become I2 or A2.
   assert.match(
     h.$("#room-card").innerHTML,
-    /title="2 этаж · корпус уточняется">На этаж 2<\/button>/,
+    /title="Главный холл · 2 этаж">На этаж 2<\/button>/,
   );
 });
 
@@ -901,7 +901,7 @@ test("a user-confirmed hall facility shows physical floor 2 without assigning bu
   assert.equal(h.state.selected.label, "Буфет");
   assert.match(
     h.$("#focus-floor-status").innerHTML,
-    /2 этаж · корпус уточняется/,
+    /У главной лестницы · 2 этаж/,
   );
   assert.doesNotMatch(
     h.$("#focus-floor-status").innerHTML,

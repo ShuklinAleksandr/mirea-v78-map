@@ -139,7 +139,7 @@ export function portraitMapPadding() {
   return measuredPortraitPadding(innerWidth, innerHeight, rectangles);
 }
 
-export function landscapeMapPadding() {
+export function landscapeMapPadding(wideFloor = false) {
   const rectangles = visibleMapRectangles({
     sidebar: ".sidebar",
     dock: "#route-guidance-dock",
@@ -151,7 +151,40 @@ export function landscapeMapPadding() {
     location: "#location-pick-banner",
     route: "#route-open",
   });
-  return measuredLandscapePadding(innerWidth, innerHeight, rectangles);
+  const pad = measuredLandscapePadding(innerWidth, innerHeight, rectangles);
+  return wideFloor
+    ? widePlanPadding(innerWidth, innerHeight, pad, rectangles)
+    : pad;
+}
+
+export function widePlanPadding(
+  width,
+  height,
+  pad,
+  { sidebar, dock, location },
+) {
+  // On a rotated phone the compact campus card only occupies the upper
+  // left corner. A long plan may fit better in the strip below the card.
+  if (
+    !sidebar ||
+    dock ||
+    location ||
+    sidebar.height > 120 ||
+    sidebar.width < 110
+  )
+    return pad;
+  const under = {
+    ...pad,
+    left: Math.max(16, sidebar.left),
+    top: Math.max(pad.top, sidebar.bottom + 12),
+  };
+  const open = (p) =>
+    Math.max(0, width - p.left - p.right) *
+    Math.max(0, height - p.top - p.bottom);
+  return height - under.top - pad.bottom >= height * 0.35 &&
+    open(under) > open(pad)
+    ? under
+    : pad;
 }
 
 // Keep the full side column free. For the two wide buttons in the right

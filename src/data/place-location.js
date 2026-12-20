@@ -202,9 +202,11 @@ export function placeLocation(room, floor, landmarks = null) {
     : "Уровень плана не указан";
   const summary = building
     ? `${buildingLabel(building)} · ${level == null ? `этаж уточняется · ${sourceLabel.toLocaleLowerCase("ru")}` : physicalLabel(level)}`
-    : level != null
-      ? `Корпус уточняется · ${physicalLabel(level)}`
-      : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;
+    : confirmed
+      ? `${confirmed.kind === "cafeteria" ? "У главной лестницы" : "Главный холл"} · ${physicalLabel(level)}`
+      : level != null
+        ? `Корпус уточняется · ${physicalLabel(level)}`
+        : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;
   const key = room?.roomId || room?.id;
   const landmark = building
     ? null

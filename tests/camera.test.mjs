@@ -1174,3 +1174,69 @@ test("V-86 manual zoom opens the level on the same line of sight as the exterior
       1e-7,
   );
 });
+
+test("the full floor stays large, centred and inside the controls, including after a phone rotation", async () => {
+  const { convexHull } = await import("../src/data/spatial.js");
+  const floor = JSON.parse(
+    readFileSync(
+      new URL("../public/data/campuses/v-78/v-78-floor2.json", import.meta.url),
+    ),
+  );
+  const hull = convexHull(
+    [...floor.polygons, ...floor.footprints].flatMap((p) => p.points),
+  );
+  for (const plan of [false, true]) {
+    const view = cameraHarness();
+    view.mode = "floor";
+    view.reducedMotion = true;
+    view.sun = new THREE.DirectionalLight();
+    view.model = new THREE.Group();
+    const p = new THREE.BufferGeometry().setFromPoints(
+      hull.flatMap(([x, z]) => [
+        new THREE.Vector3(x, 0, z),
+        new THREE.Vector3(x, 2.7, z),
+      ]),
+    );
+    const mesh = new THREE.Mesh(p);
+    mesh.userData.floorHull = hull;
+    view.model.add(mesh);
+    for (const [w, h, pad] of [
+      [430, 932, { left: 16, right: 66, top: 64, bottom: 120 }],
+      [932, 430, { left: 67, right: 123, top: 170, bottom: 16 }],
+    ]) {
+      view.host = { clientWidth: w, clientHeight: h };
+      view.perspectiveCamera.aspect = w / h;
+      view.perspectiveCamera.updateProjectionMatrix();
+      if (plan) {
+        view.setProjection(true, { rebuild: false });
+        view.planCamera.up.set(...(w < h ? [-1, 0, 0] : [0, 0, -1]));
+      }
+      view.fit(null, false, pad);
+      view.camera.updateMatrixWorld();
+      const projected = hull.map(([x, z]) =>
+        new THREE.Vector3(x, 0, z).project(view.camera),
+      );
+      const X = projected.map((v) => ((v.x + 1) * w) / 2),
+        Y = projected.map((v) => ((1 - v.y) * h) / 2);
+      assert.ok(Math.min(...X) > pad.left && Math.max(...X) < w - pad.right);
+      assert.ok(Math.min(...Y) > pad.top && Math.max(...Y) < h - pad.bottom);
+      const span =
+        w < h
+          ? Math.max(...Y) - Math.min(...Y)
+          : Math.max(...X) - Math.min(...X);
+      assert.ok(span > 600, `floor only spans ${span} at ${w}×${h}`);
+    }
+    const before = view.camera.position.clone();
+    view.callbacks = {
+      getWideFloorPadding: () => ({
+        left: 110,
+        right: 80,
+        top: 90,
+        bottom: 34,
+      }),
+    };
+    view.manualCamera = true;
+    view.refreshFloorFrame();
+    assert.ok(view.camera.position.equals(before));
+  }
+});

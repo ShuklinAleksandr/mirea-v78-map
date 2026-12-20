@@ -22,7 +22,11 @@ import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import { hasClinicEntrance, isClinicAnnex } from "../data/entrance-hints.js";
 import { createStromynkaExterior } from "./stromynka.js";
 import { campusArrivals } from "../data/campus-arrivals.js";
-import { fitSilhouette } from "./silhouette-fit.js";
+import {
+  fitSilhouette,
+  fitFlatContour,
+  floorCamera,
+} from "./silhouette-fit.js";
 import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
 import { icon } from "../ui/icons.js";
@@ -38,7 +42,7 @@ import {
 import { applySceneLighting } from "./scene-light.js";
 import campusSites from "../data/campus-sites.json" with { type: "json" };
 import { createExterior } from "./exterior.js";
-import { fourthFloorWings } from "./physical-floor.js";
+import { fourthFloorWings, planWings } from "./physical-floor.js";
 import { createCampusInterior } from "./campus-interior.js";
 import { createV86Exterior } from "./vernadsky86.js";
 import { createCampusExterior } from "./campus-exterior.js";
@@ -2841,16 +2845,7 @@ export class AtlasScene {
       this.hallDetails.visible = this.qualityProfile?.detail !== false;
     this.applyNavigationStyle();
     if (fit && !keepCamera)
-      this.fit(
-        building ? this.boundsForBuilding(building, floor) : null,
-        true,
-        null,
-        !building &&
-          floor.id === "v-78-floor4" &&
-          this.perspectiveCamera?.aspect < 0.9
-          ? { direction: [1, 2.4, 0.02] }
-          : null,
-      );
+      this.fit(building ? this.boundsForBuilding(building, floor) : null, true);
     this.applyTheme();
     this.refreshRoute();
     this.refreshUserLocation();
@@ -2976,6 +2971,14 @@ export class AtlasScene {
         }),
       );
       mesh.userData.faceRooms = faceRooms;
+      // Cache the outline with its matching rendered floor, including the
+      // physical fourth-floor wings and any non-rectangular corridors.
+      if (!building && !this.stackDisplay)
+        mesh.userData.floorHull = convexHull(
+          [...slabShapes, ...shapes, ...(peers?.footprints || [])].flatMap(
+            (p) => p.points || [],
+          ),
+        );
       mesh.receiveShadow = true;
       this.model.add(mesh);
       this.pickables.push(mesh);
@@ -2994,21 +2997,22 @@ export class AtlasScene {
       renderFloor.id,
     );
     this.addWalls(drawn.walls, drawn.doors);
-    if (peers) {
-      const centers = [...peers.centers];
-      for (const outline of floor.exteriorFootprints || []) {
-        const xs = outline.points.map((p) => p[0]),
-          zs = outline.points.map((p) => p[1]);
-        if (Math.max(...xs) - Math.min(...xs) > 30)
-          centers.push({
-            sourcePlanId: floor.id,
-            sourceWing: "А",
-            center: [
-              (Math.min(...xs) + Math.max(...xs)) / 2,
-              (Math.min(...zs) + Math.max(...zs)) / 2,
-            ],
-          });
-      }
+    if (!building && !this.stackDisplay) {
+      const centers = peers ? [...peers.centers] : planWings(floor);
+      if (peers)
+        for (const outline of floor.exteriorFootprints || []) {
+          const xs = outline.points.map((p) => p[0]),
+            zs = outline.points.map((p) => p[1]);
+          if (Math.max(...xs) - Math.min(...xs) > 30)
+            centers.push({
+              sourcePlanId: floor.id,
+              sourceWing: "А",
+              center: [
+                (Math.min(...xs) + Math.max(...xs)) / 2,
+                (Math.min(...zs) + Math.max(...zs)) / 2,
+              ],
+            });
+        }
       for (const [index, linked] of centers.entries()) {
         const badge = this.addLabel(
           linked.sourceWing,
@@ -3019,11 +3023,9 @@ export class AtlasScene {
           `wing-${linked.sourceWing}-${index}`,
         );
         if (badge) {
-          badge.classList.add("wing-number");
-          badge.setAttribute(
-            "aria-label",
-            `Корпус ${linked.sourceWing}, 4 этаж`,
-          );
+          badge.className += " wing-number";
+          badge.ariaLabel = `${buildingLabel(linked.sourceWing)}, ${physicalLabel(linked.level ?? 4)}`;
+          badge.title = badge.ariaLabel;
         }
       }
     }
@@ -3596,6 +3598,15 @@ export class AtlasScene {
     // Floor/building changes and «Показать целиком» need the same clear map
     // area as a room focus. Otherwise a long wing fits behind the sidebar.
     padding ??= this.callbacks?.getViewportPadding?.() || {};
+    const hull =
+      !bounds &&
+      !options &&
+      !this.route &&
+      !this.building &&
+      this.mode === "floor"
+        ? this.model?.children.find((m) => m.userData.floorHull?.length >= 3)
+            ?.userData.floorHull
+        : null;
     bounds ??= this.allBounds();
     if (!bounds.every(Number.isFinite)) return;
     const [x, z, X, Z] = bounds,
@@ -3612,6 +3623,18 @@ export class AtlasScene {
       : Number.isFinite(modelBox.max.y)
         ? modelBox.max.y
         : 3;
+    if (hull) {
+      options = {
+        floorView: true,
+        campusView: floorCamera(width, depth),
+        fitPoints: hull.flatMap(([u, v]) => [
+          [u, modelMin, v],
+          [u, modelMax, v],
+        ]),
+      };
+    }
+    if (options?.floorView && width > depth * 1.55)
+      padding = this.callbacks?.getWideFloorPadding?.() ?? padding;
     const target = new THREE.Vector3(
       (x + X) / 2,
       Number.isFinite(options?.targetY)
@@ -3657,12 +3680,22 @@ export class AtlasScene {
     if (this.plan) {
       const up = this.planCamera.up.clone().setY(0).normalize();
       const right = new THREE.Vector3().crossVectors(up, UP_AXIS);
+      const outline =
+        options?.floorView && !preserveDistance
+          ? fitFlatContour(
+              options.fitPoints.map((p) => new THREE.Vector3(...p).sub(target)),
+              right,
+              up,
+            )
+          : null;
+      if (outline) target.add(outline.shift);
       const visibleWidth =
-        Math.abs(right.x) * width + Math.abs(right.z) * depth;
-      const visibleDepth = Math.abs(up.x) * width + Math.abs(up.z) * depth;
+        outline?.width ?? Math.abs(right.x) * width + Math.abs(right.z) * depth;
+      const visibleDepth =
+        outline?.depth ?? Math.abs(up.x) * width + Math.abs(up.z) * depth;
       const height =
         Math.max(visibleWidth / (aspect * usableX), visibleDepth / usableY) *
-        1.2;
+        (outline ? 1.09 : 1.2);
       if (!preserveDistance) {
         this.planCamera.top = height / 2;
         this.planCamera.bottom = -height / 2;
@@ -3768,6 +3801,38 @@ export class AtlasScene {
     this.lastFitPadding = pad;
     this.lastFitOptions = options;
     this.invalidate(true);
+  }
+  refreshFloorFrame() {
+    // At first paint the floor picker can replace an entrance button after
+    // setFloor. A new measured inset must not interrupt a manual camera.
+    if (
+      this.manualCamera ||
+      this.mode !== "floor" ||
+      !this.lastFitOptions?.floorView ||
+      this.route ||
+      this.placeMap?.active ||
+      this.selectedId ||
+      this.locationPicking
+    )
+      return;
+    const [x, z, X, Z] = this.lastBounds;
+    const padding =
+      X - x > 1.55 * (Z - z)
+        ? this.callbacks?.getWideFloorPadding?.()
+        : this.callbacks?.getViewportPadding?.();
+    if (
+      !padding ||
+      !Object.keys(padding).some(
+        (key) => Math.abs(padding[key] - this.lastFitPadding[key]) > 0.5,
+      )
+    )
+      return;
+    this.fit(
+      this.lastBounds,
+      Boolean(this.transition),
+      padding,
+      this.lastFitOptions,
+    );
   }
   keepFloorViewport() {
     const current = this.controls.target;
@@ -4347,7 +4412,9 @@ export class AtlasScene {
     for (const label of this.labelOrder.labels) {
       if (
         String(label.id).startsWith("wing-") &&
-        this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 < 125
+        (this.locationPicking ||
+          this.route ||
+          this.cameraViewDistance() * this.cameraHalfFovTangent() * 2 < 125)
       ) {
         label.el.style.display = "none";
         continue;
@@ -4450,8 +4517,9 @@ export class AtlasScene {
       // This also prevents subpixel camera damping at screen edges from
       // repeatedly adding and removing a neighbour.
       const returnGap = compact && label.el.style.display === "none" ? 5 : 0;
+      // Each wing already reserves a transparent 7px tap margin.
       const labelGapX = wingBadge
-        ? 2
+        ? 0
         : compact
           ? 7 + returnGap
           : roomLabel
@@ -4460,7 +4528,7 @@ export class AtlasScene {
               ? 6
               : 16;
       const labelGapY = wingBadge
-        ? 2
+        ? 0
         : compact
           ? 6 + returnGap
           : roomLabel || routeLabel || stairName

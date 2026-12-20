@@ -105,7 +105,12 @@ test("the entrance, its hall and the two open buffets have confirmed floor 2 wit
     );
     assert.equal(location.building, null);
     assert.equal(location.physicalLevel, 2);
-    assert.equal(location.summary, "Корпус уточняется · 2 этаж");
+    assert.equal(
+      location.summary,
+      room.kind === "cafeteria"
+        ? "У главной лестницы · 2 этаж"
+        : "Главный холл · 2 этаж",
+    );
     assert.equal(location.locationEvidence.type, "user-confirmed");
     assert.equal(display.placeEvidence.date, "2026-10-25");
     if (room.kind === "cafeteria") {
@@ -388,7 +393,7 @@ test("category search rows expose facility location and a separate numbered land
   assert.doesNotMatch(html, /undefined|0 этаж/);
   assert.ok(
     rows().filter((row) =>
-      row.innerHTML.includes("<small>Корпус уточняется · 2 этаж"),
+      row.innerHTML.includes("<small>У главной лестницы · 2 этаж"),
     ).length === 2,
     "only the two confirmed stair-side buffets receive physical floor 2",
   );
@@ -405,10 +410,7 @@ test("the right entrance descent shares the confirmed hall level without borrowi
   assert.equal(display.label, "Спуск справа от главного входа");
   assert.equal(display.building, null);
   assert.equal(placeLocation(display, upper).physicalLevel, 2);
-  assert.equal(
-    placeLocation(display, upper).summary,
-    "Корпус уточняется · 2 этаж",
-  );
+  assert.equal(placeLocation(display, upper).summary, "Главный холл · 2 этаж");
   assert.deepEqual(display.placeEvidence, {
     type: "user-confirmed",
     date: "2026-11-12",

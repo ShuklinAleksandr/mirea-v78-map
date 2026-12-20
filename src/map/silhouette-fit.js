@@ -32,3 +32,34 @@ export function fitSilhouette(points, direction, right, up, frame) {
     shift: right.clone().multiplyScalar(x.shift).addScaledVector(up, y.shift),
   };
 }
+
+// Keep the building upright along its short side when possible. A long wing
+// reads more clearly lengthwise on a phone. Keep a little perspective to
+// show doors and wall depth, even in a very tall viewport.
+export function floorCamera(width, depth) {
+  const ratio = width / depth;
+  const fromEnd = [1, 2.45, 0.035];
+  const fromFront = [0.075, 2.08, 1];
+  const diagonal = [0.17, 1.68, 1];
+  return {
+    tall: ratio > 1.15 ? fromEnd : fromFront,
+    square: ratio > 1.65 ? fromFront : diagonal,
+    wide: ratio < 0.79 ? fromEnd : fromFront,
+  };
+}
+
+export function fitFlatContour(points, right, up) {
+  function range(axis) {
+    const coords = points.map((p) => p.dot(axis));
+    const a = Math.min(...coords),
+      b = Math.max(...coords);
+    return { span: b - a, center: (a + b) / 2 };
+  }
+  const x = range(right),
+    y = range(up);
+  return {
+    width: x.span,
+    depth: y.span,
+    shift: right.clone().multiplyScalar(x.center).addScaledVector(up, y.center),
+  };
+}

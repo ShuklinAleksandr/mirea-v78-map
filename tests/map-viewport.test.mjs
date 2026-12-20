@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   measuredDesktopPadding,
+  widePlanPadding,
   measuredLandscapePadding,
   measuredPortraitPadding,
   portraitMapPadding,
@@ -233,4 +234,21 @@ test("right corner buttons leave a wider map on tablets and a taller map on wide
     top: 80,
     bottom: 16,
   });
+});
+
+test("a wide plan can use the space beneath a compact landscape card and respects the display cutout", () => {
+  const sidebar = rect(67, 60, 320, 98);
+  const pad = { left: 399, right: 123, top: 64, bottom: 16 };
+  assert.deepEqual(widePlanPadding(932, 430, pad, { sidebar }), {
+    left: 67,
+    right: 123,
+    top: 170,
+    bottom: 16,
+  });
+  for (const obstacles of [
+    { sidebar: rect(67, 60, 320, 354) },
+    { sidebar, dock: rect(67, 188, 270, 220) },
+    { sidebar, location: rect(90, 60, 230, 127) },
+  ])
+    assert.equal(widePlanPadding(932, 430, pad, obstacles), pad);
 });

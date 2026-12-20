@@ -66,6 +66,60 @@ async function inspect(page, stage) {
       }
       if (document.documentElement.scrollWidth > innerWidth + 1)
         errors.push("horizontal scroll");
+      if (stage === "floor") {
+        const { scene } = window.__atlas;
+        const viewport = scene.renderer.domElement.getBoundingClientRect();
+        const { left, right, top, bottom } = scene.lastFitPadding;
+        const hull = scene.model.children.find((m) => m.userData.floorHull)
+          ?.userData.floorHull;
+        if (!hull?.length) errors.push("missing floor outline");
+        const point = scene.camera.position.clone();
+        let coverage = 0;
+        for (const [x, z] of hull || []) {
+          point.set(x, 0, z).project(scene.camera);
+          const px = ((point.x + 1) * viewport.width) / 2,
+            py = ((1 - point.y) * viewport.height) / 2;
+          const ratioX = (px - left) / (viewport.width - left - right),
+            ratioY = (py - top) / (viewport.height - top - bottom);
+          if (
+            !(
+              ratioX >= -0.01 &&
+              ratioX <= 1.01 &&
+              ratioY >= -0.01 &&
+              ratioY <= 1.01 &&
+              Math.abs(point.z) < 1
+            )
+          ) {
+            errors.push("a wing falls outside the visible map");
+            break;
+          }
+          coverage = Math.max(
+            coverage,
+            Math.abs(2 * ratioX - 1),
+            Math.abs(2 * ratioY - 1),
+          );
+        }
+        if (coverage < 0.76) errors.push("whole floor is too small");
+        for (const mark of document.querySelectorAll(
+          ".map-label.wing-number",
+        )) {
+          if (!mark.getClientRects().length) continue;
+          const r = mark.getBoundingClientRect();
+          if (
+            // A fractional transform can turn 44px into 43.9999847px.
+            mark.offsetWidth < 44 ||
+            mark.offsetHeight < 44 ||
+            r.width < 43.99 ||
+            r.height < 43.99 ||
+            !mark.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            )
+          )
+            errors.push(
+              `wing label ${mark.textContent} cannot be tapped (${r.width} × ${r.height})`,
+            );
+        }
+      }
       if (stage === "room" || stage === "rotated" || stage === "restored") {
         const { state, scene } = window.__atlas;
         const room = state.selected;
