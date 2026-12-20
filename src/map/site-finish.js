@@ -22,6 +22,14 @@ function tile(kind) {
           r = 255 - 59 * dip;
           g = 255 - 45 * dip;
           b = 255 - 79 * dip;
+        } else if (kind === "membrane") {
+          const fold = x % 16;
+          const join = (y + 37 * (x >> 4)) % 128;
+          const edge = fold === 0 || join === 0 ? -25 : fold === 1 ? 14 : 0;
+          r =
+            g =
+            b =
+              224 + 15 * patches + 8 * grain + edge + 7 * random(x >> 4);
         } else if (kind === "zinc") {
           // Paired dark fold and reflection at each standing seam.
           const band = x % 32;
@@ -80,4 +88,17 @@ export function finishRoof({ geometry, material }) {
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   material.map = tile("zinc");
   material.roughness = 0.68;
+}
+
+// Align the rolled membrane across coplanar roof polygons. World coordinates
+// keep the seams continuous even when a plan floor splits into several wings.
+export function finishMembrane({ geometry, material }) {
+  const p = geometry.getAttribute("position");
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    uv[2 * i] = p.getX(i) / 9.6;
+    uv[2 * i + 1] = p.getZ(i) / 12;
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  material.map = tile("membrane");
 }

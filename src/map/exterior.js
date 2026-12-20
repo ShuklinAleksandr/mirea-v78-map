@@ -1,3 +1,5 @@
+import { addSkylight } from "./shed-skylights.js";
+import { finishMembrane } from "./site-finish.js";
 import { cladStone } from "./facade-finishes.js";
 import { addRibbonWindows } from "./ribbon-windows.js";
 import * as THREE from "three";
@@ -379,7 +381,10 @@ export function createExterior(
   );
   if (shellMesh && photoDetail) cladStone(shellMesh);
   const roof = merged(roofGeos, material(facades ? 0x70849a : 0xb8c6b6), group);
-  if (roof) roof.userData.exteriorRole = "roof";
+  if (roof) {
+    roof.userData.exteriorRole = "roof";
+    if (photoDetail) finishMembrane(roof);
+  }
   const underside = merged(
     undersideGeos,
     material(0xc5c8bf, { side: THREE.BackSide }),
@@ -470,48 +475,22 @@ export function createExterior(
         .filter((p) => inPolygon(f.center, p))
         .sort((a, b) => (b.base || 0) + b.height - (a.base || 0) - a.height)[0];
       if (!shell) continue;
-      const w = f.width / 2,
-        d = f.depth / 2,
-        r = f.rise;
-      const vertices = [
-        [-w, 0, -d],
-        [w, 0, -d],
-        [w, r, -d],
-        [-w, r, -d],
-        [-w, 0, d],
-        [w, 0, d],
-      ];
-      const faces = [
-        0, 2, 1, 0, 3, 2, 3, 4, 5, 3, 5, 2, 0, 4, 3, 1, 2, 5, 0, 1, 5, 0, 5, 4,
-      ];
-      const pos = [];
-      for (const i of faces) pos.push(...vertices[i]);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      g.computeVertexNormals();
-      g.rotateY(f.rotation);
-      g.translate(
-        f.center[0],
-        (shell.base || 0) + shell.height + 0.15,
-        f.center[1],
-      );
-      shedRoofs.push(g);
-      const glass = new THREE.PlaneGeometry(f.width - 0.25, r - 0.2);
-      glass.translate(0, r / 2, -d - 0.035);
-      glass.rotateY(f.rotation);
-      glass.translate(
-        f.center[0],
-        (shell.base || 0) + shell.height + 0.15,
-        f.center[1],
-      );
-      shedGlass.push(glass);
+      addSkylight(shedRoofs, shedGlass, f, (shell.base || 0) + shell.height);
     }
     merged(coneRoofs, material(0x7a9097, { side: THREE.DoubleSide }), details);
     merged(struts, material(0xe5e6dc), details);
-    merged(shedRoofs, material(0xb9c8c7, { side: THREE.DoubleSide }), details);
-    merged(
+    const lanterns = merged(
+      shedRoofs,
+      material(0xa6b8bf, { side: THREE.DoubleSide }),
+      details,
+    );
+    if (lanterns) {
+      lanterns.name = "Шедовые фонари";
+      lanterns.userData = { approximate: true, exteriorRole: "roof" };
+    }
+    const panels = merged(
       shedGlass,
-      material(0x71949b, {
+      material(0x497489, {
         metalness: 0.15,
         roughness: 0.35,
         side: THREE.DoubleSide,
@@ -519,6 +498,10 @@ export function createExterior(
       details,
       { shadow: false },
     );
+    if (panels) {
+      panels.name = "Остекление фонарей";
+      panels.material.userData.darkColor = 0xd6ac75;
+    }
   }
   // Delineate the complete outer profile without showing artificial gaps between floors.
   if (shellMesh) {

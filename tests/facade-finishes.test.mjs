@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { createExterior } from "../src/map/exterior.js";
 import { createV78Landmarks } from "../src/map/vernadsky78.js";
 import { windowAxes } from "../src/map/ribbon-windows.js";
+import style from "../public/data/facade-style.json" with { type: "json" };
 import context from "../public/data/exterior-context.json" with { type: "json" };
 import data from "../public/data/exterior-shells.json" with { type: "json" };
 import hall from "../public/data/exterior-hall.json" with { type: "json" };
@@ -74,4 +75,44 @@ test("returning indoors on V-86 keeps the courtyard and activates snow only in w
   assert.deepEqual(caps.instanceMatrix.array, firs.instanceMatrix.array);
   assert.equal(caps.visible, false);
   assert.equal(caps.userData.groundsSeason, "winter");
+});
+
+test("V-78: shed lanterns and panes stay over one roof level and never intercept a tap", () => {
+  const { group, pickables } = createExterior(campus, {
+    photoDetail: true,
+    hall,
+    special,
+    style,
+  });
+  const roof = group.children.find((c) => c.userData.exteriorRole === "roof");
+  assert.ok(roof.material.map?.isDataTexture);
+  const lanterns = group.getObjectByName("Шедовые фонари");
+  const panes = group.getObjectByName("Остекление фонарей");
+  assert.ok(lanterns.userData.approximate);
+  assert.equal(lanterns.userData.exteriorRole, "roof");
+  const ray = new THREE.Raycaster(
+    new THREE.Vector3(),
+    new THREE.Vector3(0, -1, 0),
+  );
+  const checked = new Set();
+  for (const mesh of [lanterns, panes]) {
+    assert.ok(!pickables.includes(mesh));
+    const { position, normal } = mesh.geometry.attributes;
+    assert.ok(position.array.every(Number.isFinite));
+    assert.ok(normal.array.every(Number.isFinite));
+    for (let i = 0; i < position.count; i++) {
+      const point = ray.ray.origin.fromBufferAttribute(position, i);
+      const key = [point.x, point.y, point.z].join(",");
+      if (checked.has(key)) continue;
+      checked.add(key);
+      const height = point.y;
+      point.y = 50;
+      const [hit] = ray.intersectObject(roof);
+      assert.ok(
+        hit && height > hit.point.y && height - hit.point.y < 1.8,
+        "glass or frame outside its supporting roof",
+      );
+    }
+  }
+  assert.ok(checked.size > 100);
 });
