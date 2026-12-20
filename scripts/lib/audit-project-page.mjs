@@ -54,7 +54,7 @@ async function checkScreenshots(page, dark) {
 
 async function checkMapLinks(page, entry) {
   const links = page.locator('a[href*="#campus="]');
-  assert.equal(await links.count(), 5);
+  assert.equal(await links.count(), 8);
   for (const id of ["v-78", "v-86", "s-20", "mp-1"]) {
     await page.goto(entry);
     await page.locator('.campuses a[href*="#campus=' + id + '&"]').click();
@@ -66,14 +66,27 @@ async function checkMapLinks(page, entry) {
       id,
     );
   }
-  await page.goto(entry);
-  await page.locator('.feature a[href*="from="]').click();
-  await page.waitForFunction(() => window.__atlas?.routes?.getRoute()?.ok);
-  const names = await page.evaluate(() => {
-    const { start, end } = window.__atlas.routes.getRoute();
-    return [start.label, end.label];
-  });
-  assert.deepEqual(names, ["Д-203", "Г-213"]);
+  const journeys = [
+    ["v-78", "Д-203", "Г-213", "exact"],
+    ["mp-1", "Главный вход", "Б-410", "schematic"],
+    ["v-86", "Главный вход", "Буфет у гардероба", "hall-landmark"],
+    ["s-20", "Гардеробная", "Медпункт 103", "exact"],
+  ];
+  for (const [campus, start, end, kind] of journeys) {
+    await page.goto(entry);
+    await page.locator('.feature a[href*="#campus=' + campus + '&"]').click();
+    await page.waitForFunction(() => window.__atlas?.routes?.getRoute()?.ok);
+    const actual = await page.evaluate(() => {
+      const route = window.__atlas.routes.getRoute();
+      return [
+        window.__atlas.state.campus.id,
+        route.start.label,
+        route.end.label,
+        route.schematic ? "schematic" : (route.lastLeg?.kind ?? "exact"),
+      ];
+    });
+    assert.deepEqual(actual, [campus, start, end, kind]);
+  }
 }
 
 export async function checkProjectPage(
@@ -105,6 +118,10 @@ export async function checkProjectPage(
       assert.ok(
         apk.includes("/releases/download/v" + APP_VERSION + "/MIREA-V78.apk"),
       );
+      const release = page.locator('.guide-links a[href*="/releases/tag/"]');
+      assert.ok(
+        (await release.getAttribute("href")).endsWith("/v" + APP_VERSION),
+      );
       const theme = page.locator("#theme");
       for (const mode of ["light", "dark"]) {
         await theme.selectOption(mode);
@@ -116,6 +133,11 @@ export async function checkProjectPage(
           .locator("details a")
           .evaluateAll((as) => as.map((a) => a.offsetHeight));
         assert.ok(sizes.length === 5 && sizes.every((h) => h >= 44));
+        const routeLinks = await page
+          .locator("#features a")
+          .evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height));
+        assert.equal(routeLinks.length, 6);
+        assert.ok(routeLinks.every((height) => height >= 44));
         await checkScreenshots(page, mode === "dark");
         if (full) {
           await page.addScriptTag({ path: axePath });

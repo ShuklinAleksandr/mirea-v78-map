@@ -4,7 +4,8 @@
 
 В ветке `main` находятся исходники веб-карты и Android-приложения для кампусов РТУ МИРЭА.
 
-- [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/)
+- [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/) · [Четыре готовых маршрута](https://shuklinaleksandr.github.io/mirea-v78-map/project/#features)
+- [Где работают маршруты и куда ведёт линия](../README.md#где-работают-маршруты)
 - [Запустить веб-версию локально](../README.md) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.39/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39)
 
