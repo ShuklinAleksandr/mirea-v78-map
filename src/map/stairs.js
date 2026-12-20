@@ -268,8 +268,15 @@ function containingArea(anchor, floor) {
 // This is a display role, not proof that the real building has no higher level.
 function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
   if (cache.layouts) return cache.layouts;
+  // A cutaway and a sports wing retain the source plan ID. Photo models
+  // belong only to the part containing their actual stair cell or hall.
+  // Otherwise the sports companion also draws stairs from unrelated wings.
+  const areas = new Set((floor.polygons || []).map((p) => p.id));
   const layouts = registry.layouts.filter(
-    (layout) => layout.floorId === floor.id,
+    (layout) =>
+      layout.floorId === floor.id &&
+      (areas.has(layout.fitAreaId) ||
+        layout.sourcePolygonIds.some((id) => areas.has(id))),
   );
   const markers = getFloorMarkers(floor);
   const displayed = layouts.map((layout) => {

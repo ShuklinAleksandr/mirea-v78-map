@@ -37,6 +37,7 @@ import { sportsGalleryExterior } from "../src/map/sports-gallery.js";
 import { LARGE_HALL, sportsEquipment } from "../src/map/sports-interior.js";
 import {
   pairedSportsLevel,
+  focusedSportsLevel,
   sportsEntryCamera,
   sportsRouteExclusion,
 } from "../src/map/sports-levels.js";
@@ -445,6 +446,84 @@ test("the entrance shares a hall with Д3, while the other detached buildings st
     assert.equal(pairedSportsLevel(d3, floors, building), null, building);
 });
 
+test("each V78 wing retains all named rooms of its plan and only relevant stairs with neighbors on", () => {
+  for (const plan of [true, false]) {
+    const map = scene(plan);
+    map.neighborsOn = true;
+    for (const floor of floors) {
+      const rooms = floor.polygons.filter(
+        (p) => p.kind === "room" && p.label && p.building,
+      );
+      for (const wing of Object.keys(floor.buildingLevels)) {
+        map.setFloor(floor, wing, { fit: false });
+        const displayed = new Set(
+          map.pickables
+            .flatMap((m) => m.userData.faceRooms || [])
+            .filter(Boolean),
+        );
+        const ids = new Set([...displayed].map((p) => p.id));
+        const view = [plan ? "2D" : "3D", floor.id, wing].join(" ");
+        assert.ok(!map.clipPlanes?.length, view);
+        for (const room of rooms)
+          assert.ok(ids.has(room.id), view + " " + room.label);
+        for (const p of displayed) {
+          if (
+            p.kind !== "stairs" ||
+            !p.sourcePlanId ||
+            p.sourcePlanId === floor.id
+          )
+            continue;
+          assert.ok(p.geometrySource?.startsWith("sports-"), view + " " + p.id);
+        }
+      }
+    }
+    map.clear();
+  }
+});
+
+test("Д1 retains the lower hall but no unsupported end of the Д2 gallery", () => {
+  for (const plan of [true, false]) {
+    const map = scene(plan);
+    map.neighborsOn = true;
+    map.setFloor(lower, "Д", { fit: false });
+    const visible = new Set(
+      map.pickables
+        .flatMap((m) => m.userData.faceRooms || [])
+        .filter(Boolean)
+        .map((p) => p.id),
+    );
+    assert.ok(visible.has(lowerHall));
+    assert.ok(!map.model.getObjectByName("Крытый переход Д — спорткомплекс"));
+    assert.ok(
+      !map.locationFloor.polygons.some(
+        (p) => p.sourceGeometry === "sports-gallery",
+      ),
+    );
+    assert.ok(
+      !getMapStairMarkers(map.locationFloor).some(
+        (m) => m.geometrySource === "sports-gallery",
+      ),
+    );
+    map.clear();
+  }
+});
+test("the sports wing has no stair models from other buildings on the same source plan", () => {
+  const geometry = (floor) =>
+    getMapStairMarkers(floor)
+      .map((m) => m.geometrySource)
+      .sort();
+  for (const f of [d2, d3]) {
+    const { wing } = pairedSportsLevel(f, floors, "Д");
+    assert.deepEqual(geometry(wing), ["sports-hall-flight"]);
+  }
+  const upper = focusedSportsLevel(withUpperSportsView(d2), floors);
+  const entrance = focusedSportsLevel(withLowerSportsView(lower), floors);
+  assert.deepEqual(geometry(upper.main), ["sports-hall-flight"]);
+  assert.deepEqual(geometry(entrance.main), [
+    "sports-gallery",
+    "sports-hall-flight",
+  ]);
+});
 test("entering the hall, going down and returning never replaces Д3/Д2 with Д2/Д1", () => {
   for (const flat of [true, false]) {
     const map = scene(flat);

@@ -141,9 +141,31 @@ function split(floor) {
       markers: floor.markers.filter(onLink),
       transitions: floor.transitions.filter(onLink),
     };
+    // On the ordinary first floor of Д there is no upper portal for the
+    // sloping gallery. Keep every building and the indoor hall stairs, but
+    // not the floating deck that belongs to Д2. A sports visit uses
+    // result.entrance above and shows the complete gallery to Д2.
+    result.first = {
+      ...floor,
+      footprints: floor.footprints.map((p) => p.sportsBase || p),
+      exteriorFootprints: floor.exteriorFootprints.map(
+        (p) => p.sportsBase || p,
+      ),
+      polygons: floor.polygons.filter((p) => p.id !== floor.sportsPassage.id),
+      walls: floor.walls.filter(
+        (w) => w.source !== "sports-gallery" || w.part === "jamb",
+      ),
+      markers: floor.markers.filter((m) => m.id !== SPORTS_EDGE),
+      transitions: floor.transitions.filter((m) => m.id !== SPORTS_EDGE),
+    };
   }
   parts.set(floor, result);
   return result;
+}
+
+export function campusWithoutUpperDeck(floor) {
+  if (floor?.id !== SPORTS_PLAN || floor.sportsLower) return floor;
+  return split(floor)?.first || floor;
 }
 
 export function pairedSportsLevel(floor, floors, building) {

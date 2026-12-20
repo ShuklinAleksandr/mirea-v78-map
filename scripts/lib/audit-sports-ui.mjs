@@ -139,11 +139,63 @@ export async function checkSportsUI(browser, engine, url) {
     );
     await screenshot("d" + level);
   };
+  // Follow the wing picked from a camera move. This takes the floor-rail
+  // path, unlike changing the wing explicitly in the dialog.
+  const changeDLevel = async (number) => {
+    const id = "v-78-floor" + (number - 1);
+    await page.locator("#next-floor-open").tap();
+    assert.equal(await page.locator("#next-floor-wing").inputValue(), "Д");
+    await page.locator('[data-next-floor="' + id + '"]').tap();
+    await page.waitForFunction(
+      (id) => window.__atlas.state.floor?.id === id,
+      id,
+    );
+    const result = await page.evaluate(() => {
+      const { state, scene } = window.__atlas;
+      const displayed = [
+        ...new Set(scene.pickables.flatMap((m) => m.userData.faceRooms || [])),
+      ].filter(Boolean);
+      const visible = new Set(displayed.map((p) => p.id));
+      const rooms = state.floor.polygons.filter(
+        (p) => p.label && p.building && p.kind === "room",
+      );
+      const wings = (ids) => [...new Set(ids.map((p) => p.building))].sort();
+      const foreign = displayed.filter(
+        (p) =>
+          p.kind === "stairs" &&
+          p.sourcePlanId &&
+          p.sourcePlanId !== state.floor.id &&
+          !p.geometrySource?.startsWith("sports-"),
+      );
+      return {
+        expected: wings(rooms),
+        actual: wings(rooms.filter((p) => visible.has(p.id))),
+        floating: foreign.map((l) => l.id),
+        clipped: !!scene.clipPlanes?.length,
+      };
+    });
+    await screenshot("all-d" + number);
+    assert.deepEqual(
+      result.actual,
+      result.expected,
+      "Wings after switching to Д" + number + " " + JSON.stringify(result),
+    );
+    assert.equal(result.clipped, false);
+    assert.deepEqual(result.floating, []);
+    if (number === 2 || number === 3) await checkPair(number);
+  };
   try {
     await page.goto(url);
     await page.waitForFunction(() => window.__atlas?.state?.floor);
     await checkPair(3);
     await screenshot("start");
+    await checkNearbyRoom("Д-302", 3);
+    for (const n of [2, 1, 2, 3, 4, 3]) await changeDLevel(n);
+    // Start the stair test with a clean URL and no explicit wing selection.
+    await page.goto("about:blank");
+    await page.goto(url);
+    await page.waitForFunction(() => window.__atlas?.state?.floor);
+    await checkPair(3);
     const showLink = () =>
       page.evaluate(() =>
         window.__atlas.scene.fit(

@@ -1024,7 +1024,10 @@ function chooseFloor(
   const floor = state.floorData.find((f) => f.id === id);
   if (!floor) return false;
   scene.placeMap?.clear();
-  if (id === "v-78-floor4" && showNeighbors == null)
+  // A camera move determines the building for the floor number. It is
+  // not a request to isolate that building. Use the same display policy
+  // on entry, floor changes, stair taps and re-opening a shared view.
+  if (state.campus.id === "v-78" && showNeighbors == null)
     showNeighbors = state.neighborsPreference ?? true;
   if (typeof showNeighbors === "boolean") {
     scene.neighborsOn = showNeighbors;

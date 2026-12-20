@@ -8,6 +8,7 @@ import {
 import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
 import {
   pairedSportsLevel,
+  campusWithoutUpperDeck,
   focusedSportsLevel,
   addSportsWing,
   sportsRouteExclusion,
@@ -3046,7 +3047,10 @@ export class AtlasScene {
           (focusedSportsLevel(floor, this.floors) ||
             pairedSportsLevel(floor, this.floors, scopedBuilding));
         this.buildFloorModel(
-          pair?.main || floor,
+          pair?.main ||
+            (this.stackDisplay || scopedBuilding
+              ? floor
+              : campusWithoutUpperDeck(floor)),
           building,
           scopedBuilding,
           pair,
