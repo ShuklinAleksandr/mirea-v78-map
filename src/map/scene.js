@@ -1,3 +1,8 @@
+import {
+  buildingLabel,
+  physicalLabel,
+  planLabel,
+} from "../data/wayfinding-labels.js";
 import { schematicStairIcon, otherStairIcons } from "./pirogovskaya-symbols.js";
 import {
   pirogovskayaPassages,
@@ -2168,7 +2173,7 @@ export class AtlasScene {
       );
       const physical = building
         ? [
-            `${building} · ${floor.buildingLevels?.[building] ?? floor.level} этаж`,
+            `${building === "Основной" ? buildingLabel(building) : building} · ${floor.buildingLevels?.[building] != null ? physicalLabel(floor.buildingLevels[building]) : planLabel(floor, true)}`,
           ]
         : [
             ...new Set(

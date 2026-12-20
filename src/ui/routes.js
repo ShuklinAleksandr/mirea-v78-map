@@ -1,4 +1,8 @@
-import { buildingLabel } from "../data/wayfinding-labels.js";
+import {
+  buildingLabel,
+  physicalLabel,
+  sharedPhysicalLevel,
+} from "../data/wayfinding-labels.js";
 import { numberedDestinations } from "../data/numbered-rooms.js";
 import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
@@ -584,7 +588,7 @@ export function bindRoutes({
               const location = placeLocation(identity, f, placeLandmarks.hints);
               return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
             }
-            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${level} этаж` : ""}</small></span></button>`;
+            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
           })
           .join("")
       : nextInterface
@@ -900,10 +904,11 @@ export function bindRoutes({
         route.steps[anchor.stepIndex]?.targetFloorId === next.floorId,
     )?.stepIndex;
     const target = route.segments[next.sourceSegmentIndex]?.nodes?.[0];
-    const level = target?.physicalLevel;
-    const sourceLevel =
-      target?.sourceLevel ??
-      state.floorData?.find((floor) => floor.id === next.floorId)?.level;
+    const targetFloor = state.floorData?.find(
+      (floor) => floor.id === next.floorId,
+    );
+    const level = target?.physicalLevel ?? sharedPhysicalLevel(targetFloor);
+    const sourceLevel = target?.sourceLevel ?? targetFloor?.level;
     if (
       step == null ||
       (!Number.isFinite(level) && !Number.isFinite(sourceLevel))

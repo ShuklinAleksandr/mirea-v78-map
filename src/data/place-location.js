@@ -1,7 +1,11 @@
 import { numberedChoice } from "./numbered-rooms.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
-import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
+import {
+  buildingLabel,
+  physicalLabel,
+  sharedPhysicalLevel,
+} from "./wayfinding-labels.js";
 import { vendingStop } from "./vending.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
@@ -192,7 +196,7 @@ export function placeLocation(room, floor, landmarks = null) {
   const level = observed
     ? 1
     : (confirmed?.physicalLevel ??
-      (building ? physicalLevel(floor, building) : null));
+      (building ? physicalLevel(floor, building) : sharedPhysicalLevel(floor)));
   const sourceLabel = Number.isFinite(floor?.level)
     ? `Уровень ${floor.level} плана`
     : "Уровень плана не указан";

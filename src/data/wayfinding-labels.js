@@ -12,15 +12,22 @@ export const physicalLabel = (value) =>
 
 // Only В-78 combines wings whose physical floors have different numbers.
 // Its neutral picker stays in source levels until the user picks a wing.
-export function planLabel(floor, short = false) {
+export function sharedPhysicalLevel(floor) {
   const levels = Object.values(floor?.buildingLevels || {});
-  if (!floor) return "Уровень плана";
+  if (!Number.isFinite(floor?.level)) return null;
   if (
     floor.campusId !== "v-78" &&
     !floor.id?.startsWith("v-78-") &&
     levels.length &&
     levels.every((n) => n === floor.level)
   )
-    return physicalLabel(floor.level);
+    return floor.level;
+  return null;
+}
+
+export function planLabel(floor, short = false) {
+  if (!floor) return "Уровень плана";
+  const level = sharedPhysicalLevel(floor);
+  if (level != null) return physicalLabel(level);
   return (short ? "Уровень " : "Уровень плана ") + floor.level;
 }

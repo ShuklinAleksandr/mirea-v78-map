@@ -27,3 +27,22 @@ test("A mixed wing plan still shows its source level while single-level campuses
       );
     }
 });
+
+test("A stair without a wing retains a uniformly mapped floor but never guesses a V-78 level", () => {
+  for (const campus of manifest.campuses)
+    for (const f of campus.floors) {
+      const room = {
+        id: "transition-target",
+        kind: "stairs",
+        floorId: f.id,
+        campusId: campus.id,
+      };
+      const place = placeLocation(room, f);
+      assert.equal(
+        place.physicalLevel,
+        campus.id === "v-78" ? null : f.level,
+        f.id,
+      );
+      if (f.level === -1) assert.match(place.summary, /Цоколь/);
+    }
+});

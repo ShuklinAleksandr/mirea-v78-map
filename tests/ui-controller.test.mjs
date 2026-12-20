@@ -2,6 +2,7 @@ import {
   buildingLabel,
   planLabel,
   physicalLabel,
+  sharedPhysicalLevel,
 } from "../src/data/wayfinding-labels.js";
 import { numberedDestinations } from "../src/data/numbered-rooms.js";
 import {
@@ -237,6 +238,7 @@ function harness(file, exports, saved = {}, options = {}) {
     buildingLabel,
     planLabel,
     physicalLabel,
+    sharedPhysicalLevel,
     numberedDestinations,
     normalizePlaceQuery,
     campusEntrance,
