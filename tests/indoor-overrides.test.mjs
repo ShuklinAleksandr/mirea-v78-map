@@ -11,6 +11,7 @@ import {
 } from "../src/map/indoor-overrides.js";
 import { createIndoorHallDetails } from "../src/map/hall.js";
 import { getEntranceLayout } from "../src/map/entrance-layout.js";
+import { createCampusInterior } from "../src/map/campus-interior.js";
 
 const floors = [1, 2, 3, 4].map((level) =>
   JSON.parse(
@@ -244,6 +245,59 @@ test("unrelated floors and stale or relabelled geometry do not receive a permiss
     assert.equal(display.doors, floor.doors);
   }
   assert.ok(opening.evidence.type.includes("user-confirmed"));
+});
+
+test("A2 opens the wardrobe front and the aisle between the cafe tables and the island", () => {
+  const floor = floors[1];
+  const front = { a: [27.905, 6.8954], b: [32.125, 29.8304] };
+  const display = getIndoorDisplayGeometry(floor);
+  assert.equal(floor.walls.filter((w) => overlap(w, front) > 0).length, 2);
+  assert.ok(display.walls.every((w) => overlap(w, front) === 0));
+  assert.ok(!display.doors.some((d) => d.id === "v-78-floor2-door-83"));
+  const interior = createCampusInterior({
+    ...floor,
+    polygons: floor.polygons.filter((p) =>
+      ["v-78-floor2-area-6", "v-78--floor-2--9yc"].includes(p.id),
+    ),
+  });
+  interior.updateMatrixWorld(true);
+  const height = (x, z) => {
+    const ray = new THREE.Raycaster(
+      new THREE.Vector3(x, 3, z),
+      new THREE.Vector3(0, -1, 0),
+    );
+    return ray.intersectObject(interior, true)[0]?.point.y ?? 0;
+  };
+  try {
+    // Sample the continuous counter. Measure the seats and the aisle
+    // from the actual angled wall, not the old four table positions.
+    for (let i = -9; i <= 9; i++)
+      assert.ok(height(29.077 + i * 0.202, 18.293 + i * 0.9795) > 0.9);
+    const wall = floor.walls.find(
+      (w) => w.a[0] === 71.465 && w.b[0] === 83.248,
+    );
+    const span = length(wall);
+    const dx = (wall.b[0] - wall.a[0]) / span;
+    const dz = (wall.b[1] - wall.a[1]) / span;
+    const sample = (along, inset) =>
+      height(
+        wall.a[0] + dx * along + dz * inset,
+        wall.a[1] + dz * along - dx * inset,
+      );
+    for (let i = 0; i < 15; i++) {
+      const center = ((i + 0.5) * span) / 15;
+      assert.ok(sample(center, 0.78) > 0.8);
+      for (const delta of [-0.7, 0.7]) {
+        const seat = sample(center + delta, 0.78);
+        assert.ok(seat > 0.5 && seat < 0.7);
+      }
+      assert.ok(sample(center, 1.95) < 0.3);
+    }
+    assert.ok(height(79.536, 14.56) < 0.3, "no planter in the aisle");
+    assert.ok(height(77.079, 24.298) < 0.9, "no plant above the table");
+  } finally {
+    dispose(interior);
+  }
 });
 
 test("the two buffets open only toward A's corridor, preserving entrance-hall and classroom walls, the third cafeteria island and source data", () => {
@@ -575,6 +629,7 @@ test("hall overrides require their exact source cells, contours and known door; 
       .slice(0, -1)
       .map((a, i) => ({ a, b: OPEN_HALL_PASSAGE.points[i + 1] })),
     ...getEntranceLayout(floor).openSegments,
+    { a: [27.905, 6.8954], b: [32.125, 29.8304] },
   ];
   const display = getIndoorDisplayGeometry(floor);
   for (const wall of floor.walls)
@@ -587,6 +642,7 @@ test("hall overrides require their exact source cells, contours and known door; 
     "v-78-floor2-door-9",
     "v-78-floor2-door-46",
     "v-78-floor2-door-68",
+    "v-78-floor2-door-83",
     "v-78-floor2-door-90",
     "v-78-floor2-door-30",
     "v-78-floor2-door-33",

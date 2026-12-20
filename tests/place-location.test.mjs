@@ -130,16 +130,25 @@ test("the entrance, its hall and the two open buffets have confirmed floor 2 wit
     /библиотекой и соединением с корпусом И/,
   );
   assert.doesNotMatch(placeDescription(wardrobe), /корпусом ИВЦ/);
-  const island = records.find((entry) => entry.id === "v-78--floor-2--9y7");
-  assert.equal(presentPlaceIdentity(island), island);
-  assert.equal(
-    placeLocation(island, floor(island.floorId)).physicalLevel,
-    null,
-  );
+  assert.match(placeDescription(wardrobe), /длинной стойкой/);
   assert.equal(
     presentPlaceIdentity({ ...entrance, floorId: "v-78-floor1" }).placeEvidence,
     undefined,
   );
+});
+
+test("the cafe opposite the tables is in the main hall, separate from both stair buffets", () => {
+  const island = records.find((entry) => entry.id === "v-78--floor-2--9y7");
+  const display = presentPlaceIdentity(island);
+  const location = placeLocation(display, floor(island.floorId));
+  assert.equal(display.label, "Столовая");
+  assert.equal(location.building, null);
+  assert.equal(location.physicalLevel, 2);
+  assert.equal(location.summary, "Главный холл · 2 этаж");
+  assert.equal(display.placeEvidence.date, "2026-12-21");
+  assert.match(placeDescription(display), /Справа от главного входа/);
+  const otherFloor = { ...island, floorId: "v-78-floor1" };
+  assert.equal(presentPlaceIdentity(otherFloor), otherFloor);
 });
 
 test("the user-identified descent at the wardrobe labels only the existing source point without assigning the destination's building or floor", () => {
