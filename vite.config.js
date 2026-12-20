@@ -36,8 +36,17 @@ export default defineConfig({
   server: { host: "127.0.0.1", port: 5173, strictPort: false },
   preview: { host: "127.0.0.1", port: 4173, strictPort: false },
   build: {
-    // Keep the WebGL engine in a stable cacheable chunk across map-data/UI changes.
+    // Separate relatively stable geometry, WebGL and survey data from UI
+    // releases. The offline plugin includes every chunk in the same revision.
     chunkSizeWarningLimit: 650,
-    rollupOptions: { output: { manualChunks: { three: ["three"] } } },
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("/node_modules/three/")) return "three";
+          if (id.endsWith(".json")) return "map-data";
+          if (id.endsWith("/src/map/scene.js")) return "scene";
+        },
+      },
+    },
   },
 });

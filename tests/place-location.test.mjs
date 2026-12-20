@@ -10,8 +10,11 @@ import {
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
 import { derivePlaceLandmarkData } from "../scripts/build-place-landmarks.mjs";
+import { stairSearchRecords } from "../src/data/stair-search.js";
 import {
   findPlaces,
+  stairQuery,
+  placeSuggestions,
   PLACE_CATEGORIES,
   categoryForPlaceQuery,
   placeCategory,
@@ -105,7 +108,12 @@ test("the entrance, its hall and the two open buffets have confirmed floor 2 wit
     );
     assert.equal(location.building, null);
     assert.equal(location.physicalLevel, 2);
-    assert.equal(location.summary, "Корпус уточняется · 2 этаж");
+    assert.equal(
+      location.summary,
+      room.kind === "cafeteria"
+        ? "У главной лестницы · 2 этаж"
+        : "Главный холл · 2 этаж",
+    );
     assert.equal(location.locationEvidence.type, "user-confirmed");
     assert.equal(display.placeEvidence.date, "2026-10-25");
     if (room.kind === "cafeteria") {
@@ -334,7 +342,10 @@ test("category search rows expose facility location and a separate numbered land
     $,
     escape,
     icon: () => "",
+    stairSearchRecords,
     findPlaces,
+    stairQuery,
+    placeSuggestions,
     PLACE_CATEGORIES,
     categoryForPlaceQuery,
     placeCategory,
@@ -388,7 +399,7 @@ test("category search rows expose facility location and a separate numbered land
   assert.doesNotMatch(html, /undefined|0 этаж/);
   assert.ok(
     rows().filter((row) =>
-      row.innerHTML.includes("<small>Корпус уточняется · 2 этаж"),
+      row.innerHTML.includes("<small>У главной лестницы · 2 этаж"),
     ).length === 2,
     "only the two confirmed stair-side buffets receive physical floor 2",
   );
@@ -405,10 +416,7 @@ test("the right entrance descent shares the confirmed hall level without borrowi
   assert.equal(display.label, "Спуск справа от главного входа");
   assert.equal(display.building, null);
   assert.equal(placeLocation(display, upper).physicalLevel, 2);
-  assert.equal(
-    placeLocation(display, upper).summary,
-    "Корпус уточняется · 2 этаж",
-  );
+  assert.equal(placeLocation(display, upper).summary, "Главный холл · 2 этаж");
   assert.deepEqual(display.placeEvidence, {
     type: "user-confirmed",
     date: "2026-11-12",
@@ -425,4 +433,38 @@ test("the right entrance descent shares the confirmed hall level without borrowi
   );
   assert.equal(placeLocation(lowerMarker, lower).physicalLevel, null);
   assert.equal(JSON.stringify(marker), before);
+});
+
+test("stair landmarks follow short same-floor graph paths to real numbered doors only", async () => {
+  const { deriveStairHints } = await import(
+    "../scripts/build-stair-landmarks.mjs"
+  );
+  const hints = deriveStairHints();
+  assert.deepEqual(hints, read("../src/data/stair-landmarks.json"));
+  assert.equal(Object.keys(hints).length, 62);
+  const allPlans = manifest.campuses.flatMap((c) =>
+    c.floors.map((f) => ({ ...f, campusId: c.id })),
+  );
+  for (const [id, [floorId, label, meters]] of Object.entries(hints)) {
+    const plan = allPlans.find((f) => f.id === floorId);
+    const room = {
+      id,
+      kind: "stairs",
+      floorId,
+      campusId: plan.campusId,
+      label: "Лестница",
+    };
+    const info = placeLocation(room, plan);
+    assert.ok(meters > 0 && meters <= 20);
+    assert.match(label, /\d/);
+    assert.equal(info.landmark, `До двери ${label} около ${meters} м`);
+    assert.equal(info.building, null);
+    for (const other of [
+      placeLocation({ ...room, kind: "room" }, plan),
+      placeLocation(room, { ...plan, id: "other-floor" }),
+    ]) {
+      assert.equal(other.landmark, "");
+      assert.equal(other.landmarkEvidence, null);
+    }
+  }
 });

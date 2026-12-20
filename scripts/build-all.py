@@ -14,7 +14,7 @@ def main():
     args=parser.parse_args()
     if args.archives_dir and not args.from_archives:parser.error('--archives-dir is meaningful only with --from-archives')
     # The hall's visible mosaic facade is derived from the final display facade bands.
-    scripts=['build-data.py','build-stair-layouts.py','build-exterior-special.py','build-exterior-shells.py',
+    scripts=['build-data.py','build-pirogovskaya-symbols.py','build-stair-layouts.py','build-exterior-special.py','build-exterior-shells.py',
         'build-exterior-hall.py','build-exterior-context.py','build-campus-sites.py','build-campus-massing.py','build-photo-details.py','check-data.py',
         'check-stair-layouts.py','check-exterior-connections.py','build-routing.py','build-route-landmarks.py']
     for name in scripts:
@@ -24,6 +24,7 @@ def main():
             if args.archives_dir:command.extend(['--archives-dir',str(args.archives_dir.resolve())])
         print('\nRunning '+name+' with '+sys.executable,flush=True)
         subprocess.run(command,cwd=ROOT,check=True)
+    subprocess.run(['node', str(ROOT/'scripts/build-numbered-room-parts.mjs')], cwd=ROOT, check=True)
     print('\nData pipeline complete. Run npm test for application/data integration checks.',flush=True)
 
 if __name__=='__main__':

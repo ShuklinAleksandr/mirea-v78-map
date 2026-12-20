@@ -1,3 +1,4 @@
+import { vendingStop, withVendingStops } from "./vending.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { isCurrentUserLocation } from "./user-location.js";
@@ -294,6 +295,11 @@ export function rankNearbyPlaces(
       nearest: null,
     };
   }
+  if (
+    graph?.campusId === "v-86" &&
+    (vendingStop(position.placeId) || records.some(vendingStop))
+  )
+    graph = withVendingStops(graph);
   const byGraph =
     interfaceMode === "next"
       ? rankNextGraphPlaces(records, position, graph, sourceFloor, now)

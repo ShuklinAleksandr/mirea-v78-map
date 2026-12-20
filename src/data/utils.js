@@ -58,11 +58,19 @@ export function getFloorMarkers(floor) {
     const key = `${kind}:${center.map((n) => n.toFixed(4)).join(",")}`;
     let marker = groups.get(key);
     if (!marker) {
+      const id = source.targetFloorId
+        ? `${source.id || floor.id}@${key}`
+        : source.id || `${floor.id}:marker:${groups.size}`;
+      // Both ends of a vertical connection may use the same graph edge
+      // and the same X/Z. Preserve old links but give each landing its own ID.
+      const stacked =
+        source.targetFloorId &&
+        center.every(
+          (n, i) => n.toFixed(4) === source.targetPosition?.[i]?.toFixed?.(4),
+        );
       marker = {
         ...source,
-        id: source.targetFloorId
-          ? `${source.id || floor.id}@${key}`
-          : source.id || `${floor.id}:marker:${groups.size}`,
+        ...(stacked ? { id: `${id}@${floor.id}`, legacyId: id } : { id }),
         floorId: floor.id,
         campusId: floor.campusId,
         level: floor.level,
@@ -106,7 +114,10 @@ export function resolveRoom(floor, query) {
     (p) => p.id === incoming.id || p.roomId === incoming.id,
   );
   const marker = getFloorMarkers(floor).find(
-    (m) => m.id === incoming.id || m.sourceIds.includes(incoming.id),
+    (m) =>
+      m.id === incoming.id ||
+      (m.legacyId && m.legacyId === incoming.id) ||
+      m.sourceIds.includes(incoming.id),
   );
   const geometry = polygons[0] || marker || {};
   const center = pointOf(geometry) || pointOf(incoming);

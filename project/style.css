@@ -514,10 +514,11 @@ h1 {
   grid-area: 1 / 1;
 }
 .flagship picture {
-  height: clamp(240px, 26vw, 360px);
+  aspect-ratio: 1680 / 720;
+  width: 100%;
 }
 .flagship picture img {
-  object-position: 55% 60%;
+  object-fit: contain;
 }
 .entry-plate {
   position: relative;
@@ -596,6 +597,7 @@ h1 {
   justify-content: space-between;
   gap: 12px;
   min-height: 58px;
+  padding-inline-end: 6px;
   list-style: none;
   font-weight: 580;
   cursor: pointer;
@@ -622,9 +624,27 @@ h1 {
   margin: 0;
 }
 .more-body li + li {
-  margin-top: 6px;
+  border-top: 1px solid var(--hairline);
 }
 .more-body a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: none;
+}
+.more-body a span {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.83rem;
+  font-weight: 560;
+}
+.more-body a:is(:hover, :focus-visible) {
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 .features {
@@ -870,14 +890,12 @@ h1 {
     position: relative;
     width: 100%;
     height: auto;
-    aspect-ratio: 2.7;
+    aspect-ratio: 1680 / 720;
   }
   .flagship picture img {
     position: absolute;
     inset: 0;
-    object-position: center 90%;
-    transform: scale(1.3);
-    transform-origin: 70% 52%;
+    object-position: center;
   }
   .entry-plate {
     display: grid;
@@ -942,8 +960,8 @@ h1 {
     outline-offset: -3px;
   }
   .campus-card picture {
-    height: clamp(64px, 16vw, 72px);
-    aspect-ratio: auto;
+    width: 100%;
+    aspect-ratio: 1320 / 732;
     border-radius: 7px;
   }
   .campus-caption {

@@ -1,3 +1,10 @@
+import { finishGround } from "./site-finish.js";
+import { stromynkaGarden } from "./stromynka.js";
+import polygonClipping from "polygon-clipping";
+import { pointInLocationPolygon } from "../location.js";
+import { createV78Landmarks } from "./vernadsky78.js";
+import { addTrees, siteShade } from "./site-landscape.js";
+import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -28,6 +35,11 @@ function addSurface(group, name, polygons, elevation, palette, flatGeometry) {
   });
   material.userData = { darkColor, winterLight, winterDark };
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.snowSurface = elevation <= -0.2;
+  finishGround(
+    mesh,
+    mesh.userData.snowSurface && material.color.g > material.color.r,
+  );
   mesh.renderOrder = elevation;
   mesh.name = name;
   group.add(mesh);
@@ -83,7 +95,6 @@ function makeBatches(group) {
     post: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 7),
     crown: () => new THREE.IcosahedronGeometry(1, 0),
     globe: () => new THREE.SphereGeometry(1, 8, 6),
-    conifer: () => new THREE.ConeGeometry(1, 1, 7),
   };
   function add(
     shape,
@@ -253,7 +264,8 @@ function furniture({ add }, detail) {
   }
 }
 
-function trees({ add, branch }, sites, detail) {
+function trees(group, { add, branch }, sites, detail) {
+  const firs = [];
   for (const [i, [x, z, s]] of sites.entries()) {
     add(
       "shadow",
@@ -269,35 +281,7 @@ function trees({ add, branch }, sites, detail) {
     const h = (5.6 + ((i * 13) % 23) * 0.095) * s;
     // Evergreen accents alternate with the deciduous canopy seen at the gate.
     if (i >= 28 && i % 9 === 0) {
-      add("post", 0x695646, x, 0.6, z, 0.35, 1.6, 0.35);
-      for (let k = 0; k < 3; k++) {
-        const width = s * (2.15 - k * 0.47),
-          y = h * (0.33 + k * 0.19);
-        add(
-          "conifer",
-          0x53745f + k * 0x060602,
-          x,
-          y,
-          z,
-          width,
-          h * 0.49,
-          width,
-          i,
-          "summer",
-        );
-        add(
-          "conifer",
-          [0xb8c5d1, 0xcbd7e0, 0xe3ebf0][k],
-          x,
-          y + h * 0.025,
-          z,
-          width,
-          h * 0.5,
-          width,
-          i,
-          "winter",
-        );
-      }
+      firs.push([x, z, h]);
       continue;
     }
     const birch = i < 26 ? i % 3 !== 2 : i % 5 === 0;
@@ -391,6 +375,104 @@ function trees({ add, branch }, sites, detail) {
         );
     }
   }
+  addTrees(group, firs);
+}
+
+export function addStreetTrees(group, sites, detail) {
+  const batches = makeBatches(group);
+  trees(group, batches, sites, detail);
+  batches.finish();
+}
+
+// Keep the garden under the open U of the first-floor plan, so a zoom
+// through the roof never trades the court for an empty grid. Exclude the
+// building itself, even where an upper level recedes behind a courtyard.
+const clippedCourts = new WeakMap();
+function cutawayGarden(site) {
+  if (clippedCourts.has(site)) return clippedCourts.get(site);
+  const rings = (p) => [p.points, ...(p.holes || [])];
+  const perimeter = [
+    [
+      [-42, -48],
+      [42, -48],
+      [42, 47],
+      [11, 47],
+      [7, 51],
+      [-22, 51],
+      [-42, 30],
+    ],
+  ];
+  const open = polygonClipping.difference(perimeter, site.footprint.map(rings));
+  const polygons = (data) =>
+    data.map(([points, ...holes]) => ({
+      points: points.slice(0, -1),
+      holes: holes.map((r) => r.slice(0, -1)),
+    }));
+  const clip = (shapes) =>
+    shapes.length
+      ? polygons(polygonClipping.intersection(open, shapes.map(rings)))
+      : [];
+  const { grove, trees } = stromynkaGarden(site);
+  const base = polygons(open);
+  const { green, paths, drives, pitch } = site.surfaces;
+  const court = {
+    base,
+    grass: clip([...grove, ...green]),
+    pavement: clip([...paths, ...drives]),
+    sports: clip(pitch),
+    trees: [...site.trees, ...trees].filter(([x, z]) =>
+      base.some((p) => pointInLocationPolygon([x, z], p)),
+    ),
+  };
+  clippedCourts.set(site, court);
+  return court;
+}
+
+export function createStromynkaCourt(site, flatGeometry) {
+  const { base, grass, pavement, sports, trees } = cutawayGarden(site);
+  const group = new THREE.Group();
+  group.name = "Стромынка · внутренний двор";
+  group.userData.cutawayCourt = true;
+  group.userData.routingStatus = "display-only";
+  addSurface(
+    group,
+    "Двор",
+    base,
+    -0.25,
+    [0xd2cfc0, 0x40525e, 0xd5e4ef, 0x668097],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Сквер",
+    grass,
+    -0.22,
+    [0x82b284, 0x396957, 0xe2eff5, 0x7d99b2],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Площадка",
+    sports,
+    -0.18,
+    [0x90ad99, 0x456456, 0xb6cbd5, 0x748e9e],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Дорожки",
+    pavement,
+    -0.15,
+    [0xbdb7a6, 0x73847f, 0x9ca9b9, 0x556877],
+    flatGeometry,
+  );
+  // Low canopies preserve the sightline to the opposite rooms and labels.
+  addStreetTrees(
+    group,
+    trees.map(([x, z, s]) => [x, z, s * 0.64]),
+    false,
+  );
+  return group;
 }
 
 function parking({ add }, spaces, detail) {
@@ -425,57 +507,12 @@ function parking({ add }, spaces, detail) {
   }
 }
 
-function roadsidePavilion({ add }, gate) {
-  // Two long edges of the registered outline share the street's orientation.
-  const ring = gate.points;
-  const minZ = Math.min(...ring.map((p) => p[1])),
-    maxZ = Math.max(...ring.map((p) => p[1]));
-  const face = ring
-    .filter((p) => p[1] < minZ + (maxZ - minZ) / 2)
-    .sort((a, b) => a[0] - b[0]);
-  const a = face[0],
-    b = face.at(-1);
-  const yaw = Math.atan2(a[1] - b[1], b[0] - a[0]),
-    length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const cx = (a[0] + b[0]) / 2,
-    cz = (a[1] + b[1]) / 2;
-  const depth = Math.max(
-    ...ring.map(
-      (p) => (p[0] - cx) * Math.sin(yaw) + (p[1] - cz) * Math.cos(yaw),
-    ),
-  );
-  const part = (u, v, y, w, h, d, color) =>
-    add(
-      "box",
-      color,
-      cx + u * Math.cos(yaw) + v * Math.sin(yaw),
-      y,
-      cz - u * Math.sin(yaw) + v * Math.cos(yaw),
-      w,
-      h,
-      d,
-      yaw,
-    );
-  part(0, depth / 2, 0.17, length, 0.41, depth, 0xa9ada9);
-  part(0, depth / 2, 1.6, length - 0.18, 2.7, depth - 0.18, 0x577480);
-  part(0, depth / 2, 3.02, length + 0.35, 0.48, depth + 0.32, 0x71808a);
-  part(0, depth / 2, 3.31, length + 0.52, 0.16, depth + 0.55, 0xcbd2d1);
-  for (const v of [0, depth]) {
-    for (let i = 0; i <= 8; i++) {
-      const u = (i / 8 - 0.5) * (length - 0.3);
-      part(u, v, 1.56, i % 4 === 0 ? 0.37 : 0.15, 2.57, 0.18, 0xc5c7c0);
-    }
-    part(0, v, 2.49, length - 0.2, 0.1, 0.15, 0xc3c6c1);
-    for (const u of [-length * 0.23, length * 0.23]) {
-      part(u, v, 1.21, 1.6, 2.19, 0.23, 0x384d5c);
-      part(u, v, 1.2, 0.12, 2.13, 0.27, 0xabb7b8);
-    }
-  }
-}
-
 // The generator already clips paths and marks spaces. No polygon booleans,
 // textures, map tiles or separate model downloads during a scene transition.
-export function createCampusGrounds(data, { flatGeometry, detail = true }) {
+export function createCampusGrounds(
+  data,
+  { flatGeometry, detail = true, facades = true, shells = [] },
+) {
   if (
     !data?.surfaces ||
     !data?.gate?.points?.length ||
@@ -491,7 +528,7 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
     "Газоны",
     surfaces.lawn,
     -0.23,
-    [0xa1b994, 0x536c59, 0xe0e9f0, 0xa7b8cb],
+    [0x83b58a, 0x3e6355, 0xe0e9f0, 0xa7b8cb],
     flatGeometry,
   );
   addSurface(
@@ -536,14 +573,29 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
     "Аллея между проходной и входом",
     [{ points }],
     ENTRANCE_WALK.surfaceY,
-    [0xcdbca3, 0x95938a, 0xd0cbba, 0xa0a9a6],
+    [0xcdbca3, 0x95938a, 0xb2b8bc, 0x88969e],
     flatGeometry,
   );
   const batches = makeBatches(group);
   furniture(batches, detail);
-  trees(batches, data.trees, detail);
+  trees(group, batches, data.trees, detail);
   parking(batches, data.spaces, detail);
-  roadsidePavilion(batches, data.gate);
+  if (facades) group.add(createV78Landmarks(data.gate, { detail }));
+  else {
+    const { points } = data.gate;
+    const x = points.reduce((s, p) => s + p[0], 0) / points.length;
+    const z = points.reduce((s, p) => s + p[1], 0) / points.length;
+    batches.add("box", 0xabb9c5, x, 2, z, 18, 4, 8, 0.073);
+  }
+  if (shells.length) {
+    const shade = siteShade(
+      "v-78",
+      data.trees.map(([x, z, s]) => [x, z, s * 5.7]),
+      detail,
+      shells,
+    );
+    if (shade) group.add(shade);
+  }
   batches.finish();
   return group;
 }
@@ -552,24 +604,31 @@ export function createCampusGrounds(data, { flatGeometry, detail = true }) {
 // Surface heights set paint order only. These paths never enter the routing graph.
 export function createMappedSite(
   data,
-  { flatGeometry, detail = true, landscaped = false },
+  { flatGeometry, detail = true, landscaped = false, campusId },
 ) {
   const group = new THREE.Group();
   group.name = "Территория кампуса · OpenStreetMap";
+  const garden = campusId === "s-20" ? stromynkaGarden(data) : null;
   const layers = [
     [
       "Основание макета",
       data.base,
       -0.25,
       landscaped
-        ? [0x7fbb89, 0x38695a, 0xb9d8d0, 0x42637a]
-        : [0xcfcbc1, 0x495968, 0xe0e6e6, 0x8699ad],
+        ? [0x7fbb89, 0x38695a, 0xe0edf8, 0x829cbb]
+        : [0xcfcbc1, 0x495968, 0xe1edf8, 0x839bb5],
+    ],
+    [
+      "Двор Стромынки · газоны по фото",
+      garden?.grove || [],
+      -0.224,
+      [0x81b783, 0x44685c, 0xe2eff5, 0x8298b0],
     ],
     [
       "Зелёные участки",
       data.surfaces.green,
       -0.22,
-      [0x9fae86, 0x63755e, 0xc6d3c3, 0x82988c],
+      [0x88b782, 0x63755e, 0xe2eff5, 0x8298b0],
     ],
     [
       "Спортивная площадка",
@@ -587,13 +646,13 @@ export function createMappedSite(
       "Проезды",
       data.surfaces.drives,
       -0.13,
-      [0xa19e98, 0x69747c, 0xb4bcbd, 0x768795],
+      [0xa19e98, 0x69747c, 0x8e9ba8, 0x5e7185],
     ],
     [
       "Тротуары",
       data.surfaces.paths,
       -0.1,
-      [0xc1af94, 0x8b867b, 0xc3c2b8, 0x98a4a8],
+      [0xc1af94, 0x8b867b, 0xb1b5b6, 0x849299],
     ],
     [
       "Кромка у фасада",
@@ -604,34 +663,8 @@ export function createMappedSite(
   ];
   for (const [name, polygons, height, palette] of layers)
     addSurface(group, name, polygons, height, palette, flatGeometry);
-  if (data.snowBanks.length && detail) {
-    const snow = new THREE.MeshStandardMaterial({
-      color: 0xf0f4f6,
-      roughness: 0.96,
-    });
-    snow.userData.darkColor = 0xa8bdcf;
-    const banks = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 1),
-      snow,
-      data.snowBanks.length,
-    );
-    const pose = new THREE.Object3D();
-    data.snowBanks.forEach(([x, z, length, width, height, angle], i) => {
-      pose.position.set(x, -0.17, z);
-      pose.rotation.y = angle;
-      pose.scale.set(length, height, width);
-      pose.updateMatrix();
-      banks.setMatrixAt(i, pose.matrix);
-    });
-    banks.name = "Снег вдоль расчищенных дорожек";
-    banks.userData.groundsSeason = "winter";
-    banks.computeBoundingSphere();
-    group.add(banks);
-  }
-  if (data.trees.length) {
-    const batches = makeBatches(group);
-    trees(batches, data.trees, detail);
-    batches.finish();
-  }
+  if (data.snowBanks.length) group.add(createSnowbanks(data.snowBanks, detail));
+  const plantings = garden ? [...data.trees, ...garden.trees] : data.trees;
+  if (plantings.length) addStreetTrees(group, plantings, detail);
   return group;
 }

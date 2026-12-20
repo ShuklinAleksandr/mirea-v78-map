@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  measuredDesktopPadding,
+  widePlanPadding,
   measuredLandscapePadding,
   measuredPortraitPadding,
   portraitMapPadding,
 } from "../src/ui/map-viewport.js";
+
+import { toolPlacement } from "../src/ui/map-tools.js";
 
 const rect = (left, top, width, height) => ({
   left,
@@ -171,4 +175,80 @@ test("portrait DOM measurement excludes CSS-hidden and hidden-attribute panels",
       else delete globalThis[name];
     }
   }
+});
+
+test("the thumb toolbar stays centred on large phones, above cards and inside the safe area", () => {
+  for (const height of [681, 763, 852, 874, 915, 932, 956, 997]) {
+    const top = 60 + 59;
+    const bottom = height - 34 - 116;
+    const { layout, y } = toolPlacement({ height, top, bottom });
+    assert.equal(layout, "column");
+    assert.equal(y + 96, Math.floor(height / 2));
+    assert.ok(y >= top && y + 192 <= bottom);
+  }
+  assert.deepEqual(toolPlacement({ height: 763, top: 60, bottom: 412 }), {
+    layout: "column",
+    y: 220,
+  });
+});
+test("short landscape and tall sheets change the group only when four full touch targets won't fit", () => {
+  for (const [space, expected, size] of [
+    [192, "column", 192],
+    [191, "square", 94],
+    [94, "square", 94],
+    [93, "row", 44],
+    [44, "row", 44],
+  ]) {
+    const { layout, y } = toolPlacement({
+      height: 390,
+      top: 72,
+      bottom: 72 + space,
+    });
+    assert.equal(layout, expected);
+    assert.ok(y >= 72 && y + size <= 72 + space);
+  }
+  assert.deepEqual(
+    toolPlacement({ height: 390, top: 72, bottom: 122, single: true }),
+    { layout: "column", y: 78 },
+  );
+});
+
+test("right corner buttons leave a wider map on tablets and a taller map on widescreen", () => {
+  const frame = (width, height) =>
+    measuredDesktopPadding(width, height, {
+      sidebar: rect(20, 80, 300, 330),
+      top: rect(340, 24, width - 420, 44),
+      tools: rect(width - 64, (height - 192) / 2, 44, 192),
+      entrance: rect(width - 171, 82, 151, 44),
+      route: rect(width - 156, height - 68, 136, 48),
+    });
+  assert.deepEqual(frame(820, 1024), {
+    left: 332,
+    right: 76,
+    top: 138,
+    bottom: 80,
+  });
+  assert.deepEqual(frame(1600, 800), {
+    left: 332,
+    right: 183,
+    top: 80,
+    bottom: 16,
+  });
+});
+
+test("a wide plan can use the space beneath a compact landscape card and respects the display cutout", () => {
+  const sidebar = rect(67, 60, 320, 98);
+  const pad = { left: 399, right: 123, top: 64, bottom: 16 };
+  assert.deepEqual(widePlanPadding(932, 430, pad, { sidebar }), {
+    left: 67,
+    right: 123,
+    top: 170,
+    bottom: 16,
+  });
+  for (const obstacles of [
+    { sidebar: rect(67, 60, 320, 354) },
+    { sidebar, dock: rect(67, 188, 270, 220) },
+    { sidebar, location: rect(90, 60, 230, 127) },
+  ])
+    assert.equal(widePlanPadding(932, 430, pad, obstacles), pad);
 });

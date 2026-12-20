@@ -1,3 +1,10 @@
+import {
+  buildingLabel,
+  planLabel,
+  physicalLabel,
+} from "../src/data/wayfinding-labels.js";
+import { entryForPart } from "../src/data/numbered-rooms.js";
+import { campusArrivals } from "../src/data/campus-arrivals.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -10,7 +17,11 @@ import {
 import { mergedFloorView } from "../src/data/floor-view.js";
 import { geometryEvidence, resolveRoom } from "../src/data/utils.js";
 import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
-import { entranceHint } from "../src/data/entrance-hints.js";
+import {
+  entranceHint,
+  facilityDestinations,
+  isClinicAnnex,
+} from "../src/data/entrance-hints.js";
 import {
   campusEntrance,
   campusHasRoutes,
@@ -168,6 +179,11 @@ function harness({
         dataset: {},
         classList: { toggle() {}, remove() {} },
         setAttribute() {},
+        attributes: new Set(),
+        toggleAttribute(name, visible) {
+          if (visible) this.attributes.add(name);
+          else this.attributes.delete(name);
+        },
         closest() {
           return this;
         },
@@ -243,10 +259,14 @@ function harness({
     presentPlaceIdentity,
     getHallAdjacencyView,
     mergedFloorView,
+    entryForPart,
     entranceHint,
+    facilityDestinations,
+    isClinicAnnex,
     hasRouteEndpoint,
     campusHasRoutes,
     updateCampusDirectory: (campus) => directoryUpdates.push(campus.id),
+    campusArrivals,
     campusEntrance,
     resolveSavedMapPlace,
     isNextInterface,
@@ -301,6 +321,9 @@ function harness({
     updateUI() {},
     saveView() {},
     openSources() {},
+    buildingLabel,
+    planLabel,
+    physicalLabel,
     geometryEvidence,
     withConfirmedStairSearch,
     getFloorMarkers: () => [],
@@ -638,7 +661,7 @@ test("the library descent button keeps an unknown physical floor neutral instead
   // while its building remains unknown. It must not become I2 or A2.
   assert.match(
     h.$("#room-card").innerHTML,
-    /title="2 этаж · корпус уточняется">На этаж 2<\/button>/,
+    /title="Главный холл · 2 этаж">На этаж 2<\/button>/,
   );
 });
 
@@ -883,7 +906,7 @@ test("a user-confirmed hall facility shows physical floor 2 without assigning bu
   assert.equal(h.state.selected.label, "Буфет");
   assert.match(
     h.$("#focus-floor-status").innerHTML,
-    /2 этаж · корпус уточняется/,
+    /У главной лестницы · 2 этаж/,
   );
   assert.doesNotMatch(
     h.$("#focus-floor-status").innerHTML,
@@ -1036,6 +1059,9 @@ test("floor rail and Next picker preserve the sheet and camera for ordinary and 
           escape: String,
           icon: () => "",
           isNextInterface: () => nextInterface,
+          buildingLabel,
+          planLabel,
+          physicalLabel,
           placeLocation,
           floorContextOwner: "selection",
           chooseFloor(id, options) {
@@ -1177,6 +1203,21 @@ function contextFloorHarness() {
     h.state.floor.polygons.find((polygon) => polygon.label === label);
   return { ...h, room };
 }
+
+test("the pending entrance action keeps the controls awake only at the door", () => {
+  const h = realStairView(2);
+  const button = h.$("#entrance-view");
+  h.state.mode = "overview";
+  h.scene.plan = false;
+  h.updateUI();
+  assert.equal(button.attributes.has("data-enter"), false);
+  h.scene.streetApproach = true;
+  h.updateUI();
+  assert.equal(button.attributes.has("data-enter"), true);
+  h.state.mode = "floor";
+  h.updateUI();
+  assert.equal(button.attributes.has("data-enter"), false);
+});
 
 test("startup fits the real entrance, hall and nearby approach on A2 with the sheet collapsed", () => {
   const h = realStairView(2, { withExperience: true });

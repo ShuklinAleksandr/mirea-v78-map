@@ -1,3 +1,4 @@
+import { buildingLabel } from "../data/wayfinding-labels.js";
 import { hasRouteEndpoint } from "../data/route-endpoint-availability.js";
 import { $ } from "./dom.js";
 import { Capacitor } from "@capacitor/core";
@@ -546,7 +547,7 @@ export function bindLocation({
     $("#location-pick-validity").textContent = location
       ? [
           location.label,
-          location.building ? `корпус ${location.building}` : null,
+          location.building ? buildingLabel(location.building, "inline") : null,
           Number.isFinite(location.physicalLevel)
             ? `${location.physicalLevel} этаж`
             : "этаж участка не установлен",

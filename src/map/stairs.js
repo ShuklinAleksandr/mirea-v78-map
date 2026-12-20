@@ -947,7 +947,7 @@ export function presentStairIdentity(place, floor = null) {
   };
 }
 
-function pointSymbol(marker, anchor, areaId) {
+function pointSymbol(marker, anchor, areaId, compact) {
   const group = new THREE.Group();
   group.name = "Лестница · только исходная точка, форма неизвестна";
   group.position.set(anchor[0], 0, anchor[1]);
@@ -960,8 +960,11 @@ function pointSymbol(marker, anchor, areaId) {
     approximate: true,
     note: "Положение есть в источнике; форма маршей не подтверждена, поэтому объёмная лестница не придумана.",
   };
+  const radius = compact
+    ? Math.max(0.647, defaults.unknownMarkerRadius)
+    : Math.max(defaults.unknownMarkerRadius, 0.95);
   const disc = new THREE.Mesh(
-    new THREE.CircleGeometry(Math.max(defaults.unknownMarkerRadius, 0.95), 20),
+    new THREE.CircleGeometry(radius, 24),
     new THREE.MeshBasicMaterial({ color: 0x5475a5 }),
   );
   disc.rotation.x = -Math.PI / 2;
@@ -993,6 +996,7 @@ function pointSymbol(marker, anchor, areaId) {
     new THREE.MeshBasicMaterial({ color: 0xf2f7ef }),
   );
   glyph.position.y = 0.18;
+  glyph.scale.setScalar(radius / 0.95);
   glyph.userData = { room: marker, geometryStatus: "source-marker-only" };
   group.add(glyph);
   return group;
@@ -1047,6 +1051,7 @@ export function createStaircase(
       marker,
       anchor,
       containingArea(anchor, floor)?.id || null,
+      ["s-20", "mp-1", "v-86"].includes(floor.campusId),
     );
   const overrides = assumptions.stairs || assumptions;
   const options = {

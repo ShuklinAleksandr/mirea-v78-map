@@ -1,4 +1,6 @@
 const icons = {
+  vending:
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 5h7v8H7zM7 9h7m3-3v2m0 3v1M8 17h8v2H8z"/>',
   cafeteria: '<path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m12 0V3c-3 1-5 5-5 10h5"/>',
   toilet:
     '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M3 16v-5q0-2 3-2t3 2v5M5 14v7m2-7v7m8-10q3-4 6 0l1 5h-8l1-5Zm2 5v5m2-5v5M12 3v18"/>',

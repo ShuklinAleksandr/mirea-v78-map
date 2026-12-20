@@ -1,3 +1,4 @@
+import { pointInLocationPolygon } from "../location.js";
 import {
   getBuildingFloorComponentScopes,
   getBuildingFloorView,
@@ -44,4 +45,44 @@ export function fourthFloorWings(floor, floors) {
   }
   cache.set(source, wings);
   return wings;
+}
+
+// A whole-floor view can span several physical storeys. Use only a wing's
+// own mapped rooms on this plan, never the default floor of that building.
+// Prefer a real room centre. In the four ring wings at V-78 the enclosed
+// courtyard is the one place where a badge will not obscure a classroom.
+export function planWings(floor) {
+  const groups = new Map();
+  for (const area of floor.polygons || []) {
+    const wing = area.building;
+    if (
+      !Number.isFinite(floor.buildingLevels?.[wing]) ||
+      area.kind === "outdoor" ||
+      !pointInLocationPolygon(area.center, area)
+    )
+      continue;
+    if (!groups.has(wing)) groups.set(wing, []);
+    groups.get(wing).push(area.center);
+  }
+  if (groups.size < 2) return [];
+  return [...groups].map(([sourceWing, points]) => {
+    const midpoint = (axis) => {
+      const coords = points.map((p) => p[axis]);
+      return (Math.min(...coords) + Math.max(...coords)) / 2;
+    };
+    const x = midpoint(0),
+      z = midpoint(1);
+    const d = (p) => (x - p[0]) ** 2 + (z - p[1]) ** 2;
+    const ring =
+      floor.campusId === "v-78" && ["Б", "В", "Г", "Д"].includes(sourceWing);
+    const center = ring
+      ? [x, z]
+      : points.reduce((a, b) => (d(a) < d(b) ? a : b));
+    return {
+      sourcePlanId: floor.id,
+      sourceWing,
+      center,
+      level: floor.buildingLevels[sourceWing],
+    };
+  });
 }

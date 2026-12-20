@@ -1,3 +1,4 @@
+import { buildingLabel } from "./wayfinding-labels.js";
 import { hasRouteEndpoint } from "./route-endpoint-availability.js";
 import { presentPlaceIdentity } from "./place-location.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
@@ -19,6 +20,7 @@ function floorPlaces(floor) {
     }
     for (const marker of getMapStairMarkers(floor)) {
       byId.set(marker.id, marker);
+      if (marker.legacyId) byId.set(marker.legacyId, marker);
       for (const alias of [
         ...(marker.sourceIds || []),
         ...(marker.graphAnchors || []).map((anchor) => anchor.id),
@@ -50,7 +52,7 @@ export function resolveSavedMapPlace(id, search, floors, preferredFloor) {
     );
     const level = floor.buildingLevels?.[place.building];
     const description = place.building
-      ? `корпус ${place.building}${Number.isFinite(level) ? `, этаж ${level}` : ""}`
+      ? `${buildingLabel(place.building, "inline")}${Number.isFinite(level) ? `, этаж ${level}` : ""}`
       : `уровень ${floor.level} плана`;
     return {
       ...place,

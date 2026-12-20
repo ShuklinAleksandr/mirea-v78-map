@@ -28,19 +28,31 @@ export function landmarkKit(name, baseY = 0) {
     angle = 0,
     roll = 0,
     style = "stone",
+    pitch = 0,
   ) {
     const key = shape + "-" + style;
     if (!batches.has(key)) batches.set(key, { shape, style, items: [] });
-    batches.get(key).items.push({ x, y, z, w, h, d, color, angle, roll });
+    batches
+      .get(key)
+      .items.push({ x, y, z, w, h, d, color, angle, roll, pitch });
   }
-  function box(x, y, z, w, h, d, color, angle = 0, style = "stone") {
-    add("box", x, y, z, w, h, d, color, angle, 0, style);
+  function box(x, y, z, w, h, d, color, angle = 0, style = "stone", roll = 0) {
+    add("box", x, y, z, w, h, d, color, angle, roll, style);
+  }
+  function dot(x, y, z, r, color, angle = 0) {
+    add("round", x, y, z, r, 0.022, r, color, angle, 0, "stone", Math.PI / 2);
   }
   function round(x, y, z, r, h, color, style = "stone") {
     add("round", x, y, z, r, h, r, color, 0, 0, style);
   }
+  function cone(x, y, z, r, h, color, angle = 0) {
+    add("cone", x, y, z, r, h, r, color, angle);
+  }
   function sphere(x, y, z, r, color, style = "stone") {
     add("sphere", x, y, z, r, r, r, color, 0, 0, style);
+  }
+  function blossom(x, y, z, r, color, angle, roll) {
+    add("blossom", x, y, z, r, r * 0.76, r * 0.83, color, angle, roll);
   }
   function beam([x, y, z], [X, Y, Z], size, color, style = "stone") {
     const length = Math.hypot(X - x, Y - y, Z - z);
@@ -110,7 +122,9 @@ export function landmarkKit(name, baseY = 0) {
           ? new THREE.BoxGeometry()
           : shape === "round"
             ? new THREE.CylinderGeometry(1, 1, 1, 12)
-            : new THREE.IcosahedronGeometry(1, 1);
+            : shape === "cone"
+              ? new THREE.ConeGeometry(1, 1, 9)
+              : new THREE.IcosahedronGeometry(1, shape === "blossom" ? 0 : 1);
       const [color, darkColor, winterLight, winterDark] = materials[style];
       const material =
         style === "light" || style === "blue"
@@ -119,18 +133,20 @@ export function landmarkKit(name, baseY = 0) {
       material.userData = { darkColor, winterLight, winterDark };
       const mesh = new THREE.InstancedMesh(geometry, material, items.length);
       mesh.name = name;
-      items.forEach(({ x, y, z, w, h, d, color, angle, roll }, i) => {
-        pose.position.set(x, y, z);
-        pose.scale.set(w, h, d);
-        pose.rotation.set(0, angle, roll, "YXZ");
-        pose.updateMatrix();
-        mesh.setMatrixAt(i, pose.matrix);
-        mesh.setColorAt(i, tint.setHex(color));
-      });
+      items.forEach(
+        ({ x, y, z, w, h, d, color, angle, roll, pitch = 0 }, i) => {
+          pose.position.set(x, y, z);
+          pose.scale.set(w, h, d);
+          pose.rotation.set(pitch, angle, roll, "YXZ");
+          pose.updateMatrix();
+          mesh.setMatrixAt(i, pose.matrix);
+          mesh.setColorAt(i, tint.setHex(color));
+        },
+      );
       mesh.computeBoundingSphere();
       group.add(mesh);
     }
     return group;
   }
-  return { box, round, sphere, beam, sign, finish };
+  return { box, round, cone, sphere, blossom, beam, sign, dot, finish };
 }

@@ -1,9 +1,9 @@
+import { finishEntryGlass } from "./facade-finishes.js";
 import { landmarkKit } from "./landmark-kit.js";
-import * as THREE from "three";
-import massing from "../data/campus-massing.json" with { type: "json" };
+import { addTrees, siteShade } from "./site-landscape.js";
 import sites from "../data/campus-sites.json" with { type: "json" };
 import { pointInLocationPolygon } from "../location.js";
-import { createCourtyardFir, firGeometry } from "./winter-fir.js";
+import { createCourtyardFir } from "./winter-fir.js";
 
 // The local +Z axis points from the main hall to the avenue. Floor coordinates
 // come from the V-86 plan. Heights, landscape and furniture are estimates from
@@ -71,88 +71,71 @@ function perimeterTrees(site) {
 
 let planting;
 
-function addTrees(group, trees) {
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.96,
-    side: THREE.DoubleSide,
-  });
-  material.userData.darkColor = 0xb3d2e0;
-  const firs = new THREE.InstancedMesh(
-    firGeometry(false, false),
-    material,
-    trees.length,
-  );
-  const pose = new THREE.Object3D();
-  trees.forEach(([x, z, h], i) => {
-    pose.position.set(x, -0.1, z);
-    pose.scale.set(h / 9, h / 7.2, h / 9);
-    pose.rotation.y = i * 1.41;
-    pose.updateMatrix();
-    firs.setMatrixAt(i, pose.matrix);
-  });
-  firs.name = "Ели у входа и в сквере";
-  group.add(firs);
+// Small relief silhouette above the lettering, as seen from the entrance path.
+// Keep the insignia legible in profile without an extra texture or draw call.
+function entranceRelief({ box, dot, beam }, x, y, z) {
+  const bronze = 0x796c52;
+  for (const dir of [-1, 1]) {
+    const a = x + dir * 0.12;
+    beam([a, y - 0.18, z], [x + dir * 0.68, y + 0.38, z], 0.17, bronze);
+    for (let i = 0; i < 4; i++) {
+      const b = x + dir * (0.37 + i * 0.125);
+      box(
+        b,
+        y + 0.04 + i * 0.104,
+        z,
+        0.11,
+        0.55 - i * 0.034,
+        0.12,
+        i % 2 ? bronze : 0x958263,
+        0,
+        "stone",
+        dir * 0.26,
+      );
+    }
+    beam([x, y - 0.41, z], [x + dir * 0.34, y - 0.58, z], 0.095, bronze);
+    beam([x, y + 0.1, z], [x + dir * 0.18, y + 0.4, z], 0.1, bronze);
+    dot(x + dir * 0.19, y + 0.42, z + 0.02, 0.116, bronze);
+  }
+  dot(x, y - 0.086, z + 0.078, 0.416, bronze);
+  dot(x, y - 0.086, z + 0.101, 0.314, 0xc0c0ad);
+  dot(x, y - 0.086, z + 0.124, 0.206, 0x4c6886);
+  dot(x, y + 0.61, z + 0.04, 0.095, bronze);
 }
 
-// Project the surveyed outlines onto a single static alpha map. No extra
-// shadow pass on the phone and no moving shadows when the camera recentres.
-function siteShade(trees, detail) {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  const size = detail ? 1024 : 512;
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const scale = size / 264;
-  ctx.scale(scale, scale);
-  ctx.translate(132, 132);
-  ctx.fillStyle = "#fff";
-  ctx.filter = "blur(" + (detail ? 3 : 1.5) + "px)";
-  for (const { top, walls } of massing["v-86"].levels) {
-    for (const rings of walls) {
-      ctx.beginPath();
-      for (const ring of rings) {
-        ring.forEach(([x, z], i) => {
-          const a = x + 0.33 * top,
-            b = z - 0.47 * top;
-          if (i) ctx.lineTo(a, b);
-          else ctx.moveTo(a, b);
-        });
-        ctx.closePath();
-      }
-      ctx.fill("evenodd");
+function entranceFlags({ box, round }, detail) {
+  // The poles stand together to the right of the steps in the approach view.
+  const folds = detail ? [0.24, -0.23, -0.46, -0.17, 0.18, 0.28] : [-0.12];
+  const w = 1.27 / folds.length;
+  for (let i = 0; i < 3; i++) {
+    let x = 8.54 + i * 1.49,
+      z = 76.09;
+    round(x, 2.88, z, 0.043, 5.97, steel);
+    round(x, 0.23, z, 0.104, 0.66, steel);
+    const stripes =
+      i === 1 ? [white, 0x315eae, 0xc3444c] : [i === 0 ? 0x365283 : 0xb03b4c];
+    for (const [j, angle] of folds.entries()) {
+      const dx = w * Math.cos(angle),
+        dz = -w * Math.sin(angle);
+      stripes.forEach((color, k) => {
+        const h = 0.855 / stripes.length;
+        box(
+          x + dx / 2,
+          5.75 - (k + 0.5) * h - j * 0.018,
+          z + dz / 2,
+          w + 0.012,
+          h,
+          0.026,
+          color,
+          angle,
+          "stone",
+          -0.08,
+        );
+      });
+      x += dx;
+      z += dz;
     }
   }
-  ctx.fillRect(-6, 101.4, 16, 6.1);
-  ctx.fillRect(-6.5, 43, 20.6, 28.6);
-  for (const [x, z, h] of trees) {
-    ctx.beginPath();
-    ctx.ellipse(
-      x + 0.1 * h,
-      z - 0.14 * h,
-      h * 0.25,
-      h * 0.43,
-      0.5,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
-  }
-  const material = new THREE.MeshBasicMaterial({
-    color: 0x142c4d,
-    map: new THREE.CanvasTexture(canvas),
-    transparent: true,
-    opacity: 0.26,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  material.userData.darkColor = 0x060f20;
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(264, 264), material);
-  shade.rotation.x = -Math.PI / 2;
-  shade.position.y = 0.008;
-  shade.name = "Тени зданий и елей";
-  return shade;
 }
 
 function outsideEntrance(kit, detail) {
@@ -187,20 +170,19 @@ function outsideEntrance(kit, detail) {
   }
   sign(
     x,
-    7.43,
-    75.545,
-    18.55,
-    4.85,
+    7.15,
+    75.565,
+    16.65,
+    4.04,
     [
       "МИРЭА – РОССИЙСКИЙ",
       "ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ",
       "ИНСТИТУТ ТОНКИХ ХИМИЧЕСКИХ ТЕХНОЛОГИЙ",
       "ИМЕНИ М. В. ЛОМОНОСОВА",
     ],
-    { color: "#565955" },
+    { color: "#777868" },
   );
-  // A text monogram at the position of the relief.
-  sign(x, 10.51, 75.55, 2.1, 1.22, ["РТУ"], { color: "#4c6281" });
+  entranceRelief(kit, x, 10.15, 75.61);
   // The door is recessed under the slab. Put the glass on the outer side
   // of the landing, high enough that the top step cannot hide the handles.
   box(x, 2.06, 71.4, 11.28, 2.68, 0.18, 0x284560);
@@ -224,6 +206,42 @@ function outsideEntrance(kit, detail) {
   }
   box(x, 3.06, 74.05, 7.7, 0.83, 4.9, dark);
   box(x, 2.64, 74.05, 7.4, 0.065, 4.9, 0x9daabb);
+  box(x, 3.52, 74.05, 7.88, 0.095, 5.06, 0xe5e5e3);
+  if (detail) {
+    for (let i = -2; i <= 2; i++)
+      box(x + i * 1.48, 3.06, 76.504, 0.022, 0.81, 0.018, 0x445265);
+    for (let i = -3; i <= 3; i++)
+      box(x + i * 0.96, 2.594, 75.21, 0.28, 0.035, 0.16, white, 0, "light");
+    // Outer pair of doors and fixed glazed side panels beneath the dark canopy.
+    for (let i = 0; i < 6; i++) {
+      const px = x + (i - 2.5) * 1.165;
+      box(px, 1.66, 73.64, 1.17, 1.9, 0.108, dark);
+      box(
+        px,
+        1.67,
+        73.712,
+        1.084,
+        1.812,
+        0.055,
+        white,
+        0,
+        i === 0 || i === 5 ? "reflection" : "glazing",
+      );
+      box(px, 1.35, 73.758, 1.12, 0.05, 0.037, steel);
+      if (i > 0 && i < 5) {
+        kit.dot(px, 1.91, 73.763, 0.087, 0xecc156);
+        box(
+          px + (i % 2 ? 1 : -1) * 0.419,
+          1.74,
+          73.798,
+          0.042,
+          0.56,
+          0.044,
+          0xcad3d7,
+        );
+      }
+    }
+  }
   for (const dir of [-1, 1]) {
     box(x + dir * 3.59, 1.57, 75.56, 0.2, 2.34, 0.22, dark);
     box(x + dir * 3.79, 3.15, 74.02, 0.18, 1, 4.97, 0xc3cdd5);
@@ -249,25 +267,7 @@ function outsideEntrance(kit, detail) {
     for (let i = 0; i < 8; i++)
       box(x + dx, 1.73, 68.45 + i * 0.67, 0.15, 1.75, 0.53, glass);
   }
-  for (let i = 0; i < 3; i++) {
-    const a = -6.5 - i * 0.92;
-    round(a, 2.95, 75.81, 0.049, 5.9, steel);
-    if (!i)
-      [white, 0x305fb6, 0xbc4d58].forEach((col, k) =>
-        box(a + 0.67, 5.66 - k * 0.29, 75.85, 1.32, 0.287, 0.04, col),
-      );
-    else
-      box(
-        a + 0.68,
-        5.36,
-        75.8 + i * 0.18,
-        1.34,
-        0.86,
-        0.036,
-        i === 1 ? 0x365283 : 0xb03b4c,
-        0.18 * i,
-      );
-  }
+  entranceFlags(kit, detail);
 }
 
 function gatehouse({ box, sign, beam }, detail) {
@@ -368,7 +368,18 @@ function tiers(kit, detail) {
       "paving",
     );
     if (detail)
-      box(1.93, rise - 0.06, 13.65 + i * 0.84, 34.25, 0.075, 0.045, steel);
+      // The riser edges use the same seasonal finish as the treads.
+      box(
+        1.93,
+        rise - 0.06,
+        13.65 + i * 0.84,
+        34.25,
+        0.075,
+        0.045,
+        0x65727c,
+        0,
+        "paving",
+      );
   }
   spruce(kit, 2.42, 27.28, 10.85);
 }
@@ -495,8 +506,9 @@ export function createV86Exterior({ detail = true, facades = true } = {}) {
   for (let i = 0; i < planting.length; i += detail ? 1 : 4)
     spruce(kit, ...planting[i]);
   const group = kit.finish();
+  if (detail) finishEntryGlass(group);
   addTrees(group, kit.trees);
-  const shadow = siteShade(kit.trees, detail);
+  const shadow = siteShade("v-86", kit.trees, detail);
   if (shadow) group.add(shadow);
   const fir = createCourtyardFir(detail);
   fir.position.set(-9.45, 0, 78.98);

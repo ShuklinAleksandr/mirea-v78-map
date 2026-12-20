@@ -1,7 +1,12 @@
+import { areaGuide } from "../data/area-guides.js";
 import { icon } from "./icons.js";
 import { $, escape } from "./dom.js";
+import { stairSearchRecords } from "../data/stair-search.js";
 import {
   findPlaces,
+  stairQuery,
+  placeSuggestions,
+  vendingQuery,
   PLACE_CATEGORIES,
   PLACE_CATEGORY_COLORS,
   categoryForPlaceQuery,
@@ -23,6 +28,7 @@ export function bindSearch({
   navigateRoom,
   onOpen,
   onShowMap,
+  onShowArea,
   onFinishEditing,
   onLabelCategoryChange,
   onLocate,
@@ -108,13 +114,14 @@ export function bindSearch({
     button.type = "button";
     button.className = "place-result";
     button.setAttribute("role", "option");
+    button.setAttribute("data-id", room.id);
     const campus = state.manifest?.campuses.find(
       (campus) => campus.id === room.campusId,
     );
     const floor = campus?.floors.find((floor) => floor.id === room.floorId);
     const identity = presentPlaceIdentity(room, floor);
     const location = placeLocation(identity, floor, placeLandmarks.hints);
-    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
+    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : room.kind === "vending" ? "vending" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(room.searchSummary || location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
     button.onclick = () => {
       close();
       if (!onFinishEditing?.()) $("#search").blur();
@@ -134,6 +141,15 @@ export function bindSearch({
     onShowMap(matches, kind);
   }
 
+  function mapButton(matches, kind) {
+    const show = document.createElement("button");
+    show.className = "nearby-map";
+    show.type = "button";
+    show.innerHTML = `${icon("map", 17)}На карте · ${matches.length}`;
+    show.onclick = () => showOnMap(matches, kind);
+    return show;
+  }
+
   function showNearby(matches, ranking) {
     const results = $("#results");
     placeList.replaceChildren();
@@ -145,12 +161,7 @@ export function bindSearch({
       intro.innerHTML = `<b>${ranking.nearest ? (ranking.mode === "routes" ? "Ближайшие по пути" : "Ближайшие по прямой") : "Места на карте"}</b><p>${!positionKnown ? "Укажите своё место, чтобы сравнить расстояния." : !ranking.nearest ? "Путь от этой точки не подтверждён." : ranking.mode === "routes" ? "С учётом проходов и лестниц на карте." : "По прямой на выбранном этаже; проходы не учтены."}</p>`;
     if (onShowMap) {
       const kind = category || categoryForPlaceQuery($("#search").value);
-      const show = document.createElement("button");
-      show.className = "nearby-map";
-      show.type = "button";
-      show.innerHTML = `${icon("map", 17)}На карте · ${matches.length}`;
-      show.onclick = () => showOnMap(matches, kind);
-      intro.prepend(show);
+      intro.prepend(mapButton(matches, kind));
     }
     if (
       (!positionKnown || !ranking.nearest) &&
@@ -197,6 +208,9 @@ export function bindSearch({
   function syncField() {
     const query = $("#search").value;
     $("#search-clear").hidden = !query.length && !category;
+    $("#search").placeholder =
+      PLACE_CATEGORIES.find((item) => item.id === category)?.label ??
+      "Поиск по карте";
     onLabelCategoryChange?.(requestedMapCategory(query, category));
   }
 
@@ -220,24 +234,60 @@ export function bindSearch({
       category,
       floorId: state.floor?.id,
     };
+    const stairs = !category && stairQuery(query);
+    const index = stairs
+      ? stairSearchRecords(state.search, state.floorData, state.campus?.id)
+      : state.search;
     const matches = nextInterface
-      ? findNextPlaces(state.search, {
+      ? findNextPlaces(index, {
           ...options,
           campusId: state.campus?.id,
           building: state.building,
           manifest: state.manifest,
         })
-      : findPlaces(state.search, options);
+      : findPlaces(index, options);
     const nearbyCategory = category || categoryForPlaceQuery(query);
     if (!matches.length) {
-      results.innerHTML = /unifood|унифуд|юнифуд/iu.test(query)
-        ? '<div class="search-empty">Unifood пока отдельно не отмечен на карте. Другие места питания — в разделе «Еда».</div>'
-        : nearbyCategory === "cafeteria" && state.campus?.id === "mp-1"
-          ? '<div class="search-empty">В этом кампусе столовая пока не отмечена на плане. Уточните её расположение на месте.</div>'
-          : '<div class="search-empty">Ничего не найдено. Попробуйте номер аудитории или другую категорию.</div>';
+      const brand = /unifood|унифуд|юнифуд/iu.test(query);
+      const vending = vendingQuery(query);
+      const guide = areaGuide(state.campus?.id, {
+        category: nearbyCategory,
+        query,
+        brand,
+        vending,
+      });
+      const text = guide
+        ? guide.note
+        : brand
+          ? "Unifood пока отдельно не отмечен на карте. Другие места питания — в разделе «Еда»."
+          : vending
+            ? "В этом кампусе пока нет подтверждённых отметок автоматов с едой."
+            : "Ничего не найдено. Попробуйте номер аудитории или другую категорию.";
+      results.innerHTML = `<div class="search-empty">${guide ? `<b>${escape(guide.title)}</b> ` : ""}${escape(text)}</div>`;
+      if (guide?.areas.length && onShowArea) {
+        for (const area of guide.areas) {
+          const button = document.createElement("button");
+          button.className = "place-result guide-area";
+          button.type = "button";
+          button.innerHTML = `${icon("map", 18)}<span>${escape(area.label)}</span>${icon("arrow", 16)}`;
+          button.onclick = () => {
+            close();
+            if (!onFinishEditing?.()) $("#search").blur();
+            category = null;
+            expanded = false;
+            $("#search").value = "";
+            renderCategories();
+            syncField();
+            onShowArea(area);
+          };
+          results.append(button);
+        }
+      }
       results.append(placeList);
       $("#search").setAttribute("aria-expanded", "false");
-      $("#search-status").textContent = "Ничего не найдено";
+      $("#search-status").textContent = guide
+        ? guide.title + ". " + guide.note
+        : "Ничего не найдено";
       results.hidden = false;
       return;
     }
@@ -261,18 +311,26 @@ export function bindSearch({
       showNearby(matches, ranking);
       return;
     }
-    for (const room of matches.slice(0, 60))
-      placeList.append(placeButton(room));
+    if (stairs && onShowMap) {
+      const intro = document.createElement("div");
+      intro.className = "nearby-intro";
+      intro.append(mapButton(matches, "stairs"));
+      results.prepend(intro);
+    }
+    const shown = placeSuggestions(matches, query, 60);
+    for (const room of shown) placeList.append(placeButton(room));
     $("#search-status").textContent =
-      matches.length > 60
-        ? `Найдено ${matches.length}. Показаны первые 60 — уточните запрос.`
+      matches.length > shown.length
+        ? `Найдено ${matches.length}. Показаны первые ${shown.length} — уточните запрос.`
         : `Найдено: ${matches.length}`;
     results.hidden = false;
   }
 
   function renderCategories() {
-    $("#place-categories").innerHTML = PLACE_CATEGORIES.filter((item) =>
-      state.search.some((room) => placeCategory(room) === item.id),
+    $("#place-categories").innerHTML = PLACE_CATEGORIES.filter(
+      (item) =>
+        state.search.some((room) => placeCategory(room) === item.id) ||
+        areaGuide(state.campus?.id, { category: item.id }),
     )
       .map(
         (item) =>
@@ -307,6 +365,16 @@ export function bindSearch({
     searchRooms();
   });
   $("#search").addEventListener("input", () => {
+    $("#results").scrollTop = 0;
+    // A guide-only category has no catalogue rows to filter. Keep free
+    // typing useful after a visitor opens a floor hint instead of a pin.
+    if (
+      category &&
+      !state.search.some((room) => placeCategory(room) === category)
+    ) {
+      category = null;
+      renderCategories();
+    }
     expanded = false;
     searchRooms();
   });
@@ -320,9 +388,13 @@ export function bindSearch({
       if (event.key === "Enter")
         (
           (onShowMap && $("#results").querySelector(".nearby-map")) ||
-          $("#results").querySelector('[role="option"]')
+          $("#results").querySelector('[role="option"]') ||
+          $("#results").querySelector(".guide-area")
         )?.click();
-      else placeList.children[0]?.focus();
+      else
+        (
+          placeList.children[0] || $("#results").querySelector(".guide-area")
+        )?.focus();
     }
     if (event.key === "Escape") {
       close();

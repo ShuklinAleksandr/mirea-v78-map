@@ -67,3 +67,29 @@ for (const campus of campuses) {
 test("the dedicated V-78 exterior stays on its existing path", () => {
   assert.equal(createCampusExterior("v-78"), null);
 });
+
+for (const campus of ["s-20", "mp-1"]) {
+  test(
+    campus +
+      " pitches keep their creases and stable roof finish in summer and winter",
+    () => {
+      const full = meshesByRole(createCampusExterior(campus));
+      const low = meshesByRole(createCampusExterior(campus, { detail: false }));
+      for (const meshes of [full, low]) {
+        for (const role of ["roof", "snow"]) {
+          const { normal, position } = meshes.get(role).geometry.attributes;
+          assert.equal(normal.count, position.count);
+          assert.ok(normal.array.every(Number.isFinite));
+        }
+      }
+      const roof = full.get("roof");
+      assert.ok(roof.material.map.generateMipmaps);
+      assert.equal(
+        roof.geometry.attributes.uv.count,
+        roof.geometry.attributes.position.count,
+      );
+      assert.ok(roof.geometry.attributes.uv.array.every(Number.isFinite));
+      assert.equal(low.get("roof").material.map, null);
+    },
+  );
+}

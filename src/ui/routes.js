@@ -1,3 +1,9 @@
+import {
+  buildingLabel,
+  physicalLabel,
+  sharedPhysicalLevel,
+} from "../data/wayfinding-labels.js";
+import { numberedDestinations } from "../data/numbered-rooms.js";
 import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
@@ -20,6 +26,7 @@ import { findNextPlaces } from "../data/next-place-search.js";
 import {
   normalizePlaceQuery,
   requestedMapCategory,
+  placeSuggestions,
 } from "../data/place-search.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
@@ -545,7 +552,7 @@ export function bindRoutes({
     const q = normalizePlaceQuery(query);
     const list = $("#route-results");
     const destinations = state.search.filter(canChooseEndpoint);
-    const records = (
+    const matches = (
       nextInterface
         ? findNextPlaces(destinations, {
             query,
@@ -555,7 +562,7 @@ export function bindRoutes({
             physicalLevel: state.floor?.buildingLevels?.[state.building],
             manifest: state.manifest,
           })
-        : destinations
+        : numberedDestinations(destinations)
             .filter(
               (r) =>
                 r.label && (!q || normalizePlaceQuery(r.label).includes(q)),
@@ -568,9 +575,8 @@ export function bindRoutes({
                   (a.campusId === state.campus?.id) ||
                 a.label.localeCompare(b.label, "ru", { numeric: true }),
             )
-    )
-      .filter((record) => record.label)
-      .slice(0, 30);
+    ).filter((record) => record.label);
+    const records = placeSuggestions(matches, query, 30);
     list.innerHTML = records.length
       ? records
           .map((r) => {
@@ -582,7 +588,7 @@ export function bindRoutes({
               const location = placeLocation(identity, f, placeLandmarks.hints);
               return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
             }
-            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · корпус ${escape(r.building)}` : ""}${level != null ? ` · ${level} этаж` : ""}</small></span></button>`;
+            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
           })
           .join("")
       : nextInterface
@@ -728,7 +734,7 @@ export function bindRoutes({
     renderFloors();
     const n = route.segments.find((s) => s.floorId === id)?.nodes[0];
     $("#focus-floor-status").innerHTML =
-      `${icon("layers", 16)}<span>${n?.physicalLevel != null ? `${n.physicalLevel} этаж${n.building ? ` · корпус ${escape(n.building)}` : ""}` : "Этаж маршрута"}</span><small>В фокусе</small>`;
+      `${icon("layers", 16)}<span>${n?.physicalLevel != null ? `${n.physicalLevel} этаж${n.building ? ` · ${escape(buildingLabel(n.building, "inline"))}` : ""}` : "Этаж маршрута"}</span><small>В фокусе</small>`;
     if (guiding) renderProgress();
     return true;
   }
@@ -767,7 +773,7 @@ export function bindRoutes({
     if (n) {
       const title =
         n.physicalLevel != null
-          ? `${n.physicalLevel} этаж${n.building ? ` · корпус ${n.building}` : ""}`
+          ? `${n.physicalLevel} этаж${n.building ? ` · ${buildingLabel(n.building, "inline")}` : ""}`
           : `Уровень плана ${n.sourceLevel}`;
       $("#focus-floor-status").innerHTML =
         `${icon("layers", 16)}<span>${escape(title)}</span><small>В фокусе</small>`;
@@ -898,10 +904,11 @@ export function bindRoutes({
         route.steps[anchor.stepIndex]?.targetFloorId === next.floorId,
     )?.stepIndex;
     const target = route.segments[next.sourceSegmentIndex]?.nodes?.[0];
-    const level = target?.physicalLevel;
-    const sourceLevel =
-      target?.sourceLevel ??
-      state.floorData?.find((floor) => floor.id === next.floorId)?.level;
+    const targetFloor = state.floorData?.find(
+      (floor) => floor.id === next.floorId,
+    );
+    const level = target?.physicalLevel ?? sharedPhysicalLevel(targetFloor);
+    const sourceLevel = target?.sourceLevel ?? targetFloor?.level;
     if (
       step == null ||
       (!Number.isFinite(level) && !Number.isFinite(sourceLevel))
@@ -1210,7 +1217,11 @@ export function bindRoutes({
       if (recenter) recenter.hidden = !view.showRecenter;
       const progress = $("#route-dock-progress");
       if (progress) {
-        progress.hidden = !view.progress;
+        // A live walk may start before permission or a usable fix. During
+        // this interval the status line already explains how to continue.
+        // Keep the manual step counter independent of GPS.
+        progress.hidden =
+          !view.progress || (automatic && !previewing && !acceptedProgress);
         progress.dataset.measured = String(
           Boolean(acceptedProgress) || previewing,
         );
@@ -1486,7 +1497,7 @@ export function bindRoutes({
       if (selected) continue;
       const query = normalizePlaceQuery($("#route-" + key).value);
       if (!query) continue;
-      const exact = state.search.filter(
+      const exact = numberedDestinations(state.search).filter(
         (record) =>
           canChooseEndpoint(record) &&
           normalizePlaceQuery(record.label) === query,

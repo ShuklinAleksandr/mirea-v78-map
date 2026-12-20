@@ -61,15 +61,34 @@ export async function checkTypedRoute(browser, url) {
     await choose(page.locator("#route-open"));
     await input("from").fill("д203");
     await finish();
-    // The catalogue has two rooms named Г-208. Keep both options for the user.
+    // Г-208 comprises two polygons sharing a single door. Building from
+    // typed input must go to the door-bearing part without a second choice.
     await input("to").fill("г208");
+    const only = page
+      .locator("#route-results [data-id]")
+      .filter({ has: page.getByText("Г-208", { exact: true }) });
+    assert.equal(await only.count(), 1);
+    assert.equal(await only.getAttribute("data-id"), "v-78--floor-1--6e7");
+    await finish();
+    await choose(page.locator("#route-build"));
+    await expectRoute(d203, "v-78--floor-1--6e7");
+    await choose(page.locator("#route-dock-close"));
+    await choose(page.locator("#route-open"));
+    await input("from").fill("д203");
+    await finish();
+    // Two Д-201 destinations each have their own doors. A typed number
+    // alone must not silently choose one.
+    await input("to").fill("д201");
     await finish();
     await choose(page.locator("#route-build"));
     const duplicates = page
       .locator("#route-results [data-id]")
-      .filter({ has: page.getByText("Г-208", { exact: true }) });
+      .filter({ has: page.getByText("Д-201", { exact: true }) });
     assert.equal(await duplicates.count(), 2);
     assert.ok(await duplicates.first().isVisible());
+    const descriptions = await duplicates.allTextContents();
+    assert.ok(descriptions.some((s) => s.includes("около 9 м от Д-203")));
+    assert.ok(descriptions.some((s) => s.includes("около 5 м от Д-203")));
     assert.equal(
       await page.evaluate(() => window.__atlas.routes.getRoute()),
       null,

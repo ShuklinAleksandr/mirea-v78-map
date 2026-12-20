@@ -8,6 +8,7 @@ export function bindMapHud(onVisibilityChange) {
   const body = document.body;
   const sidebar = $(".sidebar");
   const routePanel = $("#route-panel");
+  const entrance = $("#entrance-view");
   const campusMenu = $("#campus-switcher-menu");
   const loading = $("#loading");
   const error = $("#error");
@@ -36,6 +37,9 @@ export function bindMapHud(onVisibilityChange) {
       Boolean(body.dataset.placeMap) ||
       body.dataset.locationPicking === "true" ||
       body.dataset.routeAvailable === "true" ||
+      // The visitor may be comparing the facade with their surroundings.
+      // Keep the second step of the entrance action in reach until they leave.
+      entrance.hasAttribute("data-enter") ||
       sidebar.classList.contains("expanded") ||
       (!routePanel.hidden && !sidebar.classList.contains("minimized")) ||
       sidebar.dataset.inputEditing === "true" ||
@@ -82,6 +86,7 @@ export function bindMapHud(onVisibilityChange) {
     "data-route-available",
   ]);
   observe(sidebar, ["class", "data-input-editing", "data-place"]);
+  observe(entrance, ["data-enter"]);
   for (const dialog of dialogs) observe(dialog, ["open"]);
   for (const element of [loading, error, routePanel, campusMenu])
     observe(element, ["hidden"]);

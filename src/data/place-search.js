@@ -1,8 +1,9 @@
+import { hasUnmarkedDoor, numberedDestinations } from "./numbered-rooms.js";
 export const PLACE_CATEGORIES = [
   {
     id: "cafeteria",
     label: "Еда",
-    terms: "столовая столовые кафе еда буфет буфеты поесть",
+    terms: "столовая столовые кафе еда буфет буфеты поесть перекусить кофе",
   },
   {
     id: "toilet",
@@ -25,6 +26,11 @@ export const PLACE_CATEGORY_COLORS = {
 export const normalizePlaceQuery = (value) =>
   String(value || "")
     .toLocaleLowerCase("ru")
+    // Drop a spoken room prefix only before a number, including wing names.
+    .replace(
+      /^\s*(?:аудитори[яю]|кабинет|ауд\.?|каб\.?)\s*(?:№\s*)?(?=(?:[а-яa-z]{1,2}[\s‐‑−–—._-]*)?\d)/u,
+      "",
+    )
     .replace(/[\s‐‑−–—._-]/g, "")
     .replace(
       /[abceghkmoptxy]/g,
@@ -67,20 +73,42 @@ const nearbyWords = new Set([
   "сейчас",
 ]);
 
+function searchWords(query) {
+  return String(query || "")
+    .toLocaleLowerCase("ru")
+    .split(/[\s!?.,:;]+/u)
+    .filter((word) => word && !nearbyWords.has(word));
+}
+
+// A nearby ATM can be part of a food stop's name. It is not the stop itself.
+export function atmQuery(query) {
+  return /^(?:банкоматы?|atm)$/u.test(searchWords(query).join(" "));
+}
+
+// Separate queries for an actual machine from "банкомат", "кафедра" and
+// "автоматизация". A request for coffee can also be met by a café.
+export function vendingQuery(query) {
+  const phrase = searchWords(query).join(" ");
+  return [
+    /^автомат(?:ы|а|ов)?(?: (?:с )?(?:ед(?:а|ой)|кофе|сн[еэ]ками|напитками|сладостями|водой))?$/u,
+    /^(?:вендингов|сн[еэ]ков|кофейн|торгов)(?:ый|ые) автомат(?:ы)?$/u,
+    /^(?:вендинг|сн[еэ]к(?:и|ов)?|кофеавтомат(?:ы)?|vending(?: machines?)?)$/u,
+  ].some((pattern) => pattern.test(phrase));
+}
+
 /** A named food kiosk may be a point or a room in the source. Its existing
  * record is grouped with food; this never invents a kiosk or changes the map. */
 export function placeCategory(room) {
-  return room?.kind === "cafeteria" || foodBrand(room?.label)
+  return room?.kind === "cafeteria" ||
+    room?.kind === "vending" ||
+    foodBrand(room?.label)
     ? "cafeteria"
     : room?.kind;
 }
 
 export function categoryForPlaceQuery(query) {
-  if (foodBrand(query)) return "cafeteria";
-  const words = String(query || "")
-    .toLocaleLowerCase("ru")
-    .split(/[\s!?.,:;]+/u)
-    .filter((word) => word && !nearbyWords.has(word));
+  if (foodBrand(query) || vendingQuery(query)) return "cafeteria";
+  const words = searchWords(query);
   if (words.length !== 1) return null;
   const q = normalizePlaceQuery(words[0]);
   if (!q) return null;
@@ -106,19 +134,53 @@ export function requestedMapCategory(query, category) {
   );
 }
 
+export function stairQuery(query) {
+  return /^лестниц(?:а|ы|у)?$/u.test(searchWords(query).join(" "));
+}
+
+// A short fragment may match hundreds of rooms. Keep that list bounded, but
+// never cut a category or a run of exact names short on the upper floors.
+export function placeSuggestions(matches, query, limit) {
+  if (
+    matches.length <= limit ||
+    requestedMapCategory(query) ||
+    stairQuery(query)
+  )
+    return matches;
+  const key = normalizePlaceQuery(query);
+  let end = limit;
+  while (
+    key &&
+    end < matches.length &&
+    normalizePlaceQuery(matches[end].label) === key
+  )
+    end++;
+  return matches.slice(0, end);
+}
+
 export function findPlaces(
   records,
   { query = "", category = null, floorId } = {},
 ) {
   const q = normalizePlaceQuery(query);
   const queryCategory = categoryForPlaceQuery(query);
-  return records
+  const stairsOnly = stairQuery(query);
+  const machinesOnly = vendingQuery(query);
+  const atmOnly = atmQuery(query);
+  const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
+    searchWords(query).join(" "),
+  );
+  return numberedDestinations(records)
     .filter((room) => {
       const kind = placeCategory(room);
       if (category && kind !== category) return false;
       if (!q) return Boolean(category);
       // Brand searches must not relabel every cafeteria as Unifood.
       if (foodBrand(query)) return foodBrand(room.label);
+      if (stairsOnly) return room.kind === "stairs";
+      if (machinesOnly) return room.kind === "vending";
+      if (atmOnly && room.kind === "vending") return false;
+      if (venueOnly && room.kind === "vending") return false;
       if (queryCategory) return kind === queryCategory;
       const terms = PLACE_CATEGORIES.find((item) => item.id === kind)?.terms;
       return (
@@ -135,6 +197,9 @@ export function findPlaces(
         (normalizePlaceQuery(b.label) === q) -
           (normalizePlaceQuery(a.label) === q) ||
         (b.floorId === floorId) - (a.floorId === floorId) ||
-        String(a.label).localeCompare(String(b.label), "ru", { numeric: true }),
+        String(a.label).localeCompare(String(b.label), "ru", {
+          numeric: true,
+        }) ||
+        Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)),
     );
 }

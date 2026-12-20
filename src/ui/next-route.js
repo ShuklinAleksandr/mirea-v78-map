@@ -1,3 +1,4 @@
+import { buildingLabel } from "../data/wayfinding-labels.js";
 /** The drawn route ends at the recorded entrance, not an unknown target door. */
 export function partialRouteInfo(route) {
   const leg = route?.lastLeg;
@@ -45,7 +46,7 @@ export function partialRouteInfo(route) {
 function landmarkNote(leg, label, origin = false) {
   function locationText(building, level) {
     return [
-      building && `корпус ${building}`,
+      building && buildingLabel(building, "inline"),
       Number.isFinite(level) && (level === -1 ? "цоколь" : `${level} этаж`),
     ]
       .filter(Boolean)

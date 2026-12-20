@@ -37,15 +37,19 @@ export async function checkWinterSeason(browser, url) {
         const summer = grounds.children.filter(
           (o) => o.userData.groundsSeason === "summer",
         );
-        const conifer = (season) =>
-          grounds.getObjectByName(`Территория · conifer · ${season}`);
+        const firs = grounds.getObjectByName("Ели у входа и в сквере");
+        const snow = grounds.getObjectByName("Снег на ветвях елей");
         return (
           (winter ? litFir : !fir) &&
           summer.length > 0 &&
           summer.every((o) => o.visible === !winter) &&
-          conifer("winter").visible === winter &&
-          conifer("summer").visible === !winter &&
-          !conifer("always") &&
+          firs?.visible &&
+          firs.count > 0 &&
+          snow?.visible === winter &&
+          snow.count === firs.count &&
+          snow.instanceMatrix.array.every(
+            (v, i) => v === firs.instanceMatrix.array[i],
+          ) &&
           (winter
             ? [lawn.userData.winterLight, lawn.userData.winterDark].includes(
                 tint,
@@ -53,7 +57,7 @@ export async function checkWinterSeason(browser, url) {
             : tint === lawn.userData.darkColor)
         );
       }, winter),
-      "seasonal lawn, deciduous foliage and entire conifer crowns",
+      "seasonal lawn, deciduous foliage, evergreens and matching snow caps",
     );
   }
   try {

@@ -1,3 +1,6 @@
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+import { finishRoof } from "./site-finish.js";
+import { cladStone } from "./facade-finishes.js";
 import * as THREE from "three";
 import massing from "../data/campus-massing.json" with { type: "json" };
 import { campusExteriorProfiles } from "../data/campus-exteriors.js";
@@ -78,7 +81,17 @@ function nearBlindHall(e, entrance) {
   );
 }
 
-function windowBay(batch, edge, center, width, bottom, top, profile, detail) {
+function windowBay(
+  batch,
+  edge,
+  center,
+  width,
+  bottom,
+  top,
+  profile,
+  detail,
+  lit = false,
+) {
   const a = center - width / 2,
     b = center + width / 2;
   const frame = detail ? 0.1 : 0.14;
@@ -91,7 +104,7 @@ function windowBay(batch, edge, center, width, bottom, top, profile, detail) {
     top + frame,
     0.035,
   );
-  face(batch.windows, edge, a, b, bottom, top, 0.055);
+  face(lit ? batch.litWindows : batch.windows, edge, a, b, bottom, top, 0.055);
   const count = detail ? profile.mullions : 1;
   for (let i = 1; i <= count; i++) {
     const x = a + (width * i) / (count + 1);
@@ -127,8 +140,88 @@ function makeWindows(batch, e, level, profile, detail, lobby) {
   const h = level.top - level.base;
   const bottom = level.base + h * (lobby ? 0.1 : 0.2);
   const top = bottom + h * (lobby ? 0.78 : win.heightRatio);
-  for (let x = first; x <= e.length - margin; x += pitch)
-    windowBay(batch, e, x, width, bottom, top, win, detail);
+  for (let x = first; x <= e.length - margin; x += pitch) {
+    const [wx, , wz] = vertex(e, x, 0);
+    const stromynka = profile === campusExteriorProfiles["s-20"];
+    const pirogovka = profile === campusExteriorProfiles["mp-1"];
+    const front = pirogovka && Math.abs(e.tx) > 0.98 && wz < -50;
+    if (
+      level.base === 0 &&
+      ((stromynka &&
+        Math.abs(wz - 21.75) < 0.3 &&
+        Math.abs(wx + 49.1) < 3.35) ||
+        (front && Math.abs(wx) < 4.05))
+    )
+      continue;
+    const lit =
+      (stromynka || pirogovka) &&
+      Math.sin(
+        Math.round(wx / 4) * 24.1 +
+          Math.round(wz / 5) * 17.3 +
+          level.base * 6.17,
+      ) > 0.44;
+    windowBay(batch, e, x, width, bottom, top, win, detail, lit);
+    if (!detail) continue;
+    if (front && level.base === 0) {
+      // Narrow iron bars on the street-facing windows of the red plinth.
+      for (let j = -3; j <= 3; j++) {
+        const center = x + (j * width) / 8;
+        face(
+          batch.ground,
+          e,
+          center - 0.017,
+          center + 0.017,
+          bottom,
+          top,
+          0.108,
+        );
+      }
+      for (const y of [bottom + 0.51, top - 0.54])
+        face(
+          batch.ground,
+          e,
+          x - width / 2,
+          x + width / 2,
+          y - 0.02,
+          y + 0.02,
+          0.11,
+        );
+    }
+    if (stromynka && level.base === 0 && e.length > 9) {
+      face(batch.vents, e, x - 0.55, x + 0.55, 0.21, 0.65, 0.134);
+      for (let j = -2; j <= 2; j++)
+        face(
+          batch.ground,
+          e,
+          x + j * 0.2 - 0.018,
+          x + j * 0.2 + 0.018,
+          0.21,
+          0.65,
+          0.14,
+        );
+    }
+    // Shaded top reveal and a narrow band under the sill.
+    if (stromynka || front) {
+      face(
+        batch.vents,
+        e,
+        x - width / 2,
+        x + width / 2,
+        top - 0.09,
+        top,
+        0.069,
+      );
+      face(
+        batch.ground,
+        e,
+        x - width / 2 - 0.13,
+        x + width / 2 + 0.13,
+        bottom - 0.245,
+        bottom - 0.19,
+        0.025,
+      );
+    }
+  }
 }
 
 function post(batch, x, z, radius, base, top) {
@@ -273,17 +366,23 @@ function streetPavilion(batch, level, point, detail) {
 }
 
 function streetDormers(batch, level, accent) {
-  // The university street photograph shows dormers on the metal roof beside
-  // the arched pavilion. Only the long bays facing that street receive them.
+  // The Pirogovskaya street photograph shows dormers on the metal roof
+  // beside the arched pavilion. On Stromynka the aerial shows dormers
+  // along the longer sides of the four-storey wing.
   const edges = level.walls
     .flatMap(wallEdges)
-    .filter((e) => e.length > 23 && e.nz < -0.96 && e.z < -49);
+    .filter((e) =>
+      accent
+        ? e.length > 23 && e.nz < -0.96 && e.z < -49
+        : e.length > 46 && (Math.abs(e.nx) > 0.97 || e.nz < -0.97),
+    );
   for (const e of edges) {
-    const count = Math.floor(e.length / 13);
+    const count = Math.floor(e.length / (accent ? 13 : 18));
     for (let i = 1; i <= count; i++) {
       const x = (e.length * i) / (count + 1);
       const front = vertex(e, x, 0);
-      if (Math.hypot(front[0] - accent[0], front[2] - accent[1]) < 6) continue;
+      if (accent && Math.hypot(front[0] - accent[0], front[2] - accent[1]) < 6)
+        continue;
       const a = x - 1.28,
         b = x + 1.28,
         y = level.top;
@@ -443,6 +542,8 @@ export function createCampusExterior(
     wall: colors.wall,
     roof: colors.roof,
     windows: colors.glass,
+    litWindows: "#678797",
+    vents: "#433f41",
     frames: colors.frame,
     plinth: colors.base,
     cornice: colors.trim,
@@ -515,7 +616,7 @@ export function createCampusExterior(
     entranceGallery(batch, profile.entrance, model.levels[0]);
   if (facades && profile.frontPoint)
     streetPavilion(batch, model.levels[0], profile.frontPoint, detail);
-  if (facades && detail && profile.frontPoint)
+  if (facades && detail && (profile.frontPoint || campusId === "s-20"))
     streetDormers(batch, model.levels[3], profile.frontPoint);
   coatRoofs(batch, model.levels);
   const group = new THREE.Group(),
@@ -555,7 +656,6 @@ export function createCampusExterior(
       );
     }
     batch.windows = unlit;
-    paint.litWindows = "#678797";
   }
   for (const [role, positions] of Object.entries(batch)) {
     if (!positions.length) continue;
@@ -564,7 +664,12 @@ export function createCampusExterior(
       "position",
       new THREE.Float32BufferAttribute(positions, 3),
     );
-    geometry.computeVertexNormals();
+    const pitched =
+      profile.roof.type === "pitched" && (role === "roof" || role === "snow");
+    // The survey outlines form long triangles in the hips. Smooth only
+    // adjacent facets of a single pitch, keeping ridges and eaves sharp.
+    if (pitched) toCreasedNormals(geometry, Math.PI / 9);
+    else geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
     const color = new THREE.Color(paint[role]);
     const material = new THREE.MeshStandardMaterial({
@@ -592,7 +697,12 @@ export function createCampusExterior(
     }
     const mesh = new THREE.Mesh(geometry, material);
     mesh.userData.exteriorRole = role;
-    if (role === "roof") mesh.userData.separateSnow = true;
+    if (role === "wall" && campusId === "v-86" && detail && facades)
+      cladStone(mesh);
+    if (role === "roof") {
+      mesh.userData.separateSnow = true;
+      if (pitched && facades && detail) finishRoof(mesh);
+    }
     if (role === "snow") {
       mesh.userData.groundsSeason = "winter";
       material.userData.winterLight = 0xe0eaf2;

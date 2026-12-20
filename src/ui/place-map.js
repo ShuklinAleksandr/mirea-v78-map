@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import { groupPlacePins, placeBounds } from "../map/place-pins.js";
 import { PLACE_CATEGORIES } from "../data/place-search.js";
+import { planLabel } from "../data/wayfinding-labels.js";
 import { placeLocation, presentPlaceIdentity } from "../data/place-location.js";
 import placeLandmarks from "../data/place-landmarks.json" with { type: "json" };
 import { viewportLayout } from "./map-viewport.js";
@@ -8,6 +9,7 @@ import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
 import "./place-map.css";
 
+const pinIcon = (category) => (category === "stairs" ? "stair" : category);
 const toiletChoices = [
   ["", "Все обозначения"],
   ["Ж", "Женский"],
@@ -16,8 +18,17 @@ const toiletChoices = [
   ["инвалидный", "Для маломобильных"],
   ["unknown", "Без обозначения"],
 ];
-const toiletType = (room) =>
-  /Туалет (МЖ|М|Ж|инвалидный)$/u.exec(room.label)?.[1] || "unknown";
+const foodChoices = [
+  ["", "Все места"],
+  ["dining", "Столовые и буфеты"],
+  ["vending", "Автоматы"],
+];
+const placeType = (room) =>
+  room.kind === "vending"
+    ? "vending"
+    : room.kind === "cafeteria"
+      ? "dining"
+      : /Туалет (МЖ|М|Ж|инвалидный)$/u.exec(room.label)?.[1] || "unknown";
 
 export function bindPlaceMap({
   state,
@@ -79,8 +90,11 @@ export function bindPlaceMap({
       : compact
         ? 10
         : padding.bottom;
-    toolbar.style.bottom = bottom + "px";
-    const barTop = height - bottom - toolbar.offsetHeight;
+    toolbar.style.bottom =
+      desktop || compact
+        ? `calc(${bottom}px + var(--safe-bottom))`
+        : bottom + "px";
+    const barTop = toolbar.getBoundingClientRect().top;
     const insets = {
       left: padding.left + 23,
       right: padding.right + 23,
@@ -127,35 +141,42 @@ export function bindPlaceMap({
       const info = placeLocation(identity, floor, placeLandmarks.hints);
       const button = document.createElement("button");
       button.type = "button";
-      button.innerHTML = `${icon(active.category, 19)}<span><b>${escape(identity.label)}</b><small>${escape(info.summary)}</small>${info.landmark ? `<small>${escape(info.landmark)}</small>` : ""}</span>${icon("arrow", 16)}`;
+      button.innerHTML = `${icon(room.kind === "vending" ? "vending" : pinIcon(active.category), 19)}<span><b>${escape(identity.label)}</b><small>${escape(room.searchSummary || info.summary)}</small>${info.landmark ? `<small>${escape(info.landmark)}</small>` : ""}</span>${icon("arrow", 16)}`;
       button.onclick = () => choose(room);
       list.append(button);
     }
+    // A replacement may still overflow. Start every new filter at its
+    // first place instead of keeping the previous list's pixel offset.
+    list.scrollTop = 0;
   }
   function filter(places, floorId, kind) {
     return places.filter(
       (r) =>
-        (!floorId || r.floorId === floorId) &&
-        (!kind || toiletType(r) === kind),
+        (!floorId || r.floorId === floorId) && (!kind || placeType(r) === kind),
     );
   }
   function openList(items = visible, group = false) {
     if (!active) return;
     $("#place-map-level-label").hidden = group || active.plans.length < 2;
-    $("#place-map-type-label").hidden =
-      group || active.category !== "toilet" || type.options.length < 3;
+    $("#place-map-type-label").hidden = group || type.options.length < 3;
     level.value = active.floorId;
     type.value = active.kind;
     apply.hidden =
       $("#place-map-level-label").hidden && $("#place-map-type-label").hidden;
     showResults(items);
     dialog.showModal();
+    list.scrollTop = 0;
     dialog.scrollTop = 0;
     $("#place-map-filters").scrollTop = 0;
   }
   function show(places, category, floorId = "", kind = "") {
     clear();
-    const title = PLACE_CATEGORIES.find((c) => c.id === category)?.label;
+    const title =
+      category === "cafeteria" && places.every((r) => r.kind === "vending")
+        ? "Автоматы"
+        : category === "stairs"
+          ? "Лестницы"
+          : PLACE_CATEGORIES.find((c) => c.id === category)?.label;
     const records = places.filter(
       (room) =>
         room.campusId === state.campus?.id &&
@@ -178,27 +199,35 @@ export function bindPlaceMap({
     scene.setPlaceBackdrop(visible.map((item) => item.floorId));
     document.body.dataset.placeMap = category;
     layer.dataset.kind = category;
-    const typeLabel = kind && toiletChoices.find(([id]) => id === kind)?.[1];
+    const choices =
+      category === "toilet"
+        ? toiletChoices
+        : category === "cafeteria"
+          ? foodChoices
+          : [];
+    const typeLabel = kind && choices.find(([id]) => id === kind)?.[1];
     $("#place-map-count").textContent =
       `${typeLabel || title} · ${visible.length}`;
-    type.innerHTML = toiletChoices
-      .filter(([id]) => !id || records.some((r) => toiletType(r) === id))
+    type.innerHTML = choices
+      .filter(([id]) => !id || records.some((r) => placeType(r) === id))
       .map(([id, name]) => `<option value="${id}">${name}</option>`)
       .join("");
     $("#place-map-scope").textContent =
-      floorId || plans.length === 1 ? `Уровень ${plan.level}` : "Все уровни";
+      floorId || plans.length === 1 ? planLabel(plan, true) : "Все уровни";
     $("#place-map-list").title = `Список мест и фильтры · ${title}`;
     level.innerHTML =
       '<option value="">Все уровни</option>' +
       plans
         .map(
           (f) =>
-            `<option value="${escape(f.id)}">Уровень ${f.level} · ${records.filter((r) => r.floorId === f.id).length}</option>`,
+            `<option value="${escape(f.id)}">${escape(planLabel(f, true))} · ${records.filter((r) => r.floorId === f.id).length}</option>`,
         )
         .join("");
     toolbar.hidden = false;
+    // Measure the bar before the tools' next layout pass. A frame at the
+    // default (0,0) would force a temporary row that can cover a food pin.
+    fit();
     $("#place-map-list").focus({ preventScroll: true });
-    refit();
   }
 
   // Reuse a button for each anchor so a pending tap and keyboard focus
@@ -237,13 +266,17 @@ export function bindPlaceMap({
         const caption =
           items.length > 1
             ? `${active.title} · ${items.length}. Открыть список`
-            : [identity.label, info.summary, info.landmark]
+            : [
+                identity.label,
+                first.searchSummary || info.summary,
+                info.landmark,
+              ]
                 .filter(Boolean)
                 .join(". ");
         button.title = caption;
         button.setAttribute("aria-label", caption);
         button.dataset.group = key;
-        button.innerHTML = `${icon(active.category, 20)}${items.length > 1 ? `<b>${items.length}</b>` : ""}`;
+        button.innerHTML = `${icon(items.length === 1 && first.kind === "vending" ? "vending" : pinIcon(active.category), 20)}${items.length > 1 ? `<b>${items.length}</b>` : ""}`;
         button.onclick =
           items.length > 1 ? () => openList(items, true) : () => choose(first);
       }

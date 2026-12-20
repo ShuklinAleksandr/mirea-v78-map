@@ -27,8 +27,7 @@ export async function checkCampusNavigation(browser, url) {
       mode: window.__atlas.state.mode,
       plan: window.__atlas.scene.plan,
     }));
-    const exteriorArrival =
-      id === "v-86" && view.mode === "floor" && !view.plan;
+    const exteriorArrival = view.mode === "floor" && !view.plan;
     await page.locator("#campus-directory-open").click();
     await checkAnchoredCampusMenu(page);
     await menu.getByRole("menuitemradio", { name: names[id] }).click();
@@ -40,15 +39,22 @@ export async function checkCampusNavigation(browser, url) {
       { id, ...view, mode: exteriorArrival ? "overview" : view.mode },
     );
     if (exteriorArrival) {
-      // A fresh 3D visit shows the full V-86 exterior. Keep testing the same
-      // entrance floor and explicit view switch as the other campuses.
+      // The schematic campus has no confirmed entrance position.
+      const schematic = id === "mp-1";
       const approach = page.locator("#entrance-view");
-      assert.equal(await approach.innerText(), "Главный вход");
+      assert.equal(
+        await approach.innerText(),
+        schematic ? "С улицы" : "Главный вход",
+      );
       await approach.click();
-      assert.equal(await approach.innerText(), "Войти в холл");
+      assert.equal(
+        await approach.innerText(),
+        schematic ? "Первый этаж" : "Войти в холл",
+      );
       await approach.click();
       await page.waitForFunction(
-        () => window.__atlas.state.floor?.id === "v-86-floor1",
+        (floorId) => window.__atlas.state.floor?.id === floorId,
+        id + (id === "v-78" ? "-floor2" : "-floor1"),
       );
       assert.equal(await approach.isVisible(), false);
       assert.equal(await page.evaluate(() => window.__atlas.scene.plan), false);
@@ -77,6 +83,22 @@ export async function checkCampusNavigation(browser, url) {
         (await menu.innerText()).includes(entry.address),
         entry.id + ": reference address",
       );
+      const facade = menu.locator("img.campus-facade");
+      assert.ok(await facade.isVisible());
+      assert.ok(
+        await facade.evaluate(async (photo) => {
+          await photo.decode();
+          const box = photo.getBoundingClientRect();
+          return (
+            new URL(photo.currentSrc).origin === location.origin &&
+            photo.naturalWidth === 960 &&
+            photo.naturalHeight === 344 &&
+            box.width > 0 &&
+            box.right <= innerWidth
+          );
+        }),
+        entry.id + ": local street illustration",
+      );
       const urls = await menu
         .locator("a[href]")
         .evaluateAll((links) => links.map((link) => link.href));
@@ -92,7 +114,11 @@ export async function checkCampusNavigation(browser, url) {
             : campusSources.branches,
         ),
       );
-      for (const source of [entry.plan, entry.source].filter(Boolean))
+      for (const source of [
+        entry.plan,
+        entry.source,
+        campusSources.gallery + "#" + entry.gallery,
+      ].filter(Boolean))
         assert.ok(
           urls.includes(new URL(source).href),
           entry.id + ": campus source",
@@ -159,6 +185,9 @@ export async function checkCampusNavigation(browser, url) {
         .locator("a[href]")
         .evaluateAll((links) => links.map((link) => link.href));
       assert.ok(sourceUrls.includes(campusSources.moscow));
+      assert.ok(
+        sourceUrls.includes(campusSources.gallery + "#" + source.gallery),
+      );
       assert.ok(
         sourceUrls.some(
           (url) =>

@@ -395,6 +395,53 @@ test("2D zoom buttons change orthographic magnification without moving the camer
   assert.ok(view.camera.zoom < oldZoom / 0.75);
 });
 
+for (const plan of [false, true]) {
+  test(`${plan ? "2D" : "3D"}: reversing zoom buttons restores automatic framing until a pan`, () => {
+    for (const reducedMotion of [false, true]) {
+      const view = cameraHarness();
+      if (plan) view.setProjection(true);
+      view.reducedMotion = reducedMotion;
+      view.lastBounds = [-70, -35, 70, 35];
+      view.lastFitOptions = { campusView: {} };
+      const distance = view.cameraViewDistance();
+      const finalDistance = () =>
+        view.transition
+          ? view.transition.to.distanceTo(view.transition.toTarget)
+          : view.cameraViewDistance();
+      view.zoom(0.75);
+      view.zoom(0.75);
+      assert.ok(Math.abs(finalDistance() - distance * 0.75 ** 2) < 1e-6);
+      view.zoom(1 / 0.75);
+      assert.ok(view.manualCamera);
+      view.zoom(1 / 0.75);
+      assert.ok(Math.abs(finalDistance() - distance) < 1e-6);
+      assert.equal(view.manualCamera, false);
+
+      view.zoom(0.75);
+      view.beginMapInteraction();
+      view.zoom(1 / 0.75);
+      assert.equal(view.manualCamera, true);
+    }
+  });
+}
+
+test("a clamped zoom or a selected room does not become an automatic overview", () => {
+  const view = cameraHarness();
+  view.reducedMotion = true;
+  view.lastBounds = [-30, -40, 30, 40];
+  view.lastFitOptions = { campusView: {} };
+  view.controls.minDistance = view.cameraViewDistance() * 0.9;
+  view.zoom(0.75);
+  view.zoom(1 / 0.75);
+  assert.equal(view.manualCamera, true);
+  view.manualCamera = false;
+  view.lastFitOptions = null;
+  view.moveCamera(view.camera.position, view.controls.target, false);
+  view.zoom(1 / 0.75);
+  view.zoom(0.75);
+  assert.equal(view.manualCamera, true);
+});
+
 test("both nearby main stair directions stay visible and the active route replaces only its duplicate", () => {
   const floor = JSON.parse(
     readFileSync(
@@ -525,6 +572,29 @@ test("both nearby main stair directions stay visible and the active route replac
     assert.equal(shown("stairs").length, 2);
     onRoute.find((label) => label.onRoute).el.open();
     assert.deepEqual(opened, ["v-78-floor1", "route"]);
+    view.navigationMode = true;
+    view.updateLabels();
+    assert.deepEqual(
+      shown("stair-action").map(({ el }) => el.textContent),
+      ["На этаж 3"],
+    );
+    assert.deepEqual(shown("stairs"), []);
+    const action = view.callbacks.getRouteStairAction;
+    view.callbacks.getRouteStairAction = () => null;
+    view.updateLabels();
+    assert.deepEqual(
+      shown("stair-action"),
+      [],
+      "a level walk has no floor buttons",
+    );
+    view.navigationMode = false;
+    view.callbacks.getRouteStairAction = action;
+    view.updateLabels();
+    assert.equal(
+      shown("stair-action").length,
+      2,
+      "free exploration restores floor controls",
+    );
     routeNearby = true;
     aim(50, -18, 70);
     assert.deepEqual(
@@ -1150,4 +1220,112 @@ test("V-86 manual zoom opens the level on the same line of sight as the exterior
     view.controls.target.clone().sub(view.camera.position).distanceTo(axis) <
       1e-7,
   );
+});
+
+test("the full floor stays large, centred and inside the controls, including after a phone rotation", async () => {
+  const { convexHull } = await import("../src/data/spatial.js");
+  const floor = JSON.parse(
+    readFileSync(
+      new URL("../public/data/campuses/v-78/v-78-floor2.json", import.meta.url),
+    ),
+  );
+  const hull = convexHull(
+    [...floor.polygons, ...floor.footprints].flatMap((p) => p.points),
+  );
+  for (const plan of [false, true]) {
+    const view = cameraHarness();
+    view.mode = "floor";
+    view.reducedMotion = true;
+    view.sun = new THREE.DirectionalLight();
+    view.model = new THREE.Group();
+    const p = new THREE.BufferGeometry().setFromPoints(
+      hull.flatMap(([x, z]) => [
+        new THREE.Vector3(x, 0, z),
+        new THREE.Vector3(x, 2.7, z),
+      ]),
+    );
+    const mesh = new THREE.Mesh(p);
+    mesh.userData.floorHull = hull;
+    view.model.add(mesh);
+    for (const [w, h, pad] of [
+      [430, 932, { left: 16, right: 66, top: 64, bottom: 120 }],
+      [932, 430, { left: 67, right: 123, top: 170, bottom: 16 }],
+    ]) {
+      view.host = { clientWidth: w, clientHeight: h };
+      view.perspectiveCamera.aspect = w / h;
+      view.perspectiveCamera.updateProjectionMatrix();
+      if (plan) {
+        view.setProjection(true, { rebuild: false });
+        view.planCamera.up.set(...(w < h ? [-1, 0, 0] : [0, 0, -1]));
+      }
+      view.fit(null, false, pad);
+      view.camera.updateMatrixWorld();
+      const projected = hull.map(([x, z]) =>
+        new THREE.Vector3(x, 0, z).project(view.camera),
+      );
+      const X = projected.map((v) => ((v.x + 1) * w) / 2),
+        Y = projected.map((v) => ((1 - v.y) * h) / 2);
+      assert.ok(Math.min(...X) > pad.left && Math.max(...X) < w - pad.right);
+      assert.ok(Math.min(...Y) > pad.top && Math.max(...Y) < h - pad.bottom);
+      const span =
+        w < h
+          ? Math.max(...Y) - Math.min(...Y)
+          : Math.max(...X) - Math.min(...X);
+      assert.ok(span > 600, `floor only spans ${span} at ${w}×${h}`);
+    }
+    const before = view.camera.position.clone();
+    view.callbacks = {
+      getWideFloorPadding: () => ({
+        left: 110,
+        right: 80,
+        top: 90,
+        bottom: 34,
+      }),
+    };
+    view.manualCamera = true;
+    view.refreshAutomaticFrame();
+    assert.ok(view.camera.position.equals(before));
+  }
+});
+
+test("late tool reflow after a Fold cover rotation corrects the exterior once and preserves user intent", () => {
+  const view = cameraHarness();
+  const bounds = [-90, -28, 90, 28];
+  const options = {
+    campusView: { wide: [0.66, 0.68, 0.78] },
+    fitPoints: [[0, 1, 1]],
+  };
+  const pad = { left: 340, right: 114, top: 64, bottom: 16 };
+  const calls = [];
+  Object.assign(view, {
+    mode: "overview",
+    lastBounds: bounds,
+    lastFitPadding: { ...pad, right: 64 },
+    lastFitOptions: options,
+    callbacks: {
+      getViewportPadding: () => pad,
+      getWideFloorPadding: () =>
+        assert.fail("an exterior must not use a floor crop"),
+    },
+    fit(...args) {
+      calls.push(args);
+      this.lastFitPadding = args[2];
+    },
+  });
+  view.refreshAutomaticFrame();
+  view.refreshAutomaticFrame();
+  assert.deepEqual(calls, [[bounds, false, pad, options]]);
+  for (const key of [
+    "manualCamera",
+    "streetApproach",
+    "route",
+    "selectedId",
+    "locationPicking",
+  ]) {
+    view.lastFitPadding = { ...pad, right: 64 };
+    view[key] = true;
+    view.refreshAutomaticFrame();
+    view[key] = false;
+  }
+  assert.equal(calls.length, 1);
 });

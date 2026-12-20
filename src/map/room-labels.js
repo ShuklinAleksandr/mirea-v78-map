@@ -69,9 +69,11 @@ export function detailLabelVisibleAtScale(
   const [showBelow, hideAbove] =
     kind === "stairs"
       ? [0.14, 0.18]
-      : kind === "room-number"
-        ? [0.27, 0.31]
-        : [0.32, 0.4];
+      : kind === "detail-number"
+        ? [0.048, 0.058]
+        : kind === "room-number"
+          ? [0.27, 0.31]
+          : [0.32, 0.4];
   return previouslyVisible === true
     ? unitsPerPixel < hideAbove
     : unitsPerPixel <= showBelow;
@@ -99,4 +101,17 @@ export function roomNumberInFocus(previouslyVisible, scale, x, y, focus) {
     Math.abs(x - focus.x) <= focus.w * fraction + margin &&
     Math.abs(y - focus.y) <= focus.h * fraction + margin
   );
+}
+
+// Keep nearby doors and the opposite side of the corridor visible. A fixed
+// twelve-unit border used to dwarf small classrooms on portrait screens.
+export function roomFocusBounds(points) {
+  const xs = points.map((p) => p[0]),
+    zs = points.map((p) => p[1]);
+  const x = Math.min(...xs),
+    z = Math.min(...zs),
+    X = Math.max(...xs),
+    Z = Math.max(...zs);
+  const margin = Math.max(4.5, Math.min(10, Math.max(X - x, Z - z) * 0.46));
+  return [x - margin, z - margin, X + margin, Z + margin];
 }

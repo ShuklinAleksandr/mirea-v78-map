@@ -1,3 +1,7 @@
+import { addSkylight } from "./shed-skylights.js";
+import { finishMembrane } from "./site-finish.js";
+import { cladStone } from "./facade-finishes.js";
+import { addRibbonWindows } from "./ribbon-windows.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { subtractWallSpans, wallSpans } from "./wall-spans.js";
@@ -65,10 +69,6 @@ function signedRingArea(ring) {
     const b = ring[(i + 1) % ring.length];
     return s + a[0] * b[1] - b[0] * a[1];
   }, 0);
-}
-function outwardNormal(ring, isHole, dx, dz, len) {
-  const sign = (signedRingArea(ring) > 0 ? 1 : -1) * (isHole ? -1 : 1);
-  return [(sign * dz) / len, (-sign * dx) / len];
 }
 function roofBoundarySegments(shells) {
   const regions = shells.map((p) => ({
@@ -286,7 +286,13 @@ function roundedHall(feature, photoDetail) {
 /** Outer skins are separate from room data. Photo-based repeating features are approximate. */
 export function createExterior(
   data,
-  { photoDetail = false, style = {}, hall = null, special = null } = {},
+  {
+    photoDetail = false,
+    facades = photoDetail,
+    style = {},
+    hall = null,
+    special = null,
+  } = {},
 ) {
   const group = new THREE.Group();
   const shells = [];
@@ -368,13 +374,17 @@ export function createExterior(
       undersideGeos.push(underside);
     }
   }
-  const shellMesh = merged(shells, material(0xe5e4da), group);
-  const roof = merged(
-    roofGeos,
-    material(photoDetail ? 0x84979c : 0xb8c6b6),
+  const shellMesh = merged(
+    shells,
+    material(facades ? 0xeeeae0 : 0xe5e4da),
     group,
   );
-  if (roof) roof.userData.exteriorRole = "roof";
+  if (shellMesh && photoDetail) cladStone(shellMesh);
+  const roof = merged(roofGeos, material(facades ? 0x70849a : 0xb8c6b6), group);
+  if (roof) {
+    roof.userData.exteriorRole = "roof";
+    if (photoDetail) finishMembrane(roof);
+  }
   const underside = merged(
     undersideGeos,
     material(0xc5c8bf, { side: THREE.BackSide }),
@@ -384,54 +394,14 @@ export function createExterior(
     underside.name = "Elevated connections · underside";
     underside.userData.exteriorRole = "underside";
   }
-  const windows = [],
-    parapets = [];
+  const parapets = [];
+  if (facades)
+    addRibbonWindows(group, facadeBands, {
+      style,
+      detail: photoDetail,
+      customFacade,
+    });
   if (photoDetail) {
-    for (const band of facadeBands) {
-      const low = band.base,
-        high = band.top;
-      for (const polygon of band.rings) {
-        for (const [ringIndex, ring] of [
-          polygon.points,
-          ...(polygon.holes || []),
-        ].entries()) {
-          for (let i = 0; i < ring.length; i++) {
-            const a = ring[i],
-              b = ring[(i + 1) % ring.length],
-              dx = b[0] - a[0],
-              dz = b[1] - a[1],
-              len = Math.hypot(dx, dz);
-            if (len < 1.1) continue;
-            const angle = -Math.atan2(dz, dx);
-            // Standard window bands are a photo-based approximation, never a source opening.
-            const rowY = low + (high - low) * 0.56,
-              [nx, nz] = outwardNormal(ring, ringIndex > 0, dx, dz, len);
-            if (len > 4) {
-              const count = Math.floor(
-                  (len - 1.3) / (style.windowPitch || 1.55),
-                ),
-                step = (len - 1.3) / Math.max(count, 1);
-              for (let j = 0; j < count; j++) {
-                const t = (0.65 + (j + 0.5) * step) / len;
-                if (customFacade(a[0] + dx * t, a[1] + dz * t, rowY, dx, dz))
-                  continue;
-                const g = new THREE.PlaneGeometry(
-                  Math.max(0.5, step - (style.windowGap || 0.12)),
-                  Math.min(style.windowHeight || 1.38, (high - low) * 0.42),
-                );
-                g.rotateY(angle);
-                g.translate(
-                  a[0] + dx * t + nx * 0.07,
-                  rowY,
-                  a[1] + dz * t + nz * 0.07,
-                );
-                windows.push(g);
-              }
-            }
-          }
-        }
-      }
-    }
     for (const { a, b, top } of roofBoundarySegments(shellData)) {
       const dx = b[0] - a[0],
         dz = b[1] - a[1],
@@ -443,16 +413,6 @@ export function createExterior(
       parapets.push(g);
     }
   }
-  merged(
-    windows,
-    material(0x668995, {
-      metalness: 0.15,
-      roughness: 0.32,
-      side: THREE.DoubleSide,
-    }),
-    group,
-    { shadow: false },
-  );
   merged(parapets, material(0xcdd3ca), group);
   if (photoDetail) {
     const details = new THREE.Group();
@@ -515,48 +475,22 @@ export function createExterior(
         .filter((p) => inPolygon(f.center, p))
         .sort((a, b) => (b.base || 0) + b.height - (a.base || 0) - a.height)[0];
       if (!shell) continue;
-      const w = f.width / 2,
-        d = f.depth / 2,
-        r = f.rise;
-      const vertices = [
-        [-w, 0, -d],
-        [w, 0, -d],
-        [w, r, -d],
-        [-w, r, -d],
-        [-w, 0, d],
-        [w, 0, d],
-      ];
-      const faces = [
-        0, 2, 1, 0, 3, 2, 3, 4, 5, 3, 5, 2, 0, 4, 3, 1, 2, 5, 0, 1, 5, 0, 5, 4,
-      ];
-      const pos = [];
-      for (const i of faces) pos.push(...vertices[i]);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      g.computeVertexNormals();
-      g.rotateY(f.rotation);
-      g.translate(
-        f.center[0],
-        (shell.base || 0) + shell.height + 0.15,
-        f.center[1],
-      );
-      shedRoofs.push(g);
-      const glass = new THREE.PlaneGeometry(f.width - 0.25, r - 0.2);
-      glass.translate(0, r / 2, -d - 0.035);
-      glass.rotateY(f.rotation);
-      glass.translate(
-        f.center[0],
-        (shell.base || 0) + shell.height + 0.15,
-        f.center[1],
-      );
-      shedGlass.push(glass);
+      addSkylight(shedRoofs, shedGlass, f, (shell.base || 0) + shell.height);
     }
     merged(coneRoofs, material(0x7a9097, { side: THREE.DoubleSide }), details);
     merged(struts, material(0xe5e6dc), details);
-    merged(shedRoofs, material(0xb9c8c7, { side: THREE.DoubleSide }), details);
-    merged(
+    const lanterns = merged(
+      shedRoofs,
+      material(0xa6b8bf, { side: THREE.DoubleSide }),
+      details,
+    );
+    if (lanterns) {
+      lanterns.name = "Шедовые фонари";
+      lanterns.userData = { approximate: true, exteriorRole: "roof" };
+    }
+    const panels = merged(
       shedGlass,
-      material(0x71949b, {
+      material(0x497489, {
         metalness: 0.15,
         roughness: 0.35,
         side: THREE.DoubleSide,
@@ -564,6 +498,10 @@ export function createExterior(
       details,
       { shadow: false },
     );
+    if (panels) {
+      panels.name = "Остекление фонарей";
+      panels.material.userData.darkColor = 0xd6ac75;
+    }
   }
   // Delineate the complete outer profile without showing artificial gaps between floors.
   if (shellMesh) {

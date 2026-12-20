@@ -59,9 +59,8 @@ export function measuredPortraitPadding(width, height, rectangles) {
   const firstRow = ["top", "settings"].map(visible).filter(Boolean);
   const tools = visible("tools");
   const floorPicker = visible("floorPicker");
-  const toolsOnLeft = tools && tools.left < width / 2;
-  // In route mode the tools move from the right rail to a row at the upper
-  // left. The floor picker beside that row already fits within its padding.
+  const toolsOnLeft = tools && (tools.left < width / 2 || tools.width > 120);
+  // Only a very shallow gap above a sheet needs a horizontal toolbar.
   const top = toolsOnLeft ? [...firstRow, tools] : firstRow;
   const topPadding = Math.max(64, ...top.map((rect) => rect.bottom + 12));
   const right = [floorPicker, tools].filter(
@@ -74,7 +73,7 @@ export function measuredPortraitPadding(width, height, rectangles) {
     left: 16,
     top: topPadding,
     right: Math.min(
-      84,
+      tools?.width >= 90 && tools.width <= 100 ? 132 : 84,
       Math.max(16, ...right.map((rect) => width - rect.left + 12)),
     ),
     bottom: Math.max(16, ...bottom.map((rect) => height - rect.top + 12)),
@@ -140,7 +139,7 @@ export function portraitMapPadding() {
   return measuredPortraitPadding(innerWidth, innerHeight, rectangles);
 }
 
-export function landscapeMapPadding() {
+export function landscapeMapPadding(wideFloor = false) {
   const rectangles = visibleMapRectangles({
     sidebar: ".sidebar",
     dock: "#route-guidance-dock",
@@ -152,7 +151,71 @@ export function landscapeMapPadding() {
     location: "#location-pick-banner",
     route: "#route-open",
   });
-  return measuredLandscapePadding(innerWidth, innerHeight, rectangles);
+  const pad = measuredLandscapePadding(innerWidth, innerHeight, rectangles);
+  return wideFloor
+    ? widePlanPadding(innerWidth, innerHeight, pad, rectangles)
+    : pad;
+}
+
+export function widePlanPadding(
+  width,
+  height,
+  pad,
+  { sidebar, dock, location },
+) {
+  // On a rotated phone the compact campus card only occupies the upper
+  // left corner. A long plan may fit better in the strip below the card.
+  if (
+    !sidebar ||
+    dock ||
+    location ||
+    sidebar.height > 120 ||
+    sidebar.width < 110
+  )
+    return pad;
+  const under = {
+    ...pad,
+    left: Math.max(16, sidebar.left),
+    top: Math.max(pad.top, sidebar.bottom + 12),
+  };
+  const open = (p) =>
+    Math.max(0, width - p.left - p.right) *
+    Math.max(0, height - p.top - p.bottom);
+  return height - under.top - pad.bottom >= height * 0.35 &&
+    open(under) > open(pad)
+    ? under
+    : pad;
+}
+
+// Keep the full side column free. For the two wide buttons in the right
+// corners, choose the larger of the two unobstructed rectangles. This is
+// particularly important with a sidebar on a portrait tablet.
+export function measuredDesktopPadding(width, height, rectangles) {
+  const { entrance, route, ...rest } = rectangles;
+  const pad = measuredLandscapePadding(width, height, rest);
+  const corners = [entrance, route].filter(
+    (r) =>
+      r?.height > 0 &&
+      r.width > 0 &&
+      r.left > width / 2 &&
+      r.top < height &&
+      r.bottom > 0,
+  );
+  const side = {
+    ...pad,
+    right: Math.max(pad.right, ...corners.map((r) => width - r.left + 12)),
+  };
+  const middle = { ...pad };
+  for (const r of corners) {
+    if (r.bottom < height / 2) middle.top = Math.max(middle.top, r.bottom + 12);
+    else if (r.top > height / 2)
+      middle.bottom = Math.max(middle.bottom, height - r.top + 12);
+    else return side;
+  }
+  const area = (p) =>
+    Math.max(0, width - p.left - p.right) *
+    Math.max(0, height - p.top - p.bottom);
+  return area(middle) > area(side) ? middle : side;
 }
 
 export function desktopMapPadding() {
@@ -166,6 +229,7 @@ export function desktopMapPadding() {
     tools: ".map-tools",
     location: "#location-pick-banner",
     route: "#route-open",
+    entrance: "#entrance-view",
   });
-  return measuredLandscapePadding(innerWidth, innerHeight, rectangles);
+  return measuredDesktopPadding(innerWidth, innerHeight, rectangles);
 }

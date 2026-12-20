@@ -1,0 +1,309 @@
+import assert from "node:assert/strict";
+import { devices } from "playwright-core";
+import { checkControlLayout } from "./audit-control-layout.mjs";
+import { checkCategoryPins } from "./audit-campus-feedback.mjs";
+
+// Use Playwright's browser viewport, DPR, touch emulation and UA for each
+// variant. Keep covers and inner screens as separate profiles.
+const families = {
+  chromium: /^Galaxy (S[289]|Z|A|Tab S9)|^Pixel [456789]|^Pixel 10/,
+  webkit: /^iPhone (1[1-7]|X|SE \(3|Air)|^iPad (Pro|Mini|\(gen 11)/,
+};
+const actions = [
+  "mode-toggle",
+  "building-view-toggle",
+  "settings-open",
+  "next-floor-open",
+  "entrance-view",
+  "locate-open",
+  "fit",
+  "zoom-in",
+  "zoom-out",
+  "route-open",
+];
+
+async function ready(page) {
+  await page.waitForFunction(
+    () =>
+      window.__atlas?.state?.floorData?.length > 0 &&
+      !window.__atlas.scene.transition,
+  );
+  await page.evaluate(() => document.fonts.ready);
+}
+async function inspect(page, stage) {
+  await ready(page);
+  await checkControlLayout(page, stage);
+  const issues = await page.evaluate(
+    ({ actions, stage }) => {
+      const errors = [];
+      for (const id of actions) {
+        const el = document.getElementById(id);
+        if (
+          !el?.getClientRects().length ||
+          getComputedStyle(el).visibility !== "visible"
+        )
+          continue;
+        const { x, y, width: w, height: h } = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(x + w / 2, y + h / 2);
+        if (!el.contains(hit))
+          errors.push(
+            id + " behind " + (hit?.id || hit?.className || hit?.tagName),
+          );
+        if (
+          x < -0.5 ||
+          y < -0.5 ||
+          x + w > innerWidth + 0.5 ||
+          y + h > innerHeight + 0.5
+        )
+          errors.push(id + " outside");
+        if (w < 43.99 || h < 43.99) errors.push(id + " smaller than 44px");
+        if (id === "entrance-view" && innerWidth >= 360) {
+          const text = el.querySelector("span");
+          if (text && text.getBoundingClientRect().height > 22)
+            errors.push("entrance wraps despite available space");
+        }
+        if (
+          ["zoom-in", "zoom-out", "locate-open", "fit"].includes(id) &&
+          innerWidth >= 360 &&
+          x + w / 2 < innerWidth * 0.5
+        )
+          errors.push(id + " left of centre");
+      }
+      if (document.documentElement.scrollWidth > innerWidth + 1)
+        errors.push("horizontal scroll");
+      if (stage === "floor") {
+        const { scene } = window.__atlas;
+        const viewport = scene.renderer.domElement.getBoundingClientRect();
+        const { left, right, top, bottom } = scene.lastFitPadding;
+        const hull = scene.model.children.find((m) => m.userData.floorHull)
+          ?.userData.floorHull;
+        if (!hull?.length) errors.push("missing floor outline");
+        const point = scene.camera.position.clone();
+        let coverage = 0;
+        for (const [x, z] of hull || []) {
+          point.set(x, 0, z).project(scene.camera);
+          const px = ((point.x + 1) * viewport.width) / 2,
+            py = ((1 - point.y) * viewport.height) / 2;
+          const ratioX = (px - left) / (viewport.width - left - right),
+            ratioY = (py - top) / (viewport.height - top - bottom);
+          if (
+            !(
+              ratioX >= -0.01 &&
+              ratioX <= 1.01 &&
+              ratioY >= -0.01 &&
+              ratioY <= 1.01 &&
+              Math.abs(point.z) < 1
+            )
+          ) {
+            errors.push("a wing falls outside the visible map");
+            break;
+          }
+          coverage = Math.max(
+            coverage,
+            Math.abs(2 * ratioX - 1),
+            Math.abs(2 * ratioY - 1),
+          );
+        }
+        if (coverage < 0.76) errors.push("whole floor is too small");
+        for (const mark of document.querySelectorAll(
+          ".map-label.wing-number",
+        )) {
+          if (!mark.getClientRects().length) continue;
+          const r = mark.getBoundingClientRect();
+          if (
+            // A fractional transform can turn 44px into 43.9999847px.
+            mark.offsetWidth < 44 ||
+            mark.offsetHeight < 44 ||
+            r.width < 43.99 ||
+            r.height < 43.99 ||
+            !mark.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            )
+          )
+            errors.push(
+              `wing label ${mark.textContent} cannot be tapped (${r.width} × ${r.height})`,
+            );
+        }
+      }
+      if (stage === "room" || stage === "rotated" || stage === "restored") {
+        const { state, scene } = window.__atlas;
+        const room = state.selected;
+        const rect = scene.renderer.domElement.getBoundingClientRect();
+        const loc = scene.camera.position
+          .clone()
+          .set(room.center[0], 0.25, room.center[1])
+          .project(scene.camera);
+        const hit = document.elementFromPoint(
+          ((loc.x + 1) * rect.width) / 2 + rect.x,
+          ((1 - loc.y) * rect.height) / 2 + rect.y,
+        );
+        if (
+          !hit ||
+          Math.abs(loc.z) >= 1 ||
+          hit.closest(
+            ".sidebar,.map-top,.map-tools,#next-floor-open,#route-open,.floor-rail,.orientation,#place-map-bar,.topbar>button",
+          )
+        )
+          errors.push("selection obscured: " + room.label);
+      }
+      return errors;
+    },
+    { actions, stage },
+  );
+  assert.deepEqual(issues, [], stage + " " + issues.join(", "));
+}
+async function throughProfile(page, url, name, theme, check) {
+  const open = async (hash) => {
+    // Opening the next deep link changes the hash first. The app reloads
+    // the document, so readiness belongs to that new document only.
+    await Promise.all([
+      page.waitForEvent("domcontentloaded"),
+      page.goto(url + "#" + hash),
+    ]);
+    await ready(page);
+  };
+  const tap = (selector) => page.locator(selector).first().tap();
+  await page.addInitScript((theme) => {
+    if (!location.protocol.startsWith("http")) return;
+    localStorage.setItem(
+      "atlas:next:atlas:settings",
+      JSON.stringify({ theme, animations: false, quality: "balanced" }),
+    );
+  }, theme);
+  await page.clock.setFixedTime(new Date("2026-12-19T13:00:00+03:00"));
+  await open("campus=s-20&projection=building&view=overview");
+  await page.waitForFunction(
+    () =>
+      window.__atlas.state.mode === "overview" &&
+      window.__atlas.state.campus.id === "s-20",
+  );
+  await check("building");
+  const rotate = [
+    "Pixel 10 Pro XL",
+    "Galaxy S24",
+    "Galaxy Z Fold 7 Cover",
+    "iPhone 17 Pro Max",
+    "iPhone Air",
+    "iPad Pro 11",
+  ].includes(name);
+  if (rotate) {
+    await tap("#zoom-in");
+    await tap("#zoom-out");
+    await ready(page);
+    assert.equal(
+      await page.evaluate(() => window.__atlas.scene.manualCamera),
+      false,
+      "opposite taps must restore automatic framing",
+    );
+    await page.setViewportSize(devices[name + " landscape"].viewport);
+    await page.waitForFunction(
+      () => window.__atlas.scene.viewportWidth === innerWidth,
+    );
+    await check("rotated building");
+    const distance = () =>
+      page.evaluate(() => window.__atlas.scene.cameraViewDistance());
+    const automatic = await distance();
+    await tap("#fit");
+    await ready(page);
+    assert.ok(
+      Math.abs(automatic / (await distance()) - 1) < 0.02,
+      "rotation should fit the same building as the full view button",
+    );
+    await page.setViewportSize(devices[name].viewport);
+    await page.waitForFunction(
+      () => window.__atlas.scene.viewportWidth === innerWidth,
+    );
+  }
+  await open("campus=v-78&view=floor&floor=v-78-floor2&projection=3d");
+  await page.waitForFunction(
+    () => window.__atlas.state.floor?.id === "v-78-floor2",
+  );
+  await check("floor");
+  await open(
+    "campus=v-78&view=floor&floor=v-78-floor2&projection=3d&room=v-78--floor-2--9yb",
+  );
+  await page.waitForFunction(
+    () => window.__atlas.state.selected?.id === "v-78--floor-2--9yb",
+  );
+  await check("room");
+  if (rotate) {
+    for (const [stage, key] of [
+      ["rotated", name + " landscape"],
+      ["restored", name],
+    ]) {
+      await page.setViewportSize(devices[key].viewport);
+      await page.waitForFunction(
+        () => window.__atlas.scene.host.clientWidth === innerWidth,
+      );
+      await check(stage);
+    }
+  }
+  await open("campus=v-78&view=floor&floor=v-78-floor2&projection=2d");
+  await page.waitForFunction(
+    () => window.__atlas.scene.plan && !window.__atlas.state.selected,
+  );
+  if (
+    (await page.locator("#sheet-toggle").isVisible()) &&
+    !(await page.locator("#search").isVisible())
+  )
+    await tap("#sheet-toggle");
+  await tap("#search");
+  await page.fill("#search", "еда");
+  await page.waitForSelector("#results .nearby-map");
+  await check("search");
+  await tap("#results .nearby-map");
+  await page.waitForSelector("#place-map-bar");
+  await check("pins");
+  await checkCategoryPins(page, "v-78", "cafeteria", name + " food");
+  await tap("#place-map-clear");
+  await tap("#route-open");
+  await tap("#route-pick-origin");
+  await page.waitForSelector("#location-pick-banner");
+  await check("pick");
+}
+
+export async function checkDeviceProfiles(browser, engine, url) {
+  const profiles = Object.entries(devices).filter(
+    ([name, d]) =>
+      d.defaultBrowserType === engine && families[engine]?.test(name),
+  );
+  assert.ok(profiles.length > 0, "No mobile profiles available for " + engine);
+  let count = 0;
+  const failures = [];
+  for (const [name, profile] of profiles) {
+    const theme = engine === "chromium" ? "dark" : "light";
+    const page = await browser.newPage({
+      ...profile,
+      reducedMotion: "reduce",
+      colorScheme: theme,
+    });
+    const jsErrors = [];
+    let stage = "initial";
+    page.on("pageerror", (err) => jsErrors.push(err.message));
+    page.setDefaultTimeout(15000);
+    try {
+      await throughProfile(page, url, name, theme, async (label) => {
+        stage = label;
+        await inspect(page, label);
+        count++;
+      });
+      assert.deepEqual(jsErrors, [], "Script errors: " + jsErrors.join(", "));
+      console.log("PASS", name, profile.viewport);
+    } catch (error) {
+      console.error("FAIL", name, stage, error.message);
+      failures.push(name + " " + stage);
+    } finally {
+      await page.close();
+    }
+  }
+  console.log(
+    engine,
+    profiles.length,
+    "profile/orientation pairs,",
+    count,
+    "checks,",
+    failures.length,
+    "failures",
+  );
+  assert.deepEqual(failures, []);
+}

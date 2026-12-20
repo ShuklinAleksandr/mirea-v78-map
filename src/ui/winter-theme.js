@@ -224,8 +224,8 @@ export function bindWinterTheme() {
       if (deposit.delay <= 0) {
         deposit.piles.push({
           position: Math.random(),
-          width: between(24, 48),
-          height: between(6, 10),
+          width: between(39, 73),
+          height: between(5.5, 9.5),
           peak: between(0.28, 0.72),
           duration: between(1.6, 3.2),
           age: 0,
@@ -245,31 +245,86 @@ export function bindWinterTheme() {
     return { x, span, y: ledge.y, depth: pile.height * progress };
   }
 
-  function drawPile(ledge, pile) {
-    const { x, y, span, depth } = measurePile(ledge, pile);
-    if (depth < 0.35) return;
-    const peak = x + span * pile.peak;
+  // Combine deposits into a single silhouette so growing drifts merge
+  // without dark outlines crossing the snow. The small ripples stay fixed
+  // relative to the ledge, even when the map or sheet moves underneath.
+  function drawSnowLip(ledge, dt) {
+    const piles = advanceDeposits(ledge, dt);
+    if (!piles.length) return;
+    const deposit = deposits.get(ledge.panel);
+    const settled = piles.every((pile) => pile.age >= pile.duration);
+    const steps = Math.ceil(ledge.length / (economy ? 2 : 1.25));
+    if (
+      !deposit.profile ||
+      deposit.length !== ledge.length ||
+      !deposit.settled ||
+      !settled
+    ) {
+      const profile = new Float32Array(steps + 1);
+      const dx = ledge.length / steps;
+      for (const pile of piles) {
+        const { x, span, depth } = measurePile(ledge, pile);
+        const start = x - ledge.x;
+        for (
+          let i = Math.ceil(start / dx);
+          i <= Math.min(steps, Math.floor((start + span) / dx));
+          i++
+        ) {
+          const t = (i * dx - start) / span;
+          const u = t < pile.peak ? t / pile.peak : (1 - t) / (1 - pile.peak);
+          const dome = u * u * (3 - 2 * u);
+          const grain =
+            0.93 +
+            0.07 * Math.sin(16 * t + pile.position * 8) +
+            0.038 * Math.sin(35 * t);
+          const height =
+            depth *
+            (0.53 * Math.sin(Math.PI * t) ** 0.68 + 0.47 * dome) *
+            grain;
+          profile[i] = Math.max(profile[i], height);
+        }
+      }
+      deposit.profile = profile;
+      deposit.length = ledge.length;
+      deposit.settled = settled;
+    }
+    const { profile } = deposit;
+    const { x, y, length } = ledge;
+    context.save();
+    const gradient = context.createLinearGradient(0, y - 7, 0, y + 1.25);
+    gradient.addColorStop(0, dark ? "#eef8ff" : "#ffffff");
+    gradient.addColorStop(0.58, dark ? "#ddecff" : "#f6fcff");
+    gradient.addColorStop(1, dark ? "#94b4d7" : "#b3cde4");
+    context.fillStyle = gradient;
+    context.strokeStyle = dark ? "#e8f6ffcc" : "#ffffffed";
+    context.lineWidth = 0.8;
+    context.lineJoin = "round";
     context.beginPath();
-    context.moveTo(x, y);
-    context.bezierCurveTo(
-      x + span * 0.17,
-      y,
-      peak - span * 0.2,
-      y - depth,
-      peak,
-      y - depth,
-    );
-    context.bezierCurveTo(
-      peak + span * 0.22,
-      y - depth,
-      x + span * 0.78,
-      y,
-      x + span,
-      y,
-    );
-    context.quadraticCurveTo(x + span * 0.54, y + depth * 0.36, x, y);
-    context.stroke();
+    for (let i = 0; i < steps; i++) {
+      if (profile[i] < 0.24) continue;
+      const start = i;
+      context.moveTo(x + (i * length) / steps, y);
+      while (i < steps && profile[i] >= 0.24) {
+        context.lineTo(x + (i * length) / steps, y - profile[i]);
+        i++;
+      }
+      context.lineTo(x + (i * length) / steps, y);
+      context.quadraticCurveTo(
+        x + ((start + i) * length) / (2 * steps),
+        y + 1.65,
+        x + (start * length) / steps,
+        y,
+      );
+    }
+    if (!economy) {
+      context.shadowColor = dark ? "#08203b9c" : "#51749a6b";
+      context.shadowOffsetY = 1;
+      context.shadowBlur = 2;
+    }
     context.fill();
+    context.shadowColor = "transparent";
+    context.stroke();
+    context.restore();
   }
 
   function dot(x, y, radius) {
@@ -330,8 +385,7 @@ export function bindWinterTheme() {
     // Keep the text and controls on these panels clear of the ambient flakes.
     for (const { rect } of ledges)
       context.clearRect(rect.left, rect.top + 7, rect.width, rect.height);
-    for (const ledge of ledges)
-      for (const pile of advanceDeposits(ledge, elapsed)) drawPile(ledge, pile);
+    for (const ledge of ledges) drawSnowLip(ledge, elapsed);
 
     for (const particle of fallingSnow) {
       particle.x += particle.vx * dt;

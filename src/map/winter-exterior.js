@@ -91,6 +91,7 @@ function buildSnowbanks() {
   material.userData.darkColor = 0xb9cce1;
   const banks = new THREE.Mesh(geometry, material);
   banks.name = "Сугробы по краям прохода";
+  banks.userData.snowSurface = true;
   banks.receiveShadow = true;
   return banks;
 }

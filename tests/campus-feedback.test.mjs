@@ -11,7 +11,7 @@ import {
   placeLocation,
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
-import { fourthFloorWings } from "../src/map/physical-floor.js";
+import { fourthFloorWings, planWings } from "../src/map/physical-floor.js";
 import { groupPlacePins, placeBounds } from "../src/map/place-pins.js";
 import { createV86Exterior } from "../src/map/vernadsky86.js";
 import { createV86Interior } from "../src/map/vernadsky86-interior.js";
@@ -51,6 +51,32 @@ test("photographed signs add searchable V-86 aliases and descriptions without re
   }
   assert.equal(records.find((r) => r.id.endsWith("--2np")).label, "Туалет М");
   assert.equal(findPlaces(display, { query: "туалет" }).length, 14);
+});
+
+test("whole-plan buttons use the correct physical storey of every wing, including mixed plans", () => {
+  for (const campus of read("manifest").campuses) {
+    for (const meta of campus.floors) {
+      const source = read(`campuses/${campus.id}/${meta.id}`);
+      const levels = meta.buildingLevels;
+      const wings = planWings({ ...source, ...meta });
+      const names = Object.keys(levels);
+      assert.deepEqual(
+        wings.map((item) => item.sourceWing).sort(),
+        names.length > 1 ? names.sort() : [],
+        meta.id,
+      );
+      for (const { sourcePlanId, sourceWing, center, level } of wings) {
+        assert.equal(sourcePlanId, meta.id);
+        assert.equal(level, levels[sourceWing]);
+        const areas = source.polygons.filter((p) => p.building === sourceWing);
+        for (const axis of [0, 1]) {
+          const coords = areas.map((p) => p.center[axis]);
+          assert.ok(center[axis] >= Math.min(...coords));
+          assert.ok(center[axis] <= Math.max(...coords));
+        }
+      }
+    }
+  }
 });
 
 test("V-78 fourth floor displays only exclusive fourth-floor wings and keeps the original routing plans intact", () => {
@@ -171,6 +197,16 @@ test("V-86 furnishings respect the selected floor and remain separate from navig
       Boolean(group.getObjectByName("В-86 · внутренний двор")),
       level === 1,
     );
+    const winter = group.getObjectByName("Новогоднее оформление холла");
+    if (level <= 1) {
+      assert.equal(winter.userData.groundsSeason, "winter");
+      assert.equal(winter.visible, false);
+      assert.equal(
+        winter.getObjectByName("cone-stone").count,
+        level === 1 ? 10 : 5,
+      );
+      assert.ok(group.getObjectByName("Тени у пола").count > 0);
+    } else assert.equal(winter, undefined);
     assert.equal(JSON.stringify(floor), before);
   }
   assert.equal(createV86Interior(plan("v-78", 1)), null);

@@ -1,6 +1,11 @@
 // Display annotations only. Coordinates, source labels and route node IDs
 // are retained so existing shared links and route calculations stay valid.
 const observations = {
+  "v-86--floor-3--2r3": {
+    kind: "cafeteria",
+    description:
+      "В зале круглые столики и длинные мягкие скамьи вдоль стен. Проход из коридора к столовой на плане не отмечен.",
+  },
   "v-86--floor-3--2ni": {
     kind: "entrance",
     description:

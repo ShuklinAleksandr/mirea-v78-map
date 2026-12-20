@@ -1,4 +1,12 @@
 import {
+  buildingLabel,
+  physicalLabel,
+  planLabel,
+} from "./data/wayfinding-labels.js";
+import { entryForPart } from "./data/numbered-rooms.js";
+import { vendingStops } from "./data/vending.js";
+import { campusArrivals } from "./data/campus-arrivals.js";
+import {
   resolveSavedMapPlace,
   resolveSavedRoutePlace,
 } from "./data/saved-map-place.js";
@@ -42,6 +50,8 @@ import { bindCleanMap } from "./ui/clean-map.js";
 import { bindMapHud } from "./ui/map-hud.js";
 import { bindMapViewSwitch } from "./ui/map-view-switch.js";
 import "./ui/map-view-switch.css";
+import { bindMapTools } from "./ui/map-tools.js";
+import "./ui/map-tools.css";
 import { bindDesktopNavigation } from "./ui/desktop.js";
 import { isCurrentUserLocation } from "./data/user-location.js";
 import { resolveRoom, geometryEvidence } from "./data/utils.js";
@@ -60,7 +70,11 @@ import {
 } from "./map/stairs.js";
 import { AtlasScene } from "./map/scene.js";
 import { getHallAdjacencyView } from "./map/hall-adjacency.js";
-import { entranceHint } from "./data/entrance-hints.js";
+import {
+  entranceHint,
+  facilityDestinations,
+  isClinicAnnex,
+} from "./data/entrance-hints.js";
 import { pickLocationSurface } from "./map/location-view.js";
 import { getBuildingFloorView } from "./map/building-view.js";
 import {
@@ -106,6 +120,26 @@ const searchUI = bindSearch({
   navigateRoom,
   floorName,
   onShowMap: (places, category) => scene.placeMap.show(places, category),
+  onShowArea: ({ level, bounds, label, direction }) => {
+    userPosition?.cancelPicking();
+    userPosition?.pauseFollowing();
+    routes?.pauseGuidance?.();
+    state.building = null;
+    revealMap();
+    if (
+      chooseFloor(`${state.campus.id}-floor${level}`, {
+        fit: false,
+        showNeighbors: true,
+      })
+    ) {
+      scene.fit(bounds, true, roomPadding(), {
+        direction:
+          direction ??
+          (state.campus.id === "mp-1" ? [0, 1.9, -1] : [0, 1.9, 1]),
+      });
+      toast(label + " · Примерная зона");
+    }
+  },
   onOpen: () => {
     scene?.placeMap?.clear();
     dismissRoom();
@@ -133,6 +167,7 @@ try {
       state.locationTracking?.enabled && state.locationTracking.following,
     shouldFollowRouteLine: () => state.routeSnapEnabled,
     getRouteLocationMatch: (location) => routes?.routeLocationMatch(location),
+    getWideFloorPadding: () => roomPadding(true),
     getResizePadding: () =>
       routes?.getRoute() ? routes.getViewportPadding() : roomPadding(),
     onMapInteraction: () => {
@@ -310,6 +345,11 @@ if (scene) {
     },
   });
   mapHud = bindMapHud(() => scene.invalidate());
+  bindMapTools(() => {
+    scene.invalidate();
+    if (scene.placeMap?.active && !scene.manualCamera) scene.placeMap.fit();
+    else scene.refreshAutomaticFrame?.();
+  });
 }
 function showError(message, e) {
   console.error(e);
@@ -381,10 +421,12 @@ function refreshLocationFloorContext() {
   floorContextOwner = "location";
   applyFloorContext(context, "location");
 }
+const cutawayHint = "Отдалите карту, чтобы увидеть здание";
+let cutawayHintShown = false;
 function refreshCampusCutaway() {
   // Compare settled views. The final frames of an eased zoom are separated
   // by a fraction of a pixel, even after a large change in scale.
-  if (!scene || state.campus?.id !== "v-86" || scene.transition) return;
+  if (!scene || !campusArrivals[state.campus?.id] || scene.transition) return;
   const span = scene.cameraViewDistance() * scene.cameraHalfFovTangent() * 2;
   const previous = state.zoomSpan;
   state.zoomSpan = span;
@@ -408,7 +450,10 @@ function refreshCampusCutaway() {
     if (scene.controls.getPolarAngle() > 1.12) return;
     if (openInterior({ returning: true })) {
       state.cutawayFloor = state.floor;
-      toast("Открыт план. Отдалите карту, чтобы увидеть здание.");
+      if (!cutawayHintShown) {
+        toast(cutawayHint);
+        cutawayHintShown = true;
+      }
     }
   } else if (
     state.mode === "floor" &&
@@ -416,6 +461,7 @@ function refreshCampusCutaway() {
     span > threshold * 1.65 &&
     span - previous > 0.05
   ) {
+    if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
     overview({ perspective: true, keepCamera: true });
   }
 }
@@ -450,7 +496,9 @@ function refreshCameraFloorContext() {
   lastCameraFloorProbe = { floor, point, context: state.floorContext };
 }
 function floorName(f, building = state.building) {
-  return building ? `${floorPhysical(f, building)} этаж` : `Уровень ${f.level}`;
+  return building
+    ? physicalLabel(floorPhysical(f, building))
+    : planLabel(f, true);
 }
 function availableFloors() {
   if (!state.building) return state.campus.floors;
@@ -477,7 +525,7 @@ function renderFloors() {
       .reverse()
       .map(
         (f) =>
-          `<button data-rail-floor="${escape(f.id)}" aria-label="${railBuilding ? "Этаж" : "Уровень плана"} ${floorPhysical(f, railBuilding)}${railBuilding ? ` корпуса ${escape(railBuilding)}` : ""}" aria-pressed="${state.floor?.id === f.id}" class="${state.floor?.id === f.id ? "active" : ""}">${floorPhysical(f, railBuilding)}</button>`,
+          `<button data-rail-floor="${escape(f.id)}" aria-label="${railBuilding ? "Этаж" : "Уровень плана"} ${floorPhysical(f, railBuilding)}${railBuilding ? ` ${escape(buildingLabel(railBuilding, "of"))}` : ""}" aria-pressed="${state.floor?.id === f.id}" class="${state.floor?.id === f.id ? "active" : ""}">${floorPhysical(f, railBuilding)}</button>`,
       )
       .join("");
   for (const button of $("#floor-rail").querySelectorAll("button"))
@@ -503,8 +551,8 @@ function renderFloors() {
     picker.hidden = state.mode !== "floor";
     const number = floorPhysical(state.floor || {}, railBuilding);
     const description = railBuilding
-      ? `Корпус ${railBuilding} · ${number} этаж`
-      : `Уровень плана ${state.floor?.level ?? ""}`;
+      ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
+      : planLabel(state.floor);
     picker.innerHTML = `${icon("layers", 18)}<span class="floor-picker-number" aria-hidden="true">${number === -1 ? "Ц" : (number ?? "—")}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
     picker.setAttribute("aria-label", `Выбрать этаж. ${description}`);
     picker.title = description;
@@ -524,13 +572,16 @@ function renderFloorOptions(railBuilding) {
   selector.innerHTML =
     '<option value="">Все корпуса</option>' +
     buildings
-      .map((name) => `<option value="${escape(name)}">${escape(name)}</option>`)
+      .map(
+        (name) =>
+          `<option value="${escape(name)}">${escape(name === "Основной" ? "Главный корпус" : name)}</option>`,
+      )
       .join("");
   selector.value = railBuilding || "";
   const list = $("#next-floor-list");
   function show(wing) {
     $("#next-floor-title").textContent = wing
-      ? `Корпус ${wing} · этажи`
+      ? `${buildingLabel(wing)} · этажи`
       : "Уровни карты";
     $("#next-floor-rooms").hidden = !wing;
     $("#floor-entry-tip").hidden = !(
@@ -545,7 +596,7 @@ function renderFloorOptions(railBuilding) {
         const current =
           state.floor?.id === f.id && (!wing || wing === railBuilding);
         const floorLabel = level === -1 ? "Цоколь" : `${level} этаж`;
-        const heading = wing ? floorLabel : `Уровень плана ${f.level}`;
+        const heading = wing ? floorLabel : planLabel(f);
         const byLevel = new Map();
         for (const [building, number] of Object.entries(
           f.buildingLevels || {},
@@ -566,14 +617,19 @@ function renderFloorOptions(railBuilding) {
           ? state.campus.id === "v-78" && wing === "А" && level === 2
             ? "Главный вход"
             : ""
-          : wings;
+          : heading === floorLabel
+            ? [...byLevel.values()]
+                .flat()
+                .map((x) => (x === "Основной" ? "Главный корпус" : x))
+                .join(", ")
+            : wings;
         // Compact plans hide the description, leaving only an aria-hidden
         // number. Preserve every visible word across both layouts.
         const spoken = [heading, hint, current && "На экране"]
           .filter(Boolean)
           .join(" ");
         const aria = wing
-          ? ` aria-label="${escape(spoken)} · корпус ${escape(wing)}"`
+          ? ` aria-label="${escape(spoken)} · ${escape(buildingLabel(wing, "inline"))}"`
           : "";
         return `<button type="button" data-next-floor="${escape(f.id)}"${aria} aria-pressed="${current}"><span aria-hidden="true" class="floor-option-number">${level === -1 ? "Ц" : level}</span> <span class="floor-option-description">${heading}${hint ? ` <small>${escape(hint)}</small>` : ""}</span>${current ? ' <small class="floor-current">На экране</small>' : ""}</button>`;
       })
@@ -604,7 +660,9 @@ function updateUI() {
     !scene.locationPicking
   )
     userPosition?.cancelPicking();
-  const building = state.building ? `Корпус ${state.building}` : "Все корпуса";
+  const building = state.building
+    ? buildingLabel(state.building)
+    : "Все корпуса";
   $(".map-shell").dataset.mode = state.mode;
   $("#breadcrumb").innerHTML =
     `${escape(state.campus.title)} <span>/</span> ${escape(building)}${state.mode === "floor" ? ` <span>/</span> ${floorName(state.floor)}` : ""}`;
@@ -650,12 +708,22 @@ function updateUI() {
       : "Масштаб источника: метры · высоты приблизительны";
 
   const approach = $("#entrance-view");
+  const arrival = campusArrivals[state.campus.id];
   approach.hidden =
-    state.campus.id !== "v-86" ||
+    !arrival ||
+    scene.plan ||
+    !!scene.locationPicking ||
+    !!scene.placeMap?.active ||
     state.mode !== "overview" ||
     !!routes?.getRoute();
+  approach.toggleAttribute(
+    "data-enter",
+    !!scene.streetApproach && !approach.hidden,
+  );
   if (!approach.hidden) {
-    const title = scene.streetApproach ? "Войти в холл" : "Главный вход";
+    const title = scene.streetApproach
+      ? (arrival.insideLabel ?? "Войти в холл")
+      : (arrival.streetLabel ?? "Главный вход");
     approach.innerHTML =
       icon(scene.streetApproach ? "entrance" : "pin", 18) +
       `<span>${title}</span>`;
@@ -679,7 +747,9 @@ function updateUI() {
 function renderFocusedFloorStatus() {
   const selectedLocation = placeLocation(state.selected, state.floor);
   const focusBuilding = floorContextBuilding();
-  const building = state.building ? `Корпус ${state.building}` : "Все корпуса";
+  const building = state.building
+    ? buildingLabel(state.building)
+    : "Все корпуса";
   const focusLocation = focusBuilding
     ? placeLocation({ building: focusBuilding }, state.floor)
     : selectedLocation;
@@ -688,17 +758,17 @@ function renderFocusedFloorStatus() {
       ? focusBuilding
         ? focusLocation.physicalLevel == null
           ? focusLocation.summary
-          : `${focusLocation.physicalLevel === -1 ? "Цоколь" : `${focusLocation.physicalLevel} этаж`} · корпус ${focusBuilding}`
-        : focusLocation.physicalLevel != null
-          ? `${focusLocation.physicalLevel} этаж · корпус уточняется`
-          : `Уровень плана ${state.floor.level}`
+          : `${focusLocation.physicalLevel === -1 ? "Цоколь" : `${focusLocation.physicalLevel} этаж`} · ${buildingLabel(focusBuilding, "inline")}`
+        : state.selected && focusLocation.physicalLevel != null
+          ? focusLocation.summary
+          : planLabel(state.floor)
       : state.building
         ? building
         : "Обзор кампуса";
   $("#focus-floor-status").innerHTML =
     `${icon("layers", 16)}<span>${escape(level)}</span>`;
   if (state.mode === "floor" && focusBuilding) {
-    const focusedBuilding = `Корпус ${focusBuilding}`;
+    const focusedBuilding = buildingLabel(focusBuilding);
     const focusedFloor = floorName(state.floor, focusBuilding);
     $("#breadcrumb").innerHTML =
       `${escape(state.campus.title)} <span>/</span> ${escape(focusedBuilding)} <span>/</span> ${focusedFloor}`;
@@ -729,7 +799,9 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.floorData = floors;
     state.zoomSpan = null;
     state.search = withConfirmedStairSearch(
-      state.searchCatalog.filter((item) => item.campusId === id),
+      facilityDestinations(
+        state.searchCatalog.filter((item) => item.campusId === id),
+      ),
       floors,
     );
     state.building = null;
@@ -837,6 +909,7 @@ function chooseFloor(
   if (preserveViewport && !keepCamera) scene.keepFloorViewport();
   if (keepPicking) scene.setLocationPicking(true);
   updateUI();
+  if (fit && !preserveViewport && !keepCamera) scene.refreshAutomaticFrame?.();
   saveView();
   return true;
 }
@@ -912,10 +985,11 @@ function dismissRoom() {
     saveView();
   }
 }
-function roomPadding() {
+function roomPadding(wideFloor = false) {
   if (document.body?.dataset.cleanMap === "true")
     return { top: 64, bottom: 16, left: 16, right: 16 };
-  if (viewportLayout() === "landscape") return landscapeMapPadding();
+  if (viewportLayout() === "landscape")
+    return landscapeMapPadding(wideFloor === true);
   if (viewportLayout() === "portrait") return portraitMapPadding();
   return desktopMapPadding();
 }
@@ -927,6 +1001,7 @@ const kindNames = {
   corridor: "Коридор",
   entrance: "Вход",
   cafeteria: "Еда",
+  vending: "Еда и напитки",
   medical: "Медпункт",
   cloakroom: "Гардероб",
   unknown: "Назначение не уточнено",
@@ -976,7 +1051,9 @@ function stairTargetsFor(room) {
               : "Продолжение лестницы",
         label:
           physical != null
-            ? `${physical === -1 ? "Цоколь" : `${physical} этаж`}${targetLocation.building ? ` корпуса ${targetLocation.building}` : " · корпус уточняется"}`
+            ? targetLocation.building
+              ? `${physicalLabel(physical)} ${buildingLabel(targetLocation.building, "of")}`
+              : targetLocation.summary
             : Number.isFinite(targetFloor?.level)
               ? `Уровень ${targetFloor.level} плана`
               : "Этаж пока недоступен",
@@ -1094,20 +1171,30 @@ function selectRoom(room, focus = true) {
     actions.className = "room-actions";
     const displayOnly =
       room.routingStatus === "display-only-no-source-transition";
+    const entry = entryForPart(indexed, state.search);
     const canRoute =
       campusHasRoutes(state.campus.id) &&
-      hasRouteEndpoint(indexed, searchRecord, state.floor);
+      hasRouteEndpoint(entry || indexed, entry || searchRecord, state.floor);
     actions.innerHTML =
       (displayOnly ? "" : '<button id="room-from">Я здесь</button>') +
       (canRoute
-        ? '<button id="room-to">Маршрут сюда</button>'
+        ? `<button id="room-to">${entry ? "К двери " + escape(entry.label) : "Маршрут сюда"}</button>`
         : `<small>${campusHasRoutes(state.campus.id) ? "У объекта нет подтверждённой точки маршрута." : "Для этой площадки доступны поэтажные схемы и поиск."}</small>`);
     card.querySelector(".room-location").after(actions);
     const utilities = document.createElement("div");
     utilities.className = "room-utilities";
     utilities.innerHTML = `<button id="room-favorite">${icon("star", 16)}${readSaved("favorites", []).includes(indexed.id) ? "В избранном" : "В избранное"}</button><button id="room-share">${icon("share", 16)}Поделиться</button>`;
     actions.after(utilities);
-    const entrance = isNextInterface() ? entranceHint(indexed) : null;
+    const entrance = entry
+      ? {
+          label: "Общий номер на плане",
+          note: "У соседней части с тем же номером есть дверь из коридора. Маршрут закончится у неё. Проход внутри не отмечен.",
+          viaRoomId: entry.id,
+          viaLabel: "дверь на плане",
+        }
+      : isNextInterface() || isClinicAnnex(indexed)
+        ? entranceHint(indexed)
+        : null;
     if (entrance) {
       const hint = document.createElement("div");
       hint.className = "entrance-hint";
@@ -1143,7 +1230,7 @@ function selectRoom(room, focus = true) {
         const focusOrigin =
           viewportLayout() === "desktop" ||
           !campusEntrance(state.campus.id, state.search);
-        routes.setEndpoint("to", indexed, {
+        routes.setEndpoint("to", entry || indexed, {
           open: !hasOrigin,
           focus: focusOrigin,
         });
@@ -1217,7 +1304,7 @@ $(".brand").onclick = (e) => {
 };
 $("#fit").onclick = () => {
   if (scene.placeMap?.active) return scene.placeMap.fit();
-  if (state.mode === "overview" && state.campus.id === "v-86") {
+  if (state.mode === "overview" && !scene.plan && !routes?.getRoute()) {
     scene.setOverview(state.building);
     updateUI();
     return;
@@ -1231,22 +1318,31 @@ $("#fit").onclick = () => {
   );
 };
 $("#zoom-in").onclick = () => scene.zoom(0.75);
-$("#zoom-out").onclick = () => scene.zoom(1.33);
+$("#zoom-out").onclick = () => scene.zoom(1 / 0.75);
 $("#labels").onchange = () => {
   scene.labelsOn = $("#labels").checked;
   scene.invalidate();
 };
 $("#facades").onchange = () => {
   scene.facadesOn = $("#facades").checked;
-  if (state.mode === "overview")
+  if (state.mode === "overview") {
+    const street = scene.streetApproach;
     scene.setOverview(state.building, { fit: false });
+    scene.streetApproach = street;
+    updateUI();
+  }
 };
 $("#entrance-view").onclick = () => {
   if (!scene.streetApproach) return $("#street-view").click();
   state.building = null;
-  if (!chooseFloor("v-86-floor1", { fit: false, showNeighbors: true })) return;
-  scene.fit([-11.5, 50, 14.5, 69], true, roomPadding(), {
-    direction: [0, 1.7, 1],
+  const arrival = campusArrivals[state.campus.id];
+  if (
+    !arrival ||
+    !chooseFloor(arrival.floorId, { fit: false, showNeighbors: true })
+  )
+    return;
+  scene.fit(arrival.inside, true, roomPadding(), {
+    direction: [0, 1.7, arrival.direction[2]],
   });
   $("#viewport").focus({ preventScroll: true });
 };
@@ -1255,7 +1351,7 @@ $("#street-view").onclick = () => {
   updateUI();
   saveView();
 };
-$("#aerial-view").onclick = () => scene.fit();
+$("#aerial-view").onclick = () => $("#fit").click();
 function openInterior({ returning = false } = {}) {
   if (state.mode === "floor" && state.floor) return true;
   const previous = returning && state.interiorReturnView;
@@ -1370,7 +1466,7 @@ async function boot() {
       special,
     } = data;
     state.manifest = manifest;
-    state.searchCatalog = data.search.map((place) =>
+    state.searchCatalog = [...data.search, ...vendingStops].map((place) =>
       presentPlaceIdentity(presentStairIdentity(place)),
     );
     state.photos = Array.isArray(photos)

@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { AtlasScene } from "../src/map/scene.js";
-import { detailLabelVisibleAtScale } from "../src/map/room-labels.js";
+import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
+import {
+  detailLabelVisibleAtScale,
+  roomFocusBounds,
+} from "../src/map/room-labels.js";
 import { createStaircase, getMapStairMarkers } from "../src/map/stairs.js";
 
 test("a neighboring building keeps its room labels while another building is selected", () => {
@@ -30,6 +34,25 @@ test("a neighboring building keeps its room labels while another building is sel
   });
   try {
     view.setFloor(floor, "А", { fit: false });
+    const hall = getHallAdjacencyView(floor).polygons.filter(
+      (p) => p.sourcePolygonId === "v-78-floor2-area-6",
+    );
+    assert.ok(hall.length > 1);
+    assert.equal(
+      view.roomLabels.filter((p) => p.text === "Главный холл").length,
+      1,
+    );
+    const faces = view.pickables
+      .flatMap((o) => o.userData.faceRooms || [])
+      .filter((p) => p.sourcePolygonId === hall[0].id);
+    assert.ok(faces.length >= hall.length);
+    assert.ok(faces.every((p) => p.id === hall[0].id));
+    view.selectRoom(hall.at(-1), { focus: false });
+    assert.equal(view.selectedId, hall[0].id);
+    assert.equal(
+      view.selection.children.filter((o) => o.isLine).length,
+      hall.length,
+    );
     for (const text of ["А-203", "Г-310"]) {
       const label = view.roomLabels.find((item) => item.text === text);
       assert.ok(label?.roomRadius, `${text} has a fitted indoor badge`);
@@ -234,6 +257,10 @@ test("detail scale hysteresis keeps room and stair names stable around zoom thre
   assert.equal(detailLabelVisibleAtScale(false, 0.296, "room-number"), false);
   assert.equal(detailLabelVisibleAtScale(true, 0.296, "room-number"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.31, "room-number"), false);
+  assert.equal(detailLabelVisibleAtScale(false, 0.04, "detail-number"), true);
+  assert.equal(detailLabelVisibleAtScale(true, 0.05, "detail-number"), true);
+  assert.equal(detailLabelVisibleAtScale(false, 0.05, "detail-number"), false);
+  assert.equal(detailLabelVisibleAtScale(true, 0.06, "detail-number"), false);
   assert.equal(detailLabelVisibleAtScale(undefined, 0.14, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.17, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.18, "stairs"), false);
@@ -515,4 +542,29 @@ test("small camera adjustments at the edge and next to a label do not flash room
     assert.equal(nearby.el.style.display, expected);
     assert.equal(atEdge.el.style.display, expected);
   }
+});
+
+test("room focus fits the whole polygon plus context without dwarfing small rooms", () => {
+  const small = [
+    [1, 4],
+    [6, 4],
+    [5, 11],
+    [1, 8],
+  ];
+  assert.deepEqual(roomFocusBounds(small), [-3.5, -0.5, 10.5, 15.5]);
+  assert.deepEqual(
+    roomFocusBounds([
+      [0, 0],
+      [80, 40],
+      [-50, 60],
+    ]),
+    [-60, -10, 90, 70],
+  );
+  const medium = roomFocusBounds([
+    [0, -10],
+    [-5, 0],
+    [7, 2],
+  ]);
+  assert.ok(medium[0] < -9.5 && medium[2] > 11.5);
+  assert.ok(medium[2] - medium[0] < 24);
 });

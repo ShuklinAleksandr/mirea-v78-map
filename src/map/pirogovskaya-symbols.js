@@ -1,0 +1,84 @@
+import * as THREE from "three";
+import layers from "../data/pirogovskaya-symbols.json" with { type: "json" };
+
+// These are the bounds of printed pictograms, not dimensions of stairwells.
+// The only wayfinding data remains the original marker, when one exists.
+function symbolLayer(floor) {
+  if (
+    floor?.campusId !== "mp-1" ||
+    floor.source?.geometryStatus !== "schematic"
+  )
+    return;
+  const layer = layers[floor.id];
+  if (layer && layer.svgSha256 === floor.source.svgSha256) return layer;
+}
+
+export function schematicStairIcon(floor, marker) {
+  const bounds = symbolLayer(floor)?.icons[marker.id];
+  if (
+    !bounds ||
+    !marker.center ||
+    Math.hypot(bounds[0] - marker.center[0], bounds[1] - marker.center[1]) >
+      0.002
+  )
+    return null;
+  return drawIcon(bounds, marker);
+}
+export function otherStairIcons(floor) {
+  return (symbolLayer(floor)?.unlinked || []).map((bounds) =>
+    drawIcon(bounds, null),
+  );
+}
+
+function drawIcon([cx, cz, w, d], marker) {
+  const group = new THREE.Group();
+  group.name = "Условный знак лестницы на схеме МП-1";
+  const anchor = marker?.center || [cx, cz];
+  group.position.set(anchor[0], 0, anchor[1]);
+  group.userData = {
+    room: marker,
+    geometryStatus: "source-marker-only",
+    sourceAnchor: anchor,
+    geometryCenter: anchor,
+    approximate: true,
+    svgIcon: true,
+  };
+  const x = w / 2,
+    y = d / 2,
+    r = 0.35;
+  const frame = new THREE.Shape();
+  frame.moveTo(-x + r, -y);
+  frame.lineTo(x - r, -y);
+  frame.quadraticCurveTo(x, -y, x, -y + r);
+  frame.lineTo(x, y - r);
+  frame.quadraticCurveTo(x, y, x - r, y);
+  frame.lineTo(-x + r, y);
+  frame.quadraticCurveTo(-x, y, -x, y - r);
+  frame.lineTo(-x, -y + r);
+  frame.quadraticCurveTo(-x, -y, -x + r, -y);
+  function paint(shape, color, level) {
+    const geo = new THREE.ShapeGeometry(shape, 4).rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+    mesh.position.y = level;
+    mesh.userData = { room: marker, geometryStatus: "source-marker-only" };
+    group.add(mesh);
+  }
+  paint(frame, marker ? 0xadc4db : 0xc2ccd6, 0.16);
+  // One staircase pictogram centred in the actual SVG icon.
+  const steps = new THREE.Shape();
+  steps.moveTo(-0.62, -0.51);
+  steps.lineTo(-0.24, -0.51);
+  steps.lineTo(-0.24, -0.13);
+  steps.lineTo(0.14, -0.13);
+  steps.lineTo(0.14, 0.25);
+  steps.lineTo(0.52, 0.25);
+  steps.lineTo(0.52, 0.42);
+  steps.lineTo(-0.03, 0.42);
+  steps.lineTo(-0.03, 0.04);
+  steps.lineTo(-0.41, 0.04);
+  steps.lineTo(-0.41, -0.34);
+  steps.lineTo(-0.62, -0.34);
+  steps.closePath();
+  paint(steps, marker ? 0x264664 : 0x50687d, 0.18);
+  return group;
+}

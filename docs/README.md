@@ -6,9 +6,12 @@
 
 - [Открыть веб-карту](https://shuklinaleksandr.github.io/mirea-v78-map/)
 - [Запустить веб-версию локально](../README.md) или [собрать Android из `main`](MOBILE.md)
-- [Скачать Android APK v0.5.34](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.34/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.34)
+- [Скачать Android APK v0.5.35](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.35/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.35)
 
-## Обновление от 20 декабря 2026 года
+## Обновления от 20 декабря 2026 года
+
+- [Версия 0.5.35. Внешний вид четырёх кампусов, интерьеры, еда и мобильное управление](CAMPUS_GUIDE_2026-12-20.md)
+- [Как запустить проверки интерфейса и данных](TESTING.md)
 
 - [Вход на Вернадского, 86, поиск мест и выбор старта на карте](CAMPUS_FEEDBACK_2026-12-20.md)
 - [Экраны веб-карты, Android и Safari на iPhone](evidence/2026-12-20)

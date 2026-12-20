@@ -1,4 +1,4 @@
-import registration from "./gps-registration.json" with { type: "json" };
+import registration from "./gps-registration.js";
 
 export const GPS_CALIBRATION_SURVEY_STORAGE_KEY =
   "mirea:gps-calibration-survey:v1";

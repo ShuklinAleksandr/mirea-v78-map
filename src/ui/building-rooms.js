@@ -1,3 +1,4 @@
+import { buildingLabel } from "../data/wayfinding-labels.js";
 import { buildingRoomFloors } from "../data/building-rooms.js";
 import { $, escape } from "./dom.js";
 
@@ -43,7 +44,8 @@ export function bindBuildingRooms({
   function open(building = getBuilding()) {
     if (!building || dialog.open) return;
     floors = buildingRoomFloors(state.campus, building, state.search);
-    $("#building-rooms-title").textContent = `Аудитории корпуса ${building}`;
+    $("#building-rooms-title").textContent =
+      `Аудитории ${buildingLabel(building, "of")}`;
     $("#building-rooms-filter").hidden = floors.length === 0;
     floor.innerHTML = floors
       .map(

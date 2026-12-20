@@ -1,4 +1,4 @@
-import registration from "./gps-registration.json" with { type: "json" };
+import registration from "./gps-registration.js";
 import { projectGpsToMap } from "../location.js";
 import { readGpsCalibrationSurvey } from "./gps-calibration-survey.js";
 

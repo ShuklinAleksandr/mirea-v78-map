@@ -1,3 +1,5 @@
+import { checkDeviceProfiles } from "./lib/audit-device-profiles.mjs";
+import { checkProjectPage } from "./lib/audit-project-page.mjs";
 import { checkCampusFeedback } from "./lib/audit-campus-feedback.mjs";
 import { checkCampusSwitcher } from "./lib/audit-campus-switcher.mjs";
 import { checkControlLayout } from "./lib/audit-control-layout.mjs";
@@ -33,8 +35,16 @@ import {
 
 const engines = { chromium, firefox, webkit };
 const extended = process.argv.includes("--product");
-const requested = process.argv.slice(2).filter((name) => name !== "--product");
-const selected = requested.length ? requested : ["chromium"];
+const mobileProfiles = process.argv.includes("--devices");
+const projectPage = process.argv.includes("--project");
+const requested = process.argv
+  .slice(2)
+  .filter((name) => !["--product", "--devices", "--project"].includes(name));
+const selected = requested.length
+  ? requested
+  : mobileProfiles
+    ? ["chromium", "webkit"]
+    : ["chromium"];
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const phones = [
   [280, 653],
@@ -613,6 +623,14 @@ async function run(engine, url) {
       : {}),
   });
   try {
+    if (projectPage) {
+      await checkProjectPage(browser, url, axePath, checkAccessibility);
+      return;
+    }
+    if (mobileProfiles) {
+      await checkDeviceProfiles(browser, engine, url);
+      return;
+    }
     await checkCampusFeedback(
       browser,
       url,
@@ -748,9 +766,11 @@ try {
   let url = process.env.UI_TEST_URL;
   if (!url) {
     directory = await mkdtemp(path.join(tmpdir(), "mirea-ui-"));
-    await build({ base: "/", build: { outDir: directory, emptyOutDir: true } });
+    // The project page is part of the Pages build only, outside the mobile package.
+    const base = projectPage ? "/mirea-v78-map/" : "/";
+    await build({ base, build: { outDir: directory, emptyOutDir: true } });
     server = await preview({
-      base: "/",
+      base,
       build: { outDir: directory },
       preview: { host: "127.0.0.1", port: 0, open: false },
     });
@@ -758,7 +778,7 @@ try {
   }
   for (const name of selected) {
     await run(name, url);
-    if (!extended && name === "chromium") {
+    if (!extended && !mobileProfiles && !projectPage && name === "chromium") {
       await checkStaticPlans(url);
       await checkChromiumZoomBreakpoints(
         chromium,

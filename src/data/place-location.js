@@ -1,3 +1,13 @@
+import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
+import { numberedChoice } from "./numbered-rooms.js";
+import { getStairBlockedEdges } from "./stair-partition-routing.js";
+import { getSurveyBlockedEdges } from "./survey-routing.js";
+import {
+  buildingLabel,
+  physicalLabel,
+  sharedPhysicalLevel,
+} from "./wayfinding-labels.js";
+import { vendingStop } from "./vending.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
@@ -163,28 +173,52 @@ export function placeBuilding(room, floor) {
   );
 }
 
-const physicalLabel = (value) => (value === -1 ? "Цоколь" : `${value} этаж`);
-
 /** Distinguishes an object's own location from a graph-derived landmark.
  * A landmark describes where to look on the plan, not a surveyed entrance.
  */
 export function placeLocation(room, floor, landmarks = null) {
+  const stop = vendingStop(room);
+  if (stop && (!floor || floor.id === stop.floorId)) {
+    return {
+      building: stop.building,
+      physicalLevel: 1,
+      sourceLabel: "Уровень 1",
+      summary: stop.building
+        ? "Корпус К · 1 этаж"
+        : "Переход к корпусу Л · 1 этаж",
+      landmark: stop.landmark + ". Место указано примерно.",
+      landmarkEvidence: null,
+      locationEvidence: stop.placeEvidence,
+    };
+  }
   const building = placeBuilding(room, floor);
   const confirmed = confirmedHallPlace(room, floor);
   const observed = v86Observation(room, floor);
   const level = observed
     ? 1
     : (confirmed?.physicalLevel ??
-      (building ? physicalLevel(floor, building) : null));
+      (building ? physicalLevel(floor, building) : sharedPhysicalLevel(floor)));
   const sourceLabel = Number.isFinite(floor?.level)
     ? `Уровень ${floor.level} плана`
     : "Уровень плана не указан";
   const summary = building
-    ? `Корпус ${building} · ${level == null ? `этаж уточняется · ${sourceLabel.toLocaleLowerCase("ru")}` : physicalLabel(level)}`
-    : level != null
-      ? `Корпус уточняется · ${physicalLabel(level)}`
-      : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;
+    ? `${buildingLabel(building)} · ${level == null ? `этаж уточняется · ${sourceLabel.toLocaleLowerCase("ru")}` : physicalLabel(level)}`
+    : confirmed
+      ? `${confirmed.kind === "cafeteria" ? "У главной лестницы" : "Главный холл"} · ${physicalLabel(level)}`
+      : level != null
+        ? `Корпус уточняется · ${physicalLabel(level)}`
+        : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;
   const key = room?.roomId || room?.id;
+  const hint = room?.kind === "stairs" && stairLandmarks[key];
+  const landing =
+    hint && hint[0] === room.floorId && (!floor || hint[0] === floor.id)
+      ? {
+          floorId: hint[0],
+          label: hint[1],
+          distanceMeters: hint[2],
+          evidence: "source-horizontal-graph",
+        }
+      : null;
   const landmark = building
     ? null
     : landmarks instanceof Map
@@ -195,10 +229,12 @@ export function placeLocation(room, floor, landmarks = null) {
     physicalLevel: level,
     sourceLabel,
     summary,
-    landmark: landmark
-      ? `Ориентир: ${landmark.label} · корпус ${landmark.building} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
-      : "",
-    landmarkEvidence: landmark || null,
+    landmark: landing
+      ? `До двери ${landing.label} около ${landing.distanceMeters} м`
+      : landmark
+        ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
+        : numberedChoice(room),
+    landmarkEvidence: landing || landmark || null,
     locationEvidence: observed
       ? { type: "campus-photo", date: "2026-12-19" }
       : confirmed
@@ -211,6 +247,14 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  const stop = vendingStop(room);
+  if (stop) return stop.description;
+  if (room?.id === "v-78--floor-1--6h2")
+    return "Ориентиры в зале — розовая сакура, ряды компьютеров и подсветка в форме шестиугольников.";
+  if (room?.id === "s-20--floor-0--10a")
+    return "За турникетами на первом этаже. Напротив — медпункт 103.";
+  if (room?.id === "s-20--floor-0--14q")
+    return "На первом этаже, напротив гардероба. Маршрут ведёт к отмеченной на плане двери в коридор.";
   const observed = v86Observation(room);
   if (observed) return observed.description;
   const confirmed = confirmedHallPlace(room);
@@ -276,7 +320,11 @@ class MinHeap {
  * No Euclidean nearest-room guess, stair edge, rejected edge, or shortcut
  * through another named room can supply an association. The input is unchanged.
  */
-export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
+export function buildPlaceLandmarks(
+  graph,
+  records,
+  { maxDistance = 25, numberedDoorIds = null, stairPortals = null } = {},
+) {
   const result = new Map();
   if (
     graph?.status !== "source-graph" ||
@@ -291,11 +339,14 @@ export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
       .map((room) => [room.id, room]),
   );
   const adjacency = new Map(graph.nodes.map((node) => [node.id, []]));
+  const blocked = getStairBlockedEdges(graph);
+  for (const id of getSurveyBlockedEdges(graph)) blocked.add(id);
   for (const edge of graph.edges) {
     const from = nodes.get(edge.from),
       to = nodes.get(edge.to);
     if (
       !edge.eligible ||
+      blocked.has(edge.id) ||
       !["corridor", "door"].includes(edge.kind) ||
       !from ||
       !to ||
@@ -307,14 +358,39 @@ export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
     adjacency.get(from.id).push({ to: to.id, edge });
     if (edge.bidirectional) adjacency.get(to.id).push({ to: from.id, edge });
   }
+  // For identically named rooms, measure from the doors, not the room
+  // centroids. Do not synthesize a starting point for an unmarked entrance.
+  const startsByRoom = new Map();
+  if (numberedDoorIds)
+    for (const node of nodes.values()) {
+      if (node.kind !== "door" || !numberedDoorIds.has(node.areaId)) continue;
+      if (!startsByRoom.has(node.areaId)) startsByRoom.set(node.areaId, []);
+      startsByRoom.get(node.areaId).push(node.id);
+    }
   for (const room of rooms.values()) {
-    if (!amenityKinds.has(room.kind)) continue;
+    if (
+      stairPortals
+        ? room.kind !== "stairs" || !stairPortals.has(room.id)
+        : numberedDoorIds
+          ? !numberedDoorIds.has(room.id)
+          : !amenityKinds.has(room.kind)
+    )
+      continue;
     const source = graph.rooms?.[room.id];
-    if (!source || !nodes.has(source.nodeId)) continue;
-    const distances = new Map([[source.nodeId, 0]]);
+    const starts = stairPortals
+      ? stairPortals
+          .get(room.id)
+          .filter((id) => nodes.get(id)?.floorId === room.floorId)
+      : numberedDoorIds
+        ? startsByRoom.get(room.id)
+        : source && nodes.has(source.nodeId)
+          ? [source.nodeId]
+          : null;
+    if (!starts?.length) continue;
+    const distances = new Map(starts.map((id) => [id, 0]));
     const previous = new Map();
     const queue = new MinHeap();
-    queue.push({ id: source.nodeId, distance: 0 });
+    for (const id of starts) queue.push({ id, distance: 0 });
     while (queue.values.length) {
       const { id, distance } = queue.pop();
       if (distance > distances.get(id) || distance > maxDistance) continue;
@@ -325,7 +401,18 @@ export function buildPlaceLandmarks(graph, records, { maxDistance = 25 } = {}) {
         const floor = graph.floors?.[target.floorId];
         const building = placeBuilding(target, floor);
         const level = building ? physicalLevel(floor, building) : null;
-        if (target.kind === "room" && building && level != null) {
+        if (
+          target.kind === "room" &&
+          building &&
+          level != null &&
+          (!stairPortals ||
+            (node.kind === "door" && /\d/u.test(target.label))) &&
+          (!numberedDoorIds ||
+            (node.kind === "door" &&
+              building === room.building &&
+              target.label !== room.label &&
+              /\d/u.test(target.label)))
+        ) {
           const edgeIds = [];
           let cursor = id;
           while (previous.has(cursor)) {
