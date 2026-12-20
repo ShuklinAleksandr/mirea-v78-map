@@ -376,7 +376,7 @@ export function createExterior(
   }
   const shellMesh = merged(
     shells,
-    material(facades ? 0xeeeae0 : 0xe5e4da),
+    material(facades ? 0xf6f5ee : 0xe5e4da),
     group,
   );
   if (shellMesh && photoDetail) cladStone(shellMesh);

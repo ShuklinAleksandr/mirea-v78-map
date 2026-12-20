@@ -9,7 +9,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from shapely import make_valid
-from shapely import affinity
+from lib.snowbanks import paved_surfaces, place_snowbanks
 from shapely.geometry import GeometryCollection, LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 
@@ -184,30 +184,12 @@ def make_site(campus):
     # Low windrows follow the outside edge of cleared ways. Break the berm at
     # entrances, crossings and sharp turns instead of placing snow in the lane.
     clearance = unary_union([*sets["paths"], *sets["streets"], *sets["drives"], *sets["pitch"]])
-    verge = allowed.difference(clearance.union(plan.buffer(1.4)))
-    banks = []
-    for pavement in polygons(clearance):
-        for ring in [pavement.exterior, *pavement.interiors]:
-            line = LineString(ring)
-            distance = rng.uniform(0, 3)
-            while distance < line.length - 2:
-                radius = rng.uniform(1.4, 3.7)
-                a = line.interpolate(max(0, distance - .5))
-                b = line.interpolate(distance + .5)
-                angle = math.atan2(b.y - a.y, b.x - a.x)
-                width = rng.uniform(.36, .68)
-                high = rng.uniform(.22, .42)
-                center = line.interpolate(distance)
-                for sign in [-1, 1]:
-                    x = center.x - math.sin(angle) * (width + .08) * sign
-                    z = center.y + math.cos(angle) * (width + .08) * sign
-                    oval = affinity.scale(Point(x, z).buffer(1, quad_segs=3), radius, width)
-                    oval = affinity.rotate(oval, angle, use_radians=True)
-                    if verge.covers(oval):
-                        banks.append([round(x, 2), round(z, 2), round(radius, 2),
-                                      round(width, 2), round(high, 2), round(-angle, 3)])
-                        break
-                distance += radius * rng.uniform(1.45, 2.25)
+    rendered = paved_surfaces(surfaces)
+    # Row interpolation on the OSM extract can put a trunk on a crossing.
+    # Omit it rather than rendering a tree on top of the sidewalk.
+    trees = [[x,z,h] for x,z,h in trees if rendered.distance(Point(x,z)) > .45]
+    verge = allowed.difference(unary_union([clearance,rendered.buffer(.015),plan.buffer(1.4)]))
+    banks = place_snowbanks(clearance, verge, polygons, rng)
     surfaces["contact"] = shape_list(plan.union(footprint).buffer(.7, quad_segs=2).difference(plan.union(footprint)))
     return {"source": f"https://www.openstreetmap.org/{kind}/{osm_id}", "footprint": shape_list(footprint),
             "base": shape_list(pad), "surfaces": surfaces, "trees": trees, "snowBanks": banks}

@@ -1,3 +1,4 @@
+import { withVendingStops } from "../src/data/vending.js";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -14,7 +15,10 @@ const out = process.argv[2] || ".native-build/route-coverage/latest";
 fs.mkdirSync(out, { recursive: true });
 const read = (p) => JSON.parse(fs.readFileSync(p));
 const rawGraph = read("public/data/routing/v-78.json");
-const graph = withLibraryPassageGraph(rawGraph);
+// Include the photographed vending landmark in the independent component
+// oracle. The production resolver must still discover it on its own.
+const sourceGraph = withLibraryPassageGraph(rawGraph);
+const graph = withVendingStops(sourceGraph);
 const sourceFingerprints = Object.fromEntries(
   [
     "public/data/routing/v-78.json",
@@ -23,6 +27,7 @@ const sourceFingerprints = Object.fromEntries(
     ),
     ...[
       "routing.js",
+      "vending.js",
       "plan-entrances.js",
       "route-landmark.js",
       "route-landmarks.json",
@@ -400,8 +405,8 @@ for (const r of rooms) {
     });
     continue;
   }
-  const exact = findRoute(graph, main.id, r.id),
-    result = findNavigationRoute(graph, main.id, r.id, { floors }),
+  const exact = findRoute(sourceGraph, main.id, r.id),
+    result = findNavigationRoute(sourceGraph, main.id, r.id, { floors }),
     predicted = navigationResolve(main.id, r.id);
   comparisons++;
   if (
@@ -411,7 +416,7 @@ for (const r of rooms) {
     throw Error(`Main reachability disagrees with Dijkstra: ${r.label}`);
   if (result.ok) {
     formed++;
-    const route = findNavigationRoute(graph, main.id, r.id, {
+    const route = findNavigationRoute(sourceGraph, main.id, r.id, {
       floors,
       walkingFloors: floors,
     });
@@ -535,7 +540,7 @@ for (const a of rooms) {
       ((a.label === "А-177.1" || a.label === "Г-424-4") &&
         ["И-205-а", "И-200", "А-177.1", "Г-424-4"].includes(b.label))
     ) {
-      const real = findNavigationRoute(graph, a.id, b.id, { floors });
+      const real = findNavigationRoute(sourceGraph, a.id, b.id, { floors });
       sampleChecks++;
       if (real.ok !== Boolean(nav))
         throw Error(
@@ -572,7 +577,7 @@ for (const building of ["А", "Б", "В", "Г", "Д"]) {
   );
   if (!endpoints.every(Boolean)) continue;
   for (const [from, to] of [endpoints, [...endpoints].reverse()]) {
-    const result = findRoute(graph, from.id, to.id);
+    const result = findRoute(sourceGraph, from.id, to.id);
     if (!result.ok || result.transitions.length < 3)
       throw Error(`First-to-fourth route failed: ${from.label} → ${to.label}`);
     firstToFourth.push({

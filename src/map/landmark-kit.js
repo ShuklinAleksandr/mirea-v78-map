@@ -78,7 +78,7 @@ export function landmarkKit(name, baseY = 0) {
     w,
     h,
     lines,
-    { color = "#243951", angle = 0, background = null } = {},
+    { color = "#243951", angle = 0, background = null, nightInk = null } = {},
   ) {
     if (typeof document === "undefined") return;
     const canvas = document.createElement("canvas");
@@ -92,7 +92,16 @@ export function landmarkKit(name, baseY = 0) {
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
+    // These letters have their own light at night. Keep an untinted
+    // alpha mask so the emissive colour can change with the scene.
+    const backlit = nightInk !== null && !background;
+    ctx.fillStyle = backlit ? "#ffffff" : color;
+    if (backlit) {
+      ctx.shadowColor = "rgba(10,21,30,0.65)";
+      ctx.shadowOffsetX = 1.8;
+      ctx.shadowOffsetY = 4;
+      ctx.shadowBlur = 4.5;
+    }
     const lineHeight = canvas.height / lines.length;
     lines.forEach((text, i) => {
       ctx.font = "600 " + Math.floor(lineHeight * 0.75) + "px Arial,sans-serif";
@@ -102,11 +111,12 @@ export function landmarkKit(name, baseY = 0) {
     map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({
       map,
+      color: backlit ? color : 0xffffff,
       transparent: true,
       depthWrite: false,
       toneMapped: false,
     });
-    material.userData.darkColor = 0xffffff;
+    material.userData.darkColor = backlit ? nightInk : 0xffffff;
     const label = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
     label.name = lines.join(" ");
     label.position.set(x, y, z);

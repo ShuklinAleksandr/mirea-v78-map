@@ -1,3 +1,4 @@
+import { finishTeachingWing } from "./teaching-wing.js";
 import { finishEntryGlass } from "./facade-finishes.js";
 import * as THREE from "three";
 import { landmarkKit } from "./landmark-kit.js";
@@ -160,17 +161,12 @@ function pavilion(kit, gate, detail) {
   return cap;
 }
 
-// Keep the sign on the recessed top storey. Its location is inferred from
-// the round hall, the four-storey courtyard wing and the connecting bridge.
 export function createV78Landmarks(gate, { detail = true } = {}) {
   const kit = landmarkKit("В-78 · проходная и торец учебного корпуса");
   const cap = pavilion(kit, gate, detail);
-  const angle = Math.atan2(0.948, 0.319);
-  kit.sign(239.26, 16.05, 50.5, 10.95, 2.18, ["РТУ МИРЭА"], {
-    angle,
-    color: "#153790",
-  });
+  const trim = finishTeachingWing(kit, detail);
   const group = kit.finish();
+  group.add(trim);
   if (detail) finishEntryGlass(group);
   if (cap) group.add(cap);
   return group;

@@ -1,3 +1,5 @@
+import context from "../public/data/exterior-context.json" with { type: "json" };
+import { pointInLocationPolygon } from "../src/location.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -5,7 +7,47 @@ import sites from "../src/data/campus-sites.json" with { type: "json" };
 import { finishGround } from "../src/map/site-finish.js";
 import { createSnowbanks, setSnowCover } from "../src/map/snow-cover.js";
 
-for (const [id, site] of Object.entries(sites)) {
+for (const [id, site] of Object.entries({
+  ...sites,
+  "v-78": context.grounds,
+})) {
+  test(
+    id +
+      " · tree trunks and snow stay off the final simplified roads and paths",
+    () => {
+      const surfaces = site.surfaces;
+      const pavement = [
+        "paths",
+        "streets",
+        "parking",
+        "drives",
+        "pitch",
+      ].flatMap((k) => surfaces[k] ?? []);
+      const check = (point) => {
+        assert.ok(
+          !pavement.some((shape) => pointInLocationPolygon(point, shape)),
+          point.join(", "),
+        );
+        if (surfaces.lawn)
+          assert.ok(
+            surfaces.lawn.some((shape) => pointInLocationPolygon(point, shape)),
+          );
+      };
+      for (const [x, z] of site.trees) check([x, z]);
+      for (const [x, z, a, b, , angle] of site.snowBanks) {
+        check([x, z]);
+        for (let i = 0; i < 32; i++) {
+          const theta = (i * Math.PI) / 16,
+            u = a * Math.cos(theta),
+            v = b * Math.sin(theta);
+          check([
+            x + u * Math.cos(angle) + v * Math.sin(angle),
+            z - u * Math.sin(angle) + v * Math.cos(angle),
+          ]);
+        }
+      }
+    },
+  );
   test(
     id + " · snow never extends beyond the cleared-path exclusion envelopes",
     () => {

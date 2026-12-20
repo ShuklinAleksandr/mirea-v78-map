@@ -1,3 +1,4 @@
+import { field, random } from "./surface-noise.js";
 import * as THREE from "three";
 
 // Small, neutral albedo tiles. Keep the CPU pixels shared, the GPU resource
@@ -43,15 +44,17 @@ export function cladStone(mesh) {
   mesh.geometry.setAttribute("color", new THREE.BufferAttribute(tint, 3));
   mesh.material.vertexColors = true;
   mesh.material.map = tile("stone", (x, y) => {
+    // Four slab widths per repeat, laid in eight courses. The cloudy
+    // grain crosses seams, the tone and inclusions vary stone by stone.
     const col = x >> 5,
-      row = y >> 5;
-    const vein =
-      (Math.sin(0.36 * x + 0.09 * y) + Math.sin(0.54 * y + 0.19 * x)) * 1.6;
-    if (x % 32 === 0 || y % 32 === 0) return 199;
-    if (x % 32 === 1 || y % 32 === 1) return 255;
-    return (
-      243 + ((row * 7 + col * 13) % 11) + vein + ((x * 43 + y * 17) % 7) - 3
-    );
+      row = y >> 4;
+    const key = row * 4 + col;
+    const grain = field(x / 16, y / 4, 8, 32);
+    const vein = field(x / 8, y / 2 + grain * 2, 16, 64);
+    const pores = random(x + size * y) < 0.042 ? -11 : 0;
+    const edge =
+      x % 32 === 0 || y % 16 === 0 ? -23 : x % 32 === 1 || y % 16 === 1 ? 7 : 0;
+    return 222 + 16 * random(key) + 10 * grain + 10 * vein + pores + edge;
   });
 }
 

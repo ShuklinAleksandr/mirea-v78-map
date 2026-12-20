@@ -116,3 +116,54 @@ test("V-78: shed lanterns and panes stay over one roof level and never intercept
   }
   assert.ok(checked.size > 100);
 });
+
+test("the four end windows, crest and south wall use one plane up to the V-78 parapet", () => {
+  const corner = new THREE.Vector3(239.445, 0, 60.7674);
+  const end = new THREE.Vector3(244.254, 0, 46.2334);
+  const tangent = end.clone().sub(corner).normalize();
+  const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+  const ray = new THREE.Raycaster();
+  for (const photoDetail of [false, true]) {
+    const { group, pickables } = createExterior(campus, {
+      photoDetail,
+      facades: true,
+      hall,
+      special,
+      style,
+    });
+    group.updateMatrixWorld(true);
+    for (const u of [1.12, 6.65, 8.48, 12.79, 14.12]) {
+      for (const y of [...windowAxes(0, 14.4), 16.01, 17.74]) {
+        const origin = corner
+          .clone()
+          .addScaledVector(tangent, u)
+          .addScaledVector(normal, 4);
+        origin.y = y;
+        ray.set(origin, normal.clone().negate());
+        const [hit] = ray.intersectObjects(pickables, false);
+        assert.ok(
+          hit && Math.abs(hit.distance - 4) < 0.085,
+          "wall behind sign or pane at " + u + ", " + y,
+        );
+      }
+    }
+    const marks = createV78Landmarks(context.grounds.gate, {
+      detail: photoDetail,
+    });
+    const crest = marks.getObjectByName("В-78 · герб на торце");
+    assert.ok(crest && !pickables.includes(crest));
+    const { position } = crest.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const p = new THREE.Vector3()
+        .fromBufferAttribute(position, i)
+        .sub(corner);
+      assert.ok(p.y > 14.45 && p.y < 17.65);
+      assert.ok(p.dot(normal) > 0.09 && p.dot(normal) < 0.3);
+      assert.ok(p.dot(tangent) > 0.75 && p.dot(tangent) < 3.35);
+    }
+    assert.equal(
+      Boolean(marks.getObjectByName("В-78 · пандус у торца")),
+      photoDetail,
+    );
+  }
+});
