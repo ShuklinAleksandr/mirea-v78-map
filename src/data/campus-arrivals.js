@@ -1,3 +1,9 @@
+function corners(left, right, back, front, top) {
+  return [left, right].flatMap((x) =>
+    [back, front].flatMap((z) => [0, top].map((y) => [x, y, z])),
+  );
+}
+
 // Display framing only. These rectangles are in the local coordinates of
 // each model. They never supply endpoints or connections to the route graph.
 export const campusArrivals = {
@@ -9,9 +15,22 @@ export const campusArrivals = {
     inside: [30, 0, 70, 40],
   },
   "v-86": {
-    outside: [-11.4, 67, 14.9, 79],
+    outside: [-11.4, 67, 14.9, 109.3],
     height: 12,
-    direction: [0.17, 0.16, 1],
+    direction: [0.17, 0.29, 1],
+    // Fit the lower, nearer gate separately from the taller cantilever.
+    // Fitting a single tall box would waste the foreground on phones.
+    approach: {
+      campusView: {
+        wide: [0.18, 0.27, 1],
+        square: [0.16, 0.33, 1],
+        tall: [0.08, 0.43, 1],
+      },
+      fitPoints: [
+        ...corners(-8.6, 12.2, 67, 75.6, 11.8),
+        ...corners(-5.65, 9.16, 102.9, 109.3, 4.4),
+      ],
+    },
     floorId: "v-86-floor1",
     inside: [-6.25, 45, 9.5, 68.5],
   },

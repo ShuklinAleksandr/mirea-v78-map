@@ -46,7 +46,7 @@ export function createCampusGround() {
         float sky = smoothstep(0.0, 0.65, cameraPosition.y / max(1.0, length(vec3(groundPoint - cameraPosition.xz, cameraPosition.y))));
         float air = (1.0 - smoothstep(50.0, 650.0, distanceFromSite)) * exterior * sky;
         gl_FragColor.rgb += mix(vec3(0.048, 0.042, 0.035),vec3(0.053, 0.067, 0.086),gridInk) * air;
-        fade *= mix(1.0, 0.52 * sky, exterior);
+        fade *= mix(1.0, 0.26 * sky, exterior);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(gridInk), gridOpacity * lines * fade);
       }
     `,

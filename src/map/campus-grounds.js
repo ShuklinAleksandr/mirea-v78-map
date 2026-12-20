@@ -1,4 +1,6 @@
 import { stromynkaGarden } from "./stromynka.js";
+import polygonClipping from "polygon-clipping";
+import { pointInLocationPolygon } from "../location.js";
 import { createV78Landmarks } from "./vernadsky78.js";
 import { siteShade } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
@@ -402,6 +404,97 @@ export function addStreetTrees(group, sites, detail) {
   const batches = makeBatches(group);
   trees(batches, sites, detail);
   batches.finish();
+}
+
+// Keep the garden under the open U of the first-floor plan, so a zoom
+// through the roof never trades the court for an empty grid. Exclude the
+// building itself, even where an upper level recedes behind a courtyard.
+const clippedCourts = new WeakMap();
+function cutawayGarden(site) {
+  if (clippedCourts.has(site)) return clippedCourts.get(site);
+  const rings = (p) => [p.points, ...(p.holes || [])];
+  const perimeter = [
+    [
+      [-42, -48],
+      [42, -48],
+      [42, 47],
+      [11, 47],
+      [7, 51],
+      [-22, 51],
+      [-42, 30],
+    ],
+  ];
+  const open = polygonClipping.difference(perimeter, site.footprint.map(rings));
+  const polygons = (data) =>
+    data.map(([points, ...holes]) => ({
+      points: points.slice(0, -1),
+      holes: holes.map((r) => r.slice(0, -1)),
+    }));
+  const clip = (shapes) =>
+    shapes.length
+      ? polygons(polygonClipping.intersection(open, shapes.map(rings)))
+      : [];
+  const { grove, trees } = stromynkaGarden(site);
+  const base = polygons(open);
+  const { green, paths, drives, pitch } = site.surfaces;
+  const court = {
+    base,
+    grass: clip([...grove, ...green]),
+    pavement: clip([...paths, ...drives]),
+    sports: clip(pitch),
+    trees: [...site.trees, ...trees].filter(([x, z]) =>
+      base.some((p) => pointInLocationPolygon([x, z], p)),
+    ),
+  };
+  clippedCourts.set(site, court);
+  return court;
+}
+
+export function createStromynkaCourt(site, flatGeometry) {
+  const { base, grass, pavement, sports, trees } = cutawayGarden(site);
+  const group = new THREE.Group();
+  group.name = "Стромынка · внутренний двор";
+  group.userData.cutawayCourt = true;
+  group.userData.routingStatus = "display-only";
+  addSurface(
+    group,
+    "Двор",
+    base,
+    -0.25,
+    [0xd2cfc0, 0x40525e, 0xd5e4ef, 0x668097],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Сквер",
+    grass,
+    -0.22,
+    [0x82b284, 0x396957, 0xe2eff5, 0x7d99b2],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Площадка",
+    sports,
+    -0.18,
+    [0x90ad99, 0x456456, 0xb6cbd5, 0x748e9e],
+    flatGeometry,
+  );
+  addSurface(
+    group,
+    "Дорожки",
+    pavement,
+    -0.15,
+    [0xbdb7a6, 0x73847f, 0x9ca9b9, 0x556877],
+    flatGeometry,
+  );
+  // Low canopies preserve the sightline to the opposite rooms and labels.
+  addStreetTrees(
+    group,
+    trees.map(([x, z, s]) => [x, z, s * 0.64]),
+    false,
+  );
+  return group;
 }
 
 function parking({ add }, spaces, detail) {

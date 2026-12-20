@@ -130,3 +130,33 @@ test("the single Stromynka clinic result and its existing second-room link lead 
       ),
   );
 });
+
+test("V-86 arrival frames both the distant overhang and the lower gate", () => {
+  const { campusView, fitPoints } = campusArrivals["v-86"].approach;
+  assert.ok(fitPoints.some(([x, y, z]) => z > 109 && y === 0 && x > 9));
+  assert.ok(fitPoints.some(([x, y, z]) => z === 67 && y > 11 && x < 0));
+  for (const [framing, aspect] of [
+    ["wide", 1.94],
+    ["square", 1],
+    ["tall", 0.46],
+  ]) {
+    const dir = new Vector3(...campusView[framing]).normalize();
+    const right = new Vector3(0, 1, 0).cross(dir).normalize();
+    const up = dir.clone().cross(right);
+    const points = fitPoints.map((p) => new Vector3(...p));
+    const { distance, shift } = fitSilhouette(points, dir, right, up, {
+      tanY: 0.39,
+      aspect,
+      usableX: 0.78,
+      usableY: 0.75,
+      offsetX: 0,
+      offsetY: 0,
+    });
+    for (const point of points) {
+      const size = (distance - point.dot(dir)) * 0.39;
+      const delta = point.clone().sub(shift);
+      assert.ok(Math.abs(delta.dot(right)) < size * aspect * 0.78);
+      assert.ok(Math.abs(delta.dot(up)) < size * 0.75);
+    }
+  }
+});

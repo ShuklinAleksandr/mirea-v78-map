@@ -25,7 +25,12 @@ import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
 import { getMainEntranceApproach } from "../data/navigation.js";
 import { createCampusGround } from "./campus-ground.js";
-import { createCampusGrounds, createMappedSite } from "./campus-grounds.js";
+import {
+  createCampusGrounds,
+  createMappedSite,
+  createStromynkaCourt,
+} from "./campus-grounds.js";
+import { applySceneLighting } from "./scene-light.js";
 import campusSites from "../data/campus-sites.json" with { type: "json" };
 import { createExterior } from "./exterior.js";
 import { fourthFloorWings } from "./physical-floor.js";
@@ -639,6 +644,7 @@ export class AtlasScene {
     this.fit(arrival.outside, true, null, {
       direction: [dx, this.perspectiveCamera.aspect < 0.82 ? 0.29 : dy, dz],
       verticalBounds: [0, arrival.height],
+      ...arrival.approach,
     });
   }
   setCampus(campus, floors) {
@@ -1544,9 +1550,7 @@ export class AtlasScene {
       if (size) shadow.mapSize.set(size, size);
     }
     if (this.hallDetails) this.hallDetails.visible = this.qualityProfile.detail;
-    this.renderer.toneMapping = this.plan
-      ? THREE.NoToneMapping
-      : THREE.ACESFilmicToneMapping;
+    applySceneLighting(this);
     this.renderer.domElement.setAttribute(
       "aria-label",
       this.plan
@@ -1617,6 +1621,7 @@ export class AtlasScene {
     return animated;
   }
   applyTheme() {
+    applySceneLighting(this);
     if (!this.materialColors) this.materialColors = new WeakMap();
     const dark = this.theme === "dark";
     const uniforms = this.ground?.material?.uniforms;
@@ -1700,9 +1705,6 @@ export class AtlasScene {
     const { baseColor, gridInk } = this.ground.material.uniforms;
     baseColor.value.copy(this.scene.background);
     gridInk.value = dark ? 1 : 0;
-    this.hemisphere.intensity = dark ? 2.2 : 1.9;
-    this.sun.intensity = dark ? 1.4 : 2.2;
-    this.renderer.toneMappingExposure = dark ? 1.08 : 0.94;
     if (this.routeOverview || this.buildingOverview) {
       this.setRouteOverview(true, {
         focusFloorId: this.floor?.id,
@@ -2819,10 +2821,17 @@ export class AtlasScene {
       ],
       () => this.buildFloorModel(floor, building, scopedBuilding),
     );
-    if (this.ground)
+    if (this.ground) {
       this.ground.position.y = this.locationCutouts.length
         ? -this.floorHeight - 0.5
         : -0.28;
+      // The court, like the outdoor map, paints paving over lawns without
+      // writing to the depth buffer. Draw the grid first on every cache hit.
+      if (this.context?.children.some((child) => child.userData.cutawayCourt)) {
+        this.ground.renderOrder = -1;
+        this.ground.material.depthWrite = false;
+      }
+    }
     if (this.hallDetails)
       this.hallDetails.visible = this.qualityProfile?.detail !== false;
     this.applyNavigationStyle();
@@ -3047,6 +3056,14 @@ export class AtlasScene {
     }
     if (!this.plan) {
       this.hallDetails = createIndoorHallDetails(renderFloor, display);
+      if (
+        !this.stackDisplay &&
+        !scopedBuilding &&
+        renderFloor.id?.startsWith("s-20-floor")
+      )
+        this.context.add(
+          createStromynkaCourt(campusSites["s-20"], flatGeometry),
+        );
       const extras = createCampusInterior(
         { ...renderFloor, walls: drawn.walls, doors: drawn.doors },
         flatGeometry,
