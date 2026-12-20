@@ -1,3 +1,4 @@
+import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
 import { numberedChoice } from "./numbered-rooms.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -208,6 +209,16 @@ export function placeLocation(room, floor, landmarks = null) {
         ? `Корпус уточняется · ${physicalLabel(level)}`
         : `Корпус и этаж уточняются · ${sourceLabel.toLocaleLowerCase("ru")}`;
   const key = room?.roomId || room?.id;
+  const hint = room?.kind === "stairs" && stairLandmarks[key];
+  const landing =
+    hint && hint[0] === room.floorId && (!floor || hint[0] === floor.id)
+      ? {
+          floorId: hint[0],
+          label: hint[1],
+          distanceMeters: hint[2],
+          evidence: "source-horizontal-graph",
+        }
+      : null;
   const landmark = building
     ? null
     : landmarks instanceof Map
@@ -218,10 +229,12 @@ export function placeLocation(room, floor, landmarks = null) {
     physicalLevel: level,
     sourceLabel,
     summary,
-    landmark: landmark
-      ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
-      : numberedChoice(room),
-    landmarkEvidence: landmark || null,
+    landmark: landing
+      ? `До двери ${landing.label} около ${landing.distanceMeters} м`
+      : landmark
+        ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
+        : numberedChoice(room),
+    landmarkEvidence: landing || landmark || null,
     locationEvidence: observed
       ? { type: "campus-photo", date: "2026-12-19" }
       : confirmed
@@ -310,7 +323,7 @@ class MinHeap {
 export function buildPlaceLandmarks(
   graph,
   records,
-  { maxDistance = 25, numberedDoorIds = null } = {},
+  { maxDistance = 25, numberedDoorIds = null, stairPortals = null } = {},
 ) {
   const result = new Map();
   if (
@@ -356,17 +369,23 @@ export function buildPlaceLandmarks(
     }
   for (const room of rooms.values()) {
     if (
-      numberedDoorIds
-        ? !numberedDoorIds.has(room.id)
-        : !amenityKinds.has(room.kind)
+      stairPortals
+        ? room.kind !== "stairs" || !stairPortals.has(room.id)
+        : numberedDoorIds
+          ? !numberedDoorIds.has(room.id)
+          : !amenityKinds.has(room.kind)
     )
       continue;
     const source = graph.rooms?.[room.id];
-    const starts = numberedDoorIds
-      ? startsByRoom.get(room.id)
-      : source && nodes.has(source.nodeId)
-        ? [source.nodeId]
-        : null;
+    const starts = stairPortals
+      ? stairPortals
+          .get(room.id)
+          .filter((id) => nodes.get(id)?.floorId === room.floorId)
+      : numberedDoorIds
+        ? startsByRoom.get(room.id)
+        : source && nodes.has(source.nodeId)
+          ? [source.nodeId]
+          : null;
     if (!starts?.length) continue;
     const distances = new Map(starts.map((id) => [id, 0]));
     const previous = new Map();
@@ -386,6 +405,8 @@ export function buildPlaceLandmarks(
           target.kind === "room" &&
           building &&
           level != null &&
+          (!stairPortals ||
+            (node.kind === "door" && /\d/u.test(target.label))) &&
           (!numberedDoorIds ||
             (node.kind === "door" &&
               building === room.building &&

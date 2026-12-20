@@ -434,3 +434,37 @@ test("the right entrance descent shares the confirmed hall level without borrowi
   assert.equal(placeLocation(lowerMarker, lower).physicalLevel, null);
   assert.equal(JSON.stringify(marker), before);
 });
+
+test("stair landmarks follow short same-floor graph paths to real numbered doors only", async () => {
+  const { deriveStairHints } = await import(
+    "../scripts/build-stair-landmarks.mjs"
+  );
+  const hints = deriveStairHints();
+  assert.deepEqual(hints, read("../src/data/stair-landmarks.json"));
+  assert.equal(Object.keys(hints).length, 62);
+  const allPlans = manifest.campuses.flatMap((c) =>
+    c.floors.map((f) => ({ ...f, campusId: c.id })),
+  );
+  for (const [id, [floorId, label, meters]] of Object.entries(hints)) {
+    const plan = allPlans.find((f) => f.id === floorId);
+    const room = {
+      id,
+      kind: "stairs",
+      floorId,
+      campusId: plan.campusId,
+      label: "Лестница",
+    };
+    const info = placeLocation(room, plan);
+    assert.ok(meters > 0 && meters <= 20);
+    assert.match(label, /\d/);
+    assert.equal(info.landmark, `До двери ${label} около ${meters} м`);
+    assert.equal(info.building, null);
+    for (const other of [
+      placeLocation({ ...room, kind: "room" }, plan),
+      placeLocation(room, { ...plan, id: "other-floor" }),
+    ]) {
+      assert.equal(other.landmark, "");
+      assert.equal(other.landmarkEvidence, null);
+    }
+  }
+});
