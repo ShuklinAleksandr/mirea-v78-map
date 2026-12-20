@@ -9,6 +9,7 @@ export function partialRouteInfo(route) {
       "nearby-room",
       "area-landmark",
       "schematic-landmark",
+      "hall-landmark",
     ].includes(leg?.kind) ||
     leg.geometryAvailable !== false
   )
@@ -16,6 +17,17 @@ export function partialRouteInfo(route) {
   const via = leg.viaLabel || route.end?.label;
   const destination = route.requestedDestination?.label || leg.label;
   if (!via || !destination) return null;
+  if (leg.kind === "hall-landmark")
+    return {
+      via,
+      destination,
+      viaTarget: "нижнего холла",
+      summary: "До нижнего холла · " + destination,
+      instruction: leg.message,
+      note: leg.message,
+      finalNote: "Точное место в холле уточните по ориентирам.",
+      completion: "Путь до нижнего холла завершён.",
+    };
   if (leg.kind === "schematic-landmark")
     return {
       via,
@@ -137,6 +149,11 @@ export function routePreviewInfo(route) {
   const via = first.viaLabel || route.start?.label;
   const requested = route.requestedOrigin?.label || first.label;
   if (!via || !requested) return end;
+  if (first.kind === "hall-landmark")
+    return {
+      summary: "Из нижнего холла → " + (end?.destination || route.end.label),
+      note: [first.message, end?.note].filter(Boolean).join(" "),
+    };
   const start = `Старт у ${first.kind === "area-landmark" ? "ориентира" : "двери"} «${via}».`;
   const startNote =
     first.kind === "area-landmark"

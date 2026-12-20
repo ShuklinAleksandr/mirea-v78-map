@@ -7,7 +7,7 @@ import {
   physicalLabel,
   sharedPhysicalLevel,
 } from "./wayfinding-labels.js";
-import { vendingStop } from "./vending.js";
+import { publicStop } from "./hall-stops.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
@@ -177,15 +177,18 @@ export function placeBuilding(room, floor) {
  * A landmark describes where to look on the plan, not a surveyed entrance.
  */
 export function placeLocation(room, floor, landmarks = null) {
-  const stop = vendingStop(room);
+  const stop = publicStop(room);
   if (stop && (!floor || floor.id === stop.floorId)) {
     return {
       building: stop.building,
-      physicalLevel: 1,
-      sourceLabel: "Уровень 1",
-      summary: stop.building
-        ? `Корпус ${stop.building} · 1 этаж`
-        : "Переход к корпусу Л · 1 этаж",
+      physicalLevel: stop.level,
+      sourceLabel: "Уровень " + stop.level,
+      summary:
+        stop.level === 0
+          ? "Нижний холл · уровень 0"
+          : stop.building
+            ? `Корпус ${stop.building} · 1 этаж`
+            : "Переход к корпусу Л · 1 этаж",
       landmark: stop.landmark + ". Место указано примерно.",
       landmarkEvidence: null,
       locationEvidence: stop.placeEvidence,
@@ -247,7 +250,7 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
-  const stop = vendingStop(room);
+  const stop = publicStop(room);
   if (stop) return stop.description;
   if (room?.id === "v-78--floor-1--6h2")
     return "Ориентиры в зале — розовая сакура, ряды компьютеров и подсветка в форме шестиугольников.";

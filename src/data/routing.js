@@ -1,6 +1,6 @@
 import { schematicDirections } from "./schematic-directions.js";
 import { buildingLabel, physicalLabel } from "./wayfinding-labels.js";
-import { vendingStop, withVendingStops } from "./vending.js";
+import { hallDirections, publicStop, withPublicStops } from "./hall-stops.js";
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -374,8 +374,8 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
-  if (vendingStop(fromRoom) || vendingStop(toRoom))
-    graph = withVendingStops(graph, options.blockedEdgeIds);
+  if (publicStop(fromRoom) || publicStop(toRoom))
+    graph = withPublicStops(graph, options.blockedEdgeIds);
   for (const [key, endpoint] of [
     ["from", fromRoom],
     ["to", toRoom],
@@ -825,5 +825,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   };
   return graph.status === "schematic"
     ? schematicDirections(result, from, to)
-    : result;
+    : from.endpointKind === "hall-landmark" ||
+        to.endpointKind === "hall-landmark"
+      ? hallDirections(result)
+      : result;
 }

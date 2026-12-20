@@ -1,3 +1,4 @@
+import { publicStops, lowerHallStops } from "../../src/data/hall-stops.js";
 import { presentPlaceIdentity } from "../../src/data/place-location.js";
 import { vendingStops } from "../../src/data/vending.js";
 import assert from "node:assert/strict";
@@ -10,7 +11,7 @@ const catalog = JSON.parse(
     "utf8",
   ),
 ).map((room) => presentPlaceIdentity(room));
-catalog.push(...vendingStops);
+catalog.push(...publicStops);
 const pinSizes = [
   [440, 763],
   [322, 308],
@@ -472,15 +473,14 @@ async function checkFood(browser, url, axePath, accessibility) {
   );
   await checkCyberVending(browser, url, axePath, accessibility);
   await checkMedicalRoute(browser, url, axePath, accessibility);
+  await checkLowerHall(browser, url, axePath, accessibility);
   for (const [campus, query, level, total = 1, selected = 1] of [
     ["mp-1", "столовая", 2, 2, 2],
     ["v-78", "юнифуд", 1, 2],
-    ["v-86", "гардероб", 0],
     ["v-86", "банкомат", 1],
     ["s-20", "зона отдыха", 4],
     ["s-20", "Студсоюз", 4],
     ["s-20", "Профсоюз", 4],
-    ["v-86", "пианино", 0],
     ["v-86", "Студсоюз", 1],
     ["v-78", "кафе у Киберзоны", 1],
     ["v-78", "настольный теннис", 1],
@@ -1224,4 +1224,98 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
     browser.browserType().name(),
     "long result lists, stair landings and floor links",
   );
+}
+
+export async function checkLowerHall(browser, url, axePath, accessibility) {
+  const campus = "campus=v-86&projection=3d&view=floor&floor=v-86-floor1";
+  for (const [index, stop] of lowerHallStops.entries()) {
+    await visit(
+      browser,
+      url,
+      campus,
+      [
+        [440, 956],
+        [412, 915],
+        [393, 852],
+      ][index],
+      axePath,
+      async (page, press) => {
+        await press("#sheet-toggle");
+        if (stop.kind === "cafeteria") {
+          await press('[data-category="cafeteria"]');
+          const food = catalog.filter(
+            (r) => r.campusId === "v-86" && placeCategory(r) === "cafeteria",
+          );
+          await checkPins(page, food, "lower hall and first floor");
+          await press("#place-map-list");
+          await page.selectOption("#place-map-type", "dining");
+          assert.equal(
+            await page.locator("#place-map-items button").count(),
+            2,
+          );
+          await page.selectOption("#place-map-level", stop.floorId);
+          assert.equal(
+            await page.locator("#place-map-items button").count(),
+            1,
+          );
+          await press("#place-map-apply");
+          await checkPins(page, [stop], "buffet on lower floor only");
+          await press('#place-pins [data-id="' + stop.id + '"]');
+        } else {
+          await page.fill(
+            "#search",
+            stop.kind === "cloakroom" ? "гардероб" : "настольный теннис",
+          );
+          await press('#results [role="option"][data-id="' + stop.id + '"]');
+        }
+        await page.waitForSelector("#room-to");
+        await page.waitForFunction((id) => {
+          const { state, scene } = window.__atlas;
+          return (
+            state.selected?.id === id &&
+            scene.selectedId === id &&
+            !scene.transition &&
+            state.floor.level === 0
+          );
+        }, stop.id);
+        assert.match(
+          await page.innerText(".sidebar"),
+          /Нижний холл · уровень 0/,
+        );
+        assert.match(await page.innerText(".sidebar"), /примерно/);
+        const badge = page.locator(
+          '.map-label[data-id="' + stop.id + '"]:visible',
+        );
+        assert.equal(await badge.getAttribute("aria-label"), stop.label);
+        if (!index) await accessibility(page, "В-86 buffet in the lower hall");
+        await press("#room-to");
+        if (await page.locator("#route-use-entrance").isVisible())
+          await press("#route-use-entrance");
+        if (
+          !(await page.evaluate(() => window.__atlas.routes.getRoute()?.ok)) &&
+          (await page.locator("#route-build").isEnabled())
+        )
+          await press("#route-build");
+        await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+        const steps = await page.evaluate(() => {
+          const r = window.__atlas.routes.getRoute();
+          return [r.partial, r.end.roomId, r.lastLeg?.kind, r.steps.length];
+        });
+        assert.deepEqual(steps.slice(0, 3), [true, stop.id, "hall-landmark"]);
+        if (index === 1)
+          await page.setViewportSize({ width: 915, height: 412 });
+        for (let i = 0; i < steps[3]; i++) await press("#route-dock-next");
+        await page.waitForFunction(
+          () => window.__atlas.state.floor.level === 0,
+        );
+        assert.equal(
+          await page.innerText("#route-dock-instruction"),
+          stop.directions,
+        );
+        const dock = await page.innerText("#route-guidance-dock");
+        assert.doesNotMatch(dock, /Вы пришли|0 этаж|до Нижний холл|до двери/);
+        assert.match(dock, /уточните по ориентирам/);
+      },
+    );
+  }
 }

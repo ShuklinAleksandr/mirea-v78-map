@@ -410,7 +410,75 @@ function loungePiano({ box, shade }) {
   }
 }
 
+// Short stone flight and a vertical lit sign at the counter facing the
+// length of the hall. This is furniture inside the mapped contour. There
+// is no surveyed opening or change of floor at this end of the hall.
+function lobbyBuffet({ box, shade, beam, sign }) {
+  const z = 58.04,
+    width = 4;
+  shade(-7.52, z, 2.75, width + 0.25);
+  for (let i = 0; i < 4; i++) {
+    const x = -6.38 - i * 0.33,
+      h = (i + 1) * 0.141;
+    box(x, h / 2, z, 0.33, h, width, 0xcabeb0);
+    box(x + 0.15, h - 0.017, z, 0.05, 0.034, width + 0.01, ivory);
+  }
+  box(-8.14, 0.282, z, 1.21, 0.564, width, 0xe3c7ac);
+  for (const side of [-1, 1]) {
+    const a = z + 1.91 * side;
+    for (let i = 0; i < 7; i++) {
+      const h = 0.93 + 0.0705 * i;
+      box(-6.34 - 0.165 * i, h / 2, a, 0.032, h, 0.036, steel);
+    }
+    beam([-6.26, 0.92, a], [-7.61, 1.49, a], 0.06, steel);
+    box(-8.17, 1.485, a, 1.14, 0.06, 0.06, steel);
+    box(-8.65, 1.03, a, 0.063, 0.95, 0.063, steel);
+  }
+  // Lit display case on the left, a shallow timber rack on the right.
+  box(-8.68, 1.54, z, 0.115, 1.96, 3.8, 0xbd9073);
+  box(-8.16, 1.02, z + 1.25, 0.82, 0.91, 1.12, oak);
+  box(-8.16, 1.48, z + 1.25, 0.88, 0.07, 1.17, ivory);
+  box(-8.19, 1.685, z + 1.25, 0.59, 0.37, 1.11, glass, 0, "glazing");
+  box(-8.22, 1.89, z + 1.25, 0.63, 0.04, 1.13, ivory, 0, "light");
+  box(-8.42, 1.47, z + 0.44, 0.39, 1.81, 0.59, ivory);
+  box(-8.2, 1.49, z + 0.44, 0.06, 1.58, 0.51, 0xd1efff, 0, "light");
+  for (let i = 0; i < 5; i++) {
+    box(-8.04, 0.64 + i * 0.337, z - 1.36, 0.72, 0.05, 0.83, oak);
+    box(-8.15, 0.81 + i * 0.285, z + 0.44, 0.04, 0.025, 0.5, ivory);
+    for (let j = 0; j < 4; j++) {
+      box(
+        -8.14,
+        0.93 + i * 0.285,
+        z + 0.27 + j * 0.114,
+        0.032,
+        0.17,
+        0.076,
+        [petrol, amber, 0xc65148, 0x297c8f][(i + j) % 4],
+      );
+      box(
+        -8.06,
+        0.735 + i * 0.337,
+        z - 1.63 + j * 0.18,
+        0.32,
+        0.13,
+        0.14,
+        (j + i) % 2 ? 0xdfa057 : 0x985938,
+      );
+    }
+  }
+  for (const a of [-1.77, -0.95])
+    box(-8.04, 1.35, z + a, 0.716, 1.57, 0.05, oak);
+  box(-8.13, 2.49, z, 1.25, 0.13, width, ivory);
+  box(-7.61, 2.417, z, 0.064, 0.025, 3.67, 0xffddb2, 0, "light");
+  box(-7.64, 1.485, z, 0.216, 1.87, 0.31, slate);
+  sign(-7.524, 1.49, z, 0.298, 1.74, Array.from("БУФЕТ"), {
+    angle: Math.PI / 2,
+    color: "#fffbe8",
+    background: "#233146",
+  });
+}
 function lowerLobby(kit) {
+  lobbyBuffet(kit);
   const { box, shade } = kit;
   loungePiano(kit);
   // The long ribbon of courtyard windows is opposite the coat counters.
@@ -429,26 +497,54 @@ function lowerLobby(kit) {
     for (let j = -7; j <= 7; j++)
       box(x + j * 0.105, 0.441, z - 0.176, 0.07, 0.682, 0.066, ivory);
   }
-  for (let x = -6.8; x < 22; x += 4.4) box(x, 1, 58.03, 0.42, 2, 0.42, ivory);
-  for (const x of [7, 12.4, 17.8]) {
-    shade(x, 60.46, 2.78, 1.67);
-    box(x, 0.73, 60.46, 2.74, 0.095, 1.53, 0x3676a7);
-    box(x, 0.86, 60.46, 0.024, 0.16, 1.58, slate);
-    box(x, 0.941, 60.46, 0.032, 0.013, 1.58, ivory);
+  // Keep the walk from the main stairs and the cross-hall aisle clear.
+  for (const [x, z] of [
+    [-1.64, 59.61],
+    [4.05, 59.52],
+    [10.36, 59.99],
+    [19.55, 59.38],
+  ]) {
+    shade(x, z, 0.63, 0.63);
+    box(x, 1.17, z, 0.42, 2.34, 0.42, ivory);
+    box(x, 0.065, z, 0.44, 0.13, 0.44, 0xafa599);
+  }
+  for (const x of [9.11, 12.13, 15.15]) {
+    const z = 61.447;
+    shade(x, z, 2.78, 1.67);
+    box(x, 0.73, z, 2.74, 0.095, 1.53, 0x3676a7);
+    box(x, 0.86, z, 0.024, 0.16, 1.58, slate);
+    box(x, 0.941, z, 0.032, 0.013, 1.58, ivory);
     for (const side of [-1, 1]) {
-      box(x + 1.342 * side, 0.787, 60.46, 0.025, 0.016, 1.51, ivory);
-      box(x, 0.787, 60.46 + 0.749 * side, 2.71, 0.016, 0.025, ivory);
+      box(x + 1.342 * side, 0.787, z, 0.025, 0.016, 1.51, ivory);
+      box(x, 0.787, z + 0.749 * side, 2.71, 0.016, 0.025, ivory);
     }
-    box(x, 0.787, 60.46, 2.75, 0.016, 0.028, ivory);
+    box(x, 0.787, z, 2.75, 0.016, 0.028, ivory);
     for (const a of [-1.08, 1.08])
       for (const b of [-0.57, 0.57])
-        box(x + a, 0.36, 60.46 + b, 0.085, 0.73, 0.081, steel);
+        box(x + a, 0.36, z + b, 0.085, 0.73, 0.081, steel);
   }
   for (const x of [-5.4, 8.4, 16.9]) {
-    box(x, 0.53, 54, 5.75, 1.06, 0.62, 0x885746);
-    for (let a = -2.7; a <= 2.7; a += 0.29)
-      box(x + a, 1.47, 54, 0.034, 0.86, 0.036, steel);
-    box(x, 1.9, 54, 5.75, 0.07, 0.07, steel);
+    shade(x, 54, 5.91, 0.82);
+    box(x, 0.49, 54, 5.75, 0.98, 0.58, 0x694937);
+    box(x, 0.05, 54.29, 5.75, 0.1, 0.016, slate);
+    for (let i = 0; i < 5; i++) {
+      const u = x + (i - 2) * 1.15;
+      box(u, 0.525, 54.294, 1.135, 0.842, 0.024, i % 2 ? 0x935e48 : 0x86563d);
+      box(u, 1.62, 53.79, 0.18, 0.11, 0.042, 0x783c28);
+      box(u, 1.62, 53.821, 0.09, 0.056, 0.024, ivory);
+    }
+    box(x, 1.014, 54, 5.78, 0.077, 0.715, 0xb97955);
+    for (let i = 0; i < 37; i++) {
+      const u = x + (i - 18) * 0.154;
+      box(u, 1.71, 54.145, 0.024, 1.325, 0.029, 0x9ca5ac);
+      if (i % 3 === 0) box(u, 1.72, 54.158, 0.011, 1.319, 0.012, ivory);
+    }
+    box(x, 2.37, 54.145, 5.75, 0.058, 0.066, steel);
+    box(x, 1.655, 53.75, 5.75, 0.052, 0.045, oak);
+    for (const u of [-2.84, 2.84]) {
+      box(x + u, 1.18, 54, 0.145, 2.36, 0.83, ivory);
+      box(x + u, 0.06, 54, 0.155, 0.115, 0.84, 0xafa599);
+    }
   }
 }
 function foodHall({ box, round }) {
@@ -517,7 +613,7 @@ export function createV86Interior(floor, flatGeometry, sharedKit = null) {
     );
   }
   if (ids.has("v-86-floor0-area-39"))
-    group.add(seasonalLobby([[20.73, 61.68, 1.12]]));
+    group.add(seasonalLobby([[20.85, 61.85, 0.88]]));
   if (floor.level <= 1) {
     const floorTexture = mosaic(floor, flatGeometry);
     if (floorTexture) {

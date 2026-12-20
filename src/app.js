@@ -8,7 +8,7 @@ import {
   withPirogovskayaPlan,
   withPirogovskayaPlaces,
 } from "./data/pirogovskaya-navigation.js";
-import { vendingStops } from "./data/vending.js";
+import { publicStops } from "./data/hall-stops.js";
 import { campusArrivals } from "./data/campus-arrivals.js";
 import {
   resolveSavedMapPlace,
@@ -1028,6 +1028,7 @@ const kindNames = {
   vending: "Еда и напитки",
   medical: "Медпункт",
   cloakroom: "Гардероб",
+  lounge: "Зона отдыха",
   unknown: "Назначение не уточнено",
   hall: "Холл",
 };
@@ -1501,7 +1502,7 @@ async function boot() {
     state.manifest = manifest;
     state.searchCatalog = withPirogovskayaPlaces([
       ...data.search,
-      ...vendingStops,
+      ...publicStops,
     ]).map((place) => presentPlaceIdentity(presentStairIdentity(place)));
     state.photos = Array.isArray(photos)
       ? photos

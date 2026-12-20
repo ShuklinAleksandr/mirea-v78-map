@@ -82,7 +82,7 @@ export function landmarkKit(name, baseY = 0) {
   ) {
     if (typeof document === "undefined") return;
     const canvas = document.createElement("canvas");
-    canvas.width = 1024;
+    canvas.width = Math.min(1024, Math.max(64, Math.round((1024 * w) / h)));
     canvas.height = Math.min(1024, Math.max(64, Math.round((1024 * h) / w)));
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -105,7 +105,12 @@ export function landmarkKit(name, baseY = 0) {
     const lineHeight = canvas.height / lines.length;
     lines.forEach((text, i) => {
       ctx.font = "600 " + Math.floor(lineHeight * 0.75) + "px Arial,sans-serif";
-      ctx.fillText(text, 512, (i + 0.52) * lineHeight, 980);
+      ctx.fillText(
+        text,
+        canvas.width / 2,
+        (i + 0.52) * lineHeight,
+        canvas.width * 0.957,
+      );
     });
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;

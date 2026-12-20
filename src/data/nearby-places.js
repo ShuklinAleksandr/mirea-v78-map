@@ -1,4 +1,4 @@
-import { vendingStop, withVendingStops } from "./vending.js";
+import { publicStop, withPublicStops } from "./hall-stops.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
 import {
   makeCurrentRouteEndpoint,
@@ -100,8 +100,8 @@ export function rankNearbyPlaces(records, options = {}) {
   if (!options.graph || !canRankNearbyRoutes(position, { interfaceMode, now }))
     return fallback();
   let graph = withLibraryPassageGraph(options.graph);
-  if (vendingStop(position.placeId) || records.some(vendingStop))
-    graph = withVendingStops(graph);
+  if (publicStop(position.placeId) || records.some(publicStop))
+    graph = withPublicStops(graph);
   if (position.source === "manual" && position.placeId) {
     const fromRoom = rankGraphPlaces(records, position, graph, walkingFloors);
     if (fromRoom) return fromRoom;

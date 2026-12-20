@@ -1,3 +1,4 @@
+import { withPublicStops } from "../src/data/hall-stops.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -5,7 +6,6 @@ import {
   vendingStops as allStops,
   cyberVending,
   vendingStop,
-  withVendingStops,
 } from "../src/data/vending.js";
 import { foodGuide } from "../src/data/area-guides.js";
 import {
@@ -158,7 +158,7 @@ test("vending close-ups face the controls and keep both the bank and walking poi
 
 test("The added approach preserves the source distance, geometry and original graph", () => {
   const before = JSON.stringify(graph);
-  const extended = withVendingStops(graph);
+  const extended = withPublicStops(graph);
   assert.equal(extended.rooms[l.id].nodeId, l.approach.node);
   assert.equal(extended.nodes.length, graph.nodes.length + 1);
   const edges = extended.edges.slice(graph.edges.length);
@@ -201,13 +201,13 @@ test("Changed, blocked or one-way source corridors never acquire a new approach"
       ),
     },
   ])
-    assert.equal(withVendingStops(source).rooms[k.id], undefined);
+    assert.equal(withPublicStops(source).rooms[k.id], undefined);
   const route = findIRouteOptions(graph, entrance, k, {
     blockedEdgeIds: [k.approach.edge],
   });
   assert.equal(route.code, "endpoint-unavailable");
   assert.equal(
-    withVendingStops({
+    withPublicStops({
       ...graph,
       nodes: graph.nodes.filter((n) => n.id !== l.approach.node),
     }).rooms[l.id],
@@ -312,7 +312,7 @@ test("В-78 food and vending include the И hall, never a new passage", () => {
     assert.ok(pointInLocationPolygon(point, poly));
   assert.match(placeLocation(cyberVending, first).landmark, /примерно/);
   assert.match(placeDescription(cyberVending), /могли переставить/);
-  const resolved = withVendingStops(source);
+  const resolved = withPublicStops(source);
   assert.equal(
     resolved.rooms[cyberVending.id].nodeId,
     cyberVending.approach.node,
@@ -321,11 +321,11 @@ test("В-78 food and vending include the И hall, never a new passage", () => {
   assert.equal(resolved.edges.length, source.edges.length);
   assert.equal(resolved.rooms[k.id], undefined);
   assert.equal(
-    withVendingStops({ ...source, source: {} }).rooms[cyberVending.id],
+    withPublicStops({ ...source, source: {} }).rooms[cyberVending.id],
     undefined,
   );
   assert.equal(
-    withVendingStops({
+    withPublicStops({
       ...source,
       nodes: source.nodes.map((n) =>
         n.id === cyberVending.approach.node ? { ...n, position: [0, 0] } : n,

@@ -1,4 +1,4 @@
-import { withVendingStops } from "../src/data/vending.js";
+import { withPublicStops } from "../src/data/hall-stops.js";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -18,7 +18,7 @@ const rawGraph = read("public/data/routing/v-78.json");
 // Include the photographed vending landmark in the independent component
 // oracle. The production resolver must still discover it on its own.
 const sourceGraph = withLibraryPassageGraph(rawGraph);
-const graph = withVendingStops(sourceGraph);
+const graph = withPublicStops(sourceGraph);
 const sourceFingerprints = Object.fromEntries(
   [
     "public/data/routing/v-78.json",
@@ -28,6 +28,7 @@ const sourceFingerprints = Object.fromEntries(
     ...[
       "routing.js",
       "vending.js",
+      "hall-stops.js",
       "plan-entrances.js",
       "route-landmark.js",
       "route-landmarks.json",

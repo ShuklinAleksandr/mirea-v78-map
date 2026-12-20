@@ -4,7 +4,7 @@ import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { routeLandmark } from "../src/data/route-landmark.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { presentPlaceIdentity } from "../src/data/place-location.js";
-import { vendingStops } from "../src/data/vending.js";
+import { publicStops } from "../src/data/hall-stops.js";
 
 // Additional campus catalog audit. For V-78, use audit-all-routes.mjs,
 // which also verifies the alternative paths through И and the library.
@@ -15,7 +15,7 @@ const read = (path) =>
       "utf8",
     ),
   );
-const index = [...read("search-index"), ...vendingStops];
+const index = [...read("search-index"), ...publicStops];
 const all = ["v-86", "s-20"];
 const selected = process.argv.length > 2 ? process.argv.slice(2) : all;
 for (const campus of selected) {
@@ -82,11 +82,22 @@ for (const campus of selected) {
           assert.equal(endpoint.roomId, requested.id);
           continue;
         }
-        const marker = routeLandmark(graph, requested.id);
+
         assert.equal(result.partial, true);
         assert.equal(leg.geometryAvailable, false);
         assert.equal(leg.scope, "same-floor");
         assert.equal(label.roomId, requested.id);
+        if (leg.kind === "hall-landmark") {
+          const waypoint = graph.nodes.find(
+            (n) => n.id === requested.approach.node,
+          );
+          assert.equal(endpoint.roomId, requested.id);
+          assert.equal(waypoint.areaId, requested.approach.area);
+          assert.deepEqual(endpoint.point, waypoint.position);
+          assert.deepEqual(endpoint.point, requested.center);
+          continue;
+        }
+        const marker = routeLandmark(graph, requested.id);
         assert.equal(endpoint.roomId, marker.via);
         assert.ok(result.nodes.every((n) => n.areaId !== requested.id));
         if (!marker.landing) {

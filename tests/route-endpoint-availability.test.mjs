@@ -1,4 +1,5 @@
-import { withVendingStops, cyberVending } from "../src/data/vending.js";
+import { withPublicStops } from "../src/data/hall-stops.js";
+import { cyberVending } from "../src/data/vending.js";
 import {
   resolveSavedMapPlace,
   resolveSavedRoutePlace,
@@ -12,7 +13,7 @@ import { stairEndpointCandidates } from "../src/data/stair-routing.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 test("map cards and the routing graph agree about every selectable V-78 anchor", () => {
-  const graph = withVendingStops(read("../public/data/routing/v-78.json"));
+  const graph = withPublicStops(read("../public/data/routing/v-78.json"));
   const floors = [0, 1, 2, 3, 4].map((i) =>
     read("../public/data/campuses/v-78/v-78-floor" + i + ".json"),
   );

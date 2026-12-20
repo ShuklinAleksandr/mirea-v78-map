@@ -18,7 +18,7 @@ import {
   wallContactShade,
   setWalkwayHeight,
 } from "./indoor-scale.js";
-import { vendingStop, vendingStops } from "../data/vending.js";
+import { publicStop, publicStops } from "../data/hall-stops.js";
 import { vendingFocus } from "./vending-machine.js";
 import { isGalleryRail } from "./pirogovskaya-interior.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
@@ -3138,22 +3138,30 @@ export class AtlasScene {
         }
       }
     }
-    if (renderFloor.level === 1) {
-      for (const stop of vendingStops) {
-        if (renderFloor.id !== stop.floorId) continue;
-        if (!renderFloor.polygons.some((p) => p.id === stop.approach.area))
-          continue;
-        this.addLabel(
-          stop.label,
-          stop.machine,
-          // In И the wall-mounted screen sits above the machines.
-          this.plan ? 0.34 : stop.campusId === "v-78" ? 3.24 : 2.56,
-          "room",
-          () => this.callbacks.onRoom?.(stop),
-          stop.id,
-          1.35,
-          { category: "cafeteria" },
-        );
+    for (const stop of publicStops) {
+      if (renderFloor.id !== stop.floorId) continue;
+      if (!renderFloor.polygons.some((p) => p.id === stop.approach.area))
+        continue;
+      const badge = this.addLabel(
+        stop.machine ? stop.label : stop.label.split(" ")[0],
+        stop.machine || stop.center,
+        // In И the wall-mounted screen sits above the machines.
+        this.plan
+          ? 0.34
+          : stop.campusId === "v-78"
+            ? 3.24
+            : stop.machine
+              ? 2.56
+              : 1.65,
+        "room",
+        () => this.callbacks.onRoom?.(stop),
+        stop.id,
+        1.35,
+        { category: stop.kind === "vending" ? "cafeteria" : stop.kind },
+      );
+      if (!stop.machine) {
+        badge.title = stop.label;
+        badge.setAttribute("aria-label", stop.label);
       }
     }
     if (display.entrance) {
@@ -4148,7 +4156,8 @@ export class AtlasScene {
         }),
       );
       ring.rotation.x = -Math.PI / 2;
-      if (!this.plan && room.kind === "vending") ring.scale.setScalar(0.52);
+      const stop = publicStop(room);
+      if (!this.plan && stop) ring.scale.setScalar(0.52);
       ring.position.set(
         room.center[0],
         !this.plan && selectedStairLayout?.levelRole === "lower-departure"
@@ -4159,11 +4168,13 @@ export class AtlasScene {
       this.selection.add(ring);
       if (focus) {
         const layout = selectedStairLayout;
-        const machine =
-          !this.plan && room.kind === "vending" && vendingStop(room);
-        if (machine) {
-          const { bounds, ...view } = vendingFocus(machine);
-          this.fit(bounds, true, padding, view);
+        if (!this.plan && stop) {
+          const { bounds, ...view } = stop.view || vendingFocus(stop);
+          this.fit(bounds, true, padding, {
+            verticalBounds: [0, 2.85],
+            targetY: 0.87,
+            ...view,
+          });
           return;
         }
         const radius = room.kind === "vending" ? 7 : 8;
