@@ -191,7 +191,7 @@ export function bindExperience({
         : routeReturn
           ? "К навигации"
           : sheetState === "minimized" && mobile()
-            ? "Аудитория или нужное место — открыть поиск"
+            ? "Аудитория или место — открыть поиск"
             : sheetState === "expanded" || landscape() || placeCard()
               ? "Свернуть панель"
               : "Развернуть панель",

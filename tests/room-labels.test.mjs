@@ -257,6 +257,10 @@ test("detail scale hysteresis keeps room and stair names stable around zoom thre
   assert.equal(detailLabelVisibleAtScale(false, 0.296, "room-number"), false);
   assert.equal(detailLabelVisibleAtScale(true, 0.296, "room-number"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.31, "room-number"), false);
+  assert.equal(detailLabelVisibleAtScale(false, 0.04, "detail-number"), true);
+  assert.equal(detailLabelVisibleAtScale(true, 0.05, "detail-number"), true);
+  assert.equal(detailLabelVisibleAtScale(false, 0.05, "detail-number"), false);
+  assert.equal(detailLabelVisibleAtScale(true, 0.06, "detail-number"), false);
   assert.equal(detailLabelVisibleAtScale(undefined, 0.14, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.17, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.18, "stairs"), false);

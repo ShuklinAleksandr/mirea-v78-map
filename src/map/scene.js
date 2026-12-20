@@ -8,7 +8,7 @@ import {
   pirogovskayaPassages,
   pirogovskayaRooms,
 } from "./pirogovskaya-passages.js";
-import { secondaryRoomIds } from "../data/numbered-rooms.js";
+import { detailedNumberIds, secondaryRoomIds } from "../data/numbered-rooms.js";
 import {
   indoorOpenings,
   streetThreshold,
@@ -2896,6 +2896,7 @@ export class AtlasScene {
     const shapes = peers ? [...roomShapes, ...peers.polygons] : roomShapes;
     const showClinicDoor = hasClinicEntrance(renderFloor.polygons);
     const secondaryParts = secondaryRoomIds(shapes);
+    const detailedNumbers = detailedNumberIds(shapes);
     const hallId = renderFloor.userConfirmedDisplayAdjacency?.sourceHallId;
     const hall = hallId && renderFloor.polygons.find((p) => p.id === hallId);
     for (const [index, shape] of shapes.entries()) {
@@ -2954,6 +2955,7 @@ export class AtlasScene {
             anchor?.radius,
             {
               roomNumber: p.kind === "room" && /\d/u.test(displayPlace.label),
+              detailNumber: detailedNumbers.has(p.id),
               category: placeCategory(displayPlace),
             },
           );
@@ -4129,6 +4131,7 @@ export class AtlasScene {
       id,
       roomRadius,
       roomNumber: options.roomNumber,
+      detailNumber: options.detailNumber,
       category: options.category,
     });
     return el;
@@ -4468,7 +4471,11 @@ export class AtlasScene {
         label.detailVisible = detailLabelVisibleAtScale(
           label.detailVisible,
           unitsPerPixel,
-          compact ? "room-number" : label.kind,
+          compact
+            ? label.detailNumber
+              ? "detail-number"
+              : "room-number"
+            : label.kind,
         );
         if (!selected && !label.detailVisible) {
           if (label.el.style.display !== "none")

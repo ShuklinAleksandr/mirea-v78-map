@@ -1120,7 +1120,7 @@ test("the sheet can be swiped to the bottom, reopened and revealed by search/nav
   assert.equal(content.attributes["aria-hidden"], "true");
   assert.equal(
     handle.attributes["aria-label"],
-    "Аудитория или нужное место — открыть поиск",
+    "Аудитория или место — открыть поиск",
   );
   assert.equal(sheet.style.values.has("--sheet-drag"), false);
   handle.dispatch("click", { detail: 0 });

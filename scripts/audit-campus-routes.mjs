@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { presentPlaceIdentity } from "../src/data/place-location.js";
+import { vendingStops } from "../src/data/vending.js";
 
 // Additional campus catalog audit. For V-78, use audit-all-routes.mjs,
 // which also verifies the alternative paths through И and the library.
@@ -13,7 +14,7 @@ const read = (path) =>
       "utf8",
     ),
   );
-const index = read("search-index");
+const index = [...read("search-index"), ...vendingStops];
 const all = ["v-86", "s-20"];
 const selected = process.argv.length > 2 ? process.argv.slice(2) : all;
 for (const campus of selected) {
@@ -37,6 +38,7 @@ for (const campus of selected) {
     pairs: 0,
     results: {},
     fromEntrance: {},
+    vendingPairs: 0,
     steps: 0,
     doorCues: 0,
   };
@@ -57,6 +59,11 @@ for (const campus of selected) {
         : result.code;
       count(summary.results, status);
       if (from.kind === "entrance") count(summary.fromEntrance, status);
+      if (from.kind === "vending" || to.kind === "vending") {
+        summary.vendingPairs++;
+        if (from.kind === "entrance" || to.kind === "entrance")
+          assert.equal(status, "full", `${from.label} → ${to.label}`);
+      }
       if (!result.ok) {
         assert.ok(
           ["no-path", "endpoint-unavailable", "same-place"].includes(status),

@@ -1,4 +1,4 @@
-import { foodGuide } from "../data/food-guides.js";
+import { areaGuide } from "../data/area-guides.js";
 import { icon } from "./icons.js";
 import { $, escape } from "./dom.js";
 import {
@@ -25,7 +25,7 @@ export function bindSearch({
   navigateRoom,
   onOpen,
   onShowMap,
-  onShowFoodArea,
+  onShowArea,
   onFinishEditing,
   onLabelCategoryChange,
   onLocate,
@@ -200,6 +200,9 @@ export function bindSearch({
   function syncField() {
     const query = $("#search").value;
     $("#search-clear").hidden = !query.length && !category;
+    $("#search").placeholder =
+      PLACE_CATEGORIES.find((item) => item.id === category)?.label ??
+      "Поиск по карте";
     onLabelCategoryChange?.(requestedMapCategory(query, category));
   }
 
@@ -235,9 +238,12 @@ export function bindSearch({
     if (!matches.length) {
       const brand = /unifood|унифуд|юнифуд/iu.test(query);
       const vending = vendingQuery(query);
-      const guide =
-        nearbyCategory === "cafeteria" &&
-        foodGuide(state.campus?.id, { brand, vending });
+      const guide = areaGuide(state.campus?.id, {
+        category: nearbyCategory,
+        query,
+        brand,
+        vending,
+      });
       const text = guide
         ? guide.note
         : brand
@@ -246,10 +252,10 @@ export function bindSearch({
             ? "В этом кампусе пока нет подтверждённых отметок автоматов с едой."
             : "Ничего не найдено. Попробуйте номер аудитории или другую категорию.";
       results.innerHTML = `<div class="search-empty">${guide ? `<b>${escape(guide.title)}</b> ` : ""}${escape(text)}</div>`;
-      if (guide && onShowFoodArea) {
+      if (guide?.areas.length && onShowArea) {
         for (const area of guide.areas) {
           const button = document.createElement("button");
-          button.className = "place-result food-area";
+          button.className = "place-result guide-area";
           button.type = "button";
           button.innerHTML = `${icon("map", 18)}<span>${escape(area.label)}</span>${icon("arrow", 16)}`;
           button.onclick = () => {
@@ -260,7 +266,7 @@ export function bindSearch({
             $("#search").value = "";
             renderCategories();
             syncField();
-            onShowFoodArea(area);
+            onShowArea(area);
           };
           results.append(button);
         }
@@ -268,7 +274,7 @@ export function bindSearch({
       results.append(placeList);
       $("#search").setAttribute("aria-expanded", "false");
       $("#search-status").textContent = guide
-        ? guide.title
+        ? guide.title + ". " + guide.note
         : "Ничего не найдено";
       results.hidden = false;
       return;
@@ -306,7 +312,7 @@ export function bindSearch({
     $("#place-categories").innerHTML = PLACE_CATEGORIES.filter(
       (item) =>
         state.search.some((room) => placeCategory(room) === item.id) ||
-        (item.id === "cafeteria" && foodGuide(state.campus?.id)),
+        areaGuide(state.campus?.id, { category: item.id }),
     )
       .map(
         (item) =>
@@ -341,6 +347,15 @@ export function bindSearch({
     searchRooms();
   });
   $("#search").addEventListener("input", () => {
+    // A guide-only category has no catalogue rows to filter. Keep free
+    // typing useful after a visitor opens a floor hint instead of a pin.
+    if (
+      category &&
+      !state.search.some((room) => placeCategory(room) === category)
+    ) {
+      category = null;
+      renderCategories();
+    }
     expanded = false;
     searchRooms();
   });
@@ -355,11 +370,11 @@ export function bindSearch({
         (
           (onShowMap && $("#results").querySelector(".nearby-map")) ||
           $("#results").querySelector('[role="option"]') ||
-          $("#results").querySelector(".food-area")
+          $("#results").querySelector(".guide-area")
         )?.click();
       else
         (
-          placeList.children[0] || $("#results").querySelector(".food-area")
+          placeList.children[0] || $("#results").querySelector(".guide-area")
         )?.focus();
     }
     if (event.key === "Escape") {

@@ -120,7 +120,7 @@ const searchUI = bindSearch({
   navigateRoom,
   floorName,
   onShowMap: (places, category) => scene.placeMap.show(places, category),
-  onShowFoodArea: ({ level, bounds }) => {
+  onShowArea: ({ level, bounds, label, direction }) => {
     userPosition?.cancelPicking();
     userPosition?.pauseFollowing();
     routes?.pauseGuidance?.();
@@ -133,9 +133,11 @@ const searchUI = bindSearch({
       })
     ) {
       scene.fit(bounds, true, roomPadding(), {
-        direction: state.campus.id === "mp-1" ? [0, 1.9, -1] : [0, 1.9, 1],
+        direction:
+          direction ??
+          (state.campus.id === "mp-1" ? [0, 1.9, -1] : [0, 1.9, 1]),
       });
-      toast("Показана зона на плане. Точная точка не указана.");
+      toast(label + " · Примерная зона");
     }
   },
   onOpen: () => {

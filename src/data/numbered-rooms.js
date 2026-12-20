@@ -50,11 +50,46 @@ export function numberedDestinations(records) {
   return skip.size ? records.filter((r) => !skip.has(r.id)) : records;
 }
 
+function choiceFor(room) {
+  if (room?.kind !== "room") return null;
+  const data = choices[room.roomId || room.id];
+  return Array.isArray(data) && data[0] === room.label ? data : null;
+}
+
+export function hasUnmarkedDoor(room) {
+  return choiceFor(room)?.[3] === false;
+}
+
+// Separate mapped rooms can share a number. For dense clusters give the
+// labels at the doors priority. Keep distant rooms, singletons, and groups
+// with no mapped doors visible even when the plan is only partially loaded.
+export function detailedNumberIds(records) {
+  const grouped = new Map(),
+    ids = new Set();
+  for (const room of records) {
+    const data = choiceFor(room);
+    if (!room.center || !data || data[2] < 3) continue;
+    const key = JSON.stringify([room.floorId, room.building, room.label]);
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(room);
+  }
+  for (const rooms of grouped.values()) {
+    if (rooms.length < 3) continue;
+    const doors = rooms.filter((r) => !hasUnmarkedDoor(r));
+    for (const room of rooms) {
+      if (!hasUnmarkedDoor(room)) continue;
+      const [x, z] = room.center;
+      if (doors.some(({ center: [u, v] }) => Math.hypot(u - x, v - z) < 16))
+        ids.add(room.id);
+    }
+  }
+  return ids;
+}
+
 // These indices distinguish map choices, not physical entrance numbers.
 export function numberedChoice(room) {
-  if (room?.kind !== "room") return "";
-  const data = choices[room.roomId || room.id];
-  if (!Array.isArray(data) || data[0] !== room.label) return "";
+  const data = choiceFor(room);
+  if (!data) return "";
   const [, index, total, hasDoor, near, distance] = data;
   const text = index + " из " + total + " на плане";
   if (!hasDoor) return text + " · дверь не отмечена";

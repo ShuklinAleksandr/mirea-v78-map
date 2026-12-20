@@ -6,7 +6,7 @@ import {
   vendingStop,
   withVendingStops,
 } from "../src/data/vending.js";
-import { foodGuide } from "../src/data/food-guides.js";
+import { foodGuide } from "../src/data/area-guides.js";
 import {
   findPlaces,
   categoryForPlaceQuery,
@@ -73,6 +73,12 @@ test("Food shows all photographed stops while requests for one type are specific
   ])
     assert.equal(vendingQuery(query), false, query);
   assert.equal(vendingStop("v-78-vending-l"), undefined);
+  for (const query of ["банкомат", "банкоматы", "ATM"])
+    assert.deepEqual(findPlaces(records, { query }), [], query);
+  assert.deepEqual(
+    findPlaces(records, { query: "автоматы у банкомата" }).map((r) => r.id),
+    ["v-86-vending-l"],
+  );
   assert.deepEqual(
     findPlaces(records, { query: "автоматы", category: "medical" }),
     [],

@@ -1,4 +1,4 @@
-import { numberedDestinations } from "./numbered-rooms.js";
+import { hasUnmarkedDoor, numberedDestinations } from "./numbered-rooms.js";
 export const PLACE_CATEGORIES = [
   {
     id: "cafeteria",
@@ -75,6 +75,11 @@ function searchWords(query) {
     .filter((word) => word && !nearbyWords.has(word));
 }
 
+// A nearby ATM can be part of a food stop's name. It is not the stop itself.
+export function atmQuery(query) {
+  return /^(?:банкоматы?|atm)$/u.test(searchWords(query).join(" "));
+}
+
 // Separate queries for an actual machine from "банкомат", "кафедра" and
 // "автоматизация". A request for coffee can also be met by a café.
 export function vendingQuery(query) {
@@ -131,6 +136,7 @@ export function findPlaces(
   const q = normalizePlaceQuery(query);
   const queryCategory = categoryForPlaceQuery(query);
   const machinesOnly = vendingQuery(query);
+  const atmOnly = atmQuery(query);
   const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
     searchWords(query).join(" "),
   );
@@ -142,6 +148,7 @@ export function findPlaces(
       // Brand searches must not relabel every cafeteria as Unifood.
       if (foodBrand(query)) return foodBrand(room.label);
       if (machinesOnly) return room.kind === "vending";
+      if (atmOnly && room.kind === "vending") return false;
       if (venueOnly && room.kind === "vending") return false;
       if (queryCategory) return kind === queryCategory;
       const terms = PLACE_CATEGORIES.find((item) => item.id === kind)?.terms;
@@ -159,6 +166,9 @@ export function findPlaces(
         (normalizePlaceQuery(b.label) === q) -
           (normalizePlaceQuery(a.label) === q) ||
         (b.floorId === floorId) - (a.floorId === floorId) ||
-        String(a.label).localeCompare(String(b.label), "ru", { numeric: true }),
+        String(a.label).localeCompare(String(b.label), "ru", {
+          numeric: true,
+        }) ||
+        Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)),
     );
 }

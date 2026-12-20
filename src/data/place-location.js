@@ -236,6 +236,10 @@ export function placeLocation(room, floor, landmarks = null) {
 export function placeDescription(room) {
   const stop = vendingStop(room);
   if (stop) return stop.description;
+  if (room?.id === "v-78--floor-1--6h2")
+    return "Ориентиры в зале — розовая сакура, ряды компьютеров и подсветка в форме шестиугольников.";
+  if (room?.id === "s-20--floor-0--10a")
+    return "За турникетами на первом этаже. Напротив — медпункт 103.";
   if (room?.id === "s-20--floor-0--14q")
     return "На первом этаже, напротив гардероба. Маршрут ведёт к отмеченной на плане двери в коридор.";
   const observed = v86Observation(room);

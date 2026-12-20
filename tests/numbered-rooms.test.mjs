@@ -11,7 +11,9 @@ import {
 } from "../src/data/place-location.js";
 import choices from "../src/data/numbered-room-hints.json" with { type: "json" };
 import {
+  detailedNumberIds,
   entryForPart,
+  hasUnmarkedDoor,
   numberedChoice,
   numberedDestinations,
   secondaryRoomIds,
@@ -30,6 +32,43 @@ const read = (path) =>
   );
 const all = read("search-index");
 const byId = new Map(all.map((r) => [r.id, r]));
+test("401 keeps every separate room and puts the two mapped doors first", () => {
+  const rooms = all.filter((r) => r.campusId === "s-20" && r.label === "401");
+  assert.equal(rooms.length, 7);
+  for (const find of [findPlaces, findNextPlaces]) {
+    const matches = find(rooms, { query: "401" });
+    assert.deepEqual(matches.map(hasUnmarkedDoor), [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    assert.deepEqual(new Set(matches), new Set(rooms));
+  }
+  const detailed = detailedNumberIds(rooms);
+  assert.deepEqual(
+    detailed,
+    new Set(rooms.filter(hasUnmarkedDoor).map((r) => r.id)),
+  );
+  assert.equal(detailedNumberIds(rooms.filter(hasUnmarkedDoor)).size, 0);
+  assert.equal(detailedNumberIds(rooms.slice(0, 2)).size, 0);
+  for (const changed of [
+    { center: [160, 240] },
+    { floorId: "other" },
+    { building: "Б" },
+    { label: "402" },
+  ]) {
+    assert.equal(
+      detailedNumberIds([{ ...rooms[0], ...changed }, ...rooms.slice(1)]).has(
+        rooms[0].id,
+      ),
+      false,
+    );
+  }
+});
 test("Numbered choices remain distinct and only describe the matched plan records", () => {
   const groups = new Map();
   for (const [

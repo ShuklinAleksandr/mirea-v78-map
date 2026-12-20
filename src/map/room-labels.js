@@ -69,9 +69,11 @@ export function detailLabelVisibleAtScale(
   const [showBelow, hideAbove] =
     kind === "stairs"
       ? [0.14, 0.18]
-      : kind === "room-number"
-        ? [0.27, 0.31]
-        : [0.32, 0.4];
+      : kind === "detail-number"
+        ? [0.048, 0.058]
+        : kind === "room-number"
+          ? [0.27, 0.31]
+          : [0.32, 0.4];
   return previouslyVisible === true
     ? unitsPerPixel < hideAbove
     : unitsPerPixel <= showBelow;

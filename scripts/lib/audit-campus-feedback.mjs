@@ -387,9 +387,17 @@ async function checkFood(browser, url, axePath, accessibility) {
       );
     },
   );
-  for (const [campus, query, level] of [
-    ["mp-1", "столовая", 2],
-    ["v-78", "юнифуд", 1],
+  for (const [campus, query, level, total = 1, selected = 1] of [
+    ["mp-1", "столовая", 2, 2, 2],
+    ["v-78", "юнифуд", 1, 2],
+    ["v-86", "гардероб", 0],
+    ["v-86", "банкомат", 1],
+    ["s-20", "зона отдыха", 4],
+    ["s-20", "Студсоюз", 4],
+    ["s-20", "Профсоюз", 4],
+    ["v-86", "пианино", 0],
+    ["v-78", "настольный теннис", 1],
+    ["mp-1", "гардероб", 1],
   ]) {
     await visit(
       browser,
@@ -400,9 +408,9 @@ async function checkFood(browser, url, axePath, accessibility) {
       async (page, press) => {
         await press("#sheet-toggle");
         await page.fill("#search", query);
-        await page.waitForSelector(".food-area");
-        assert.equal(await page.locator(".food-area").count(), 2);
-        await press(".food-area:nth-of-type(" + level + ")");
+        await page.waitForSelector(".guide-area");
+        assert.equal(await page.locator(".guide-area").count(), total);
+        await press(".guide-area:nth-of-type(" + selected + ")");
         await page.waitForFunction(
           (l) => window.__atlas.state.floor?.level === l,
           level,
