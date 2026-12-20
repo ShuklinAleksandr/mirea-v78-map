@@ -18,6 +18,8 @@ from shapely.strtree import STRtree
 from lib.mp1_routes import OVERLAY, add_routes
 from lib.plan_entrances import apply_plan_entrances
 
+from lib.map_output import graph_source, write_map_text
+
 ROOT = Path(__file__).resolve().parents[1]
 TOLERANCE = 0.003  # rounding of source-plan coordinates, not a doorway width
 
@@ -33,7 +35,7 @@ def area_id(node_id):
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")
+    write_map_text(path, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")
 
 
 def build(campus):
@@ -224,7 +226,7 @@ def build(campus):
         "schemaVersion": 1, "campusId": cid, "units": campus["units"],
         "status": "source-graph" if nodes else "unavailable",
         "source": {
-            "file": original_path.relative_to(ROOT).as_posix(),
+            "file": graph_source(cid, original_path.relative_to(ROOT)),
             "sha256": sha256(original_path.read_bytes()).hexdigest(),
             "url": original.get("source_url"),
             "physicallySurveyed": False,

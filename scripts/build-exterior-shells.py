@@ -6,6 +6,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from shapely import set_precision
 
+from lib.map_output import write_map_text
+
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'public/data'
 
@@ -217,7 +219,7 @@ def main():
         assert abs(sum_area-higher.area)<max(.001,higher.area*1e-6)
         assert all(Polygon(p['points'],p['holes']).is_valid for p in shells)
         print(campus['id'],len(shells),'closed facade regions',len(bands),'facade bands;',len(display),'display regions;',display_policy['adjustedArea'],'height-regularized area')
-    (DATA/'exterior-shells.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
-    (DATA/'exterior-overrides.json').write_text(json.dumps({'schemaVersion':1,'note':override_config['note'],'overrides':resolved_overrides},ensure_ascii=False,separators=(',',':'))+'\n')
+    write_map_text(DATA/'exterior-shells.json', json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
+    write_map_text(DATA/'exterior-overrides.json', json.dumps({'schemaVersion':1,'note':override_config['note'],'overrides':resolved_overrides},ensure_ascii=False,separators=(',',':'))+'\n')
 
 if __name__=='__main__':main()

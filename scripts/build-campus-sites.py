@@ -13,6 +13,8 @@ from lib.snowbanks import paved_surfaces, place_snowbanks
 from shapely.geometry import GeometryCollection, LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 
+from lib.map_output import write_map_text
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "source/maps"
 SITES = {
@@ -204,4 +206,4 @@ if __name__ == "__main__":
             keep_extract(args.extract_dir / (campus + ".xml"), campus)
     sites = {campus: make_site(campus) for campus in SITES}
     dest = ROOT / "src/data/campus-sites.json"
-    dest.write_text(json.dumps(sites, ensure_ascii=False, separators=(",", ":")) + "\n")
+    write_map_text(dest, json.dumps(sites, ensure_ascii=False, separators=(",", ":")) + "\n")

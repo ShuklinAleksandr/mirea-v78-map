@@ -10,6 +10,8 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import nearest_points, unary_union
 from lib.plan_entrances import plan_building
 
+from lib.map_output import write_map_text
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -198,7 +200,7 @@ def emit(name, data, check):
         if not path.exists() or path.read_text() != body:
             raise SystemExit(f"Out of date: {path.name}")
     else:
-        path.write_text(body)
+        write_map_text(path, body)
     print(path.name, sum(len(plan["rooms"]) for plan in data.values())
           if "rooms" not in data else len(data["rooms"]), "landmarks")
 

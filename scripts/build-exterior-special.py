@@ -6,6 +6,8 @@ import numpy as np
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
+from lib.map_output import write_map_text
+
 ROOT=Path(__file__).resolve().parents[1];DATA=ROOT/'public/data'
 
 def main():
@@ -48,7 +50,7 @@ def main():
             'render':False,'existenceStatus':'photo-confirmed','geometryStatus':'not-located-in-source-plans',
             'evidence':['analysis/exterior-references/sports-yandex-1.jpg'],
             'note':'Фото подтверждает просвет под переходом. В этажах 0–4 В78 нет соединяющего ФОК с корпусами полигона; два выступа area545/546 также существуют на нижнем уровне и не идентифицированы как мост. В локальном OSM три corridor building:part находятся у корпуса А. Координаты перехода и отметки не назначены произвольно.'}]}
-    (DATA/'exterior-special.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+    write_map_text(DATA/'exterior-special.json', json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     print('Conference exterior:',len(selected),'native areas; center',result['features'][0]['center'],'radius',round(radius,3),'m; source perimeter fit RMS',result['features'][0]['fit']['rmsResidual'])
 
 if __name__=='__main__':main()
