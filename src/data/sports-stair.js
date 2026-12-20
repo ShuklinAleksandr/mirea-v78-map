@@ -24,6 +24,22 @@ export function isUpperSportsPlace(p) {
         p.id === "v-78-floor1-area-546"))
   );
 }
+export function isLowerSportsPlace(p) {
+  return (
+    (p?.sourcePlanId || p?.floorId) === "v-78-floor0" &&
+    (inSportsWing(p.center) ||
+      p.geometrySource === "sports-gallery" ||
+      p.geometrySource === "sports-hall-flight")
+  );
+}
+const lowerViews = new WeakMap();
+export function withLowerSportsView(floor) {
+  if (floor?.id !== "v-78-floor0" || !floor.sportsPassage || floor.sportsLower)
+    return floor;
+  if (!lowerViews.has(floor))
+    lowerViews.set(floor, { ...floor, sportsLower: true });
+  return lowerViews.get(floor);
+}
 const upperViews = new WeakMap();
 export function withUpperSportsView(floor) {
   if (floor?.id !== "v-78-floor1" || !floor.sportsPassage || floor.sportsUpper)

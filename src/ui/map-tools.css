@@ -9,25 +9,60 @@
   height: calc(1px + var(--safe-bottom));
 }
 
-/* One top row for changing view and floor. Keep the map controls on the
-   right edge, clear of the home indicator, open cards and route guidance. */
+/* Use one flex row in both phone orientations. The floor and entrance
+   occupy the same slot, so a change of view cannot cover the campus. */
+@media (max-width: 700px),
+  (min-width: 520px) and (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  .topbar {
+    gap: 6px;
+  }
+  .topbar #entrance-view,
+  [data-interface="next"] .topbar #next-floor-open:not([hidden]) {
+    position: static;
+    flex: none;
+    height: 44px;
+    min-height: 44px;
+    max-width: none;
+    width: auto;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 10px;
+  }
+  .topbar #entrance-view {
+    font-size: 13px;
+    max-width: clamp(
+      66px,
+      calc(100vw - var(--safe-left) - var(--safe-right) - 242px),
+      168px
+    );
+    line-height: 1.1;
+  }
+}
+@media (max-width: 380px) {
+  .topbar {
+    gap: 4px;
+  }
+  .topbar #entrance-view {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .topbar #entrance-view svg {
+    display: none;
+  }
+  [data-interface="next"] .topbar #next-floor-open:not([hidden]) {
+    min-width: 44px;
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}
+@media (max-width: 329px) {
+  .topbar #next-floor-open:has(.sports-floor-name) > svg {
+    display: none;
+  }
+}
 @media (width < 520px),
   (max-width: 700px) and (orientation: portrait),
   (max-width: 700px) and (height > 520px) {
-  [data-interface="next"] #next-floor-open:not([hidden]),
-  [data-interface="next"]
-    [data-route-navigation="true"]
-    #next-floor-open:not([hidden]) {
-    top: calc(8px + var(--safe-top));
-    left: calc(110px + var(--safe-left));
-    right: auto;
-    width: auto;
-    padding-inline: 12px;
-    gap: 6px;
-  }
-  [data-interface="next"] #next-floor-open .floor-picker-chevron {
-    display: inline-flex;
-  }
   [data-interface="next"] .map-tools {
     right: calc(10px + var(--safe-right));
   }

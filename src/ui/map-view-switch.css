@@ -1,5 +1,6 @@
-#app > nav.map-top {
-  position: fixed;
+.topbar > nav.map-top {
+  position: static;
+  flex: none;
   pointer-events: none;
 }
 

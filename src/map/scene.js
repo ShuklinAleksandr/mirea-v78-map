@@ -5,9 +5,11 @@ import {
   courtCamera,
   LARGE_HALL,
 } from "./sports-interior.js";
-import { sportsWalkway } from "./sports-walkway.js";
+import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
 import {
   pairedSportsLevel,
+  campusWithoutUpperDeck,
+  focusedSportsLevel,
   addSportsWing,
   sportsRouteExclusion,
   sportsEntryCamera,
@@ -3042,14 +3044,21 @@ export class AtlasScene {
       () => {
         const pair =
           !this.stackDisplay &&
-          pairedSportsLevel(floor, this.floors, scopedBuilding);
+          (focusedSportsLevel(floor, this.floors) ||
+            pairedSportsLevel(floor, this.floors, scopedBuilding));
         this.buildFloorModel(
-          pair?.main || floor,
+          pair?.main ||
+            (this.stackDisplay || scopedBuilding
+              ? floor
+              : campusWithoutUpperDeck(floor)),
           building,
           scopedBuilding,
           pair,
         );
-        if (pair) addSportsWing(this, pair);
+        if (pair) {
+          addSportsWing(this, pair);
+          if (!pair.lower) addPassageBelow(this, flatGeometry);
+        }
       },
     );
     if (this.ground) {
@@ -5047,6 +5056,8 @@ export class AtlasScene {
         label.kind !== "building";
       if (
         (selected && label.id === LARGE_HALL && label.kind === "room") ||
+        (label.id === "sports-passage-below" &&
+          (routeShown || !placeLabelsEnabled || this.locationPicking)) ||
         (label.category === "toilet" &&
           this.placeLabelCategory !== "toilet" &&
           !selected) ||
@@ -5159,6 +5170,42 @@ export class AtlasScene {
             Math.abs(cx - r.x) < (w + r.w) / 2 + labelGapX &&
             Math.abs(cy - r.y) < (h + r.h) / 2 + labelGapY,
         );
+      // Keep both bends visible as the map turns. At very close zoom the
+      // ends may be off screen. Do not send the caption off with them.
+      if (label.passageBoundary) {
+        const edge = label.passageBoundary;
+        let left = x,
+          right = x;
+        for (let i = 0; i < edge.count; i++) {
+          const v = cameraToLabel
+            .fromBufferAttribute(edge, i)
+            .project(this.camera);
+          const px = ((v.x + 1) * width) / 2;
+          left = Math.min(left, px);
+          right = Math.max(right, px);
+        }
+        const centre = y;
+        y -= h / 2 + 14;
+        placement: for (const cy of [
+          centre - h * 0.8,
+          centre,
+          centre + h * 0.8,
+        ]) {
+          if (cy < inset || cy > height - inset) continue;
+          for (const cx of [left - w / 2 - 9, right + w / 2 + 9]) {
+            if (
+              cx < w / 2 + 5 ||
+              cx > width - w / 2 - 5 ||
+              Math.abs(cx - x) > w / 2 + 88 ||
+              collides(cx, cy)
+            )
+              continue;
+            x = cx;
+            y = cy;
+            break placement;
+          }
+        }
+      }
       // Route labels normally sit directly above their marker. If the end
       // of a name touches the toolbar, allow a small horizontal adjustment
       // while keeping the marker inside the label's horizontal span.

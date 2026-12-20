@@ -46,6 +46,7 @@
     .map-view-controls button,
     #entrance-view,
     #route-open,
+    #campus-directory-open,
     #settings-open,
     #next-floor-open,
     .route-dock-controls button,
@@ -72,6 +73,7 @@ dialog[open] {
   .map-caption,
   .location-pick-banner,
   .desktop-map-help,
+  #campus-directory-open,
   #settings-open,
   #route-open,
   #clean-map-exit
@@ -97,6 +99,7 @@ dialog[open] {
     .map-caption,
     .location-pick-banner,
     .desktop-map-help,
+    #campus-directory-open,
     #settings-open,
     #route-open,
     #clean-map-exit
@@ -192,6 +195,7 @@ dialog[open] {
   .map-view-controls button,
   #entrance-view,
   #route-open,
+  #campus-directory-open,
   #settings-open,
   #next-floor-open,
   .route-dock-controls button,
@@ -208,6 +212,7 @@ dialog[open] {
   :is(
       .map-tools button,
       #route-open,
+      #campus-directory-open,
       #settings-open,
       #next-floor-open,
       .route-dock-controls button,
@@ -221,6 +226,7 @@ dialog[open] {
     :is(
       .map-tools button,
       #route-open,
+      #campus-directory-open,
       #settings-open,
       #next-floor-open
     ):hover:not(:disabled) {
@@ -266,6 +272,7 @@ dialog[open] {
     .map-caption,
     .location-pick-banner,
     .desktop-map-help,
+    #campus-directory-open,
     #settings-open,
     #route-open,
     #clean-map-exit

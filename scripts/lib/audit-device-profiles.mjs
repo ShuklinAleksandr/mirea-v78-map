@@ -18,6 +18,7 @@ const families = {
 const actions = [
   "mode-toggle",
   "building-view-toggle",
+  "campus-directory-open",
   "settings-open",
   "next-floor-open",
   "entrance-view",
@@ -63,6 +64,14 @@ async function inspect(page, stage) {
         )
           errors.push(id + " outside");
         if (w < 43.99 || h < 43.99) errors.push(id + " smaller than 44px");
+        if (id === "campus-directory-open") {
+          const label = el.querySelector(".campus-choice");
+          if (
+            !label?.innerText.trim() ||
+            label.scrollWidth > label.clientWidth + 1
+          )
+            errors.push("campus address clipped");
+        }
         if (id === "entrance-view" && innerWidth >= 360) {
           const text = el.querySelector("span");
           if (text && text.getBoundingClientRect().height > 22)

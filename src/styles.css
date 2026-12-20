@@ -1132,6 +1132,14 @@ summary:focus-visible {
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }
+.map-label[data-id="sports-passage-below"] {
+  width: max-content;
+  max-width: 9em;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  border-style: dashed;
+}
 .map-label.building {
   color: var(--ink);
   background: var(--paper);
@@ -1978,7 +1986,7 @@ dialog::backdrop {
 }
 
 .topbar #settings-open {
-  margin-left: auto;
+  flex: none;
 }
 
 .map-status #scale-note,

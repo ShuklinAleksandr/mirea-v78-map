@@ -16,6 +16,8 @@ import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
 import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import {
   isUpperSportsPlace,
+  isLowerSportsPlace,
+  withLowerSportsView,
   withUpperSportsView,
   sportsSegmentTitle,
   upperSportsSegment,
@@ -351,6 +353,8 @@ function harness({
     sportsDescription,
     sportsSupport,
     isUpperSportsPlace,
+    isLowerSportsPlace,
+    withLowerSportsView,
     withUpperSportsView,
     sportsSegmentTitle,
     upperSportsSegment,
@@ -1301,6 +1305,22 @@ test("startup fits the real entrance, hall and nearby approach on A2 with the sh
     false,
   );
   assert.equal(h.scene.lastFloorView.options.fit, true);
+});
+
+test("switching levels in a zoomed V78 wing keeps neighbors unless the user hid them", () => {
+  const h = contextFloorHarness();
+  h.cameraContext(h.room("Д-302").center);
+  assert.equal(h.state.floorContext.building, "Д");
+  h.state.building = "Д";
+  for (const preference of [null, false, true]) {
+    h.state.neighborsPreference = preference;
+    h.scene.neighborsOn = preference === false;
+    h.choose("v-78");
+    assert.equal(h.scene.lastFloorView.building, "Д");
+    assert.equal(h.scene.lastFloorView.neighborsOn, preference ?? true);
+    assert.equal(h.$("#neighbors").checked, preference ?? true);
+    assert.equal(h.state.neighborsPreference, preference);
+  }
 });
 
 test("close camera context moves from A2 to G3 in the same frame without changing the source plan", () => {

@@ -34,12 +34,215 @@ export async function checkSportsUI(browser, engine, url) {
   };
   page.on("pageerror", (error) => errors.push(String(error)));
   page.setDefaultTimeout(12500);
+  // The graph uses the same source plan for the big hall and Д2.
+  // Check real rooms in the rendered geometry, not just state.floor.id.
+  const checkPair = async (physical) => {
+    const actual = await page.evaluate(() => {
+      const { state, scene } = window.__atlas;
+      const ids = new Set(
+        scene.pickables
+          .flatMap((m) => m.userData.faceRooms || [])
+          .filter(Boolean)
+          .map((r) => r.id),
+      );
+      return {
+        d: state.floorData
+          .filter((f) =>
+            f.polygons.some(
+              (p) =>
+                p.building === "Д" && /^Д-\d/u.test(p.label) && ids.has(p.id),
+            ),
+          )
+          .map((f) => f.buildingLevels.Д),
+        hall: ids.has("v-78--floor-1--6kk"),
+        lower: ids.has("v-78--floor-0--24v"),
+        hint: Boolean(scene.model.getObjectByName("Переход этажом ниже")),
+        stairs: scene.stairCandidates.filter(
+          ({ marker }) => marker.geometrySource === "sports-hall-flight",
+        ).length,
+      };
+    });
+    assert.deepEqual(actual, {
+      d: [physical],
+      hall: physical === 3,
+      lower: physical === 2,
+      hint: physical === 3,
+      stairs: 1,
+    });
+  };
+  const tapHallStair = async (physical) => {
+    const label = physical === 2 ? "К раздевалкам" : "В большой зал";
+    const action = page
+      .locator(".map-label.stair-action")
+      .filter({ hasText: label });
+    await action.waitFor({ state: "visible" });
+    const camera = () =>
+      page.evaluate(() => {
+        const { scene } = window.__atlas;
+        return [
+          ...scene.camera.position.toArray(),
+          ...scene.controls.target.toArray(),
+        ];
+      });
+    const before = await camera();
+    await action.tap();
+    // Both the first tap from А2 and a tap from the upper sports plan
+    // must switch to the lower sports visit, with Д2 still in view.
+    await page.waitForFunction(
+      (id) => window.__atlas.state.floor.id === id,
+      "v-78-floor" + (physical - 2),
+    );
+    await checkPair(physical);
+    assert.match(
+      await page.locator("#next-floor-open").getAttribute("aria-label"),
+      physical === 2 ? /Вход и раздевалки/ : /Большой зал/,
+    );
+    assert.equal(
+      new URLSearchParams(new URL(page.url()).hash.slice(1)).get("floor"),
+      "v-78-floor" + (physical - 1),
+    );
+    const after = await camera();
+    assert.ok(
+      after.every((n, i) => Math.abs(n - before[i]) < 0.001),
+      "stair moved the camera",
+    );
+    assert.equal(await page.locator("#room-card").isVisible(), false);
+  };
+  const checkNearbyRoom = async (label, level) => {
+    await page.evaluate((name) => {
+      const { scene, state } = window.__atlas;
+      const {
+        center: [x, z],
+      } = state.floorData
+        .flatMap((f) => f.polygons)
+        .find((p) => p.label === name);
+      scene.fit(
+        [x - 6, z - 6, x + 6, z + 6],
+        false,
+        scene.callbacks.getResizePadding(),
+      );
+      scene.beginMapInteraction();
+      scene.invalidate();
+    }, label);
+    await page
+      .locator(".map-label")
+      .filter({ hasText: new RegExp("^" + label + "$") })
+      .first()
+      .waitFor({ state: "visible" });
+    await page.waitForFunction(
+      (n) =>
+        document
+          .getElementById("next-floor-open")
+          .getAttribute("aria-label")
+          .includes("Корпус Д · " + n + " этаж"),
+      level,
+    );
+    await screenshot("d" + level);
+  };
+  // Follow the wing picked from a camera move. This takes the floor-rail
+  // path, unlike changing the wing explicitly in the dialog.
+  const changeDLevel = async (number) => {
+    const id = "v-78-floor" + (number - 1);
+    await page.locator("#next-floor-open").tap();
+    assert.equal(await page.locator("#next-floor-wing").inputValue(), "Д");
+    await page.locator('[data-next-floor="' + id + '"]').tap();
+    await page.waitForFunction(
+      (id) => window.__atlas.state.floor?.id === id,
+      id,
+    );
+    const result = await page.evaluate(() => {
+      const { state, scene } = window.__atlas;
+      const displayed = [
+        ...new Set(scene.pickables.flatMap((m) => m.userData.faceRooms || [])),
+      ].filter(Boolean);
+      const visible = new Set(displayed.map((p) => p.id));
+      const rooms = state.floor.polygons.filter(
+        (p) => p.label && p.building && p.kind === "room",
+      );
+      const wings = (ids) => [...new Set(ids.map((p) => p.building))].sort();
+      const foreign = displayed.filter(
+        (p) =>
+          p.kind === "stairs" &&
+          p.sourcePlanId &&
+          p.sourcePlanId !== state.floor.id &&
+          !p.geometrySource?.startsWith("sports-"),
+      );
+      return {
+        expected: wings(rooms),
+        actual: wings(rooms.filter((p) => visible.has(p.id))),
+        floating: foreign.map((l) => l.id),
+        clipped: !!scene.clipPlanes?.length,
+      };
+    });
+    await screenshot("all-d" + number);
+    assert.deepEqual(
+      result.actual,
+      result.expected,
+      "Wings after switching to Д" + number + " " + JSON.stringify(result),
+    );
+    assert.equal(result.clipped, false);
+    assert.deepEqual(result.floating, []);
+    if (number === 2 || number === 3) await checkPair(number);
+  };
   try {
+    await page.goto(url);
+    await page.waitForFunction(() => window.__atlas?.state?.floor);
+    await checkPair(3);
+    await screenshot("start");
+    await checkNearbyRoom("Д-302", 3);
+    for (const n of [2, 1, 2, 3, 4, 3]) await changeDLevel(n);
+    // Start the stair test with a clean URL and no explicit wing selection.
+    await page.goto("about:blank");
+    await page.goto(url);
+    await page.waitForFunction(() => window.__atlas?.state?.floor);
+    await checkPair(3);
+    const showLink = () =>
+      page.evaluate(() =>
+        window.__atlas.scene.fit(
+          [228, -120, 300, -6],
+          false,
+          { top: 80, bottom: 95, left: 8, right: 8 },
+          { direction: [0.18, 1.58, 1] },
+        ),
+      );
+    await showLink();
+    const hint = page.locator('[data-id="sports-passage-below"]');
+    await hint.waitFor({ state: "visible" });
+    assert.equal(
+      await hint.evaluate((el) => getComputedStyle(el).pointerEvents),
+      "none",
+    );
+    // Approach the stair on the initial map, without going through search.
+    await page.evaluate(() =>
+      window.__atlas.scene.fit(
+        [260, -77, 273, -58],
+        false,
+        { top: 65, bottom: 95, left: 24, right: 54 },
+        { direction: [0.18, 1.58, 1] },
+      ),
+    );
+    await tapHallStair(2);
+    await tapHallStair(3);
+    await showLink();
+    await hint.waitFor({ state: "visible" });
+    await screenshot("passage-below");
+    await page.locator("#mode-toggle").tap();
+    await page.waitForFunction(() => window.__atlas.scene.plan);
+    await showLink();
+    await checkPair(3);
+    await hint.waitFor({ state: "visible" });
+    await screenshot("passage-plan");
+    await checkNearbyRoom("Д-302", 3);
+    await page.reload();
+    await page.waitForFunction(() => window.__atlas?.state?.floor);
+    await checkPair(3);
+    await page.goto("about:blank");
     await page.goto(
       url +
         "#campus=v-78&view=floor&projection=3d&floor=v-78-floor1&room=v-78--floor-1--6kk",
     );
     await page.waitForFunction(() => window.__atlas?.state?.floor);
+    await checkPair(3);
     const performance = await page.evaluate(() => {
       const { scene: map } = window.__atlas;
       const equipment = map.model.getObjectByName("Большой зал · оборудование");
@@ -98,6 +301,7 @@ export async function checkSportsUI(browser, engine, url) {
         id,
       );
       assert.equal(await page.locator("#room-card").isVisible(), false);
+      await checkPair(id === "v-78-floor0" ? 2 : 3);
     };
     assert.match(await picker.getAttribute("aria-label"), /Большой зал/);
     assert.equal(
@@ -205,6 +409,24 @@ export async function checkSportsUI(browser, engine, url) {
         (id) => window.__atlas.state.floor?.id === id,
         "v-78-floor" + (1 - level),
       );
+      await checkPair(level === 0 ? 3 : 2);
+      if (file === "down") await checkNearbyRoom("Д-201", 2);
+      if (file === "aisle") {
+        await tapHallStair(2);
+        await tapHallStair(3);
+      }
+    }
+    for (const [id, level] of [
+      ["v-78--floor-0--231", 2],
+      ["v-78--floor-1--6kk", 3],
+    ]) {
+      await page.evaluate(async (id) => {
+        const { state, navigateRoom } = window.__atlas;
+        const room = state.search.find((p) => p.id === id);
+        if (!room) throw Error("Sports place missing from search: " + id);
+        await navigateRoom(room);
+      }, id);
+      await checkPair(level);
     }
     const levels = await page.evaluate(() => {
       const { chooseFloor, chooseBuilding, scene, state } = window.__atlas;
@@ -320,6 +542,8 @@ export async function checkSportsUI(browser, engine, url) {
         ],
         "Step " + i + " " + step.text,
       );
+      if (step.targetFloorId || i === start.steps.length - 1)
+        await checkPair(stage === 0 || stage === 3 ? 3 : 2);
       if (step.targetFloorId && (stage === 1 || stage === 2))
         await screenshot(stage === 1 ? "descent" : "ascent");
       if (step.targetFloorId && stage === 2) {
@@ -384,6 +608,7 @@ export async function checkSportsUI(browser, engine, url) {
     await next.tap();
     for (let i = 0; i < lockerSteps.length; i++) {
       if (i === under) {
+        await checkPair(2);
         assert.deepEqual(
           await page.evaluate(() => {
             const { state, scene } = window.__atlas;

@@ -40,6 +40,7 @@ export async function checkCampusSwitcher(browser, url) {
   const engine = browser.browserType().name();
   for (const [width, height, phone] of [
     [1280, 800, false],
+    [390, 844, true],
     [280, 653, true],
     [568, 320, true],
   ]) {
@@ -57,9 +58,18 @@ export async function checkCampusSwitcher(browser, url) {
 
     async function checkPanel(expanded) {
       const control = expanded ? search : toggle;
-      assert.ok(
+      const editing =
+        (await page
+          .locator(
+            'body[data-input-editing="true"], body:has(.sidebar.expanded)',
+          )
+          .count()) > 0;
+      const hiddenByEditor =
+        phone && editing && !(await page.locator("#settings-open").isVisible());
+      assert.equal(
         await campus.isVisible(),
-        stage + ": campus switcher is visible",
+        !hiddenByEditor,
+        stage + ": campus visibility follows the map controls",
       );
       assert.ok(await control.isVisible());
       assert.ok(
@@ -76,14 +86,41 @@ export async function checkCampusSwitcher(browser, url) {
         campus.boundingBox(),
         control.boundingBox(),
       ]);
-      assert.ok(
-        a.y + a.height <= b.y + 1,
-        stage + ": campus switcher must be above search",
-      );
-      for (const [element, rect] of [
-        [campus, a],
-        [control, b],
-      ]) {
+      const controls = [[control, b]];
+      if (!hiddenByEditor) {
+        const view = await page.locator(".map-view-controls").boundingBox();
+        const settings = await page.locator("#settings-open").boundingBox();
+        const middle = (box) => box.y + box.height * 0.5;
+        assert.ok(
+          a.y + a.height <= b.y + 1 &&
+            a.x >= view.x + view.width &&
+            a.x + a.width <= settings.x &&
+            Math.abs(middle(a) - middle(settings)) <= 2 &&
+            Math.abs(middle(a) - middle(view)) <= 2 &&
+            a.width >= 44 &&
+            a.height >= 44,
+          stage +
+            ": switcher fits between map modes and settings above search: " +
+            JSON.stringify({ a, b, view, settings }),
+        );
+        assert.ok(
+          await campus.evaluate(
+            (el) => !el.closest(".sidebar") && el.closest(".topbar") !== null,
+          ),
+        );
+        assert.ok(
+          await campus.evaluate((el) => {
+            const label = el.querySelector(".campus-choice");
+            return (
+              label.clientWidth > 0 &&
+              label.scrollWidth <= label.clientWidth + 1
+            );
+          }),
+          stage + ": campus label fits",
+        );
+        controls.push([campus, a]);
+      }
+      for (const [element, rect] of controls) {
         assert.ok(
           rect.x >= -1 &&
             rect.y >= -1 &&
@@ -128,7 +165,11 @@ export async function checkCampusSwitcher(browser, url) {
       await page.waitForFunction(() => window.__atlas?.state.floorData.length);
       if (!phone) await activate(page.locator("#desktop-collapse"));
       await checkPanel(false);
-      assert.match(await campus.innerText(), /Вернадского,?\s+78/);
+      assert.match(
+        await campus.getAttribute("aria-label"),
+        /Вернадского,?\s+78/,
+      );
+      assert.match(await campus.innerText(), /Вернадского,?\s+78|В-78/);
       assert.equal(await campus.getAttribute("aria-expanded"), "false");
 
       const menu = page.getByRole("menu");
@@ -285,7 +326,8 @@ export async function checkCampusSwitcher(browser, url) {
           content:
             ":root { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important }",
         });
-        assert.match(await campus.innerText(), /стр\.\s*5/u);
+        assert.match(await campus.getAttribute("aria-label"), /стр\.\s*5/u);
+        assert.match(await campus.innerText(), /Пироговская|МП-1/u);
         await checkPanel(false);
         await openMenu();
         assert.match(
