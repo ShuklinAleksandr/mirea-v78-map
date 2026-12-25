@@ -1,3 +1,4 @@
+import { displayCase } from "./dining-furniture.js";
 import { vendingMachine } from "./vending-machine.js";
 import { seasonalLobby } from "./seasonal-lobby.js";
 import { withContactShadows } from "./interior-furniture.js";
@@ -547,7 +548,8 @@ function lowerLobby(kit) {
     }
   }
 }
-function foodHall({ box, round }) {
+function foodHall(kit) {
+  const { box, round } = kit;
   box(-1.86, 0.34, -2.62, 0.76, 0.61, 7.1, petrol);
   box(-2.16, 0.85, -2.62, 0.19, 0.61, 7.1, petrol);
   for (const [x, z] of [
@@ -571,6 +573,7 @@ function foodHall({ box, round }) {
   }
   box(4.5, 0.51, -3.43, 3.48, 1.02, 0.68, oak);
   box(4.5, 1.06, -3.43, 3.59, 0.094, 0.72, ivory);
+  displayCase(kit, 4.5, -3.43, 0, 3.59, 1.107);
 }
 
 export function createV86Interior(floor, flatGeometry, sharedKit = null) {

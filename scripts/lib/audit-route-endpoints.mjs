@@ -1,5 +1,5 @@
 import { sportsLobby } from "../../src/data/sports-complex.js";
-import { vendingStops } from "../../src/data/vending.js";
+import { publicStops } from "../../src/data/hall-stops.js";
 import { presentPlaceIdentity } from "../../src/data/place-location.js";
 import { withLibraryPassageFloor } from "../../src/data/library-passage.js";
 import { getHallAdjacencyView } from "../../src/map/hall-adjacency.js";
@@ -19,7 +19,7 @@ export function auditRouteEndpoints(graph, searchIndex, floors) {
     (floor) => floor.campusId === graph.campusId,
   );
   const search = withConfirmedStairSearch(
-    [...searchIndex, ...vendingStops]
+    [...searchIndex, ...publicStops]
       .filter((p) => p.campusId === graph.campusId)
       .map((p) => presentPlaceIdentity(presentStairIdentity(p))),
     campusFloors,

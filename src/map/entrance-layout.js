@@ -263,9 +263,11 @@ export function getEntranceLayout(floor) {
       centers: Array.from({ length: 5 }, (_, i) => at((i + 0.5) / 5, 0.1)),
     },
     detectors: {
-      count: 3,
+      count: 4,
       depthAfterInnerBoundary: 0,
-      centers: [0.22, 0.5, 0.78].map((u) => afterFrame(u, 0)),
+      // Photo of the vestibule shows four portals. Align one of them
+      // with the mapped through-door and leave the right hand bay wider.
+      centers: [0.102, 0.312, 0.523, 0.817].map((u) => afterFrame(u, 0)),
       opening: 1.35,
     },
     turnstiles: {

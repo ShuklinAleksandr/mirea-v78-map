@@ -67,3 +67,13 @@ export const campusArrivals = {
     insideLabel: "Вестибюль",
   },
 };
+
+// Zooming into a bus or the separate gatehouse should not replace the street
+// with a cutaway of the main hall. Keep the existing zoom behaviour when
+// looking at the entrance itself, academic wings or the sports complex.
+export function isOutdoorApproach(campusId, { x, z }) {
+  return (
+    campusId === "v-78" &&
+    ((z > 45 && x >= 23 && x <= 77) || (z > 94 && x > -114 && x < 243))
+  );
+}

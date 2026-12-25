@@ -38,6 +38,64 @@ function cameraHarness() {
   });
 }
 
+function exteriorHarness(locked = true) {
+  const view = cameraHarness();
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20));
+  shell.position.set(0, 5, 0);
+  shell.updateMatrixWorld();
+  view.callbacks = { isExteriorLocked: () => locked };
+  view.manualCamera = true;
+  view.pickables = [shell];
+  view.exteriorDepthBounds = new THREE.Box3().setFromObject(shell);
+  view.controls.target.set(0, 0, 0);
+  view.camera.position.set(0, 40, 0);
+  view.updateExteriorCamera();
+  return view;
+}
+
+test("locked zoom stops before the roof and allows an immediate reverse", () => {
+  const view = exteriorHarness();
+  view.transition = { buttonZoom: true };
+  view.camera.position.set(0, 4, 0);
+  view.updateExteriorCamera();
+  assert.ok(Math.abs(view.camera.position.y - 11.8) < 1e-6);
+  assert.equal(view.transition, null);
+  view.camera.position.set(0, 4, 0);
+  view.updateExteriorCamera();
+  assert.ok(Math.abs(view.camera.position.y - 11.8) < 1e-6);
+  view.camera.position.set(0, 45, 0);
+  view.updateExteriorCamera();
+  assert.equal(view.camera.position.y, 45);
+});
+
+test("a single fast locked drag cannot tunnel through the opposite facade", () => {
+  const view = exteriorHarness();
+  view.camera.position.set(0, 5, 30);
+  view.controls.target.set(0, 5, 10);
+  view.updateExteriorCamera();
+  view.camera.position.z = -30;
+  view.controls.target.z = -50;
+  view.updateExteriorCamera();
+  assert.ok(Math.abs(view.camera.position.z - 11.8) < 1e-6);
+  assert.ok(
+    Math.abs(view.camera.position.z - view.controls.target.z - 20) < 1e-6,
+  );
+});
+
+test("the exterior guard leaves the open street and automatic camera alone", () => {
+  const street = exteriorHarness();
+  street.camera.position.set(30, 2, 0);
+  street.updateExteriorCamera();
+  assert.deepEqual(street.camera.position.toArray(), [30, 2, 0]);
+  for (const locked of [false, true]) {
+    const view = exteriorHarness(locked);
+    if (locked) view.manualCamera = false;
+    view.camera.position.set(0, 4, 0);
+    view.updateExteriorCamera();
+    assert.equal(view.camera.position.y, 4);
+  }
+});
+
 function animatedCameraHarness() {
   return Object.assign(Object.create(AtlasScene.prototype), cameraHarness(), {
     callbacks: {},
@@ -58,6 +116,47 @@ function animatedCameraHarness() {
     },
   });
 }
+
+test("a zoom threshold switches model, controls and labels in the same frame", () => {
+  const view = animatedCameraHarness();
+  view.mode = "overview";
+  const frames = [];
+  view.callbacks.onCameraChange = () => {
+    view.mode = "floor";
+    view.dirty = true;
+    view.updateBatches = () => frames.push("floor geometry");
+  };
+  view.updateLabels = () => frames.push(view.mode + " labels");
+  view.renderer.render = () => frames.push(view.mode + " canvas");
+  view.dirty = true;
+  assert.equal(view.animate(100), false);
+  assert.deepEqual(frames, ["floor geometry", "floor labels", "floor canvas"]);
+  view.animate(116);
+  assert.equal(frames.length, 3, "no stale frame or redundant repaint");
+});
+
+test("after fitting above the mobile search panel, zoom is anchored on the map in both directions", () => {
+  const view = Object.assign(cameraHarness(), {
+    mode: "floor",
+    host: { clientWidth: 393, clientHeight: 852 },
+    model: new THREE.Group(),
+    sun: new THREE.DirectionalLight(),
+    reducedMotion: true,
+  });
+  view.perspectiveCamera.aspect = 393 / 852;
+  view.controls.minDistance = 3;
+  view.fit([-22, -40, 64, 100], false, { bottom: 410, top: 60 });
+  const { target } = view.controls;
+  const start = view.camera.position.clone();
+  assert.equal(target.y, 0);
+  assert.ok(
+    Math.abs(view.fittedZoomDistance - view.cameraViewDistance()) < 1e-6,
+  );
+  view.zoom(0.03);
+  assert.ok(view.camera.position.y > 0);
+  view.zoom(1 / 0.03);
+  assert.ok(start.distanceTo(view.camera.position) < 1e-6);
+});
 
 test("portrait labels stop accepting taps until the first landscape projection", () => {
   const view = animatedCameraHarness();
@@ -1230,6 +1329,35 @@ test("the moving exterior camera keeps depth precision at campus scale and near 
   view.exteriorDepthBounds = null;
   view.updateExteriorDepthRange();
   assert.equal(view.camera.near, 0.2);
+});
+
+test("the floor and its slab stay distinct with a 16-bit depth buffer on every campus", () => {
+  for (const campusId of ["v-78", "v-86", "s-20", "mp-1"]) {
+    const view = Object.assign(cameraHarness(), {
+      mode: "floor",
+      floor: { campusId },
+      floorHeight: 3.6,
+    });
+    const { camera } = view;
+    for (const distance of [35, 115, 300, 1000]) {
+      camera.position.setFromSphericalCoords(distance, 0.821, 1.00134);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      view.updateExteriorDepthRange();
+      // Sample both surfaces on the same ray through the centre pixel.
+      const depth = (height) => {
+        const point = camera.position
+          .clone()
+          .multiplyScalar(height / camera.position.y);
+        return (point.project(camera).z + 1) * 0.5 * 65535;
+      };
+      assert.ok(depth(0) - depth(0.12) > 1, campusId + " at " + distance);
+      assert.ok(depth(12) > 0, "nearby stairs remain in view");
+    }
+    camera.position.set(1, 2, 1);
+    view.updateExteriorDepthRange();
+    assert.equal(camera.near, 0.2, "close zoom restores the near plane");
+  }
 });
 
 test("V-86 manual zoom opens the level on the same line of sight as the exterior", () => {

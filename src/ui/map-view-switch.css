@@ -126,6 +126,25 @@
   stroke-width: 2.3;
 }
 
+.building-lock {
+  display: none;
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--paper);
+  pointer-events: none;
+}
+
+#building-view-toggle[data-locked] .building-lock {
+  display: grid;
+}
+
 [data-map-quality="low"] :is(#mode-toggle, #building-view-toggle) {
   background: var(--paper);
 }
@@ -158,5 +177,9 @@
   #building-view-toggle[aria-pressed="true"] {
     color: Highlight;
     border-color: Highlight;
+  }
+
+  .building-lock {
+    border: 1px solid ButtonText;
   }
 }

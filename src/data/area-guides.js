@@ -16,7 +16,7 @@ const pirogovskaya = {
 };
 const vernadsky = {
   title: "Unifood на Вернадского, 78",
-  note: "Внизу ищите кафе у центральной лестницы в корпусе А, вверху — в холле у главного входа. На плане показаны зоны без точных меток стоек.",
+  note: "На 2 этаже справа от главного входа ищите «Столовую» за синим экраном. На 1 этаже показана примерная зона кафе у центральной лестницы в корпусе А.",
   areas: [
     {
       level: 1,
@@ -161,6 +161,45 @@ const tradeUnion = {
   ],
 };
 
+// Views from the street, without adding speculative outdoor routing edges.
+// Both routes serve both platforms. Keep their two directions distinct.
+const busPlatforms = {
+  title: "Остановки на улице Коштоянца",
+  note: "«РТУ МИРЭА и Академия при Президенте РФ». Остановки смещены друг относительно друга. Через дорогу ведёт переход у проходной.",
+  areas: [
+    {
+      outdoor: true,
+      label: "Со стороны МИРЭА",
+      bounds: [136, 105, 149, 115],
+      direction: [-0.94, 0.41, 0.74],
+    },
+    {
+      outdoor: true,
+      label: "Через дорогу от МИРЭА",
+      bounds: [75, 120, 88, 130],
+      direction: [0.97, 0.46, -0.82],
+    },
+  ],
+};
+const checkpoint = {
+  title: "Проходная на Вернадского, 78",
+  note: "Если стоять лицом к проходной со стороны улицы, бюро пропусков внутри справа. За проходной начинается аллея к главному входу.",
+  areas: [
+    {
+      outdoor: true,
+      label: "Проходная с улицы",
+      bounds: [40, 104, 59, 111.5],
+      direction: [0.19, 0.32, 1],
+    },
+    {
+      outdoor: true,
+      label: "Бюро пропусков",
+      bounds: [53, 105.3, 58.55, 107.4],
+      direction: [-0.19, 0.19, 1],
+    },
+  ],
+};
+
 export function areaGuide(
   campusId,
   { category, query = "", brand = false, vending = false } = {},
@@ -183,6 +222,17 @@ export function areaGuide(
   )
     return lounges[campusId];
   if (campusId === "v-78") {
+    if (
+      /^(?:остановк[аиу]|автобус(?:ы|наяостановка)?|остановкаавтобуса|остановкамирэа|(?:автобус|остановка|маршрут)?(?:667|[мm]27))$/u.test(
+        key,
+      )
+    )
+      return busPlatforms;
+    if (/^(?:проходн(?:ая|ую)|кпп)$/u.test(key)) return checkpoint;
+    // Enter opens the first result. Put the office itself first when the
+    // visitor asked for a pass, but keep the street approach as an option.
+    if (/^(?:бюропропусков|пропуск(?:а|ов)?)$/u.test(key))
+      return { ...checkpoint, areas: checkpoint.areas.slice().reverse() };
     if (/^(?:кафе|буфет|кофе)(?:в|возле|у|рядомс)?киберзон[аеыой]*$/u.test(key))
       return {
         title: "Кафе у Киберзоны",

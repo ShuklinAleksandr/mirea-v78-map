@@ -66,6 +66,7 @@ function windowBatch(name, day, night) {
     mesh.name = name;
     mesh.receiveShadow = true;
     mesh.userData.approximate = true;
+    mesh.userData.batchByView = true;
     group.add(mesh);
   }
   return { pane, finish };

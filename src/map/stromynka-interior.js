@@ -1,3 +1,4 @@
+import { buffetCounter, diningTable } from "./dining-furniture.js";
 import {
   assemblyHall,
   iron,
@@ -5,9 +6,6 @@ import {
   porcelain,
   maple,
   walnut,
-  cornflower,
-  chair,
-  table,
 } from "./interior-furniture.js";
 
 // The yellow ribs, low grey dado and light floor are based on the corridor
@@ -137,39 +135,31 @@ function cloakroom({ box, round }) {
   }
 }
 
-function canteen(kit, hasWest, hasEast) {
-  const { box } = kit;
-  function diningRow(x, z, n) {
-    for (let i = 0; i < n; i++) {
-      const v = z + i * 2.35;
-      table(kit, x, v, 1.545, 0.767, porcelain);
-      for (const side of [-1, 1])
-        for (const offset of [-0.395, 0.395])
-          chair(
-            kit,
-            x + offset,
-            v + 0.61 * side,
-            side === 1 ? 0 : Math.PI,
-            i % 2 ? cornflower : 0xc3773e,
-          );
-      box(x, 0.842, v, 0.165, 0.164, 0.075, maple);
-    }
+function canteen(kit, has) {
+  if (has("12i")) buffetCounter(kit, -41.94, -70.747, 0, 1.852);
+  if (has("10x")) {
+    buffetCounter(kit, 45.542, -61.174, 0, 4.12);
+    for (const x of [44, 47.38])
+      for (let i = 0; i < 4; i++) {
+        const z = -59.048 + i * 2.198;
+        diningTable(kit, x, z, { width: 1.52, white: i });
+      }
   }
-  if (hasWest) {
-    for (const x of [44, 47.38]) diningRow(x, -59.76, 4);
-  }
-  if (hasEast) {
-    for (const x of [53.5, 56.98]) diningRow(x, -51.7, 4);
-    box(58.13, 0.49, -55.14, 0.73, 0.975, 3.15, walnut);
-    box(58.13, 0.997, -55.14, 0.846, 0.07, 3.19, porcelain);
-    for (let i = 0; i < 4; i++)
-      box(58.1, 1.053, -56.2 + i * 0.71, 0.51, 0.07, 0.593, iron);
+  if (has("12y")) {
+    for (const x of [53.5, 56.98])
+      for (let i = 0; i < 4; i++)
+        diningTable(kit, x, -51.7 + i * 2.35, { width: 1.52, white: i });
+    buffetCounter(kit, 58.13, -55.14, -Math.PI / 2, 3.19);
   }
 }
 
 export function stromynkaInterior(kit, areas, floor, tile) {
   if (floor.id === "s-20-floor4" && areas.has("s-20--floor-3--3cs"))
     assemblyHall(kit, 56.4, 67.63, 8, 7);
+  if (floor.id === "s-20-floor2" && areas.has("s-20--floor-1--1yp")) {
+    buffetCounter(kit, 43.97, -67.228, 0, 2.561);
+    diningTable(kit, 43.97, -62.268, { turn: Math.PI / 2 });
+  }
   if (floor.id !== "s-20-floor1") return;
   const has = (id) => areas.has("s-20--floor-0--" + id);
   const halls = [
@@ -189,5 +179,5 @@ export function stromynkaInterior(kit, areas, floor, tile) {
     ])
       box(-51.178, 0.663, -6.22, 0.022, h, w, 0x14867a);
   }
-  canteen(kit, has("10x"), has("12y"));
+  canteen(kit, has);
 }

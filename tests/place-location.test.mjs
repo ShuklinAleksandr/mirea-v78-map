@@ -11,14 +11,8 @@ import {
 } from "../src/data/place-location.js";
 import { derivePlaceLandmarkData } from "../scripts/build-place-landmarks.mjs";
 import { stairSearchRecords } from "../src/data/stair-search.js";
-import {
-  findPlaces,
-  stairQuery,
-  placeSuggestions,
-  PLACE_CATEGORIES,
-  categoryForPlaceQuery,
-  placeCategory,
-} from "../src/data/place-search.js";
+import { areaGuide } from "../src/data/area-guides.js";
+import * as placeSearch from "../src/data/place-search.js";
 import {
   rankNearbyPlaces,
   nearbyDistanceLabel,
@@ -145,7 +139,8 @@ test("the cafe opposite the tables is in the main hall, separate from both stair
   assert.equal(location.building, null);
   assert.equal(location.physicalLevel, 2);
   assert.equal(location.summary, "Главный холл · 2 этаж");
-  assert.equal(display.placeEvidence.date, "2026-12-21");
+  assert.equal(display.placeEvidence.date, "2026-12-25");
+  assert.match(placeDescription(display), /синий экран/);
   assert.match(placeDescription(display), /Справа от главного входа/);
   const otherFloor = { ...island, floorId: "v-78-floor1" };
   assert.equal(presentPlaceIdentity(otherFloor), otherFloor);
@@ -352,12 +347,8 @@ test("category search rows expose facility location and a separate numbered land
     escape,
     icon: () => "",
     stairSearchRecords,
-    findPlaces,
-    stairQuery,
-    placeSuggestions,
-    PLACE_CATEGORIES,
-    categoryForPlaceQuery,
-    placeCategory,
+    ...placeSearch,
+    areaGuide,
     rankNearbyPlaces,
     nearbyDistanceLabel,
     canRankNearbyRoutes,
@@ -504,10 +495,14 @@ test("Only Л-036 on the lower level of В-86 resolves to the announced medical 
     "медицинский кабинет",
     "Л-036",
   ]) {
-    assert.equal(findPlaces(places, { query })[0]?.id, source.id, query);
+    assert.equal(
+      placeSearch.findPlaces(places, { query })[0]?.id,
+      source.id,
+      query,
+    );
   }
   assert.deepEqual(
-    findPlaces(places, { category: "medical" }).map((p) => p.id),
+    placeSearch.findPlaces(places, { category: "medical" }).map((p) => p.id),
     [source.id],
   );
 });

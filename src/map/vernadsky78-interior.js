@@ -1,3 +1,12 @@
+import { hallEntrance, seatingHall, wardrobe } from "./v78-foyer.js";
+import {
+  cafeId,
+  cafeteriaFront,
+  cafeteriaIsland,
+  stairBuffets,
+} from "./v78-cafeteria.js";
+import { cashMachines } from "./v78-atms.js";
+import { buffetCounter, diningTable } from "./dining-furniture.js";
 import { cyberVending } from "../data/vending.js";
 import { vendingMachine } from "./vending-machine.js";
 import { billiardsHall } from "./billiards-hall.js";
@@ -6,8 +15,6 @@ import {
   iron,
   ink,
   porcelain,
-  maple,
-  walnut,
   cornflower,
   localFrame,
   chair,
@@ -177,77 +184,29 @@ function gallery(kit) {
   }
 }
 
-function upperHall(kit) {
-  const { box, round, sphere } = kit;
-  for (const [x, z] of [
-    [37, 12.25],
-    [39.44, 25.97],
-    [57.38, 4.6],
-    [59.52, 26.8],
-    [66.94, 15.88],
-  ]) {
-    kit.shade(x, z, 1.1, 1.1);
-    box(x, 0.647, z, 0.744, 1.283, 0.744, 0xd7c9ae);
-    for (let i = 0; i < 3; i++)
-      box(x, 0.249 + i * 0.355, z, 0.765, 0.015, 0.764, 0xf6e2bf);
-    box(x, 1.29, z, 0.797, 0.123, 0.794, ink);
-  }
-  // Follow the full east edge of the entrance hall. Equal half-pitches
-  // at the corners leave room for both end chairs and the stair approach.
-  const [x0, z0] = [83.248, 11.0044];
-  const dx = 71.465 - x0,
-    dz = 43.0334 - z0;
-  const terrace = localFrame(kit, x0, z0, Math.atan2(dx, dz));
-  const count = 15,
-    pitch = Math.hypot(dx, dz) / count,
-    u = -0.78;
-  for (let i = 0; i < count; i++) {
-    const v = (i + 0.5) * pitch;
-    terrace.shade(u, v, 0.98, 0.98);
-    terrace.round(u, 0.68, v, 0.494, 0.069, iron);
-    terrace.round(u, 0.341, v, 0.062, 0.676, ink);
-    for (const side of [-1, 1])
-      chair(terrace, u, v + 0.7 * side, side > 0 ? 0 : Math.PI, 0x3e5366);
-  }
-  for (const [x, z] of [
-    [62.04, 30.96],
-    [33.83, 27.47],
-  ]) {
-    round(x, 0.236, z, 0.334, 0.466, porcelain);
-    for (let j = 0; j < 6; j++)
-      sphere(
-        x + 0.253 * Math.sin(j),
-        0.781 + 0.145 * Math.cos(j * 2.37),
-        z + 0.235 * Math.cos(j),
-        0.256,
-        j % 2 ? 0x3f8153 : 0x68af74,
-      );
-  }
-}
-
-function wardrobe(kit) {
-  const bay = localFrame(kit, 25.914, 18.944, 0.203);
-  bay.box(3.229, 0.431, 0, 0.465, 0.82, 19.525, walnut);
-  bay.box(3.229, 0.872, 0, 0.58, 0.082, 19.537, maple);
-  for (let j = -6; j <= 6; j++) {
-    const z = j * 1.538;
-    bay.box(-0.072, 1.032, z, 3.889, 0.083, 0.073, iron);
-    for (const x of [-1.987, 1.847]) bay.round(x, 0.528, z, 0.047, 1.052, ink);
-    for (let i = 0; i < 13; i++)
-      bay.box(
-        -1.77 + i * 0.28,
-        0.561,
-        z,
-        0.213,
-        0.842,
-        0.537,
-        [iron, 0x815b58, ink, 0x43637d][i % 4],
-      );
-  }
-}
-
 export function vernadsky78Interior(kit, areas, floor, tile) {
   if (floor.id === "v-78-floor1") {
+    if (areas.has("v-78--floor-1--66f")) {
+      // The entrance is at the far end of this long room. Reserve the
+      // diagonal from the door to the public waypoint inside.
+      const room = localFrame(kit, 135.86, 7.03, -0.32175);
+      buffetCounter(room, -7.795, 0, Math.PI / 2, 4.59);
+      for (let i = 0; i < 6; i++)
+        diningTable(room, -5.375 + i * 2.554, -1.441, {
+          width: 1.425,
+          white: i,
+        });
+      for (let i = 0; i < 4; i++)
+        diningTable(room, -5.254 + i * 2.465, 1.996, {
+          turn: Math.PI / 2,
+          white: i,
+        });
+    }
+    if (areas.has("v-78--floor-1--6ap")) {
+      const room = localFrame(kit, 60.17, -6.72, -0.303);
+      buffetCounter(room, 0.52, -2.116, 0, 1.754);
+      diningTable(room, -1.138, 0.893, { turn: Math.PI / 2 });
+    }
     if (areas.has(cyberVending.approach.area)) {
       tile([cyberVending.approach.area], { tint: 0xe7dcca, repeat: 3.64 });
       billiardsHall(kit, false);
@@ -274,10 +233,24 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     if (areas.has("v-78-floor1-area-440")) gallery(kit);
   }
   if (floor.id !== "v-78-floor2") return;
+  if (floor.stairBuffets) stairBuffets(kit, floor.stairBuffets);
+  if (areas.has("v-78--floor-2--a0j")) {
+    const room = localFrame(kit, 183.51, 10.44743, -0.35);
+    buffetCounter(room, 3.54, -1.587, -Math.PI / 2, 3.74);
+    for (let i = 0; i < 4; i++)
+      diningTable(room, -5.518 + i * 2.507, 2.658, { width: 1.425, white: i });
+    for (const x of [-0.863, 1.292]) diningTable(room, x, -2.644);
+  }
   if (areas.has("v-78-floor2-area-6")) {
     tile(["v-78-floor2-area-6"], { tint: 0xf7ecdc, repeat: 3.64 });
-    upperHall(kit);
+    if (floor.entranceLayout)
+      tile(["v-78--floor-2--9yb"], { tint: 0xebe4d4, repeat: 3.64 });
+    seatingHall(kit);
+    hallEntrance(kit, floor.entranceLayout);
+    cafeteriaFront(kit);
+    if (floor.userConfirmedDisplayAdjacency?.applied) cashMachines(kit);
   }
+  if (areas.has(cafeId)) cafeteriaIsland(kit);
   if (areas.has("v-78-floor2-area-328")) {
     tile(["v-78-floor2-area-328"], {
       tint: 0xe9bb83,

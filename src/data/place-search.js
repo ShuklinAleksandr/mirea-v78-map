@@ -1,5 +1,6 @@
 import { distinctStairLandings } from "./stair-search.js";
 import { hasUnmarkedDoor, numberedDestinations } from "./numbered-rooms.js";
+import { toiletPlan } from "./toilet-plans.js";
 export const PLACE_CATEGORIES = [
   {
     id: "cafeteria",
@@ -85,7 +86,7 @@ function sportsQuery(key) {
   return sportTerms.find((t) => oneEdit(name, t)) || key;
 }
 
-const foodBrand = (value) =>
+export const foodBrand = (value) =>
   /(?:unifood|унифуд|юнифуд)/iu.test(String(value || ""));
 const nearbyWords = new Set([
   "рядом",
@@ -139,8 +140,27 @@ export function placeCategory(room) {
     : room?.kind;
 }
 
+// A single М or Ж can be a room prefix. Only recognise it alongside WC.
+function toiletQualifier(query) {
+  const words = searchWords(query);
+  if (!words.length || words.length > 2) return null;
+  const qualifiers = words.filter(
+    (word) =>
+      !/^(?:wc|туалет(?:ы|а)?|сануз(?:ел|лы)|уборн(?:ая|ые))$/u.test(word),
+  );
+  if (qualifiers.length !== 1) return null;
+  const name = qualifiers[0];
+  if (/^мужск(?:ой|ая|ие|ого)$/u.test(name)) return "М";
+  if (/^женск(?:ий|ая|ие|ого)$/u.test(name)) return "Ж";
+  if (words.length === 1) return null;
+  if (/^[мm]$/u.test(name)) return "М";
+  if (name === "ж") return "Ж";
+  return /^м\/?ж$/u.test(name) ? "МЖ" : null;
+}
+
 export function categoryForPlaceQuery(query) {
   if (foodBrand(query) || vendingQuery(query)) return "cafeteria";
+  if (toiletQualifier(query)) return "toilet";
   const words = searchWords(query);
   if (words.length !== 1) return null;
   const q = normalizePlaceQuery(words[0]);
@@ -217,6 +237,8 @@ export function findPlaces(
   const raw = normalizePlaceQuery(query);
   const corrected = sportsQuery(raw);
   const queryCategory = categoryForPlaceQuery(query);
+  const brand = foodBrand(query);
+  const toilet = queryCategory === "toilet" && toiletQualifier(query);
   const stairsOnly = stairQuery(query);
   const machinesOnly = vendingQuery(query);
   const atmOnly = atmQuery(query);
@@ -229,10 +251,17 @@ export function findPlaces(
     if (category && kind !== category) return false;
     if (!q) return Boolean(category);
     // Brand searches must not relabel every cafeteria as Unifood.
-    if (foodBrand(query)) return foodBrand(room.label);
+    if (brand)
+      return foodBrand(room.label) || room.searchAliases?.some(foodBrand);
     if (stairsOnly) return room.kind === "stairs";
     if (machinesOnly) return room.kind === "vending";
-    if (atmOnly && room.kind === "vending") return false;
+    if (atmOnly) return room.kind === "atm";
+    if (toilet) {
+      if (kind !== "toilet") return false;
+      const designation =
+        toiletPlan(room)?.type ?? room.label?.match(/\s(МЖ|Ж|М)$/u)?.[1];
+      return designation === toilet || designation === "МЖ";
+    }
     if (venueOnly && room.kind === "vending") return false;
     if (queryCategory) return kind === queryCategory;
     const terms = PLACE_CATEGORIES.find((item) => item.id === kind)?.terms;

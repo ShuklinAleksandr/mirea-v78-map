@@ -113,16 +113,40 @@ export function getHallAdjacencyView(floor) {
   const sourceRooms = floor.polygons.filter((polygon) =>
     adjacency.roomIds.includes(polygon.id),
   );
+  const { atmBay } = adjacency;
+  const endRoom = sourceRooms.find((p) => p.id === atmBay.roomId);
+  const returnWall = { a: buffetBoundary.b, b: atmBay.backWallEnd };
+  if (
+    !endRoom ||
+    !floor.walls.some(
+      (w) =>
+        (samePoint(w.a, returnWall.a) && samePoint(w.b, returnWall.b)) ||
+        (samePoint(w.a, returnWall.b) && samePoint(w.b, returnWall.a)),
+    )
+  )
+    return floor;
   const replacePoint = (point) => {
-    const index = adjacency.oldVertices
-      .slice(0, 4)
-      .findIndex((old) => samePoint(point, old));
+    const index = adjacency.oldVertices.findIndex((old) =>
+      samePoint(point, old),
+    );
     return index < 0 ? point : [...adjacency.projectedVertices[index]];
   };
   const footprintShapes = floor.footprints.map(sourceRings);
   const rooms = [];
   for (const polygon of sourceRooms) {
     const expanded = { ...polygon, points: polygon.points.map(replacePoint) };
+    // The end room has parallel sides. Follow the small bend in the actual
+    // back wall rather than cutting diagonally across the room. Keep its door
+    // and the projecting glass panel at the original hall entrance.
+    if (polygon === endRoom) {
+      expanded.points = [
+        polygon.points[0],
+        atmBay.front,
+        adjacency.projectedVertices[4],
+        buffetBoundary.b,
+        adjacency.projectedVertices[3],
+      ];
+    }
     const clipped = polygonClipping.intersection(
       sourceRings(expanded),
       footprintShapes,
@@ -144,8 +168,12 @@ export function getHallAdjacencyView(floor) {
   }
   // Subtract real expanded room shapes instead of moving the hall's ring onto
   // itself. This preserves holes and explicitly retains disconnected pockets.
+  const originalSpace = polygonClipping.union(
+    sourceRings(sourceHall),
+    sourceRings(endRoom),
+  );
   const components = polygonClipping
-    .difference(sourceRings(sourceHall), ...rooms.map(sourceRings))
+    .difference(originalSpace, ...rooms.map(sourceRings))
     .filter((rings) => polygonArea(rings) > epsilon)
     .sort((a, b) => polygonArea(b) - polygonArea(a));
   if (!components.length) return floor;
@@ -189,6 +217,13 @@ export function getHallAdjacencyView(floor) {
         )
       )
         return wall;
+      // Discard the old diagonal. The buffet wall and its return already
+      // close the back. Draw the new short side once, from the room edges.
+      if (
+        samePoint(wall.a, adjacency.oldVertices[4]) ||
+        samePoint(wall.b, adjacency.oldVertices[4])
+      )
+        return null;
       const a = replacePoint(wall.a),
         b = replacePoint(wall.b);
       if (a === wall.a && b === wall.b) return wall;
@@ -202,15 +237,19 @@ export function getHallAdjacencyView(floor) {
     })
     .filter(
       (wall, index) =>
-        index === buffetWallIndex ||
-        !(
-          onSegment(wall.a, buffetBoundary) && onSegment(wall.b, buffetBoundary)
-        ),
+        wall &&
+        (index === buffetWallIndex ||
+          !(
+            onSegment(wall.a, buffetBoundary) &&
+            onSegment(wall.b, buffetBoundary)
+          )),
     );
   // The clipped left corner introduces one short rear edge. Keep the source
   // exterior walls and front door gaps; add only changed, uncovered rear edges.
   for (const edge of roomEdges) {
     if (onSegment(edge.a, buffetBoundary) && onSegment(edge.b, buffetBoundary))
+      continue;
+    if (onSegment(edge.a, returnWall) && onSegment(edge.b, returnWall))
       continue;
     if (
       sourceEdges.some(

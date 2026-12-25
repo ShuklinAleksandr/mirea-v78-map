@@ -4,15 +4,24 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import {
+  hallAtms,
   lowerHallStops,
   withPublicStops,
   publicStops,
 } from "../src/data/hall-stops.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
-import { placeLocation } from "../src/data/place-location.js";
+import {
+  placeLocation,
+  presentPlaceIdentity,
+} from "../src/data/place-location.js";
+import { getObservedFloorView } from "../src/map/hall-adjacency.js";
+import { pointInLocationPolygon } from "../src/location.js";
 import { findPlaces } from "../src/data/place-search.js";
 import { rankGraphPlaces } from "../src/data/nearby-places.js";
 import { createCampusInterior } from "../src/map/campus-interior.js";
+import { getSurveyBlockedEdges } from "../src/data/survey-routing.js";
+import { cafeteriaFront } from "../src/map/v78-cafeteria.js";
+import { seatingColumns } from "../src/map/v78-foyer.js";
 import {
   partialRouteInfo,
   routeEstimateLabel,
@@ -33,6 +42,132 @@ const records = [...read("search-index"), ...publicStops].filter(
 );
 const entrance = records.find((p) => p.kind === "entrance");
 const [buffet, coats, piano] = lowerHallStops;
+test("В-78 keeps the cafeteria name, recognises its sign and locates only the photographed ATMs", () => {
+  const all = [...read("search-index"), ...publicStops]
+    .filter((p) => p.campusId === "v-78")
+    .map((p) => presentPlaceIdentity(p));
+  for (const query of [
+    "банкомат",
+    "ATM",
+    "ВТБ",
+    "Сбер",
+    "Сбербанк",
+    "банкоматы рядом",
+    "Банкомат ВТБ",
+  ]) {
+    assert.deepEqual(findPlaces(all, { query }), [hallAtms], query);
+  }
+  for (const query of ["Unifood", "Юнифуд", "Унифуд"]) {
+    const r = findPlaces(all, { query });
+    assert.deepEqual(
+      r.map((p) => p.id),
+      ["v-78--floor-2--9y7"],
+    );
+    assert.equal(r[0].label, "Столовая");
+  }
+  assert.ok(!findPlaces(all, { category: "cafeteria" }).includes(hallAtms));
+  assert.deepEqual(findPlaces(records, { query: "банкомат" }), []);
+  const floor = getObservedFloorView(read("campuses/v-78/v-78-floor2"));
+  const hall = floor.polygons.find((r) => r.id === hallAtms.approach.area);
+  for (const p of [hallAtms.machine, hallAtms.center])
+    assert.ok(pointInLocationPolygon(p, hall));
+  assert.equal(placeLocation(hallAtms, floor).summary, "Главный холл · 2 этаж");
+});
+
+test("В-78 hall seating and cafeteria furniture leave the active walking lines clear", () => {
+  const graph = withPublicStops(read("routing/v-78"));
+  const blocked = getSurveyBlockedEdges(graph);
+  const positions = new Map(
+    graph.nodes
+      .filter((n) => n.floorId === hallAtms.floorId)
+      .map(({ id, position: [x, z] }) => [id, new THREE.Vector3(x, 0, z)]),
+  );
+  const segments = graph.edges
+    .filter(
+      (e) =>
+        e.eligible &&
+        !blocked.has(e.id) &&
+        positions.has(e.from) &&
+        positions.has(e.to),
+    )
+    .map((e) => new THREE.Line3(positions.get(e.from), positions.get(e.to)))
+    .filter((s) => s.distanceSq() > 0);
+  assert.ok(segments.length > 100);
+  const point = new THREE.Vector3();
+  function check(x, z, radius) {
+    const center = new THREE.Vector3(x, 0, z);
+    for (const segment of segments) {
+      segment.closestPointToPoint(center, true, point);
+      assert.ok(
+        point.distanceToSquared(center) > radius * radius,
+        `walking line crosses the clearance at ${x},${z}`,
+      );
+    }
+  }
+  for (const [x, z] of seatingColumns) check(x, z, 1.26);
+  let footprints = 0;
+  cafeteriaFront({
+    box() {},
+    beam() {},
+    sign() {},
+    shade(x, z, w, d) {
+      footprints++;
+      check(x, z, Math.hypot(w, d) / 2 + 0.15);
+    },
+  });
+  assert.equal(footprints, 23 * 3 + 4 + 3); // tables with pairs of chairs, stools and sofas
+});
+
+test("В-78 ATM approach uses only the existing public corridor, in either direction and subject to closures", () => {
+  const source = read("routing/v-78"),
+    revised = withPublicStops(source),
+    { approach, center, id } = hallAtms;
+  const added = revised.edges.slice(source.edges.length);
+  const original = source.edges.find((e) => e.id === approach.edge);
+  assert.equal(revised.nodes.length, source.nodes.length + 1);
+  assert.equal(added.length, 2);
+  assert.ok(
+    added.every((e) => e.originalSourceEdgeId === original.id && e.ephemeral),
+  );
+  assert.ok(
+    Math.abs(
+      added[0].distanceMeters +
+        added[1].distanceMeters -
+        original.distanceMeters,
+    ) < 1e-7,
+  );
+  assert.equal(revised.nodes.at(-1).kind, "waypoint");
+  assert.equal(withPublicStops(source, [approach.edge]).rooms[id], undefined);
+  assert.equal(withPublicStops({ ...source, source: {} }).rooms[id], undefined);
+  assert.equal(
+    withPublicStops({
+      ...source,
+      nodes: source.nodes.map((n) =>
+        n.id === approach.corridorEnd ? { ...n, areaId: "other" } : n,
+      ),
+    }).rooms[id],
+    undefined,
+  );
+  for (const point of [
+    "v-78--floor-2--9yb",
+    "v-78--floor-2--9yc",
+    "v-78--floor-2--9y7",
+    "v-78--floor-2--9z2",
+    "v-78--floor-2--a05",
+  ]) {
+    for (const back of [false, true]) {
+      const r = findIRouteOptions(
+        source,
+        ...(back ? [id, point] : [point, id]),
+      );
+      assert.ok(r.ok && r.partial, point);
+      const p = back ? r.start.point : r.end.point;
+      assert.ok(Math.hypot(p[0] - center[0], p[1] - center[1]) < 1e-5);
+      assert.match(routePreviewInfo(r).summary, /главного холла/);
+      assert.equal((back ? r.firstLeg : r.lastLeg).viaLabel, "Главный холл");
+    }
+  }
+});
 const route = (from, to) =>
   withCheckpointCues(
     findIRouteOptions(graph, from, to, { floors, walkingFloors: floors }),

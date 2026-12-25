@@ -1,4 +1,4 @@
-import { withPublicStops } from "../src/data/hall-stops.js";
+import { hallAtms, withPublicStops } from "../src/data/hall-stops.js";
 import { cyberVending } from "../src/data/vending.js";
 import {
   resolveSavedMapPlace,
@@ -39,7 +39,8 @@ test("map cards and the routing graph agree about every selectable V-78 anchor",
   assert.ok(endpoints.some((p) => p.id === "v-78-floor2-area-24"));
   assert.equal(available.has("v-78-floor2-area-24"), false);
   assert.ok(available.has(cyberVending.id));
-  assert.equal(available.size, 1217);
+  assert.ok(available.has(hallAtms.id));
+  assert.equal(available.size, 1218);
   assert.equal(endpoints.length - available.size, 630);
   assert.ok(available.has("photo-stair:v78-Д-scan-v-78-floor2"));
   assert.ok(

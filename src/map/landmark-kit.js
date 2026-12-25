@@ -39,8 +39,8 @@ export function landmarkKit(name, baseY = 0) {
   function box(x, y, z, w, h, d, color, angle = 0, style = "stone", roll = 0) {
     add("box", x, y, z, w, h, d, color, angle, roll, style);
   }
-  function dot(x, y, z, r, color, angle = 0) {
-    add("round", x, y, z, r, 0.022, r, color, angle, 0, "stone", Math.PI / 2);
+  function dot(x, y, z, r, color, angle = 0, depth = 0.022) {
+    add("round", x, y, z, r, depth, r, color, angle, 0, "stone", Math.PI / 2);
   }
   function round(x, y, z, r, h, color, style = "stone") {
     add("round", x, y, z, r, h, r, color, 0, 0, style);
@@ -50,6 +50,9 @@ export function landmarkKit(name, baseY = 0) {
   }
   function sphere(x, y, z, r, color, style = "stone") {
     add("sphere", x, y, z, r, r, r, color, 0, 0, style);
+  }
+  function oval(x, y, z, rx, ry, rz, color, angle = 0, roll = 0) {
+    add("sphere", x, y, z, rx, ry, rz, color, angle, roll);
   }
   function blossom(x, y, z, r, color, angle, roll) {
     add("blossom", x, y, z, r, r * 0.76, r * 0.83, color, angle, roll);
@@ -78,13 +81,27 @@ export function landmarkKit(name, baseY = 0) {
     w,
     h,
     lines,
-    { color = "#243951", angle = 0, background = null, nightInk = null } = {},
+    {
+      color = "#243951",
+      angle = 0,
+      background = null,
+      nightInk = null,
+      paint = null,
+      resolution = 1024,
+      relief = true,
+    } = {},
   ) {
     if (typeof document === "undefined") return;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.min(1024, Math.max(64, Math.round((1024 * w) / h)));
-    canvas.height = Math.min(1024, Math.max(64, Math.round((1024 * h) / w)));
-    const ctx = canvas.getContext("2d");
+    canvas.width = Math.min(
+      resolution,
+      Math.max(64, Math.round((resolution * w) / h)),
+    );
+    canvas.height = Math.min(
+      resolution,
+      Math.max(64, Math.round((resolution * h) / w)),
+    );
+    const ctx = canvas.getContext?.("2d");
     if (!ctx) return;
     if (background) {
       ctx.fillStyle = background;
@@ -96,22 +113,25 @@ export function landmarkKit(name, baseY = 0) {
     // alpha mask so the emissive colour can change with the scene.
     const backlit = nightInk !== null && !background;
     ctx.fillStyle = backlit ? "#ffffff" : color;
-    if (backlit) {
+    if (backlit && relief) {
       ctx.shadowColor = "rgba(10,21,30,0.65)";
       ctx.shadowOffsetX = 1.8;
       ctx.shadowOffsetY = 4;
       ctx.shadowBlur = 4.5;
     }
     const lineHeight = canvas.height / lines.length;
-    lines.forEach((text, i) => {
-      ctx.font = "600 " + Math.floor(lineHeight * 0.75) + "px Arial,sans-serif";
-      ctx.fillText(
-        text,
-        canvas.width / 2,
-        (i + 0.52) * lineHeight,
-        canvas.width * 0.957,
-      );
-    });
+    if (paint) paint(ctx, canvas.width, canvas.height);
+    else
+      lines.forEach((text, i) => {
+        ctx.font =
+          "600 " + Math.floor(lineHeight * 0.75) + "px Arial,sans-serif";
+        ctx.fillText(
+          text,
+          canvas.width / 2,
+          (i + 0.52) * lineHeight,
+          canvas.width * 0.957,
+        );
+      });
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({
@@ -163,5 +183,5 @@ export function landmarkKit(name, baseY = 0) {
     }
     return group;
   }
-  return { box, round, cone, sphere, blossom, beam, sign, dot, finish };
+  return { box, round, cone, sphere, oval, blossom, beam, sign, dot, finish };
 }

@@ -74,6 +74,31 @@ test("overlapping footprints use the upper source level without changing the dat
   assert.equal(buildingAtPoint(fixture, [2, 2]), "Б");
   assert.equal(JSON.stringify(fixture), snapshot);
 });
+test("the floor outline can be built without ES2023 copying array methods", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    Array.prototype,
+    "toReversed",
+  );
+  try {
+    delete Array.prototype.toReversed;
+    assert.deepEqual(
+      convexHull([
+        [3, 0],
+        [1, 1],
+        [1, 0],
+        [1.5, 0.1],
+      ]),
+      [
+        [1, 0],
+        [3, 0],
+        [1, 1],
+      ],
+    );
+  } finally {
+    if (descriptor)
+      Object.defineProperty(Array.prototype, "toReversed", descriptor);
+  }
+});
 test("convex hull keeps the four rotated corners in CCW order and excludes box corners", () => {
   const points = [
     [0, 2],

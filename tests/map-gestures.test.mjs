@@ -222,6 +222,7 @@ test("mouse pan and rotation retain their roles after switching 2D and 3D", () =
     h.pointer("pointermove", 1, 170, 420, mouse);
     h.pointer("pointerup", 1, 170, 420, mouse);
     assert.ok(h.controls.target.distanceTo(target) > 1);
+    close(h.controls.target.y, target.y, "drag keeps zoom on the floor");
     assert.ok(
       h.camera.position.clone().sub(h.controls.target).distanceTo(offset) <
         1e-6,
@@ -234,6 +235,28 @@ test("mouse pan and rotation retain their roles after switching 2D and 3D", () =
     assert.ok(h.controls.target.distanceTo(panned) < 1e-6);
     assert.ok(h.camera.position.clone().sub(panned).distanceTo(offset) > 1);
     assert.equal(h.picks, 0);
+  } finally {
+    h.dispose();
+  }
+});
+test("repeated desktop drags and zooms cannot move the eye below the map", () => {
+  const h = harness();
+  try {
+    h.controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    h.controls.minDistance = 3;
+    h.view.reducedMotion = true;
+    const height = h.controls.target.y;
+    const mouse = { pointerType: "mouse" };
+    for (let i = 0; i < 6; i++) {
+      h.pointer("pointerdown", 1, 213, 660, mouse);
+      h.pointer("pointermove", 1, 213, 170, mouse);
+      h.pointer("pointerup", 1, 213, 170, mouse);
+      h.view.zoom(0.42);
+      h.frame();
+      close(h.controls.target.y, height, "drag height");
+      assert.ok(h.camera.position.y > height);
+    }
+    close(h.view.cameraViewDistance(), 3, "reached closest scale");
   } finally {
     h.dispose();
   }

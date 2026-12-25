@@ -1,3 +1,4 @@
+import { winterHost, festiveAlley } from "./v78-holidays.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createCourtyardFir } from "./winter-fir.js";
@@ -122,6 +123,7 @@ function buildSnowbanks(detail, riseAt) {
   });
   material.userData.darkColor = 0xb9cce1;
   const banks = new THREE.Mesh(geometry, material);
+  geometry.userData.batchByView = true;
   banks.name = "Сугробы по краям прохода";
   banks.userData.snowSurface = true;
   banks.receiveShadow = true;
@@ -185,6 +187,7 @@ function buildShovelMarks(detail) {
   });
   material.userData.darkColor = 0xa3b9cc;
   const marks = new THREE.Mesh(geometry, material);
+  geometry.userData.batchByView = true;
   marks.name = "Следы лопат у кромки снега";
   return marks;
 }
@@ -480,6 +483,8 @@ export function createWinterExterior({
   group.position.y = groundY;
   const fir = createCourtyardFir(detail);
   const riseAt = landingRise(entranceEdge, groundY);
+  const host = winterHost();
+  group.add(host, festiveAlley());
   group.add(buildSnowbanks(detail, riseAt), buildShovelMarks(detail), fir);
 
   const snow = new THREE.MeshStandardMaterial({
@@ -568,7 +573,7 @@ export function createWinterExterior({
   const shadows = instances(
     footprint,
     shadowMaterial,
-    people.length + 1,
+    people.length + 2,
     "Тени во дворе",
   );
   node.position.copy(fir.position);
@@ -577,6 +582,11 @@ export function createWinterExterior({
   node.rotation.set(0, 0, 0);
   node.updateMatrix();
   shadows.setMatrixAt(people.length, node.matrix);
+  node.position.copy(host.position);
+  node.position.y += 0.018;
+  node.scale.set(2.06, 1, 1.88);
+  node.updateMatrix();
+  shadows.setMatrixAt(people.length + 1, node.matrix);
   const chipsPerShovel = detail ? 10 : 5;
   // The economy renderer runs at 30 Hz: one pose every two frames.
   const framesPerSecond = detail ? 24 : 15;

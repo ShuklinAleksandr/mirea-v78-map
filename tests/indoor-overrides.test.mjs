@@ -291,10 +291,13 @@ test("A2 opens the wardrobe front and the aisle between the cafe tables and the 
         const seat = sample(center + delta, 0.78);
         assert.ok(seat > 0.5 && seat < 0.7);
       }
-      assert.ok(sample(center, 1.95) < 0.3);
+      assert.ok(sample(center, 2.85) < 0.3, "clear aisle past both rows");
+      if (i >= 5 && i <= 12)
+        assert.ok(sample(center, 2.11) > 0.8, "shorter inner row");
     }
     assert.ok(height(79.536, 14.56) < 0.3, "no planter in the aisle");
-    assert.ok(height(77.079, 24.298) < 0.9, "no plant above the table");
+    const top = height(77.079, 24.298);
+    assert.ok(top > 0.9 && top < 0.93, "only the table top, no plant above it");
   } finally {
     dispose(interior);
   }
@@ -306,6 +309,11 @@ test("the two buffets open only toward A's corridor, preserving entrance-hall an
   const display = getIndoorDisplayGeometry(floor);
   const confirmed = getConfirmedHallDisplay(floor);
   assert.equal(confirmed.buffets.length, 2);
+  assert.ok(floor.doors.some((door) => door.id === "v-78-floor2-door-17"));
+  assert.ok(
+    !display.doors.some((door) => door.id === "v-78-floor2-door-17"),
+    "no floating jamb at the corner of the open buffet",
+  );
   assert.equal(confirmed.passage?.id, "A2-open-hall-to-A-doors");
   for (const id of ["v-78--floor-2--9z2", "v-78--floor-2--a05"]) {
     const polygon = floor.polygons.find((p) => p.id === id);
@@ -509,8 +517,8 @@ test("buffet furniture turns west clockwise and east counterclockwise, with six 
       .geometry.getAttribute("position");
     assert.equal(
       tableVertices.count,
-      12 * 144,
-      "twelve complete 12-sided table tops are drawn",
+      12 * 36,
+      "twelve complete rectangular table tops are drawn",
     );
     const contained = new Map();
     for (const [index, id] of [
@@ -538,7 +546,7 @@ test("buffet furniture turns west clockwise and east counterclockwise, with six 
       contained.set(id, count);
       assert.equal(
         count,
-        6 * 144,
+        6 * 36,
         "all six whole table tops stay inside this buffet, outside the circulation and adjacent classrooms",
       );
       const counterPoints = Array.from({ length: 36 }, (_, i) =>
@@ -640,6 +648,7 @@ test("hall overrides require their exact source cells, contours and known door; 
       );
   const removedDoorIds = new Set([
     "v-78-floor2-door-9",
+    "v-78-floor2-door-17",
     "v-78-floor2-door-46",
     "v-78-floor2-door-68",
     "v-78-floor2-door-83",

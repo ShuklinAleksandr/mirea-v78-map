@@ -55,6 +55,31 @@ test("Student offices frame all documented rooms without making a new map pin", 
     assert.equal(areaGuide("s-20", { query, category: "cafeteria" }), null);
   }
 });
+test("В-78 street searches show both platforms and the pass office as exterior views only", () => {
+  for (const [query, x, z] of [
+    ["остановки", 142.48, 106],
+    ["автобус м27", 81.46, 129],
+    ["остановка МИРЭА", 81.46, 129],
+    ["автобус 667", 142.48, 106],
+    ["проходная", 43, 105],
+    ["бюро пропусков", 56, 106],
+  ]) {
+    const guide = areaGuide("v-78", { query });
+    assert.equal(guide.areas.length, 2);
+    assert.ok(
+      guide.areas.every((a) => a.outdoor && !a.floorId && a.level == null),
+    );
+    assert.ok(
+      guide.areas.some(
+        ({ bounds: [left, top, right, bottom] }) =>
+          x > left && x < right && z > top && z < bottom,
+      ),
+    );
+    assert.equal(areaGuide("v-86", { query }), null);
+    assert.equal(areaGuide("v-78", { query, category: "toilet" }), null);
+  }
+});
+
 test("Free text guides respect the selected campus and category", () => {
   assert.match(areaGuide("v-86", { query: "фортепиано" }).title, /Пианино/);
   assert.equal(areaGuide("s-20", { query: "пианино" }), null);

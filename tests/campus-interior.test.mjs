@@ -125,6 +125,12 @@ test("A change of the source coordinates no longer gets the campus-specific open
 });
 
 const specific = new Set([
+  "v-78--floor-1--66f",
+  "v-78--floor-1--6ap",
+  "v-78--floor-2--a0j",
+  "v-86--floor-3--2r3",
+  "s-20--floor-0--12i",
+  "s-20--floor-1--1yp",
   "v-78-floor1-area-466",
   "v-78-floor2-area-328",
   "v-78--floor-1--6h2",
@@ -132,6 +138,7 @@ const specific = new Set([
   "v-78-floor1-area-475",
   "v-78-floor1-area-440",
   "v-78-floor2-area-6",
+  "v-78--floor-2--9y7",
   "v-78--floor-2--9yc",
   "s-20--floor-0--10a",
   "s-20--floor-0--10x",

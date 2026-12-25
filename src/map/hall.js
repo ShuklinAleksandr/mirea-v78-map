@@ -451,7 +451,7 @@ function addMosaicSkin(
  */
 export function createEntranceHall(
   hall,
-  { photoDetail = true, landmarks = photoDetail } = {},
+  { photoDetail = true, landmarks = photoDetail, onTextureReady } = {},
 ) {
   const group = new THREE.Group();
   group.name = "Главный вход — объём по плану, оформление по фото";
@@ -607,7 +607,7 @@ export function createEntranceHall(
         darkBands,
         walls,
       );
-      addPortalFlags(hall, group, hall.roof?.height ?? top);
+      addPortalFlags(hall, group, hall.roof?.height ?? top, onTextureReady);
     }
     const wallBox = ([x, , z], [X, , Z], y, h, d) =>
       boxOnSegment([x, z], [X, Z], y, h, d, [0, 0]);
@@ -841,13 +841,9 @@ export function createIndoorHallDetails(
       )
         continue;
       tableCenters.push(point);
-      const top = new THREE.CylinderGeometry(
-        tableRadius,
-        tableRadius,
-        0.1,
-        12,
-      ).toNonIndexed();
-      top.translate(point[0], 0.88, point[1]);
+      const top = new THREE.BoxGeometry(0.78, 0.068, 0.75).toNonIndexed();
+      top.rotateY(-Math.atan2(along[1], along[0]));
+      top.translate(point[0], 0.888, point[1]);
       tableTops.push(top);
       const leg = new THREE.CylinderGeometry(0.1, 0.15, 0.7, 8).toNonIndexed();
       leg.translate(point[0], 0.48, point[1]);
@@ -865,9 +861,9 @@ export function createIndoorHallDetails(
   // frames, leaves, lintels or threshold meshes are drawn for this door bank.
   group.userData.openPassage = display.doorGroup || null;
   const definitions = [
-    [tableTops, 0xb6a084, "Буфеты · условные столы"],
-    [counterTops, 0x9c8770, "Буфеты · условные стойки"],
-    [supports, 0x737c80, "Буфеты · основания"],
+    [tableTops, 0x343b44, "Буфеты · условные столы"],
+    [counterTops, 0xdde1e0, "Буфеты · условные стойки"],
+    [supports, 0x8997a4, "Буфеты · основания"],
   ];
   for (const [geometries, color, name] of definitions) {
     if (!geometries.length) continue;

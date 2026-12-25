@@ -208,18 +208,23 @@ export function addPortal(hall, group, wallBox, stone, frames, detail, soffit) {
   group.add(portal);
 }
 
-export function addPortalFlags(hall, group, roof) {
+// The two groups repeat the same order as viewed from the alley. A single
+// sheet of three prints follows the folds, without a second decal surface.
+const flagColors = [[0xa8002c], [0xffffff, 0x0039a6, 0xd52b1e], [0x50baf2]];
+
+export function addPortalFlags(hall, group, roof, onTextureReady) {
   const { point } = portalFrame(hall.entranceFrontSegment, roof);
   const batch = panels(point);
-  const red = 0xbf2435,
-    blue = 0x2353a7;
-  const fabrics = [[red], [0xf4f5f2, blue, red], [0x2d67aa]];
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const x = s * (2.08 + 0.97 * i);
-      const z = 0.18 - i * 0.15;
-      const h = 2.31 - i * 0.095;
-      const lean = s * (i - 0.8) * 0.28;
+  const cloth = [];
+  for (const side of [-1, 1]) {
+    for (let flag = 0; flag < 3; flag++) {
+      const i = side < 0 ? 2 - flag : flag;
+      // Shift the poles half a cloth width to balance the two groups as
+      // seen from the alley. Leave daylight between neighbouring flags.
+      const x = 0.42 + side * (2.43 + 1.2 * i);
+      const z = 0.16 - i * 0.07;
+      const h = flag === 1 ? 2.45 : 2.29;
+      const lean = side * (i - 0.8) * 0.21;
       batch.face(
         [x - 0.025, 0, z],
         [x + 0.025, 0, z],
@@ -229,29 +234,105 @@ export function addPortalFlags(hall, group, roof) {
         0xebebe0,
       );
       batch.disc(x + lean, h + 0.014, z + 0.25, 0.048, 0xdec283, 8);
-      const stripes = fabrics[s === -1 ? 2 - i : i];
-      for (const [j, color] of stripes.entries()) {
-        const pos = (u, v) => {
-          const ripple = Math.sin(6.7 * u + i * 0.95) * u;
-          const down = (v * 0.99) / stripes.length;
-          return [
-            x + lean * (1 - down / h) - u * 0.998,
-            h - 0.061 - down - u * 0.32 + ripple * 0.09,
-            z + 0.25 * (1 - down / h) + u * 0.61 + ripple * 0.161,
-          ];
-        };
+      const phase = i * 0.95;
+      const pos = (u, v) => {
+        const ripple = Math.sin(6.7 * u + phase) * u;
+        const down = v * 0.76;
+        return [
+          x + lean * (1 - down / h) - u * 1.045,
+          h - 0.061 - down - u * 0.16 + ripple * 0.058,
+          z + 0.25 * (1 - down / h) + u * 0.245 + ripple * 0.09,
+        ];
+      };
+      // Keep plain colours, including the tricolour, until the local print
+      // is decoded or if the device cannot decode WebP.
+      const stripes = flagColors[flag];
+      const shade = (t) => 0.88 + 0.12 * Math.cos(6.7 * t + phase);
+      for (let j = 0; j < stripes.length; j++) {
+        const top = j / stripes.length,
+          bottom = (j + 1) / stripes.length;
         for (let l = 0; l < 9; l++) {
           const u = l / 9,
             v = (l + 1) / 9;
-          const tint = new THREE.Color(color)
-            .multiplyScalar(0.82 + 0.18 * Math.cos(6.7 * u + i * 0.95))
-            .getHex();
-          batch.face(pos(u, j), pos(v, j), pos(v, j + 1), pos(u, j + 1), tint);
+          cloth.push({
+            first: batch.vertexCount,
+            flag,
+            u,
+            v,
+            top,
+            bottom,
+            leftShade: shade(u),
+            rightShade: shade(v),
+          });
+          const tint = new THREE.Color(stripes[j]).multiplyScalar(
+            shade((u + v) / 2),
+          );
+          batch.face(
+            pos(u, top),
+            pos(v, top),
+            pos(v, bottom),
+            pos(u, bottom),
+            tint.getHex(),
+          );
         }
       }
     }
   }
-  group.add(
-    batch.mesh(hall, "Главный вход · группы флагов", "entrance-flags", false),
+  const mesh = batch.mesh(
+    hall,
+    "Главный вход · группы флагов",
+    "entrance-flags",
+    false,
   );
+  group.add(mesh);
+  const geo = mesh.geometry;
+  const uv = new THREE.BufferAttribute(
+    new Float32Array(batch.vertexCount * 2),
+    2,
+  );
+  // Poles and finials sample the white stripe. Each 288 × 208 cell has
+  // a 264 × 176 print with bleed on all four sides for mip filtering.
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.82);
+  for (const { first, flag, u, v, top, bottom } of cloth) {
+    // The Moscow rider faces away from the pole. Keep the university
+    // lettering readable from the street on both sides of the entrance.
+    const tx = (t) => (288 * flag + 12 + 264 * (flag === 0 ? t : 1 - t)) / 864;
+    const ty = (t) => 1 - (16 + 176 * t) / 208;
+    const left = tx(u),
+      right = tx(v),
+      a = ty(top),
+      b = ty(bottom);
+    uv.array.set(
+      [left, a, right, a, right, b, left, a, right, b, left, b],
+      first * 2,
+    );
+  }
+  geo.setAttribute("uv", uv);
+  if (!globalThis.Image) return;
+  const url = new URL("./v78-flags.webp", import.meta.url);
+  let disposed = false;
+  const discard = () => {
+    disposed = true;
+  };
+  mesh.material.addEventListener("dispose", discard);
+  new THREE.TextureLoader().load(url.href, (map) => {
+    mesh.material.removeEventListener("dispose", discard);
+    if (disposed) {
+      map.dispose();
+      return;
+    }
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 2;
+    const color = geo.getAttribute("color");
+    for (const { first, leftShade, rightShade } of cloth) {
+      for (let i = 0; i < 6; i++) {
+        const s = i === 0 || i === 3 || i === 5 ? leftShade : rightShade;
+        color.setXYZ(first + i, s, s, s);
+      }
+    }
+    color.needsUpdate = true;
+    mesh.material.map = map;
+    mesh.material.needsUpdate = true;
+    onTextureReady?.();
+  });
 }

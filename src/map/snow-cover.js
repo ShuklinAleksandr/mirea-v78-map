@@ -86,7 +86,7 @@ export function setSnowCover(mesh, active) {
 
 // The input ellipses are clearance envelopes along the *outside* of mapped
 // paths. Taper both axes within them, keeping the pavement and doors clear.
-export function createSnowbanks(sites, detail = true) {
+export function createSnowbanks(sites, detail = true, skipSite = null) {
   const positions = [],
     colors = [],
     indices = [];
@@ -96,6 +96,7 @@ export function createSnowbanks(sites, detail = true) {
     index,
     [cx, cz, length, width, height, angle],
   ] of sites.entries()) {
+    if (skipSite?.(cx, cz, length, width, angle)) continue;
     const start = positions.length / 3,
       cos = Math.cos(angle),
       sin = Math.sin(angle);
@@ -153,6 +154,7 @@ export function createSnowbanks(sites, detail = true) {
   });
   material.userData.darkColor = 0x9fbad6;
   const mesh = new THREE.Mesh(geo, material);
+  mesh.userData.batchByView = true;
   mesh.name = "Снег вдоль расчищенных дорожек";
   mesh.userData.groundsSeason = "winter";
   mesh.userData.snowSurface = true;

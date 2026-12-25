@@ -1,3 +1,4 @@
+import { createStudents } from "../src/map/v78-students.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -343,3 +344,72 @@ for (const [limit, refresh] of [
     assert.equal(h.pending.size, 0);
   });
 }
+
+test("smoke stays continuous when zoom and rotation move the winter crew offscreen", (t) => {
+  const h = sceneHarness();
+  t.after(h.dispose);
+  const view = h.view;
+  const smoke = (view.gateSmoke = createStudents({ add() {} }).getObjectByName(
+    "Дым у проходной",
+  ));
+  view.camera.position.set(55, 4, 118);
+  view.camera.lookAt(55, 1.55, 109);
+  view.camera.updateMatrixWorld();
+  view.winterPausedMs = 2000;
+  const time = () => smoke.material.uniforms.seconds.value;
+  view.winterExterior = { lastActiveAt: 8200 };
+  view.winterPlayhead = 175;
+  assert.ok(view.updateGateSmoke(10200));
+  const first = time();
+  view.winterExterior.lastActiveAt = null;
+  assert.ok(view.updateGateSmoke(10250));
+  const second = time();
+  view.winterExterior.lastActiveAt = 8300;
+  assert.ok(view.updateGateSmoke(10300));
+  for (const delta of [second - first, time() - second])
+    assert.ok(delta > 0 && delta < 0.06, String(delta));
+});
+
+test("smoke shares the map scheduler, leaves labels asleep and stops off screen, in a dialog or with reduced motion", (t) => {
+  const h = sceneHarness();
+  t.after(h.dispose);
+  const view = h.view;
+  const smoke = (view.gateSmoke = createStudents({ add() {} }).getObjectByName(
+    "Дым у проходной",
+  ));
+  const camera = view.camera;
+  camera.position.set(55, 4, 118);
+  camera.lookAt(55, 1.55, 109);
+  h.frame(100);
+  assert.equal(h.pending.size, 1);
+  const start = smoke.material.uniforms.seconds.value;
+  h.frame(106);
+  assert.equal(h.counts.renders, 1);
+  h.frame(167);
+  assert.ok(smoke.material.uniforms.seconds.value > start);
+  assert.equal(h.counts.labels, 1);
+  assert.equal(h.counts.routes, 1);
+  view.setWinterCovered(true);
+  h.frame(191);
+  assert.equal(h.pending.size, 0);
+  view.setWinterCovered(false);
+  h.frame(210);
+  assert.equal(h.pending.size, 1);
+  camera.lookAt(55, 2, 160);
+  view.invalidate();
+  h.frame(260);
+  assert.equal(h.pending.size, 0);
+  camera.position.set(55, 3, 200);
+  camera.lookAt(55, 2, 109);
+  view.invalidate();
+  h.frame(350);
+  assert.equal(h.pending.size, 0);
+  assert.equal(smoke.visible, false);
+  camera.position.z = 118;
+  camera.lookAt(55, 2, 109);
+  view.reducedMotion = true;
+  view.invalidate();
+  h.frame(460);
+  assert.equal(smoke.visible, true);
+  assert.equal(h.pending.size, 0);
+});

@@ -129,7 +129,10 @@ export function convexHull(points) {
       lower.pop();
     lower.push(point);
   }
-  for (const point of unique.toReversed()) {
+  // Walk the same array backwards. Older mobile browsers can render WebGL
+  // but lack toReversed(), which used to interrupt floor construction.
+  for (let i = unique.length - 1; i >= 0; i--) {
+    const point = unique[i];
     while (upper.length >= 2 && cross(upper.at(-2), upper.at(-1), point) <= 0)
       upper.pop();
     upper.push(point);

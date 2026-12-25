@@ -12,7 +12,7 @@ export const layout = `
     <div class="breadcrumb" id="breadcrumb">Вернадского, 78 <span>/</span> Общий вид</div>
     <div class="map-view-controls">
       <button id="mode-toggle" type="button" role="switch" aria-label="Трёхмерный вид этажа" title="Переключить на 2D" aria-checked="true" data-map-view-selected="3d"><span aria-hidden="true">3D</span></button>
-      <button id="building-view-toggle" type="button" title="Трёхмерное здание" aria-label="Трёхмерное здание" aria-pressed="false">${icon("building")}</button>
+      <button id="building-view-toggle" type="button" title="Показать здание снаружи" aria-label="Трёхмерное здание" aria-pressed="false">${icon("building")}<span class="building-lock" aria-hidden="true">${icon("lock", 13)}</span></button>
     </div>
   </nav>
   <button type="button" id="campus-directory-open" disabled aria-haspopup="menu" aria-controls="campus-switcher-menu" aria-expanded="false">

@@ -124,13 +124,13 @@ function spanCoordinates(point, opening) {
   };
 }
 
-function onOpening(segment, opening) {
+function onOpening(segment, opening, endTolerance = tolerance) {
   return [segment.a, segment.b].every((point) => {
     const { along, across, length } = spanCoordinates(point, opening);
     return (
       Math.abs(across) <= tolerance &&
-      along >= -tolerance &&
-      along <= length + tolerance
+      along >= -endTolerance &&
+      along <= length + endTolerance
     );
   });
 }
@@ -275,9 +275,17 @@ export function getIndoorDisplayGeometry(floor) {
   for (const opening of [...applicable, ...hallSegments])
     walls = walls.flatMap((wall) => subtractOpening(wall, opening));
   const hiddenDoors = new Set(applicable.map((opening) => opening.doorId));
-  for (const door of floor.doors || [])
-    if (hallSegments.some((segment) => onOpening(door, segment)))
+  for (const door of floor.doors || []) {
+    // At the eastern buffet one jamb extends 13 mm across the bend
+    // between two removed edges. Hide it only when both sides are open.
+    const openCorner = hall.buffets.some(
+      ({ openSegments }) =>
+        openSegments.length === 2 &&
+        openSegments.some((span) => onOpening(door, span, 0.015)),
+    );
+    if (openCorner || hallSegments.some((segment) => onOpening(door, segment)))
       hiddenDoors.add(door.id);
+  }
   return {
     walls,
     doors: (floor.doors || []).filter((door) => !hiddenDoors.has(door.id)),

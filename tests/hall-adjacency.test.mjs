@@ -52,12 +52,10 @@ test("hall adjacency view preserves source, doors, centres and untouched places 
     assert.equal(room.geometryStatus, "user-adjacency-approximate-dimensions");
     assert.equal(room.displayEvidence.dimensions, "model-only-not-surveyed");
     for (let i = 0; i < old.points.length; i++) {
-      const index = adjacency.oldVertices
-        .slice(0, 4)
-        .findIndex(
-          (p) =>
-            Math.hypot(p[0] - old.points[i][0], p[1] - old.points[i][1]) < 1e-7,
-        );
+      const index = adjacency.oldVertices.findIndex(
+        (p) =>
+          Math.hypot(p[0] - old.points[i][0], p[1] - old.points[i][1]) < 1e-7,
+      );
       if (index >= 0) {
         const projected = room.points.find(
           (point) =>
@@ -70,7 +68,26 @@ test("hall adjacency view preserves source, doors, centres and untouched places 
           projected,
           "the projected rear corner still reaches the buffet",
         );
-        assert.ok(onBoundary(projected));
+        if (index < 4) assert.ok(onBoundary(projected));
+        else {
+          const [a, b] = adjacency.buffetBoundary;
+          const [x, z] = adjacency.atmBay.backWallEnd;
+          assert.ok(
+            Math.abs(
+              (x - b[0]) * (projected[1] - b[1]) -
+                (z - b[1]) * (projected[0] - b[0]),
+            ) < 1e-7,
+          );
+        }
+      } else if (
+        id === adjacency.atmBay.roomId &&
+        old.points[i].every((v, k) => v === adjacency.atmBay.oldFront[k])
+      ) {
+        assert.ok(
+          room.points.some((point) =>
+            point.every((v, k) => v === adjacency.atmBay.front[k]),
+          ),
+        );
       } else
         assert.ok(
           room.points.includes(old.points[i]),
@@ -148,9 +165,41 @@ test("boolean hall difference has no overlap with expanded rooms, retains the ri
         roomId,
       );
   }
-  // Right-hand wedge stays available beside the four cells; no bank-device
-  // count or physical measurement is inferred from this model point.
+  // The recess is now at the shortened front, not the old diagonal wedge.
   const pocket = [
+    [
+      [40.4, 2.1],
+      [40.5, 2.1],
+      [40.5, 2.2],
+      [40.4, 2.2],
+    ],
+  ];
+  assert.ok(
+    multiArea(polygonClipping.intersection(rings(halls[0]), pocket)) > 0.009,
+  );
+  const rightmost = view.polygons.find((p) => p.id === "v-78-floor2-area-4");
+  const oldCorner = adjacency.oldVertices.at(-1);
+  assert.ok(
+    !view.walls.some((w) =>
+      [w.a, w.b].some((p) => p.every((v, i) => v === oldCorner[i])),
+    ),
+  );
+  const [a, b] = [adjacency.atmBay.front, adjacency.projectedVertices.at(-1)];
+  const [c, d] = [
+    adjacency.expectedPolygons[rightmost.id].points[0],
+    adjacency.projectedVertices[3],
+  ];
+  const cross = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]);
+  assert.ok(Math.abs(cross) < 0.001, "side walls of the end room are parallel");
+  assert.equal(
+    view.walls.filter(
+      (w) =>
+        [w.a, w.b].some((p) => p.every((v, i) => v === a[i])) &&
+        [w.a, w.b].some((p) => p.every((v, i) => v === b[i])),
+    ).length,
+    1,
+  );
+  const formerWedge = [
     [
       [38.4, -2.3],
       [38.5, -2.3],
@@ -159,10 +208,9 @@ test("boolean hall difference has no overlap with expanded rooms, retains the ri
     ],
   ];
   assert.ok(
-    multiArea(polygonClipping.intersection(rings(halls[0]), pocket)) > 0.009,
+    multiArea(polygonClipping.intersection(rings(rightmost), formerWedge)) >
+      0.009,
   );
-  const rightmost = view.polygons.find((p) => p.id === "v-78-floor2-area-4");
-  assert.ok(rightmost.points.some((p) => p[0] === 41.194 && p[1] === -0.4286));
   assert.ok(
     getConfirmedHallDisplay(view).passage,
     "the four confirmed open doors keep their exact shared source boundary",

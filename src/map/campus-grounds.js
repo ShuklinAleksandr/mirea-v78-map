@@ -4,7 +4,16 @@ import { finishGround } from "./site-finish.js";
 import { stromynkaGarden } from "./stromynka.js";
 import polygonClipping from "polygon-clipping";
 import { pointInLocationPolygon } from "../location.js";
+import { createStudents } from "./v78-students.js";
 import { createV78Landmarks } from "./vernadsky78.js";
+import {
+  paintFrontage,
+  turnLane,
+  frontagePaths,
+  frontageParking,
+  isFrontageDrive,
+} from "./v78-street.js";
+import { createBusStops, snowOnFrontage } from "./v78-transport.js";
 import { addTrees, siteShade, streetTreeProfile } from "./site-landscape.js";
 import { createSnowbanks } from "./snow-cover.js";
 import * as THREE from "three";
@@ -656,7 +665,7 @@ export function createCampusGrounds(
   addSurface(
     group,
     "Улица Коштоянца",
-    surfaces.streets,
+    [...surfaces.streets, turnLane],
     -0.16,
     [0x66707b, 0x485662, 0x6d7780, 0x4e5c69],
     flatGeometry,
@@ -664,7 +673,7 @@ export function createCampusGrounds(
   addSurface(
     group,
     "Парковка и проезды",
-    surfaces.parking,
+    frontageParking(surfaces.parking),
     -0.11,
     [0x82898c, 0x4c5b68, 0x88959d, 0x596c7a],
     flatGeometry,
@@ -672,7 +681,7 @@ export function createCampusGrounds(
   addSurface(
     group,
     "Тротуары",
-    surfaces.paths,
+    frontagePaths(surfaces.paths),
     -0.096,
     [0xcbbda8, 0x8d8b83, 0xcccfcc, 0x95a6af],
     flatGeometry,
@@ -701,9 +710,16 @@ export function createCampusGrounds(
   const batches = makeBatches(group);
   furniture(batches, detail);
   trees(group, batches, data.trees, detail);
-  parking(batches, data.spaces, detail);
+  parking(
+    batches,
+    data.spaces.filter((space) => !isFrontageDrive(space)),
+    detail,
+  );
+  group.add(createBusStops(batches));
+  paintFrontage(group, batches);
+  group.add(createStudents(batches));
   if (data.snowBanks?.length)
-    group.add(createSnowbanks(data.snowBanks, detail));
+    group.add(createSnowbanks(data.snowBanks, detail, snowOnFrontage));
   if (facades) {
     group.add(createV78Landmarks(data.gate, { detail }));
     teachingGarden(batches, detail);

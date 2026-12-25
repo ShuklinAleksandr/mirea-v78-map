@@ -37,6 +37,7 @@ import {
 import { publicStop, publicStops } from "../data/hall-stops.js";
 import { vendingFocus } from "./vending-machine.js";
 import { isGalleryRail } from "./pirogovskaya-interior.js";
+import { isCafeCounter } from "./v78-cafeteria.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import {
   hasClinicEntrance,
@@ -75,6 +76,7 @@ import { setRooftopWinter } from "./rooftop-details.js";
 import { createExterior } from "./exterior.js";
 import { fourthFloorWings, planWings } from "./physical-floor.js";
 import { createCampusInterior } from "./campus-interior.js";
+import { visibleBatches, roomAtFace } from "./view-batches.js";
 import { updateClassroomDetails } from "./classroom-detail.js";
 import { createV86Exterior } from "./vernadsky86.js";
 import { createCampusExterior } from "./campus-exterior.js";
@@ -166,6 +168,7 @@ const COLORS = {
 };
 const vec = (p) => new THREE.Vector3(p[0], 0, p[1]);
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const PLAN_ALTITUDE = 1500;
 const HEADING_DEADBAND = (2 * Math.PI) / 180;
 const ROUTE_CAMERA_POLAR_ANGLE = (55 * Math.PI) / 180;
 const LABEL_OBSTACLES =
@@ -261,13 +264,15 @@ export class AtlasScene {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#eef1f5");
     this.perspectiveCamera = new THREE.PerspectiveCamera(38, 1, 0.5, 5000);
+    // The top-down camera stays at a fixed height. A 400 m slice covers
+    // every plan and keeps 3 cm outlines distinct even at 16-bit depth.
     this.planCamera = new THREE.OrthographicCamera(
       -100,
       100,
       100,
       -100,
-      0.5,
-      5000,
+      PLAN_ALTITUDE - 200,
+      PLAN_ALTITUDE + 200,
     );
     this.planCamera.up.set(0, 0, -1);
     this.camera = this.perspectiveCamera;
@@ -301,6 +306,10 @@ export class AtlasScene {
     });
     this.renderer.domElement.addEventListener("webglcontextrestored", () => {
       this.gpuContextLost = false;
+      // WebGL resets its viewport to the integer drawing buffer size. At a
+      // fractional pixel ratio Three rounded the original viewport instead
+      // of flooring it. Restore that exact projection before the next zoom.
+      this.renderer.setViewport(this.renderer.getViewport(new THREE.Vector4()));
       // The renderer has new GPU buffers even when the camera has been idle.
       this.invalidate(true);
     });
@@ -317,7 +326,6 @@ export class AtlasScene {
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
     this.controls.minDistance = 3;
     this.controls.maxDistance = 250;
-    this.controls.screenSpacePanning = true;
     this.controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
     this.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
     this.controls.listenToKeyEvents(host);
@@ -631,7 +639,9 @@ export class AtlasScene {
       this.planCamera.left = -half * this.perspectiveCamera.aspect;
       this.planCamera.right = half * this.perspectiveCamera.aspect;
       this.planCamera.zoom = 1;
-      this.planCamera.position.copy(target).add(new THREE.Vector3(0, 1500, 0));
+      this.planCamera.position
+        .copy(target)
+        .addScaledVector(UP_AXIS, PLAN_ALTITUDE);
       this.planCamera.lookAt(target);
       this.planCamera.updateProjectionMatrix();
       this.camera = this.planCamera;
@@ -1327,8 +1337,24 @@ export class AtlasScene {
             this.camera.position.x - this.controls.target.x,
             this.camera.position.z - this.controls.target.z,
           );
+    padding ??= this.callbacks.getViewportPadding?.();
+    const viewDistance =
+      routeCamera && this.routeCameraFollowContext
+        ? this.cameraViewDistance()
+        : null;
+    // At close zoom a fixed 3 m of look-ahead can put the marker below
+    // the card. Reserve at most a fifth of the unobstructed map height.
+    const usableY = Math.max(
+      0.25,
+      1 -
+        ((padding?.top || 0) + (padding?.bottom || 0)) /
+          (this.host?.clientHeight || 800),
+    );
+    const lead = viewDistance
+      ? Math.min(3, 0.4 * viewDistance * this.cameraHalfFovTangent() * usableY)
+      : 3;
     const [leadX, leadZ] = routeCamera
-      ? [-Math.sin(currentBearing) * 3, -Math.cos(currentBearing) * 3]
+      ? [-Math.sin(currentBearing) * lead, -Math.cos(currentBearing) * lead]
       : navigationLookAhead({
           enabled:
             !this.callbacks.shouldFollowRouteCamera?.() &&
@@ -1341,10 +1367,6 @@ export class AtlasScene {
           now: Date.now(),
           maxAge: USER_HEADING_MAX_AGE_MS,
         });
-    const viewDistance =
-      routeCamera && this.routeCameraFollowContext
-        ? this.cameraViewDistance()
-        : null;
     this.fit(
       [
         x + leadX - radius,
@@ -1353,7 +1375,7 @@ export class AtlasScene {
         z + leadZ + radius,
       ],
       true,
-      padding || this.callbacks.getViewportPadding?.(),
+      padding,
       {
         targetY: y,
         verticalBounds: [y - 1, y + 2],
@@ -1648,7 +1670,9 @@ export class AtlasScene {
       shadow.map = null;
       if (size) shadow.mapSize.set(size, size);
     }
-    if (this.hallDetails) this.hallDetails.visible = this.qualityProfile.detail;
+    if (this.hallDetails)
+      this.hallDetails.visible =
+        !this.stackDisplay || this.qualityProfile.detail;
     applySceneLighting(this);
     this.renderer.domElement.setAttribute(
       "aria-label",
@@ -1699,6 +1723,7 @@ export class AtlasScene {
     });
     if (!exterior.group.children.length) return;
     exterior.entranceEdge = entranceEdge;
+    exterior.updateBatches = visibleBatches(exterior.group);
     this.winterExterior = exterior;
     this.context.add(exterior.group);
   }
@@ -1715,27 +1740,60 @@ export class AtlasScene {
     this.winterPausedMs =
       (this.winterPausedMs || 0) + Math.max(0, now - this.winterCoveredAt);
     this.winterCoveredAt = null;
-    if (this.winterExterior) this.invalidate();
+    if (this.winterExterior || this.gateSmoke) this.invalidate();
+  }
+  animatedAreaVisible(bounds, distance) {
+    if (
+      this.reducedMotion ||
+      bounds.distanceToPoint(this.camera.position) >= distance
+    )
+      return false;
+    const frustum = (this.winterFrustum ??= new THREE.Frustum());
+    const matrix = (this.winterProjection ??= new THREE.Matrix4());
+    frustum.setFromProjectionMatrix(
+      matrix.multiplyMatrices(
+        this.camera.projectionMatrix,
+        this.camera.matrixWorldInverse,
+      ),
+    );
+    return frustum.intersectsBox(bounds);
+  }
+  updateGateSmoke(time) {
+    const smoke = this.gateSmoke;
+    if (
+      !smoke ||
+      this.winterCoveredAt != null ||
+      this.plan ||
+      this.mode !== "overview"
+    )
+      return false;
+    const bounds = smoke.geometry.boundingBox;
+    const distance = bounds.distanceToPoint(this.camera.position);
+    smoke.visible = distance < 55;
+    if (!smoke.visible) return false;
+    const { seconds, visibility } = smoke.material.uniforms;
+    visibility.value = 1 - THREE.MathUtils.smoothstep(distance, 31, 55);
+    if (!this.animatedAreaVisible(bounds, 55)) return false;
+    // Share redraws with the snow crew but not their animation time. Their
+    // playhead stops when the alley leaves the frustum, even while the gate
+    // is in view. Switching clocks there would make the smoke jump.
+    const now = Math.max(0, time - (this.winterPausedMs || 0));
+    const cadence =
+      this.winterExterior?.lastActiveAt != null ? this.winterPlayhead : now;
+    const rate = this.qualityProfile?.detail === false ? 15 : 24;
+    const tick = Math.floor(((cadence + 0.75) * rate) / 1000);
+    if (tick !== smoke.userData.lastTick) {
+      smoke.userData.lastTick = tick;
+      seconds.value = now / 1000;
+      this.dirty = true;
+    }
+    return true;
   }
   updateWinterExterior(time) {
     if (!this.winterExterior) return false;
     if (this.winterCoveredAt != null && !this.reducedMotion) return false;
     const { bounds, update } = this.winterExterior;
-    let animated = false;
-    if (
-      !this.reducedMotion &&
-      bounds.distanceToPoint(this.camera.position) < 180
-    ) {
-      const frustum = (this.winterFrustum ??= new THREE.Frustum());
-      const matrix = (this.winterProjection ??= new THREE.Matrix4());
-      frustum.setFromProjectionMatrix(
-        matrix.multiplyMatrices(
-          this.camera.projectionMatrix,
-          this.camera.matrixWorldInverse,
-        ),
-      );
-      animated = frustum.intersectsBox(bounds);
-    }
+    const animated = this.animatedAreaVisible(bounds, 180);
     // Distance and frustum culling pause the current pose. Only an explicit
     // reduced-motion preference should send the walkers back to their start.
     // Keep the playhead when a zoom through the roof recreates the courtyard.
@@ -2528,6 +2586,8 @@ export class AtlasScene {
     } else {
       if (view) disposeMapView(view);
       build();
+      if (!this.plan)
+        this.updateBatches = visibleBatches(this.model, this.context);
       // Capture before route, seasonal animation, hover or selection are added.
       // Those always follow the live controller when this geometry is revisited.
       const state = {};
@@ -2543,6 +2603,8 @@ export class AtlasScene {
         "clipPlanes",
         "clipBounds",
         "hallDetails",
+        "gateSmoke",
+        "updateBatches",
         "navigationWalls",
         "stairCandidates",
         "exteriorDepthBounds",
@@ -2563,6 +2625,7 @@ export class AtlasScene {
     this.invalidate(true);
     this.mapTapActions?.reset();
     this.exteriorDepthBounds = null;
+    this.lastExteriorEye = this.lastExteriorTarget = null;
     if (this.ground?.material) {
       this.ground.material.depthWrite = true;
       this.ground.renderOrder = 0;
@@ -2593,6 +2656,8 @@ export class AtlasScene {
     this.routeStages = [];
     this.navigationWalls = [];
     this.winterExterior = null;
+    this.gateSmoke = null;
+    this.updateBatches = null;
     if (!this.stackDisplay && this.attachedMapView) {
       for (const mesh of this.attachedMapView.model) this.model.remove(mesh);
       for (const mesh of this.attachedMapView.context)
@@ -2804,7 +2869,11 @@ export class AtlasScene {
         }
         const pickables = [...exterior.pickables];
         if (hall) {
-          const entrance = createEntranceHall(hall, { photoDetail, landmarks });
+          const entrance = createEntranceHall(hall, {
+            photoDetail,
+            landmarks,
+            onTextureReady: () => this.invalidate(),
+          });
           staging.add(entrance.group);
           pickables.push(...entrance.pickables);
         }
@@ -2883,7 +2952,10 @@ export class AtlasScene {
         shells: exteriorData?.displayShells || exteriorData?.shells,
         detail: this.qualityProfile?.detail !== false,
       });
-      if (grounds) this.context.add(grounds);
+      if (grounds) {
+        this.context.add(grounds);
+        this.gateSmoke = grounds.getObjectByName("Дым у проходной");
+      }
     } else if (!this.plan && campusSites[this.campus.id]) {
       this.context.add(
         createMappedSite(campusSites[this.campus.id], {
@@ -3079,7 +3151,8 @@ export class AtlasScene {
       }
     }
     if (this.hallDetails)
-      this.hallDetails.visible = this.qualityProfile?.detail !== false;
+      this.hallDetails.visible =
+        !this.stackDisplay || this.qualityProfile?.detail !== false;
     this.applyNavigationStyle();
     if (fit && !keepCamera)
       this.fit(building ? this.boundsForBuilding(building, floor) : null, true);
@@ -3135,6 +3208,7 @@ export class AtlasScene {
     }
     if (slabs.length) {
       const g = mergeGeometries(slabs);
+      g.userData.batchByView = true;
       slabs.forEach((x) => x.dispose());
       const mesh = new THREE.Mesh(
         g,
@@ -3347,7 +3421,7 @@ export class AtlasScene {
         // In И the wall-mounted screen sits above the machines.
         this.plan
           ? 0.34
-          : stop.campusId === "v-78"
+          : stop.campusId === "v-78" && stop.kind === "vending"
             ? 3.24
             : stop.machine
               ? 2.56
@@ -3394,6 +3468,8 @@ export class AtlasScene {
           ...renderFloor,
           walls: drawn.walls,
           doors: drawn.doors,
+          stairBuffets: this.hallDetails.userData.buffets,
+          entranceLayout: display.entrance,
           polygons: peers
             ? [...renderFloor.polygons, ...peers.polygons]
             : renderFloor.polygons,
@@ -3403,7 +3479,8 @@ export class AtlasScene {
         shapes,
       );
       if (extras) this.hallDetails.add(extras);
-      this.hallDetails.visible = this.qualityProfile?.detail !== false;
+      this.hallDetails.visible =
+        !this.stackDisplay || this.qualityProfile?.detail !== false;
       this.model.add(this.hallDetails);
     }
     // Source doors plus explicit user-confirmed open corridor corrections.
@@ -3423,6 +3500,7 @@ export class AtlasScene {
     }
     if (doorGeoms.length) {
       const g = mergeGeometries(doorGeoms);
+      g.userData.batchByView = true;
       doorGeoms.forEach((g) => g.dispose());
       this.model.add(
         new THREE.Mesh(g, surfaceMaterial(this.plan, { color: 0x5e9290 })),
@@ -3515,10 +3593,12 @@ export class AtlasScene {
     mesh.material.userData.darkColor = 0x647995;
     mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
-    const heightOf = (wall) =>
-      this.floor?.id === "mp-1-floor2" && isGalleryRail(wall)
-        ? 0.184
-        : wallHeight;
+    const heightOf = (wall) => {
+      if (this.floor?.id === "mp-1-floor2" && isGalleryRail(wall)) return 0.184;
+      if (this.floor?.id === "v-78-floor2" && isCafeCounter(wall))
+        return Math.min(wallHeight, 0.83);
+      return wallHeight;
+    };
     for (let i = 0; i < valid.length; i++) {
       const w = valid[i],
         dx = w.b[0] - w.a[0],
@@ -3566,6 +3646,7 @@ export class AtlasScene {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    g.userData.batchByView = true;
     const caps = new THREE.LineSegments(
       g,
       new THREE.LineBasicMaterial({
@@ -3947,6 +4028,43 @@ export class AtlasScene {
       box.expandByObject(this.context);
     return [box.min.x, box.min.z, box.max.x, box.max.z];
   }
+  updateExteriorCamera() {
+    const eye = this.camera.position;
+    const target = this.controls.target;
+    const lastEye = (this.lastExteriorEye ??= eye.clone());
+    const lastTarget = (this.lastExteriorTarget ??= target.clone());
+    // At close range the orbit centre can be several floors below a roof.
+    // Sweep the eye's path, including a fast pinch crossing a whole wing in
+    // one frame. Use only the building shells, never furniture or snow.
+    const clearance = 1.8;
+    if (
+      this.manualCamera &&
+      this.callbacks?.isExteriorLocked?.() &&
+      this.exteriorDepthBounds &&
+      Math.min(eye.y, lastEye.y) < this.exteriorDepthBounds.max.y + clearance &&
+      eye.distanceToSquared(lastEye) > 1e-10
+    ) {
+      const probe = (this.exteriorProbe ??= new THREE.Raycaster());
+      const distance = lastEye.distanceTo(eye);
+      probe.ray.origin.copy(lastEye);
+      probe.ray.direction.subVectors(eye, lastEye).normalize();
+      probe.far = distance + clearance;
+      const hit = probe.intersectObjects(this.pickables, false)[0];
+      if (hit) {
+        const fraction = THREE.MathUtils.clamp(
+          (hit.distance - clearance) / distance,
+          0,
+          1,
+        );
+        eye.lerpVectors(lastEye, eye, fraction);
+        target.lerpVectors(lastTarget, target, fraction);
+        this.camera.lookAt(target);
+        if (this.transition?.buttonZoom) this.transition = null;
+      }
+    }
+    lastEye.copy(eye);
+    lastTarget.copy(target);
+  }
   updateExteriorDepthRange() {
     if (!this.camera.isPerspectiveCamera) return;
     let near = 0.2;
@@ -3975,11 +4093,7 @@ export class AtlasScene {
     // At campus scale a constant 20 cm near plane can quantize the floor
     // and its slab to the same depth. Single-floor cutaways contain at most
     // one extra flight. Leave two full storeys of clearance for all details.
-    if (
-      this.mode === "floor" &&
-      !this.stackDisplay &&
-      this.floor?.campusId === "v-78"
-    ) {
+    if (this.mode === "floor" && !this.stackDisplay) {
       const clearance =
         this.camera.position.y - Math.max(12, 2 * (this.floorHeight || 3.6));
       near = Math.max(near, Math.min(this.camera.far / 2, clearance / 4));
@@ -4098,7 +4212,41 @@ export class AtlasScene {
       const shift = right
         .multiplyScalar(-offsetX * halfY * aspect)
         .addScaledVector(up, -offsetY * halfY);
-      this.moveCamera(position.add(shift), target.clone().add(shift), animate);
+      position.add(shift);
+      const pivot = target.clone().add(shift);
+      // Framing an asymmetric floor or fitting above the search sheet shifts
+      // the optical axis vertically. Put the zoom centre back on the map
+      // along the same sight line so a pinch cannot dive below it.
+      if (
+        !this.plan &&
+        (this.mode === "floor" || this.mode === "overview") &&
+        direction.y > 0.001
+      ) {
+        const height =
+          options?.targetY ?? (this.streetApproach ? Math.max(0, pivot.y) : 0);
+        let distance = (position.y - height) / direction.y;
+        // When recentring during guidance, preserve the user's orbit radius
+        // as well as the marker's framing above the card. Scale the offset
+        // and eye together around the focus, never the map itself.
+        if (preserveDistance && distance > 0.001) {
+          const radius = Math.max(
+            options.viewDistance,
+            this.controls.minDistance,
+          );
+          position
+            .sub(target)
+            .multiplyScalar(radius / distance)
+            .add(target);
+          distance = radius;
+        }
+        if (distance >= this.controls.minDistance) {
+          pivot.copy(position).addScaledVector(direction, -distance);
+          pivot.y = height;
+          this.fittedZoomDistance = distance;
+        }
+      }
+      this.updateZoomLimits();
+      this.moveCamera(position, pivot, animate);
     };
     let position;
     const preserveDistance =
@@ -4135,7 +4283,7 @@ export class AtlasScene {
         this.planCamera.updateProjectionMatrix();
       }
       this.fittedZoomDistance = this.cameraViewDistance();
-      position = target.clone().add(new THREE.Vector3(0, 1500, 0));
+      position = target.clone().addScaledVector(UP_AXIS, PLAN_ALTITUDE);
     } else {
       const tanY = (this.cameraHalfFovTangent() * usableY) / 0.92,
         tanX = (tanY * aspect * usableX) / usableY;
@@ -4218,7 +4366,6 @@ export class AtlasScene {
       this.camera.updateProjectionMatrix();
       position = target.clone().addScaledVector(best.direction, dist);
     }
-    this.updateZoomLimits();
     placeCamera(position);
     const span = Math.max(width, depth);
     this.sun.target.position.copy(target);
@@ -4622,8 +4769,7 @@ export class AtlasScene {
     )
       return { routeFloor: hit.object.userData.routeFloorId };
     if (hit.object.userData.room) return { room: hit.object.userData.room };
-    if (hit.object.userData.faceRooms)
-      return { room: hit.object.userData.faceRooms[hit.faceIndex] };
+    if (hit.object.userData.faceRooms) return { room: roomAtFace(hit) };
     if (this.mode === "overview") {
       return {
         building: buildingAtPoint(this.floors, [hit.point.x, hit.point.z]),
@@ -5367,6 +5513,12 @@ export class AtlasScene {
     const markerMoving = this.updateRouteLocationMotion(time);
     const headingMoved = this.updateNavigationHeading(time);
     const controlsMoved = this.controls.update();
+    if (this.dirty && this.mode === "overview" && !this.plan)
+      this.updateExteriorCamera();
+    // A zoom can replace the whole campus with a cutaway (or vice versa).
+    // Resolve that switch before picking, culling, projecting labels and
+    // painting, so a frame never pairs old geometry with new HTML controls.
+    if (this.dirty) this.callbacks?.onCameraChange?.();
     if (
       !this.locationPicking &&
       this.mouseEvent &&
@@ -5382,11 +5534,19 @@ export class AtlasScene {
       this.updateExteriorDepthRange();
     }
     const winterMoving = this.updateWinterExterior(time);
+    const smokeMoving = this.updateGateSmoke(time);
     let rendered = false;
     if (this.dirty) {
       this.dirty = false;
       if (mapChanged) {
-        updateClassroomDetails(this.hallDetails, this.controls.target);
+        if (this.updateBatches)
+          this.updateBatches(
+            this.camera,
+            this.controls.target,
+            this.qualityProfile?.detail === false,
+          );
+        else updateClassroomDetails(this.hallDetails, this.controls.target);
+        this.winterExterior?.updateBatches?.(this.camera, this.controls.target);
         this.updateRoute();
         this.updateLabels();
         if (this.labelLayer?.style?.visibility === "hidden")
@@ -5397,11 +5557,6 @@ export class AtlasScene {
       rendered = true;
       this.renderedFrames = (this.renderedFrames || 0) + 1;
       if (mapChanged) {
-        this.callbacks.onFrame?.(
-          this.renderer.info,
-          this.camera,
-          this.controls.target,
-        );
         this.host.dataset.stats = JSON.stringify(this.stats());
         this.host.dataset.camera = JSON.stringify({
           projection: this.plan ? "orthographic" : "perspective",
@@ -5441,6 +5596,7 @@ export class AtlasScene {
         headingMoved ||
         controlsMoved === true ||
         winterMoving ||
+        smokeMoving ||
         (!this.locationPicking && this.mouseEvent) ||
         this.dirty,
     );

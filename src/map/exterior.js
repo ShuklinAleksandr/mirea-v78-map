@@ -161,6 +161,7 @@ function merged(geos, mat, group, { shadow = true } = {}) {
   }
   const g = mergeGeometries(geos);
   geos.forEach((g) => g.dispose());
+  g.userData.batchByView = true;
   const mesh = new THREE.Mesh(g, mat);
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
@@ -516,6 +517,7 @@ export function createExterior(
         opacity: 0.24,
       }),
     );
+    edges.geometry.userData.batchByView = true;
     group.add(edges);
   }
   const pickables = [shellMesh, roof, underside].filter(Boolean);

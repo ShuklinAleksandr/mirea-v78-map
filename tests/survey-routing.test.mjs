@@ -15,8 +15,9 @@ const graph = JSON.parse(
 // Independent conflict inventory from the pre-change geometry audit. The
 // runtime policy computes intersections; it does not carry this ID allowlist.
 const auditedConflicts = [
-  10172, 10173, 10175, 10176, 10177, 10178, 10179, 10180, 10181, 10182, 10183,
-  10184, 10185, 10186, 10187, 10188, 29365, 29366,
+  10160, 10162, 10166, 10168, 10169, 10170, 10171, 10172, 10173, 10174, 10175,
+  10176, 10177, 10178, 10179, 10180, 10181, 10182, 10183, 10184, 10185, 10186,
+  10187, 10188, 29361, 29362, 29363, 29364, 29365, 29366, 29398,
 ].map((id) => `v-78:edge:${id}`);
 
 function freeze(value) {
@@ -152,7 +153,7 @@ test("concave and repeated-vertex regions do not hide short crossings or turn bo
   assert.equal(segmentCrossesSurveyInterior([-1, 0], [3, 0], repeated), false);
 });
 
-test("the current source graph has exactly the 18 independently audited conflicting edges", () => {
+test("the source graph excludes the strip behind the buffet and the shortened ATM side wall", () => {
   const expectedHash = createHash("sha256")
     .update(
       readFileSync(
@@ -167,7 +168,7 @@ test("the current source graph has exactly the 18 independently audited conflict
   assert.equal(graph.source.geometrySha256[adjacency.floorId], expectedHash);
   const before = JSON.stringify(graph);
   const blocked = getSurveyBlockedEdges(freeze(graph));
-  assert.equal(blocked.size, 18);
+  assert.equal(blocked.size, 31);
   assert.deepEqual([...blocked].sort(), [...auditedConflicts].sort());
   assert.equal(JSON.stringify(graph), before);
   assert.ok(

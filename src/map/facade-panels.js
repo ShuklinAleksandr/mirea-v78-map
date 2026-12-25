@@ -57,7 +57,16 @@ export function panels(point) {
     };
     return result;
   }
-  return { face, worldFace, panel, disc, mesh };
+  return {
+    face,
+    worldFace,
+    panel,
+    disc,
+    mesh,
+    get vertexCount() {
+      return positions.length / 3;
+    },
+  };
 }
 
 export function seal({ face, disc }, z, y) {

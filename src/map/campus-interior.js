@@ -152,7 +152,7 @@ export function createCampusInterior(
   // surfaces and seasonal groups still keep independent visibility.
   const v86 =
     id === "v-86" ? createV86Interior(floor, flatGeometry, kit) : null;
-  const group = details.finish();
+  const group = details.finish(v86);
   for (const finish of finishes) group.add(finish);
   if (v86?.children.length) group.add(v86);
   group.userData = {

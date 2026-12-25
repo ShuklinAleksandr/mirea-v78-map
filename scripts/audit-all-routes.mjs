@@ -15,18 +15,26 @@ import { auditRouteEndpoints } from "./lib/audit-route-endpoints.mjs";
 import { auditSportsRoutes } from "./lib/audit-sports-routes.mjs";
 import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import { withSportsComplexGraph } from "../src/data/sports-complex.js";
+import {
+  withG309Room,
+  withG309Search,
+  withG309Access,
+} from "../src/data/g309.js";
+import { withLectureAccess } from "../src/data/lecture-entrances.js";
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const graph = withSportsComplexGraph(
-  withLibraryPassageGraph(read("public/data/routing/v-78.json")),
+  withLibraryPassageGraph(
+    withG309Access(withLectureAccess(read("public/data/routing/v-78.json"))),
+  ),
 );
 const floors = Object.keys(graph.floors).map((id) =>
-  read(`public/data/campuses/v-78/${id}.json`),
+  withG309Room(read(`public/data/campuses/v-78/${id}.json`)),
 );
 const displayed = withSportsPassageFloors(floors);
 const places = auditRouteEndpoints(
   graph,
-  read("public/data/search-index.json"),
+  withG309Search(read("public/data/search-index.json"), floors),
   displayed,
 );
 const options = { floors, walkingFloors: floors };

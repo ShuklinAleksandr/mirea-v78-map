@@ -72,8 +72,8 @@ for (const plan of [true, false]) {
         if (!plan)
           assert.equal(
             view.hallDetails.visible,
-            quality !== "low",
-            "decorative details still respect quality independently",
+            true,
+            "The ATM, seating and cafeteria remain useful at low quality",
           );
 
         const labels = view.roomLabels.filter((l) => l.id === landmarkId);

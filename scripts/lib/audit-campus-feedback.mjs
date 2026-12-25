@@ -483,6 +483,7 @@ async function checkFood(browser, url, axePath, accessibility) {
   for (const [campus, query, level, total = 1, selected = 1] of [
     ["mp-1", "столовая", 2, 2, 2],
     ["v-78", "юнифуд", 1, 2],
+    ["v-78", "Unifood", 2, 2, 2],
     ["v-86", "банкомат", 1],
     ["s-20", "зона отдыха", 4],
     ["s-20", "Студсоюз", 4],
@@ -506,6 +507,15 @@ async function checkFood(browser, url, axePath, accessibility) {
         await page.fill("#search", query);
         await page.waitForSelector(".guide-area");
         assert.equal(await page.locator(".guide-area").count(), total);
+        if (query === "юнифуд" || query === "Unifood") {
+          const precise = page.locator('#results [role="option"]');
+          assert.equal(await precise.count(), 1);
+          assert.equal(
+            await precise.getAttribute("data-id"),
+            "v-78--floor-2--9y7",
+          );
+          assert.match(await precise.innerText(), /Столовая/);
+        }
         await press(".guide-area:nth-of-type(" + selected + ")");
         await page.waitForFunction(
           (l) => window.__atlas.state.floor?.level === l,

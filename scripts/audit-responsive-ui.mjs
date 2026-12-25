@@ -26,6 +26,7 @@ import { checkCampusExteriorSeasons } from "./lib/audit-campus-exteriors.mjs";
 import { checkWinterSeason } from "./lib/audit-winter-season.mjs";
 import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import { checkSportsUI } from "./lib/audit-sports-ui.mjs";
+import { checkMapZoom, checkRestoredViewport } from "./lib/audit-map-zoom.mjs";
 import { checkClassroomsUI } from "./lib/audit-classrooms-ui.mjs";
 import {
   checkGuidanceFlow,
@@ -43,6 +44,7 @@ const mobileProfiles = process.argv.includes("--devices");
 const projectPage = process.argv.includes("--project");
 const campusOnly = process.argv.includes("--campus");
 const sportsOnly = process.argv.includes("--sports");
+const zoomOnly = process.argv.includes("--zoom");
 const classroomsOnly = process.argv.includes("--classrooms");
 const requested = process.argv
   .slice(2)
@@ -53,6 +55,7 @@ const requested = process.argv
         "--devices",
         "--project",
         "--sports",
+        "--zoom",
         "--campus",
         "--classrooms",
       ].includes(name),
@@ -256,7 +259,9 @@ async function checkChangingWindow(page, url) {
   assert.equal(await viewTrigger.getAttribute("aria-haspopup"), null);
   assert.equal(await button("map-view-options").count(), 0);
   assert.equal(await building.innerText(), "");
-  assert.equal(await building.locator("svg").count(), 1);
+  const lock = building.locator(".building-lock");
+  assert.equal(await building.locator(":scope > svg").count(), 1);
+  assert.ok(await lock.isHidden());
   assert.equal(await building.getAttribute("aria-pressed"), "false");
   async function assertProjection(view) {
     assert.equal((await viewTrigger.innerText()).trim(), view.toUpperCase());
@@ -296,11 +301,18 @@ async function checkChangingWindow(page, url) {
   await page.reload();
   await page.waitForFunction(showsExteriorModel);
   assert.equal(await building.getAttribute("aria-pressed"), "true");
+  assert.ok(await lock.isHidden());
+  await building.press("Space");
+  assert.ok(await lock.isVisible());
+  assert.match(await building.getAttribute("aria-description"), /закреплён/u);
+  assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "2d");
+  await checkAccessibility(page, "locked exterior");
   await building.click();
   await page.waitForFunction(
     () => window.__atlas.state.mode === "floor" && window.__atlas.scene.plan,
   );
   assert.equal(await building.getAttribute("aria-pressed"), "false");
+  assert.ok(await lock.isHidden());
   assert.equal(await viewTrigger.getAttribute("data-map-view-selected"), "2d");
   assert.equal(
     await page.evaluate(() => window.__atlas.state.floor.id),
@@ -308,30 +320,8 @@ async function checkChangingWindow(page, url) {
   );
   await building.click();
   await page.waitForFunction(showsExteriorModel);
-  if (page.context().browser().browserType().name() === "chromium") {
-    const frames = await page.evaluate(() => {
-      const { scene } = window.__atlas;
-      const gl = scene.renderer.getContext();
-      const extension = gl.getExtension("WEBGL_lose_context");
-      scene.renderer.domElement.addEventListener(
-        "webglcontextlost",
-        () => {
-          setTimeout(() => extension.restoreContext(), 150);
-        },
-        { once: true },
-      );
-      extension.loseContext();
-      return scene.renderedFrames;
-    });
-    await page.waitForFunction((before) => {
-      const { scene } = window.__atlas;
-      return (
-        !scene.renderer.getContext().isContextLost() &&
-        scene.renderedFrames > before &&
-        scene.renderer.info.memory.geometries > 0
-      );
-    }, frames);
-  }
+  if (page.context().browser().browserType().name() === "chromium")
+    await checkRestoredViewport(page);
   await button("settings-open").click();
   await button("theme-setting").selectOption("light");
   await page.waitForFunction(() => {
@@ -563,6 +553,8 @@ async function checkCutouts(browser, url) {
         await building.tap();
         await page.waitForFunction(showsExteriorModel);
         assert.equal(await building.getAttribute("aria-pressed"), "true");
+        await building.tap();
+        assert.ok(await building.locator(".building-lock").isVisible());
         assert.equal(
           await page.evaluate(() => window.__atlas.routes.getRoute()?.ok),
           true,
@@ -570,6 +562,7 @@ async function checkCutouts(browser, url) {
         await page.locator("#route-dock-next").tap();
         await page.waitForFunction(() => window.__atlas.state.mode === "floor");
         assert.equal(await building.getAttribute("aria-pressed"), "false");
+        assert.ok(await building.locator(".building-lock").isHidden());
         assert.equal(
           await trigger.getAttribute("data-map-view-selected"),
           "3d",
@@ -650,6 +643,10 @@ async function run(engine, url) {
     }
     if (sportsOnly) {
       await checkSportsUI(browser, engine, url);
+      return;
+    }
+    if (zoomOnly) {
+      await checkMapZoom(browser, engine, url);
       return;
     }
     if (classroomsOnly) {
@@ -821,6 +818,7 @@ try {
       !projectPage &&
       !campusOnly &&
       !sportsOnly &&
+      !zoomOnly &&
       !classroomsOnly &&
       name === "chromium"
     ) {

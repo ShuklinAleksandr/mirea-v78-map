@@ -10,6 +10,7 @@ import {
 } from "./wayfinding-labels.js";
 import { publicStop } from "./hall-stops.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
+import { toiletPlan, toiletEvidence } from "./toilet-plans.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
 import { sportsHallLevel } from "./entrance-hints.js";
@@ -46,9 +47,10 @@ const hallPlaces = {
   "v-78--floor-2--9y7": {
     kind: "cafeteria",
     physicalLevel: 2,
-    confirmedAt: "2026-12-21",
+    confirmedAt: "2026-12-25",
+    searchAliases: ["Unifood", "Унифуд", "Юнифуд"],
     description:
-      "Справа от главного входа. Напротив столовой вдоль стены стоят круглые столики со стульями.",
+      "Справа от главного входа. Со стороны холла виден большой синий экран. Стойка Unifood и столики находятся с другой стороны, у окон.",
   },
   ...Object.fromEntries(
     ["v-78--floor-2--9z2", "v-78--floor-2--a05"].map((id) => [
@@ -134,6 +136,15 @@ function confirmedHallPlace(room, floor) {
  * A connection to A does not establish that the entrance hall belongs to A.
  */
 export function presentPlaceIdentity(room, floor = null) {
+  const toilet = toiletPlan(room, floor);
+  if (toilet)
+    return {
+      ...room,
+      floorId: floor?.id || room.floorId,
+      building: "А",
+      label: "Туалет " + toilet.type,
+      placeEvidence: toiletEvidence(toilet),
+    };
   if (room?.id === SPORTS_LOBBY && floor?.sportsJunction && floor.sportsPassage)
     return { ...room, ...sportsLobby };
   const observation = v86Observation(room, floor);
@@ -145,6 +156,9 @@ export function presentPlaceIdentity(room, floor = null) {
     floorId: floor?.id || room.floorId,
     kind: correction.displayKind || room.kind,
     label: correction.label || room.label,
+    ...(correction.searchAliases && {
+      searchAliases: correction.searchAliases,
+    }),
     ...([libraryDescent, rightEntranceDescent].includes(correction)
       ? {
           building: null,
@@ -168,6 +182,7 @@ export function presentPlaceIdentity(room, floor = null) {
  * Unlabelled facilities never borrow a building from a nearby point.
  */
 export function placeBuilding(room, floor) {
+  if (toiletPlan(room, floor)) return "А";
   const known = v86Observation(room, floor)?.building;
   if (known) return known;
   if (room?.building) return room.building;
@@ -240,8 +255,9 @@ export function placeLocation(room, floor, landmarks = null) {
       building: stop.building,
       physicalLevel: stop.level,
       sourceLabel: "Уровень " + stop.level,
-      summary:
-        stop.level === 0
+      summary: stop.hallLabel
+        ? `${stop.hallLabel} · ${stop.level} этаж`
+        : stop.level === 0
           ? "Нижний холл · уровень 0"
           : stop.building
             ? `Корпус ${stop.building} · 1 этаж`
@@ -251,6 +267,17 @@ export function placeLocation(room, floor, landmarks = null) {
       locationEvidence: stop.placeEvidence,
     };
   }
+  const toilet = toiletPlan(room, floor);
+  if (toilet)
+    return {
+      building: "А",
+      physicalLevel: toilet.level,
+      sourceLabel: "Уровень " + toilet.level + " плана",
+      summary: "Корпус А · " + physicalLabel(toilet.level),
+      landmark: toilet.landmark,
+      locationEvidence: toiletEvidence(toilet),
+      landmarkEvidence: toiletEvidence(toilet),
+    };
   const building = placeBuilding(room, floor);
   const confirmed = confirmedHallPlace(room, floor);
   const observed = v86Observation(room, floor);
@@ -307,6 +334,8 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  const toilet = toiletPlan(room);
+  if (toilet) return toilet.description;
   const stop = publicStop(room);
   if (stop) return stop.description;
   if (room?.id === "v-78--floor-1--6h2")

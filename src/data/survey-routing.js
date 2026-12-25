@@ -106,6 +106,16 @@ export function getSurveyBlockedEdges(graph) {
   )
     return blocked;
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  // The shortened end room returned a strip to the public hall. Three
+  // former in-room links now cross its side wall to an obsolete waypoint.
+  const { atmBay } = adjacency;
+  const recess = [
+    atmBay.front,
+    atmBay.oldFront,
+    adjacency.oldVertices.at(-1),
+    adjacency.addedRoomRegions.find((region) => region.roomId === atmBay.roomId)
+      .points[1],
+  ];
   const extents = adjacency.addedRoomRegions.map(({ points }) => ({
     points,
     minX: Math.min(...points.map((p) => p[0])),
@@ -125,6 +135,9 @@ export function getSurveyBlockedEdges(graph) {
     )
       continue;
     if (
+      (a.areaId === atmBay.roomId &&
+        b.areaId === atmBay.roomId &&
+        segmentCrossesSurveyInterior(a.position, b.position, recess)) ||
       extents.some(
         (region) =>
           Math.max(a.position[0], b.position[0]) >= region.minX - EPSILON &&

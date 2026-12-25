@@ -1,4 +1,5 @@
 import { finishTeachingWing } from "./teaching-wing.js";
+import { clearGateGlass, gateInterior } from "./v78-checkpoint.js";
 import { finishEntryGlass } from "./facade-finishes.js";
 import * as THREE from "three";
 import { landmarkKit } from "./landmark-kit.js";
@@ -52,7 +53,7 @@ function pavilion(kit, gate, detail) {
     );
   }
   const w = length - 2.6;
-  const cols = detail ? 16 : 8;
+  const cols = 16;
   for (const [v, side] of [
     [0, 1],
     [-depth, -1],
@@ -61,7 +62,7 @@ function pavilion(kit, gate, detail) {
     for (let i = 0; i < cols; i++) {
       const u = w * ((i + 0.5) / cols - 0.5),
         span = w / cols;
-      const door = detail ? i % 4 === 1 || i % 4 === 2 : true;
+      const door = i % 4 === 1 || i % 4 === 2;
       part(
         u,
         1.23,
@@ -84,10 +85,10 @@ function pavilion(kit, gate, detail) {
       );
       part(
         u - span / 2,
-        1.68,
+        i === cols - 1 && side === 1 ? 1.234 : 1.68,
         v,
         i % 4 === 0 ? 0.105 : 0.055,
-        3.14,
+        i === cols - 1 && side === 1 ? 2.212 : 3.14,
         0.11,
         steel,
       );
@@ -102,11 +103,9 @@ function pavilion(kit, gate, detail) {
             0.027,
             0.41,
             0.035,
-            0xf3dbb7,
+            0x91a1ac,
           );
           part(u, 0.18, v, span, 0.13, 0.08, steel);
-          const [a, b] = at(u, v + 0.012 * side);
-          kit.dot(a, 1.57, b, 0.085, 0xffd938, yaw);
         }
       }
     }
@@ -114,15 +113,27 @@ function pavilion(kit, gate, detail) {
     part(0, 2.33, v, w, 0.095, 0.15, steel);
     part(0, 3.22, v, w, 0.09, 0.16, steel);
     const [a, b] = at(0, v + side * 0.123);
-    kit.sign(
-      a,
-      4.01,
-      b,
-      length * 0.83,
-      0.61,
-      ["МИРЭА — РОССИЙСКИЙ ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ"],
-      { angle: yaw + (side === 1 ? 0 : Math.PI), color: "#a37623" },
-    );
+    if (side === 1) {
+      // A single transom above the pass office, without a bar over its name.
+      const offset = w / 2 - w / cols;
+      part(offset, 2.733, -0.26, w / 8 - 0.064, 0.48, 0.06, 0x293f52);
+      const [x, z] = at(offset, -0.212);
+      kit.sign(x, 2.73, z, w / 8 - 0.124, 0.269, ["Бюро пропусков"], {
+        angle: yaw,
+        color: "#fff2d8",
+        resolution: 384,
+      });
+    }
+    if (side === 1)
+      kit.sign(
+        a,
+        4.01,
+        b,
+        length * 0.83,
+        0.61,
+        ["МИРЭА — РОССИЙСКИЙ ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ"],
+        { angle: yaw, color: "#46382c", nightInk: "#ffdf9a", relief: false },
+      );
     if (detail) {
       for (let j = 1; j < 18; j++)
         part(
@@ -139,11 +150,11 @@ function pavilion(kit, gate, detail) {
       for (let i = 0; i < 7; i++)
         part(
           w * ((i + 0.5) / 7 - 0.5),
-          3.07,
-          v - side * 0.046,
-          0.55,
-          0.047,
-          0.018,
+          3.412,
+          v + side * 0.127,
+          0.798,
+          0.066,
+          0.08,
           0xffffff,
           "light",
         );
@@ -158,16 +169,17 @@ function pavilion(kit, gate, detail) {
   cap.rotation.y = yaw;
   cap.name = "В-78 · кровля проходной";
   cap.userData.exteriorRole = "roof";
-  return cap;
+  return { cap, interior: gateInterior({ cx, cz, yaw, depth, width: w }) };
 }
 
 export function createV78Landmarks(gate, { detail = true } = {}) {
   const kit = landmarkKit("В-78 · проходная и торец учебного корпуса");
-  const cap = pavilion(kit, gate, detail);
+  const entry = pavilion(kit, gate, detail);
   const trim = finishTeachingWing(kit, detail);
   const group = kit.finish();
   group.add(trim);
   if (detail) finishEntryGlass(group);
-  if (cap) group.add(cap);
+  clearGateGlass(group);
+  if (entry) group.add(entry.cap, entry.interior);
   return group;
 }

@@ -4,6 +4,7 @@ import { $, escape } from "./dom.js";
 import { stairSearchRecords } from "../data/stair-search.js";
 import {
   findPlaces,
+  foodBrand,
   stairQuery,
   placeSuggestions,
   vendingQuery,
@@ -247,15 +248,20 @@ export function bindSearch({
         })
       : findPlaces(index, options);
     const nearbyCategory = category || categoryForPlaceQuery(query);
-    if (!matches.length) {
-      const brand = /unifood|унифуд|юнифуд/iu.test(query);
-      const vending = vendingQuery(query);
-      const guide = areaGuide(state.campus?.id, {
+    const brand = foodBrand(query);
+    const vending = vendingQuery(query);
+    const guide =
+      (!matches.length || brand) &&
+      areaGuide(state.campus?.id, {
         category: nearbyCategory,
         query,
         brand,
         vending,
       });
+    // A confirmed counter and a guide to other floors can coexist. Only
+    // named records are selectable as route endpoints. Keep them first for
+    // keyboard users and retain both overview links below the exact match.
+    if (!matches.length || (brand && guide?.areas.length && onShowArea)) {
       const text = guide
         ? guide.note
         : brand
@@ -263,7 +269,17 @@ export function bindSearch({
           : vending
             ? "В этом кампусе пока нет подтверждённых отметок автоматов с едой."
             : "Ничего не найдено. Попробуйте номер аудитории или другую категорию.";
-      results.innerHTML = `<div class="search-empty">${guide ? `<b>${escape(guide.title)}</b> ` : ""}${escape(text)}</div>`;
+      if (matches.length) {
+        for (const match of matches) placeList.append(placeButton(match));
+        const heading = document.createElement("div");
+        heading.className = "search-empty";
+        heading.textContent = "Зоны Unifood на плане";
+        results.append(heading);
+      } else {
+        results.innerHTML = `<div class="search-empty">${guide ? `<b>${escape(guide.title)}</b> ` : ""}${escape(text)}</div>`;
+        results.append(placeList);
+        $("#search").setAttribute("aria-expanded", "false");
+      }
       if (guide?.areas.length && onShowArea) {
         for (const area of guide.areas) {
           const button = document.createElement("button");
@@ -283,8 +299,6 @@ export function bindSearch({
           results.append(button);
         }
       }
-      results.append(placeList);
-      $("#search").setAttribute("aria-expanded", "false");
       $("#search-status").textContent = guide
         ? guide.title + ". " + guide.note
         : "Ничего не найдено";

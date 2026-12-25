@@ -1,8 +1,9 @@
-import { DynamicDrawUsage, InstancedBufferAttribute } from "three";
+import { InstancedBufferAttribute, InstancedMesh } from "three";
+import { instanceBatch } from "./view-batches.js";
 
-// Keep desktops and boards on every zoom. The small supports and chairs
-// share the existing stone box batch. Crowded floors only upload nearby
-// rooms' details, in whole groups. No per-desk scene nodes or frame loop.
+// Keep desktops and boards on every zoom. On crowded floors, keep nearby chairs
+// and small supports in one independent batch. Moving a row of fixed desks
+// in or out of view then doesn't force a re-upload of every visible chair.
 const refresh = new WeakMap();
 export function updateClassroomDetails(group, target) {
   if (!group?.visible || !target) return;
@@ -24,82 +25,71 @@ export function classroomDetails(kit) {
       },
     };
   }
-  function finish() {
+  function finish(companion) {
     for (const room of rooms) {
       room.count = room.items.length;
       for (const args of room.items) kit.box(...args);
       room.items = null;
     }
-    return attachDetails(kit.finish(), rooms, total);
+    return attachDetails(kit.finish(), rooms, total, companion);
   }
   return { inRoom, finish };
 }
 
 // Keep only the typed instance data alive after constructing a floor.
 // The camera callback must not retain the builder's per-object arrays.
-function attachDetails(group, rooms, total) {
+function attachDetails(group, rooms, total, companion) {
   const boxes = group.getObjectByName("box-stone");
   if (!total || !boxes) return group;
   const fixed = boxes.count - total;
-  let triangles = 0;
+  let triangles = 0,
+    batches = 0;
   group.traverse((mesh) => {
-    if (mesh.isInstancedMesh)
+    if (mesh.isInstancedMesh) {
+      batches++;
       triangles +=
         (mesh.count *
           (mesh.geometry.index?.count ??
             mesh.geometry.attributes.position.count)) /
         3;
+    }
   });
   const capacity = Math.max(
     0,
     Math.min(3800, total + Math.floor((116000 - triangles) / 12)),
   );
   if (total <= capacity) return group;
-  function reserve(name) {
-    const { array, itemSize } = boxes[name];
-    const data = array.slice(fixed * itemSize);
-    const attribute = new InstancedBufferAttribute(
-      array.slice(0, (fixed + capacity) * itemSize),
-      itemSize,
-    );
-    boxes[name] = attribute.setUsage(DynamicDrawUsage);
-    return {
-      copy(start, count, index) {
-        attribute.array.set(
-          data.subarray(start * itemSize, (start + count) * itemSize),
-          index * itemSize,
-        );
-      },
-      upload(end) {
-        attribute.clearUpdateRanges();
-        attribute.addUpdateRange(fixed * itemSize, (end - fixed) * itemSize);
-        attribute.needsUpdate = true;
-      },
-    };
-  }
-  const matrices = reserve("instanceMatrix"),
-    colors = reserve("instanceColor");
-  let lastX = Infinity,
-    lastZ = Infinity;
-  function select({ x, z }) {
-    if ((x - lastX) ** 2 + (z - lastZ) ** 2 < 25) return;
-    lastX = x;
-    lastZ = z;
-    for (const room of rooms)
-      room.distance = (room.x - x) ** 2 + (room.z - z) ** 2;
-    rooms.sort((a, b) => a.distance - b.distance);
-    let end = fixed;
-    for (const { start, count } of rooms) {
-      if (end + count > fixed + capacity) break;
-      matrices.copy(start, count, end);
-      colors.copy(start, count, end);
-      end += count;
-    }
-    boxes.count = end;
-    matrices.upload(end);
-    colors.upload(end);
-  }
+  // Keep the 12-batch limit even with an interior courtyard and seasonal
+  // decorations. At that limit desks and seats keep sharing their buffer.
+  companion?.traverse((mesh) => {
+    if (mesh.isInstancedMesh) batches++;
+  });
+  const split = batches < 12 && capacity > 0 && fixed > 0;
+  const detail = split ? separateSeats(group, boxes, fixed, total) : boxes;
+  const select = instanceBatch(detail, {
+    fixed: split ? 0 : fixed,
+    capacity,
+    rooms,
+  });
   select(boxes.boundingSphere.center);
   refresh.set(group, select);
   return group;
+}
+
+function separateSeats(group, boxes, fixed, total) {
+  // Kit appends the extras last. Split the two typed arrays into views
+  // on the same storage and keep the original sphere for the draw order.
+  const extras = new InstancedMesh(boxes.geometry, boxes.material, 0);
+  boxes.count = fixed;
+  extras.name = "classroom-seats";
+  extras.count = total;
+  extras.boundingSphere = boxes.boundingSphere.clone();
+  for (const key of ["instanceMatrix", "instanceColor"]) {
+    const { array, itemSize } = boxes[key];
+    const end = fixed * itemSize;
+    extras[key] = new InstancedBufferAttribute(array.subarray(end), itemSize);
+    boxes[key] = new InstancedBufferAttribute(array.subarray(0, end), itemSize);
+  }
+  group.add(extras);
+  return extras;
 }

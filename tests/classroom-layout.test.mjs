@@ -458,6 +458,12 @@ test("Detailed chairs follow the camera without moving desktops, including fourt
   const group = createCampusInterior(all);
   const parent = { visible: true, children: [group] };
   const batch = group.getObjectByName("box-stone");
+  const seats = group.getObjectByName("classroom-seats");
+  assert.equal(seats.geometry, batch.geometry);
+  assert.equal(seats.material, batch.material);
+  assert.ok(seats.count <= seats.instanceMatrix.count);
+  const fixedVersion = batch.instanceMatrix.version;
+  let prev;
   assert.ok(
     group.userData.roomIds.some((id) =>
       peers.polygons.some((p) => p.id === id),
@@ -470,9 +476,13 @@ test("Detailed chairs follow the camera without moving desktops, including fourt
     );
     const [x, z] = p.center;
     updateClassroomDetails(parent, { x, z });
-    const version = batch.instanceMatrix.version;
+    const version = seats.instanceMatrix.version;
+    assert.ok(seats.count > 0 && seats.count <= seats.instanceMatrix.count);
+    if (prev != null) assert.ok(version > prev, "switch wings");
+    prev = version;
     updateClassroomDetails(parent, { x: x + 0.5, z });
-    assert.equal(batch.instanceMatrix.version, version);
+    assert.equal(seats.instanceMatrix.version, version);
+    assert.equal(batch.instanceMatrix.version, fixedVersion);
     assert.deepEqual(batch.instanceMatrix.array.slice(0, 16), first);
     assert.ok(batch.count <= batch.instanceMatrix.count);
     let triangles = 0;

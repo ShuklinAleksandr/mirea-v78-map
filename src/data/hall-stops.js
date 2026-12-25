@@ -2,6 +2,7 @@ import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 
 import { vendingStops } from "./vending.js";
+import adjacency from "./hall-adjacency.json" with { type: "json" };
 
 // Opposite views of the lower hall (19 December 2026) show the counter,
 // stairs and piano in relation to the same coat check and courtyard windows.
@@ -76,7 +77,60 @@ export const lowerHallStops = [
   placeEvidence: { type: "campus-photo", date: "2026-12-19", physicalLevel: 0 },
 }));
 
-export const publicStops = [...vendingStops, ...lowerHallStops];
+// The machines are recessed to the left when approaching the main stairs.
+// The photo locates their bank, but the verified walk only goes as far
+// as the public corridor in front of the green arrow. Stop beyond its
+// glass return, clear of the last room's door and of the stair entrance.
+const [frontX, frontZ] = adjacency.atmBay.front;
+const [backX, backZ] = adjacency.projectedVertices.at(-1);
+export const hallAtms = {
+  id: "v-78-hall-atm",
+  label: "Банкоматы",
+  kind: "atm",
+  searchAliases: [
+    "банкомат",
+    "ВТБ",
+    "Сбербанк",
+    "банкомат ВТБ",
+    "банкомат Сбербанка",
+    "ATM",
+    "Sberbank",
+    "VTB",
+  ],
+  campusId: adjacency.campusId,
+  floorId: adjacency.floorId,
+  level: 2,
+  building: null,
+  center: [42.4724196, 4.5713024],
+  machine: [40.586, 2.127],
+  machineAngle: Math.atan2(frontZ - backZ, backX - frontX),
+  approach: {
+    area: adjacency.hallPolygonId,
+    edge: "v-78:edge:29322",
+    fraction: 0.24,
+    corridorEnd: "v-78:floor-2:9zh:door:9q0",
+  },
+  landmark: "У зелёной стрелки на стеклянной перегородке",
+  description:
+    "Встаньте лицом к главной лестнице. Слева в нише у стеклянной перегородки стоят банкоматы ВТБ и Сбера.",
+  directions:
+    "Ищите нишу с банкоматами слева, если смотреть из холла на главную лестницу.",
+  startCue: "Выйдите из ниши в главный холл к лестнице.",
+  hallLabel: "Главный холл",
+  hallGenitive: "главного холла",
+  view: {
+    bounds: [38, -0.6, 43.6, 5.6],
+    direction: [1, 0.62, 0.48],
+    targetY: 0.92,
+  },
+  placeEvidence: {
+    type: "campus-photo",
+    date: adjacency.evidence.date,
+    physicalLevel: 2,
+  },
+};
+
+export const publicStops = [...vendingStops, ...lowerHallStops, hallAtms];
 const byId = new Map(publicStops.map((place) => [place.id, place]));
 export function publicStop(place) {
   return byId.get(
@@ -104,7 +158,8 @@ export function hallDirections(route) {
     route[first ? "originStatus" : "distanceStatus"] = "landmark-only";
     route[first ? "firstLeg" : "lastLeg"] = {
       kind: "hall-landmark",
-      viaLabel: "Нижний холл",
+      viaLabel: stop.hallLabel || "Нижний холл",
+      viaGenitive: stop.hallGenitive || "нижнего холла",
       viaFloorId: stop.floorId,
       viaPhysicalLevel: stop.level,
       targetFloorId: stop.floorId,
@@ -122,6 +177,7 @@ export function hallDirections(route) {
 }
 
 const geometry = {
+  [adjacency.floorId]: adjacency.sourceGeometrySha256,
   "v-86-floor0":
     "9842a5c4c1c110492c15666e8198c7cb43601f74cfef9c1258b25bab84f2ceca",
   "v-86-floor1":
@@ -191,7 +247,8 @@ export function withPublicStops(graph, blocked = []) {
           n.id === id &&
           n.areaId === area &&
           n.floorId === stop.floorId &&
-          n.kind === "waypoint",
+          (n.kind === "waypoint" ||
+            (edge && n.kind === "door" && id === stop.approach.corridorEnd)),
       );
     let anchor = lookup(node);
     if (edge) {
@@ -211,6 +268,7 @@ export function withPublicStops(graph, blocked = []) {
       if (!first || !second) continue;
       anchor = {
         ...first,
+        kind: "waypoint",
         id: stop.id + ":approach",
         position: first.position.map(
           (v, i) => v + (second.position[i] - v) * fraction,

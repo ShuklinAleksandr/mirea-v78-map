@@ -1540,6 +1540,32 @@ test("Outside building to Inside retains focus and scale while showing the compl
   );
 });
 
+test("the exterior lock preserves the camera and return floor until an explicit indoor action", () => {
+  const h = harness();
+  h.choose("a");
+  h.selectMapView("lock-exterior");
+  assert.equal(h.state.exteriorLocked, false);
+  h.selectMapView("building");
+  const returnView = h.state.interiorReturnView;
+  h.calls.length = 0;
+  h.selectMapView("lock-exterior");
+  assert.equal(h.state.exteriorLocked, true);
+  assert.equal(h.state.mode, "overview");
+  assert.equal(h.state.interiorReturnView, returnView);
+  assert.deepEqual(h.calls, [], "no camera or scene changes on locking");
+  h.chooseBuilding("a");
+  assert.equal(h.state.exteriorLocked, true);
+  h.selectMapView("3d");
+  assert.equal(h.state.exteriorLocked, false);
+  assert.equal(h.state.floor.id, "a-floor1");
+  h.selectMapView("building");
+  h.selectMapView("lock-exterior");
+  assert.equal(h.choose("unknown"), false);
+  assert.equal(h.state.exteriorLocked, true);
+  h.choose("a");
+  assert.equal(h.state.exteriorLocked, false);
+});
+
 test("the view menu restores the same floor and cutaway unless a different wing or visibility was chosen", () => {
   const h = harness();
   h.state.floorData[0].polygons.push({ id: "b-room", building: "b" });

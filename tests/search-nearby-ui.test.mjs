@@ -4,15 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import {
-  vendingQuery,
-  findPlaces,
-  placeSuggestions,
-  stairQuery,
-  PLACE_CATEGORIES,
-  categoryForPlaceQuery,
-  placeCategory,
-} from "../src/data/place-search.js";
+import * as placeSearch from "../src/data/place-search.js";
 import {
   rankNearbyPlaces,
   nearbyDistanceLabel,
@@ -24,7 +16,7 @@ import {
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
 
-function harness(nextInterface = false) {
+function harness(nextInterface = false, onShowArea) {
   class Element {
     children = [];
     hidden = false;
@@ -53,6 +45,10 @@ function harness(nextInterface = false) {
       this.onclick?.();
     }
     querySelector(selector) {
+      if (selector === ".guide-area")
+        return this.querySelectorAll("button").find((b) =>
+          b.className.includes("guide-area"),
+        );
       if (selector === '[role="option"]')
         return (
           this.querySelectorAll("button").find(
@@ -127,14 +123,8 @@ function harness(nextInterface = false) {
     icon: () => "",
     escape: String,
     stairSearchRecords,
-    findPlaces,
-    placeSuggestions,
-    stairQuery,
-    PLACE_CATEGORIES,
-    categoryForPlaceQuery,
+    ...placeSearch,
     areaGuide,
-    vendingQuery,
-    placeCategory,
     rankNearbyPlaces,
     nearbyDistanceLabel,
     canRankNearbyRoutes,
@@ -172,6 +162,7 @@ function harness(nextInterface = false) {
   );
   const api = bindSearch({
     state,
+    onShowArea,
     navigateRoom: (room) => chosen.push(room.id),
     onLocate: () => located++,
   });
@@ -282,6 +273,51 @@ test("category dropdown shows several places immediately and keeps a working loc
     .find((c) => c.className === "place-result")
     .click();
   assert.equal(h.chosen.length, 1);
+});
+
+test("Enter opens the pass office or the street view requested, without starting navigation", async () => {
+  const views = [];
+  const h = harness(true, (view) => views.push(view.label));
+  h.state.campus = { id: "v-78" };
+  const input = h.$("#search");
+  for (const query of ["бюро пропусков", "проходная", "пропуск"]) {
+    input.value = query;
+    await h.api.refresh();
+    input.listeners.keydown({ key: "Enter", preventDefault() {} });
+  }
+  assert.deepEqual(views, [
+    "Бюро пропусков",
+    "Проходная с улицы",
+    "Бюро пропусков",
+  ]);
+  assert.deepEqual(h.chosen, []);
+});
+
+test("Unifood keeps both floor guides and Enter chooses the confirmed counter", async () => {
+  const h = harness(true, () =>
+    assert.fail("opened a guide instead of the counter"),
+  );
+  h.state.campus = { id: "v-78" };
+  Object.assign(h.state.search[0], {
+    label: "Столовая",
+    searchAliases: ["Unifood"],
+  });
+  const input = h.$("#search");
+  input.value = "юнифуд";
+  await h.api.refresh();
+  const results = h.$("#results");
+  assert.equal(
+    results
+      .querySelectorAll("button")
+      .filter((b) => b.className.includes("guide-area")).length,
+    2,
+  );
+  assert.equal(
+    results.querySelector('[role="option"]').attributes["data-id"],
+    "food-1",
+  );
+  input.listeners.keydown({ key: "Enter", preventDefault() {} });
+  assert.deepEqual(h.chosen, ["food-1"]);
 });
 
 test("pressing Enter on a category opens its first place without starting location", async () => {

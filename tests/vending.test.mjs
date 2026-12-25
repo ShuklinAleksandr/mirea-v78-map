@@ -317,8 +317,20 @@ test("В-78 food and vending include the И hall, never a new passage", () => {
     resolved.rooms[cyberVending.id].nodeId,
     cyberVending.approach.node,
   );
-  assert.equal(resolved.nodes.length, source.nodes.length);
-  assert.equal(resolved.edges.length, source.edges.length);
+  // The new ATM stop splits a corridor on level 2 only. The vending
+  // landmark must still use its unmodified public waypoint on level 1.
+  const groundNodes = new Set(
+    source.nodes.filter((n) => n.floorId === first.id).map((n) => n.id),
+  );
+  const groundEdge = (e) => groundNodes.has(e.from) || groundNodes.has(e.to);
+  assert.deepEqual(
+    resolved.nodes.filter((n) => n.floorId === first.id),
+    source.nodes.filter((n) => n.floorId === first.id),
+  );
+  assert.deepEqual(
+    resolved.edges.filter(groundEdge),
+    source.edges.filter(groundEdge),
+  );
   assert.equal(resolved.rooms[k.id], undefined);
   assert.equal(
     withPublicStops({ ...source, source: {} }).rooms[cyberVending.id],

@@ -1,3 +1,7 @@
+import { sportsWalkingNodes } from "../src/data/sports-passage.js";
+import { withSportsComplexGraph } from "../src/data/sports-complex.js";
+import { withG309Access } from "../src/data/g309.js";
+import { withLectureAccess } from "../src/data/lecture-entrances.js";
 import { withPublicStops } from "../src/data/hall-stops.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,9 +19,12 @@ const out = process.argv[2] || ".native-build/route-coverage/latest";
 fs.mkdirSync(out, { recursive: true });
 const read = (p) => JSON.parse(fs.readFileSync(p));
 const rawGraph = read("public/data/routing/v-78.json");
-// Include the photographed vending landmark in the independent component
-// oracle. The production resolver must still discover it on its own.
-const sourceGraph = withLibraryPassageGraph(rawGraph);
+// Use the observed entrance, gallery and lecture-room topology seen by
+// the application. The reachability oracle still contracts components
+// independently of Dijkstra and validates each nearby doorway.
+const sourceGraph = withSportsComplexGraph(
+  withLibraryPassageGraph(withG309Access(withLectureAccess(rawGraph))),
+);
 const graph = withPublicStops(sourceGraph);
 const sourceFingerprints = Object.fromEntries(
   [
@@ -28,6 +35,11 @@ const sourceFingerprints = Object.fromEntries(
     ...[
       "routing.js",
       "vending.js",
+      "sports-complex.js",
+      "sports-passage.js",
+      "g309.js",
+      "lecture-entrances.js",
+      "hall-adjacency.json",
       "hall-stops.js",
       "plan-entrances.js",
       "route-landmark.js",
@@ -51,11 +63,15 @@ const sourceFingerprints = Object.fromEntries(
 const floors = [0, 1, 2, 3, 4].map((n) =>
   read(`public/data/campuses/v-78/v-78-floor${n}.json`),
 );
-const rooms = Object.entries(graph.rooms).map(([id, r], index) => ({
-  id,
-  index,
-  ...r,
-}));
+// A previous share link for a section of Г-309 opens the same classroom.
+// Duplicating those aliases would create false same-node test pairs.
+const rooms = Object.entries(graph.rooms)
+  .filter(([, r]) => !r.aliasOf)
+  .map(([id, r], index) => ({
+    id,
+    index,
+    ...r,
+  }));
 const byRoom = new Map(rooms.map((r) => [r.id, r]));
 const nodeIndex = new Map(graph.nodes.map((n, i) => [n.id, i]));
 const publicKinds = new Set(["entrance", "circulation", "corridor", "hall"]);
@@ -395,6 +411,44 @@ const describeFailure = (r) => {
     exits: external,
   };
 };
+// The walkable centreline includes intermediate points on the gallery and
+// gym stairs. Validate simplification against the expanded centreline, keeping
+// the independent source-edge and entrance comparisons below.
+function walkingReference(route) {
+  const nodes = sportsWalkingNodes(
+    sourceGraph,
+    route.nodes,
+    route.edges,
+    floors,
+  );
+  if (nodes === route.nodes) return route;
+  const transitions = route.transitions.map(({ sourceEdgeId }) =>
+    sourceGraph.edges.find((e) => e.id === sourceEdgeId),
+  );
+  const segments = [];
+  let meters = 0;
+  let previous = null;
+  for (const node of nodes) {
+    const edge = transitions[segments.length - 1];
+    if (
+      !previous ||
+      node.floorId !== previous.floorId ||
+      (edge &&
+        ((previous.id === edge.from && node.id === edge.to) ||
+          (previous.id === edge.to && node.id === edge.from)))
+    ) {
+      segments.push({ floorId: node.floorId, nodes: [], points: [] });
+    } else
+      meters += Math.hypot(
+        previous.position[0] - node.position[0],
+        previous.position[1] - node.position[1],
+      );
+    segments.at(-1).nodes.push(node);
+    segments.at(-1).points.push(node.position);
+    previous = node;
+  }
+  return { ...route, segments, horizontalDistanceMeters: meters };
+}
 for (const r of rooms) {
   if (r.id === main.id) {
     mainRows.push({
@@ -414,7 +468,9 @@ for (const r of rooms) {
     exact.ok !== exactReach(main.id, r.id) ||
     result.ok !== Boolean(predicted)
   )
-    throw Error(`Main reachability disagrees with Dijkstra: ${r.label}`);
+    throw Error(
+      `Main reachability disagrees with Dijkstra: ${r.label} (${r.id})`,
+    );
   if (result.ok) {
     formed++;
     const route = findNavigationRoute(sourceGraph, main.id, r.id, {
@@ -423,7 +479,22 @@ for (const r of rooms) {
     });
     assert.deepEqual(route.start, result.start);
     assert.deepEqual(route.end, result.end);
-    assert.deepEqual(route.transitions, result.transitions);
+    const reference = walkingReference(result);
+    if (reference === result)
+      assert.deepEqual(route.transitions, result.transitions);
+    else {
+      assert.deepEqual(
+        route.transitions.map((t) => t.sourceEdgeId),
+        result.transitions.map((t) => t.sourceEdgeId),
+      );
+      for (const [index, t] of route.transitions.entries()) {
+        assert.deepEqual(t.point, reference.segments[index].points.at(-1));
+        assert.deepEqual(
+          t.targetPoint,
+          reference.segments[index + 1].points[0],
+        );
+      }
+    }
     assert.deepEqual(
       route.edges.map((edge) => edge.id),
       result.edges.map((edge) => edge.id),
@@ -432,7 +503,7 @@ for (const r of rooms) {
     let removed = 0,
       meters = 0;
     for (const [index, segment] of route.segments.entries()) {
-      const raw = result.segments[index];
+      const raw = reference.segments[index];
       assert.equal(segment.floorId, raw.floorId);
       assert.deepEqual(segment.points[0], raw.points[0]);
       assert.deepEqual(segment.points.at(-1), raw.points.at(-1));
@@ -453,21 +524,24 @@ for (const r of rooms) {
     }
     if (route.horizontalDistanceMeters != null) {
       assert.ok(Math.abs(meters - route.horizontalDistanceMeters) < 1e-6);
-      assert.ok(meters <= result.horizontalDistanceMeters + 1e-6);
+      assert.ok(meters <= reference.horizontalDistanceMeters + 1e-6);
     }
     walking.checkedRoutes++;
     if (removed > 0) walking.straightenedRoutes++;
     walking.removedVertices += removed;
   }
-  const status = exact.ok
-    ? "exact"
-    : result.ok
-      ? result.lastLeg?.kind === "inside-parent"
-        ? "parent"
-        : result.lastLeg?.kind === "area-landmark"
-          ? "landmark"
-          : "indexed-neighbor"
-      : "unreachable";
+  const status =
+    result.lastLeg?.kind === "hall-landmark"
+      ? "landmark"
+      : exact.ok
+        ? "exact"
+        : result.ok
+          ? result.lastLeg?.kind === "inside-parent"
+            ? "parent"
+            : result.lastLeg?.kind === "area-landmark"
+              ? "landmark"
+              : "indexed-neighbor"
+          : "unreachable";
   const row = {
     ...r,
     status,
@@ -475,7 +549,9 @@ for (const r of rooms) {
     reachable: result.ok,
     actualDestination: result.end?.roomId || null,
     viaLabel: result.end?.label || null,
-    landmark: result.lastLeg?.kind === "area-landmark" ? result.lastLeg : null,
+    landmark: ["area-landmark", "hall-landmark"].includes(result.lastLeg?.kind)
+      ? result.lastLeg
+      : null,
     transitions: result.transitions?.length ?? null,
     sourceFloors: result.segments
       ? [...new Set(result.segments.map((s) => s.floorId))]
@@ -522,8 +598,13 @@ for (const a of rooms) {
     pairs++;
     const exact = exactReach(a.id, b.id),
       nav = navigationResolve(a.id, b.id);
-    const key = nav?.kind || "unreachable";
-    expectedPairs[a.index * rooms.length + b.index] = exact ? 1 : nav ? 2 : 3;
+    // A real graph point in front of a landmark still needs a last
+    // visual instruction. The website reports those trips as partial.
+    const manual =
+      a.endpointKind === "hall-landmark" || b.endpointKind === "hall-landmark";
+    const key = manual && nav ? "hall-landmark" : nav?.kind || "unreachable";
+    expectedPairs[a.index * rooms.length + b.index] =
+      exact && !manual ? 1 : nav ? 2 : 3;
     if (nav?.zeroDoor) zeroDoorWaypoints++;
     if (nav?.zero) parentRoomInstructions++;
     counts[key] = (counts[key] || 0) + 1;
@@ -601,7 +682,7 @@ const summary = {
     originalEdges: rawGraph.edges.length,
     addedNodes: graph.nodes.length - rawGraph.nodes.length,
     addedEdges: graph.edges.length - rawGraph.edges.length,
-    addedEdgeSource: "user-confirmed-library-passage",
+    addedEdgeSource: "library, sport, classroom entrances and public landmarks",
   },
   scope: {
     allNamedPlaces: rooms.length,

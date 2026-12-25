@@ -14,6 +14,10 @@ const MAX_TOUCH_TILT = (70 * Math.PI) / 180;
 
 export function configureMapTouchControls(controls, plan) {
   planModes.set(controls, Boolean(plan));
+  // Mouse and keyboard drags on an inclined map must remain parallel to the
+  // floor. A screen-space drag also changes the height of the zoom pivot.
+  // The orthographic plan looks straight down and has a rotatable up vector.
+  controls.screenSpacePanning = Boolean(plan);
   controls.touches.ONE = TOUCH.PAN;
   // Neutral fallback only. The map's touch controller owns the complete touch
   // stream; OrbitControls continues to own mouse, wheel and keyboard input.

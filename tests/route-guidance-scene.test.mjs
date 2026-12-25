@@ -224,6 +224,49 @@ for (const plan of [false, true]) {
   });
 }
 
+for (const plan of [false, true]) {
+  test(`recentring over a route card keeps the ${plan ? "2D" : "3D"} marker visible at the chosen zoom`, (t) => {
+    const { view } = liveHarness(t, plan);
+    view.controls.minDistance = 3;
+    view.updateNavigationHeading(16);
+    view.controls.update();
+    const marker = view.userLocationLayer.position;
+    for (const [width, height, padding] of [
+      [390, 844, { top: 58, bottom: 185, left: 16, right: 68 }],
+      [844, 390, { top: 60, bottom: 30, left: 286, right: 70 }],
+    ]) {
+      view.host.clientWidth = width;
+      view.host.clientHeight = height;
+      view.perspectiveCamera.aspect = width / height;
+      view.callbacks.getViewportPadding = () => padding;
+      view.routeCameraFollowContext = null;
+      view.focusUserLocation();
+      for (const factor of [1, 0.6, 0.001]) {
+        view.zoom(factor);
+        const distance = view.cameraViewDistance();
+        view.focusUserLocation();
+        view.camera.updateMatrixWorld();
+        const screen = marker.clone().project(view.camera);
+        const x = ((1 + screen.x) * width) / 2;
+        const y = ((1 - screen.y) * height) / 2;
+        assert.ok(x > padding.left && x < width - padding.right, `x=${x}`);
+        assert.ok(y > padding.top && y < height - padding.bottom, `y=${y}`);
+        for (let i = 0; i < 3; i++) {
+          view.focusUserLocation();
+          view.camera.updateMatrixWorld();
+          assert.ok(Math.abs(view.cameraViewDistance() - distance) < 1e-8);
+          assert.ok(Math.abs(view.controls.target.y - marker.y) < 1e-8);
+          assert.ok(
+            marker.clone().project(view.camera).distanceTo(screen) < 1e-8,
+          );
+        }
+        assert.ok(view.camera.position.y > marker.y);
+      }
+      if (!plan) assert.ok(Math.abs(view.cameraViewDistance() - 3) < 1e-8);
+    }
+  });
+}
+
 test("accepted reverse movement changes direction after a deadband; held, stairs and preview stop camera", (t) => {
   const { view, update } = liveHarness(t, true);
   view.updateNavigationHeading(16);

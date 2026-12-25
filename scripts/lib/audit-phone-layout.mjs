@@ -318,7 +318,16 @@ export async function checkPhoneLayout(page, { width, height }) {
     await field("building-view-toggle").getAttribute("aria-pressed"),
     "true",
   );
+  const lock = field("building-view-toggle").locator(".building-lock");
+  assert.ok(await lock.isHidden());
   await tap("building-view-toggle");
+  assert.ok(await lock.isVisible());
+  assert.equal(
+    await page.evaluate(() => window.__atlas.state.mode),
+    "overview",
+  );
+  await tap("building-view-toggle");
+  assert.ok(await lock.isHidden());
   assert.equal(
     await field("building-view-toggle").getAttribute("aria-pressed"),
     "false",

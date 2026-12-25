@@ -160,10 +160,17 @@ export async function checkCampusNavigation(browser, url) {
     }
     // Exercise each original view through the same dropdown used in normal navigation.
     await selectCampus("v-86");
-    await page.locator("#building-view-toggle").click();
+    const buildingButton = page.locator("#building-view-toggle");
+    const lock = buildingButton.locator(".building-lock");
+    await buildingButton.click();
     await page.waitForFunction(() => window.__atlas.state.mode === "overview");
+    await buildingButton.click();
+    assert.ok(await lock.isVisible());
     await selectCampus("v-78");
-    await page.locator("#building-view-toggle").click();
+    assert.ok(await lock.isHidden());
+    await buildingButton.click();
+    assert.ok(await lock.isVisible());
+    await buildingButton.click();
     await page.waitForFunction(() => window.__atlas.state.mode === "floor");
     const roomExamples = {
       "v-78": ["Г-209", "v-78--floor-2--9yb"],
@@ -204,7 +211,8 @@ export async function checkCampusNavigation(browser, url) {
           await page.locator("#campus-directory-label").innerText(),
           /Малая Пироговская.*стр\.\s*5/iu,
         );
-      await page.locator("#building-view-toggle").click();
+      await buildingButton.click();
+      assert.ok(await lock.isHidden());
       await page.waitForFunction(() => {
         const { state, scene } = window.__atlas;
         let roof = false;
@@ -235,6 +243,13 @@ export async function checkCampusNavigation(browser, url) {
         assert.ok(
           exterior.includes("entrance-fascia") && exterior.includes("glazing"),
         );
+        await page.waitForFunction(() => {
+          const flags = window.__atlas.scene.model.getObjectByName(
+            "Главный вход · группы флагов",
+          );
+          const image = flags?.material.map?.image;
+          return image?.width === 864 && image.height === 208;
+        });
         const label = page.locator(".map-label.building:visible").first();
         const chosenBuilding = await label.getAttribute("data-id");
         await label.click();
@@ -284,7 +299,10 @@ export async function checkCampusNavigation(browser, url) {
           hit.building,
         );
       }
-      await page.locator("#building-view-toggle").click();
+      await buildingButton.click();
+      assert.ok(await lock.isVisible());
+      await buildingButton.click();
+      assert.ok(await lock.isHidden());
       await page.waitForFunction(
         (id) =>
           window.__atlas.state.mode === "floor" &&

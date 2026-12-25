@@ -19,7 +19,7 @@ import {
 } from "./data/pirogovskaya-navigation.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
 import { publicStops } from "./data/hall-stops.js";
-import { campusArrivals } from "./data/campus-arrivals.js";
+import { campusArrivals, isOutdoorApproach } from "./data/campus-arrivals.js";
 import {
   resolveSavedMapPlace,
   resolveSavedRoutePlace,
@@ -119,6 +119,7 @@ const state = {
   previousFloorId: null,
   interiorReturnView: null,
   floorProjection: "3d",
+  exteriorLocked: false,
   building: null,
   mode: "overview",
   floorData: [],
@@ -149,7 +150,17 @@ const searchUI = bindSearch({
   navigateRoom,
   floorName,
   onShowMap: (places, category) => scene.placeMap.show(places, category),
-  onShowArea: ({ level, bounds, label, direction }) => {
+  onShowArea: ({ level, bounds, label, direction, outdoor }) => {
+    if (outdoor) {
+      overview({ perspective: true, keepCamera: true });
+      scene.fit(bounds, true, roomPadding(), {
+        direction,
+        verticalBounds: [-0.16, 3.6],
+        targetY: 1.65,
+      });
+      toast(label);
+      return;
+    }
     userPosition?.cancelPicking();
     userPosition?.pauseFollowing();
     routes?.pauseGuidance?.();
@@ -195,6 +206,7 @@ try {
     shouldFollowUserLocation: () =>
       state.locationTracking?.enabled && state.locationTracking.following,
     shouldFollowRouteLine: () => state.routeSnapEnabled,
+    isExteriorLocked: () => state.exteriorLocked,
     getRouteLocationMatch: (location) => routes?.routeLocationMatch(location),
     getWideFloorPadding: () => roomPadding(true),
     getResizePadding: () =>
@@ -204,7 +216,7 @@ try {
       userPosition?.pauseFollowing();
       routes?.pauseGuidance?.();
     },
-    onFrame: () => {
+    onCameraChange: () => {
       refreshCampusCutaway();
       refreshCameraFloorContext();
     },
@@ -465,14 +477,19 @@ function refreshLocationFloorContext() {
 const cutawayHint = "Отдалите карту, чтобы увидеть здание";
 let cutawayHintShown = false;
 function restoreExterior(keepCamera) {
-  if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
   overview({ perspective: true, keepCamera });
 }
 
 function refreshCampusCutaway() {
   // Compare settled views. The final frames of an eased zoom are separated
   // by a fraction of a pixel, even after a large change in scale.
-  if (!scene || !campusArrivals[state.campus?.id] || scene.transition) return;
+  if (
+    !scene ||
+    state.exteriorLocked ||
+    !campusArrivals[state.campus?.id] ||
+    scene.transition
+  )
+    return;
   const spanPerUnit = scene.cameraHalfFovTangent() * 2;
   const span = scene.cameraViewDistance() * spanPerUnit;
   const previous = state.zoomSpan;
@@ -501,7 +518,11 @@ function refreshCampusCutaway() {
   ) {
     // At street height, the visitor wants to inspect the facade. Tilting or
     // panning at a constant distance should also leave the roof in place.
-    if (scene.controls.getPolarAngle() > 1.12) return;
+    if (
+      scene.controls.getPolarAngle() > 1.12 ||
+      isOutdoorApproach(state.campus.id, scene.controls.target)
+    )
+      return;
     const zoomOrigin = scene.buttonZoomOrigin;
     if (openInterior({ returning: true })) {
       state.cutawayFloor = state.floor;
@@ -870,7 +891,7 @@ function updateUI() {
   const mapMode = currentMapView();
   const buildingActive = mapMode === "building";
   if (!buildingActive) state.floorProjection = mapMode;
-  mapView.update(state.floorProjection, buildingActive);
+  mapView.update(state.floorProjection, buildingActive, state.exteriorLocked);
 
   const touch = matchMedia("(pointer: coarse)").matches;
   $("#interaction-hint").textContent = touch
@@ -940,6 +961,7 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     state.campus = campus;
     state.floorData = floors;
     state.zoomSpan = null;
+    state.exteriorLocked = false;
     state.search = withConfirmedStairSearch(
       facilityDestinations(
         withG309Search(
@@ -1048,6 +1070,7 @@ function chooseFloor(
   if (sportsUpper) state.floor = withUpperSportsView(state.floor);
   else if (sportsFocus) state.floor = withLowerSportsView(state.floor);
   state.sportsFocus = sportsFocus;
+  state.exteriorLocked = false;
   state.mode = "floor";
   state.interiorReturnView = null;
   floorContextOwner = "selection";
@@ -1071,6 +1094,7 @@ function overview({ building, perspective = false, keepCamera = false } = {}) {
   cancelPendingNavigation();
   userPosition?.cancelPicking();
   if (!state.campus) return;
+  if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
   scene.placeMap?.clear();
   revealMap();
   busy(false);
@@ -1171,6 +1195,7 @@ const kindNames = {
   entrance: "Вход",
   cafeteria: "Еда",
   vending: "Еда и напитки",
+  atm: "Банковские услуги",
   medical: "Медпункт",
   cloakroom: "Гардероб",
   lounge: "Зона отдыха",
@@ -1628,6 +1653,14 @@ function openInterior({ returning = false } = {}) {
 function selectMapView(view) {
   if (!state.campus || (state.mode === "floor" && currentMapView() === view))
     return;
+  if (view === "lock-exterior") {
+    if (currentMapView() !== "building") return;
+    // Keep the live camera, route and return floor. The lock only applies
+    // to this visit, so shared links still open with normal zoom behaviour.
+    state.exteriorLocked = true;
+    mapView.update(state.floorProjection, true, true);
+    return;
+  }
   if (view === "building") {
     if (state.mode !== "overview" || scene.plan)
       overview({ building: floorContextBuilding(), perspective: true });

@@ -455,6 +455,27 @@ test("photo-informed entrance layers use a continuous local fascia texture and l
     const roof = layer(detailed, "roof");
     assert.ok(roof && layer(simple, "roof"));
     assert.ok(flags?.geometry.getAttribute("color"));
+    // Sample one top corner per cloth. The three atlas cells represent
+    // Moscow, Russia and the university in that order, seen from the alley.
+    const flagUV = flags.geometry.getAttribute("uv");
+    const flagPositions = flags.geometry.getAttribute("position");
+    const { a, b } = hall.entranceFrontSegment;
+    const prints = [];
+    for (let i = 0; i < flagUV.count; i += 6) {
+      if (Math.abs(flagUV.getY(i) - (1 - 16 / 208)) > 1e-5) continue;
+      const cell = Math.floor(flagUV.getX(i) * 3);
+      const edge = (cell * 288 + (cell === 0 ? 12 : 276)) / 864;
+      if (Math.abs(flagUV.getX(i) - edge) > 1e-5) continue;
+      const x =
+        flagPositions.getX(i) * (b[0] - a[0]) +
+        flagPositions.getZ(i) * (b[1] - a[1]);
+      prints.push({ cell, x });
+    }
+    prints.sort((l, r) => l.x - r.x);
+    assert.deepEqual(
+      prints.map((p) => p.cell),
+      [0, 1, 2, 0, 1, 2],
+    );
     assert.equal(layer(simple, "entrance-fascia"), undefined);
     assert.equal(layer(simple, "entrance-flags"), undefined);
     const mosaic = layer(detailed, "mosaic");
