@@ -10,7 +10,7 @@
 - [Запустить веб-версию локально](../README.md#локальный-запуск) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.39/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39)
 
-## Веб-версия 0.5.46
+## Веб-версия 0.5.47
 
 - [Встреча в коридоре](MAP_GUIDE.md#поиск-и-маршрут). Как выбрать финиш на карте и развернуть подсказки на длинной прямой.
 - [Кнопки и жесты на телефоне](MAP_GUIDE.md#управление-на-телефоне). Два независимых переключателя в настройках.

@@ -4850,7 +4850,11 @@ export class AtlasScene {
       const { type, caption } = options.sign;
       el.classList.add("service-sign", type);
       el.title = text;
-      el.setAttribute("aria-label", type === "wc" ? "WC · " + text : text);
+      // Both the full sign (WC · М/Ж) and the compact WC must be speakable.
+      el.setAttribute(
+        "aria-label",
+        type === "wc" ? `WC${caption} — ${text}` : text,
+      );
       el.textContent = type === "wc" ? "WC" : "";
       if (type === "food")
         el.insertAdjacentHTML("afterbegin", icon("cafeteria", 16));
