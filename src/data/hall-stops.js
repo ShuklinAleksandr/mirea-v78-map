@@ -2,6 +2,7 @@ import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 
 import { vendingStops } from "./vending.js";
+import { cafeWaypoint } from "./v78-hall-layout.js";
 import adjacency from "./hall-adjacency.json" with { type: "json" };
 
 // Opposite views of the lower hall (19 December 2026) show the counter,
@@ -130,7 +131,55 @@ export const hallAtms = {
   },
 };
 
-export const publicStops = [...vendingStops, ...lowerHallStops, hallAtms];
+// The counter faces the machines. Its approach is the existing public
+// waypoint in front of it, independent of the doors farther down the hall.
+export const cyberCafe = {
+  id: "v-78-unifood-i",
+  label: "Unifood в корпусе И",
+  kind: "cafeteria",
+  campusId: "v-78",
+  floorId: "v-78-floor1",
+  level: 1,
+  building: "И",
+  searchAliases: [
+    "Юнифуд",
+    "Унифуд",
+    "буфет в корпусе И",
+    "кафе у Киберзоны",
+    "кафе перед Киберзоной",
+    "буфет у Киберзоны",
+    "кофе у Киберзоны",
+    "кафе напротив автоматов",
+    "кафе у лестницы И",
+  ],
+  center: cafeWaypoint.position,
+  approach: { area: "v-78-floor1-area-466", node: cafeWaypoint.id },
+  hallLabel: "Холл корпуса И",
+  hallGenitive: "холла корпуса И",
+  landmark: "У главной лестницы корпуса И",
+  description:
+    "Стойка вдоль стены главной лестницы, между лестницей и проходом к И-107.",
+  directions:
+    "Ищите стойку Unifood у стены между главной лестницей и проходом к И-107.",
+  startCue: "От стойки Unifood выйдите в холл корпуса И.",
+  view: {
+    bounds: [-61.2, 48, -52.1, 54.8],
+    direction: [-0.3, 1.05, -1],
+    targetY: 0.75,
+  },
+  placeEvidence: {
+    type: "user-confirmed-schematic",
+    date: "2026-12-26",
+    physicalLevel: 1,
+  },
+};
+
+export const publicStops = [
+  ...vendingStops,
+  ...lowerHallStops,
+  hallAtms,
+  cyberCafe,
+];
 const byId = new Map(publicStops.map((place) => [place.id, place]));
 export function publicStop(place) {
   return byId.get(

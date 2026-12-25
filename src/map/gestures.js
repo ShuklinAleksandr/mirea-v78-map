@@ -71,7 +71,7 @@ export function bindMapTouchRotation(
   let interactionStarted = false;
   let disposed = false;
   let singleDragStarted = false;
-  // Armed by the tap recognizer only after two touches on free map space.
+  // Armed by the tap recognizer only on the second contact on the map.
   // One finger uses the same ground anchor and zoom limits as a pinch.
   let quickZoom = null;
   let pairOrigin = null;
@@ -242,14 +242,15 @@ export function bindMapTouchRotation(
       const dx = after.x - quickZoom.x,
         dy = after.y - quickZoom.y;
       if (!quickZoom.dragging) {
-        if (Math.hypot(dx, dy) < 5) {
+        // A little drift on release is common when tapping twice with a
+        // thumb. Commit once to a zoom or a pan, never alternate between them.
+        if (Math.hypot(dx, dy) < 9) {
           if (releaseTime == null || releaseTime - quickZoom.time > 320) return;
           quickRatio = 0.75;
-        } else if (Math.abs(dy) > Math.abs(dx) * 1.4) {
-          if (Math.abs(dy) < 9) return;
+        } else if (quickZoom.allowDrag && Math.abs(dy) > Math.abs(dx) * 1.4) {
           quickZoom.dragging = true;
         } else {
-          // A second tap followed by a horizontal drag is still a pan.
+          // With drag zoom disabled, dragging in any direction is a pan.
           quickZoom = null;
         }
       }
@@ -586,7 +587,23 @@ export function bindMapTouchRotation(
   window?.addEventListener("blur", blur);
   const binding = {
     drainDamping,
-    startQuickZoom(event) {
+    zoomTap(event) {
+      // Some mobile browsers send a double click without the second
+      // pointer stream. Reuse the normal clamp, pivot and start/end events.
+      if (disposed || active || mousePointers.size || !finitePoint(event))
+        return;
+      active = true;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      try {
+        rebase();
+        if (binding.startQuickZoom(event, false))
+          apply({ flush: true, releaseTime: event.timeStamp });
+      } finally {
+        pointers.clear();
+        finishSession();
+      }
+    },
+    startQuickZoom(event, allowDrag) {
       if (
         !active ||
         pointers.size !== 1 ||
@@ -600,6 +617,7 @@ export function bindMapTouchRotation(
         x: event.clientX,
         y: event.clientY,
         time: event.timeStamp,
+        allowDrag,
         dragging: false,
       };
       return true;

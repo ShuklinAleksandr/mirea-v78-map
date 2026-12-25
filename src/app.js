@@ -18,6 +18,7 @@ import {
   withPirogovskayaPlaces,
 } from "./data/pirogovskaya-navigation.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
+import { withFirstFloorPassages } from "./data/v78-first-floor.js";
 import { publicStops } from "./data/hall-stops.js";
 import { campusArrivals, isOutdoorApproach } from "./data/campus-arrivals.js";
 import {
@@ -51,6 +52,7 @@ import { loadBootstrapData } from "./data/bootstrap.js";
 import { mainEntranceFraming, resolveInitialView } from "./data/navigation.js";
 import { mergedFloorView } from "./data/floor-view.js";
 import {
+  resolveCameraFloorContext,
   resolveFloorContext,
   resolveGpsFloorContext,
   resolveRouteFloorContext,
@@ -224,6 +226,7 @@ try {
     getResizePadding: () =>
       routes?.getRoute() ? routes.getViewportPadding() : roomPadding(),
     onMapInteraction: () => {
+      if (floorContextOwner !== "camera") lastCameraFloorProbe = null;
       floorContextOwner = "camera";
       userPosition?.pauseFollowing();
       routes?.pauseGuidance?.();
@@ -446,6 +449,12 @@ function floorPhysical(f, building = state.building) {
   return f.buildingLevels?.[building] ?? f.level;
 }
 function floorContextBuilding() {
+  if (
+    floorContextOwner === "camera" &&
+    state.wideFloor &&
+    state.mode === "floor"
+  )
+    return null;
   const contextual =
     state.floorContext && state.floorContext.floorId === state.floor?.id
       ? state.floorContext.building
@@ -465,8 +474,7 @@ function applyFloorContext(context, source) {
   )
     return;
   state.floorContext = { ...context, floorId: state.floor.id, source };
-  // This changes the physical-floor readout, never the current plan, geometry,
-  // camera, GPS fix, or route. Connecting corridors keep the last clear context.
+  // Only the readout changes, never the current plan, geometry or route.
   renderFloors();
   renderFocusedFloorStatus();
 }
@@ -577,31 +585,41 @@ function refreshCameraFloorContext() {
     routes?.isFollowingHeading?.()
   )
     return;
-  const point = scene.floorFocusPoint(roomPadding(), { maxSpan: 120 });
+  // Probe the optical centre. Opening a sheet, hiding controls or moving
+  // the zoom buttons to the other hand must not move this point.
+  const point = scene.floorFocusPoint({}, { maxSpan: 120 });
   if (!point) {
     lastCameraFloorProbe = null;
-    if (!state.wideFloor && !state.selected) {
+    if (!state.wideFloor) {
       state.wideFloor = true;
       renderFloors();
+      renderFocusedFloorStatus();
     }
     return;
   }
   const wasWide = state.wideFloor;
-  const floor = visibleCampusFloor(scene.locationFloor || state.floor);
+  const floor = scene.sportsCompanion?.campusSide
+    ? scene.sportsCompanion.floor
+    : scene.locationFloor || state.floor;
   const last = lastCameraFloorProbe;
   // Rendering can continue for route or HUD updates while the map is still.
   if (
     last?.floor === floor &&
     last.context === state.floorContext &&
-    Math.hypot(point[0] - last.point[0], point[1] - last.point[1]) < 0.2
+    point[0] === last.point[0] &&
+    point[1] === last.point[1]
   )
     return;
-  const context = resolveFloorContext(floor, point);
-  // Keep the last confirmed wing for routing. The badge itself stays
-  // neutral over a shared connector as well as over the campus overview.
-  state.wideFloor = !context && !state.selected;
+  const context =
+    resolveCameraFloorContext(floor, point) ||
+    (scene.peerFloor && resolveCameraFloorContext(scene.peerFloor, point));
+  const previous = state.floorContext;
+  state.wideFloor = !context;
   applyFloorContext(context, "camera");
-  if (wasWide !== state.wideFloor) renderFloors();
+  if (previous === state.floorContext && wasWide !== state.wideFloor) {
+    renderFloors();
+    renderFocusedFloorStatus();
+  }
   lastCameraFloorProbe = { floor, point, context: state.floorContext };
 }
 function floorName(f, building = state.building) {
@@ -620,6 +638,15 @@ function availableFloors() {
 // When the camera is inside the sports wing, its original plan still
 // owns the route. The campus and its floor controls follow the adjoining Д.
 function visibleCampusFloor(fallback = state.floor) {
+  if (
+    scene?.peerFloor &&
+    floorContextOwner === "camera" &&
+    !state.wideFloor &&
+    Number.isFinite(
+      scene.peerFloor.buildingLevels[state.floorContext?.building],
+    )
+  )
+    return scene.peerFloor;
   return scene?.sportsCompanion?.campusSide
     ? scene.sportsCompanion.floor
     : fallback;
@@ -714,8 +741,14 @@ function renderFloors() {
       : number === -1
         ? "Ц"
         : (number ?? "—");
-    picker.innerHTML = `${wing ? "" : icon("layers", 18)}<span class="floor-picker-number${sportsName ? " sports-floor-name" : wing ? " wing-floor" : ""}" aria-hidden="true">${wing ? escape(wing) + " · " : ""}${value}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
-    picker.setAttribute("aria-label", `Выбрать этаж. ${description}`);
+    const compact = wing ? `${wing} · ${value}` : String(value);
+    picker.innerHTML = `${wing ? "" : icon("layers", 18)}<span class="floor-picker-number${sportsName ? " sports-floor-name" : wing ? " wing-floor" : ""}" aria-hidden="true">${escape(compact)}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
+    // Voice control needs the visible label in either layout, including
+    // short forms such as “Л · 0” and the sports hall on narrow screens.
+    const name = description.includes(compact)
+      ? description
+      : `${compact}. ${description}`;
+    picker.setAttribute("aria-label", `Выбрать этаж. ${name}`);
     picker.title = description;
     if (!$("#next-floor-dialog").open)
       renderFloorOptions(railBuilding, Boolean(sportsName));
@@ -964,7 +997,9 @@ function renderFocusedFloorStatus() {
         ? focusLocation.physicalLevel == null
           ? focusLocation.summary
           : `${focusLocation.physicalLevel === -1 ? "Цоколь" : `${focusLocation.physicalLevel} этаж`} · ${buildingLabel(focusBuilding, "inline")}`
-        : state.selected && focusLocation.physicalLevel != null
+        : state.selected &&
+            floorContextOwner !== "camera" &&
+            focusLocation.physicalLevel != null
           ? focusLocation.summary
           : planLabel(visibleCampusFloor())
       : state.building
@@ -972,8 +1007,13 @@ function renderFocusedFloorStatus() {
         : "Обзор кампуса";
   $("#focus-floor-status").innerHTML =
     `${icon("layers", 16)}<span>${escape(level)}</span>`;
-  if (state.mode === "floor" && focusBuilding) {
-    const focusedBuilding = buildingLabel(focusBuilding);
+  if (
+    state.mode === "floor" &&
+    (focusBuilding || floorContextOwner === "camera")
+  ) {
+    const focusedBuilding = focusBuilding
+      ? buildingLabel(focusBuilding)
+      : "Все корпуса";
     const focusedFloor = floorName(visibleCampusFloor(), focusBuilding);
     $("#breadcrumb").innerHTML =
       `${escape(state.campus.title)} <span>/</span> ${escape(focusedBuilding)} <span>/</span> ${focusedFloor}`;
@@ -1001,7 +1041,8 @@ async function loadCampus(
     const floors = withSportsPassageFloors(
       (await Promise.all(campus.floors.map((f) => getJSON(f.url))))
         .map(withPirogovskayaPlan)
-        .map(withG309Room),
+        .map(withG309Room)
+        .map(withFirstFloorPassages),
     );
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;

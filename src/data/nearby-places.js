@@ -4,7 +4,7 @@ import {
   makeCurrentRouteEndpoint,
   attachCurrentRouteEndpoint,
 } from "./current-route-origin.js";
-import { estimateWalkingSeconds } from "./routing.js";
+import { estimateWalkingSeconds, withCampusAccess } from "./routing.js";
 import { findIRouteOptions } from "./i-route-options.js";
 import { canRankNearbyRoutes, nearbyFallback } from "./nearby-results.js";
 export { canRankNearbyRoutes, nearbyDistanceLabel } from "./nearby-results.js";
@@ -99,7 +99,7 @@ export function rankNearbyPlaces(records, options = {}) {
   const fallback = () => nearbyFallback(records, options);
   if (!options.graph || !canRankNearbyRoutes(position, { interfaceMode, now }))
     return fallback();
-  let graph = withLibraryPassageGraph(options.graph);
+  let graph = withLibraryPassageGraph(withCampusAccess(options.graph));
   if (publicStop(position.placeId) || records.some(publicStop))
     graph = withPublicStops(graph);
   if (position.source === "manual" && position.placeId) {

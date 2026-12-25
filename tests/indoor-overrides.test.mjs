@@ -98,7 +98,7 @@ for (const [index, sourceFloor] of floors.entries()) {
     const openings = OPEN_CORRIDOR_PARTITIONS.filter(
       (opening) => opening.floorId === floor.id,
     );
-    assert.equal(display.appliedOverrides.length, [4, 2, 7, 2][index]);
+    assert.equal(display.appliedOverrides.length, [4, 10, 7, 2][index]);
     assert.equal(floor.doors.length - display.doors.length, openings.length);
     for (const opening of openings) {
       for (const id of opening.sourceAreaIds) {
@@ -647,6 +647,7 @@ test("hall overrides require their exact source cells, contours and known door; 
         "every unrelated wall remains the original object",
       );
   const removedDoorIds = new Set([
+    ...[26, 420, 52, 418, 47, 421, 69, 419].map((n) => "v-78-floor2-door-" + n),
     "v-78-floor2-door-9",
     "v-78-floor2-door-17",
     "v-78-floor2-door-46",

@@ -1,13 +1,11 @@
 import { sportsWalkingNodes } from "../src/data/sports-passage.js";
 import { withSportsComplexGraph } from "../src/data/sports-complex.js";
-import { withG309Access } from "../src/data/g309.js";
-import { withLectureAccess } from "../src/data/lecture-entrances.js";
 import { withPublicStops } from "../src/data/hall-stops.js";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { findRoute } from "../src/data/routing.js";
+import { findRoute, withCampusAccess } from "../src/data/routing.js";
 import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { indexedRoomNeighbors } from "../src/data/indexed-room-neighbors.js";
 import { withLibraryPassageGraph } from "../src/data/library-passage.js";
@@ -23,7 +21,7 @@ const rawGraph = read("public/data/routing/v-78.json");
 // the application. The reachability oracle still contracts components
 // independently of Dijkstra and validates each nearby doorway.
 const sourceGraph = withSportsComplexGraph(
-  withLibraryPassageGraph(withG309Access(withLectureAccess(rawGraph))),
+  withLibraryPassageGraph(withCampusAccess(rawGraph)),
 );
 const graph = withPublicStops(sourceGraph);
 const sourceFingerprints = Object.fromEntries(
@@ -38,6 +36,11 @@ const sourceFingerprints = Object.fromEntries(
       "sports-complex.js",
       "sports-passage.js",
       "g309.js",
+      "v78-first-floor.js",
+      "v78-first-floor-routing.js",
+      "v78-hall-clearance.js",
+      "v78-hall-layout.js",
+      "wall-openings.js",
       "lecture-entrances.js",
       "hall-adjacency.json",
       "hall-stops.js",

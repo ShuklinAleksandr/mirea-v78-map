@@ -1,4 +1,5 @@
 import { getBuildingFloorComponentScopes } from "../map/building-view.js";
+import { planWings } from "../map/physical-floor.js";
 import {
   ROUTE_TRACKING_MAX_ACCURACY_METERS,
   ROUTE_TRACKING_MAX_AGE_MS,
@@ -169,6 +170,110 @@ function indexFor(floor) {
   cache.set(floor, index);
   if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
   return index;
+}
+
+// Camera hints are deliberately separate from positioning and routing.
+// In V78 even the main spine and many ring corridors have no building in
+// the source. Grow from labelled rooms along actual common sides, never
+// via a nearby room across an alley, a bounding rectangle or a corner.
+const cameraIndexes = new WeakMap();
+function cameraAreas(floor) {
+  const cached = cameraIndexes.get(floor);
+  if (cached?.source === floor.polygons) return cached.areas;
+  const areas = [],
+    sides = new Map(),
+    neighbors = new Map(),
+    owners = new Map();
+  for (const p of floor.polygons || []) {
+    if (
+      p.kind === "outdoor" ||
+      p.exteriorEligible === false ||
+      !p.points?.length
+    )
+      continue;
+    neighbors.set(p, []);
+    if (Number.isFinite(floor.buildingLevels?.[p.building]))
+      owners.set(p, p.building);
+    for (let i = 0; i < p.points.length; i++) {
+      const a = p.points[i],
+        b = p.points[(i + 1) % p.points.length];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.4) continue;
+      const key =
+        a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1])
+          ? a + "|" + b
+          : b + "|" + a;
+      const other = sides.get(key);
+      if (other) {
+        neighbors.get(other).push({ p, a, b });
+        neighbors.get(p).push({ p: other, a, b });
+      } else sides.set(key, p);
+    }
+  }
+  // Assign one complete ring at a time, independent of polygon draw order.
+  for (let i = 0; i < 4; i++) {
+    const next = new Map();
+    for (const [p, edges] of neighbors) {
+      if (owners.has(p)) continue;
+      const adjacent = new Set(
+        edges.map((e) => owners.get(e.p)).filter(Boolean),
+      );
+      if (adjacent.size === 1) next.set(p, adjacent.values().next().value);
+    }
+    if (!next.size) break;
+    for (const [p, owner] of next) owners.set(p, owner);
+  }
+  for (const [p, edges] of neighbors) {
+    const shape = preparePolygon(p);
+    if (!shape) continue;
+    const building = owners.get(p);
+    if (building) areas.push({ ...shape, building });
+    // At a link between A and a ring wing the closer end owns the readout.
+    // The change is at the midpoint and is identical in both directions.
+    else if (
+      /^v-78-floor2-area-(27|35|41|63)$/.test(p.id) &&
+      edges.length === 2 &&
+      edges.every((e) => owners.has(e.p))
+    )
+      areas.push({
+        ...shape,
+        ends: edges.map((e) => ({ ...e, building: owners.get(e.p) })),
+      });
+  }
+  // A camera aimed at a ring's own courtyard is still looking at that wing.
+  // Use only real interior holes containing the wing's map badge.
+  const rings = planWings(floor).filter((w) =>
+    ["Г", "В", "Б", "Д"].includes(w.sourceWing),
+  );
+  for (const footprint of floor.exteriorFootprints || []) {
+    for (const points of footprint.holes || []) {
+      const shape = preparePolygon({ points });
+      const ring = shape && rings.find((w) => contains(shape, w.center, 0));
+      if (ring) areas.push({ ...shape, building: ring.sourceWing });
+    }
+  }
+  cameraIndexes.set(floor, { source: floor.polygons, areas });
+  return areas;
+}
+
+export function resolveCameraFloorContext(floor, point) {
+  if (!floor || !finitePoint(point)) return null;
+  if (floor.campusId !== "v-78")
+    return resolveFloorContext(floor, point, { margin: 0 });
+  for (const shape of cameraAreas(floor)) {
+    if (!contains(shape, point, 0)) continue;
+    let building = shape.building;
+    if (shape.ends) {
+      const [a, b] = shape.ends;
+      building = (
+        segmentDistanceSquared(point, a.a, a.b) <=
+        segmentDistanceSquared(point, b.a, b.b)
+          ? a
+          : b
+      ).building;
+    }
+    return { building, physicalLevel: floor.buildingLevels[building] };
+  }
+  return null;
 }
 
 /**

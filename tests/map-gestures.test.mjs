@@ -156,9 +156,10 @@ function harness(
     element,
     (_event, target) => (target ? target.click() : picks++),
     {
-      quickZoomEnabled: () => quickZoom,
+      dragZoomEnabled: () => quickZoom,
       canZoomAt: (e) => e.clientX < 270,
-      startQuickZoom: (e) => touch.startQuickZoom(e),
+      startQuickZoom: (e, drag) => touch.startQuickZoom(e, drag),
+      zoomTap: (e) => touch.zoomTap(e),
     },
   );
   element.addEventListener("click", (event) => {
@@ -528,7 +529,7 @@ for (const plan of [false, true]) {
   };
   test(
     projection +
-      ": optional double tap and vertical drag keep the initial point under the finger",
+      ": double tap and optional vertical drag keep the initial point under the finger",
     () => {
       const h = harness(plan, { quickZoom: true, damping: true });
       try {
@@ -563,18 +564,112 @@ for (const plan of [false, true]) {
   );
   test(
     projection +
-      ": touch zoom respects labels, rooms, horizontal panning, cancellation and a second finger",
+      ": Safari click pair and a full double tap each zoom only once",
+    () => {
+      const h = harness(plan);
+      try {
+        const start = span(h),
+          anchor = worldAt(h, 130, 420);
+        touch(h, 1);
+        h.pointer("dblclick", 1, 130, 420, { detail: 2 });
+        h.frame();
+        close(span(h), 0.75 * start, "missing second pointer");
+        assertAnchor(h, anchor, 130, 420);
+        touch(h, 2);
+        touch(h, 3);
+        h.pointer("dblclick", 3, 130, 420, { detail: 2 });
+        h.frame();
+        close(span(h), 0.75 * 0.75 * start, "no extra step");
+        assertAnchor(h, anchor, 130, 420);
+        mock.timers.tick(400);
+        assert.equal(h.picks, 0);
+      } finally {
+        h.dispose();
+      }
+    },
+  );
+  for (const quickZoom of [false, true]) {
+    test(
+      projection +
+        ": double tap works across labels with drag zoom " +
+        quickZoom,
+      () => {
+        const h = harness(plan, { quickZoom });
+        try {
+          for (const [first, second] of [
+            [true, true],
+            [true, false],
+            [false, true],
+            [false, false],
+          ]) {
+            const before = span(h);
+            touch(h, 1, 130, 420, first ? { target: h.label } : {});
+            h.pointer("lostpointercapture", 1, 130, 420);
+            mock.timers.tick(165);
+            h.pointer(
+              "pointerdown",
+              2,
+              136,
+              418,
+              second ? { target: h.label } : {},
+            );
+            h.pointer("pointerup", 2, 138, 424);
+            h.frame();
+            mock.timers.tick(400);
+            close(span(h), before * 0.75, "step");
+            assert.equal(h.picks, 0);
+          }
+        } finally {
+          h.dispose();
+        }
+      },
+    );
+    test(
+      projection +
+        ": long press then drag pans even on a room, drag zoom " +
+        quickZoom,
+      () => {
+        const h = harness(plan, { quickZoom });
+        try {
+          const start = span(h);
+          for (const followTap of [false, true]) {
+            const before = h.controls.target.toArray();
+            if (followTap) {
+              touch(h, 1);
+              if (quickZoom) mock.timers.tick(400);
+            }
+            h.pointer("pointerdown", 2, 130, 420, { target: h.label });
+            mock.timers.tick(700);
+            h.pointer("pointermove", 2, 126, 495);
+            h.frame();
+            h.pointer("pointerup", 2, 126, 495);
+            mock.timers.tick(400);
+            close(span(h), start, "no zoom");
+            assert.notDeepEqual(h.controls.target.toArray(), before);
+            assert.equal(h.picks, followTap && quickZoom ? 1 : 0);
+          }
+        } finally {
+          h.dispose();
+        }
+      },
+    );
+  }
+  test(
+    projection +
+      ": touch zoom respects explicit actions, horizontal panning, cancellation and a second finger",
     () => {
       const h = harness(plan, { quickZoom: true });
       try {
         const start = span(h),
           before = snapshot(h);
         touch(h, 1, 130, 420, { target: h.label });
+        assert.equal(h.picks, 0);
+        mock.timers.tick(350);
         assert.equal(h.picks, 1);
         touch(h, 2, 275);
         assert.equal(h.picks, 2);
         touch(h, 3);
-        touch(h, 4, 130, 420, { target: h.label });
+        touch(h, 4, 275, 420, { target: h.label });
         assert.equal(h.picks, 3);
         touch(h, 5);
         h.pointer("pointerdown", 6, 130, 420);

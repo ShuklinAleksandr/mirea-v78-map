@@ -293,7 +293,7 @@ test("Enter opens the pass office or the street view requested, without starting
   assert.deepEqual(h.chosen, []);
 });
 
-test("Unifood keeps both floor guides and Enter chooses the confirmed counter", async () => {
+test("Unifood keeps all three guides and Enter chooses the confirmed counter", async () => {
   const h = harness(true, () =>
     assert.fail("opened a guide instead of the counter"),
   );
@@ -310,7 +310,7 @@ test("Unifood keeps both floor guides and Enter chooses the confirmed counter", 
     results
       .querySelectorAll("button")
       .filter((b) => b.className.includes("guide-area")).length,
-    2,
+    3,
   );
   assert.equal(
     results.querySelector('[role="option"]').attributes["data-id"],

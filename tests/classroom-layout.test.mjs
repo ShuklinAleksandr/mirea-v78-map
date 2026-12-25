@@ -427,7 +427,13 @@ test("V-78 furniture fits the real cutaway and leaves small connecting spaces, s
   }
   assert.deepEqual(
     tooSmall.sort(),
-    ["v-78--floor-1--66r", "v-78--floor-1--67r", "v-78--floor-2--a6r"].sort(),
+    [
+      "v-78--floor-1--66r",
+      "v-78--floor-1--67r",
+      // The 1.8 × 1.6 m entry section of И-125 now has a corridor door.
+      "v-78--floor-1--6h6",
+      "v-78--floor-2--a6r",
+    ].sort(),
   );
   const hole = {
     kind: "room",

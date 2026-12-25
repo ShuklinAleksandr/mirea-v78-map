@@ -95,7 +95,7 @@ test("Free text guides respect the selected campus and category", () => {
   );
 });
 
-test("ИИТ photos distinguish the library, reading room and two billiard halls", () => {
+test("Only the library level still has billiards. The lower hall has a café", () => {
   for (const [queries, levels, centres] of [
     [
       [
@@ -105,11 +105,8 @@ test("ИИТ photos distinguish the library, reading room and two billiard halls
         "Русский бильярд",
         "американский пул",
       ],
-      [1, 2],
-      [
-        [-58.116, 48.962],
-        [-42.99, 63.564],
-      ],
+      [2],
+      [[-42.99, 63.564]],
     ],
     [
       ["библиотека", "ИБЦ", "Информационно-библиотечный центр"],

@@ -1,3 +1,10 @@
+import {
+  onOpening,
+  subtractOpening,
+  samePoint,
+  boundarySegments,
+  hasSourceEdge,
+} from "../data/wall-openings.js";
 import { getEntranceLayout } from "./entrance-layout.js";
 
 // Display corrections for the user-confirmed open transverse partitions in
@@ -10,6 +17,16 @@ const partitions = [
   [1, 187, [-82.961, 27.6204], [-84.051, 24.4854], [77, 4]],
   [2, 30, [102.235, -6.1406], [99.621, 0.5724], [29, 24]],
   [2, 33, [3.463, -2.3156], [1.168, -9.1496], [56, 24]],
+  // Both ends of the four covered links off the main hall. Keep their
+  // longitudinal walls and the individual classroom doors on either side.
+  [2, 26, [0.137, -8.7866], [-3.525, -7.6546], [56, 27], "Г"],
+  [2, 420, [-6.551, -16.5376], [-2.961, -17.7296], [27, 221], "Г"],
+  [2, 52, [89.286, -11.0876], [92.741, -9.8026], [24, 41], "В"],
+  [2, 418, [92.396, -19.5166], [95.929, -18.1526], [41, 151], "В"],
+  [2, 47, [159.099, 15.5744], [162.553, 16.9884], [29, 63], "Б"],
+  [2, 421, [162.27, 7.1454], [165.837, 8.4784], [63, 103], "Б"],
+  [2, 69, [230.278, 41.5814], [233.77, 42.7664], [29, 35], "Д"],
+  [2, 419, [233.315, 32.7104], [236.822, 33.9824], [35, 294], "Д"],
   [3, 2, [188.922, 21.1664], [186.993, 26.6624], [8, 48]],
   [3, 6, [0.018, -5.1626], [-0.977, -8.0666], [34, 39]],
   [3, 14, [-89.377, 27.6954], [-91.192, 22.1224], [43, 35]],
@@ -22,15 +39,19 @@ const partitions = [
 ];
 
 export const OPEN_CORRIDOR_PARTITIONS = partitions.map(
-  ([level, door, a, b, areas]) => ({
+  ([level, door, a, b, areas, wing]) => ({
     id: `A${level}-open-corridor-${door}`,
     floorId: `v-78-floor${level}`,
     building: "А",
+    wing,
     doorId: `v-78-floor${level}-door-${door}`,
     sourceAreaIds: areas.map((area) => `v-78-floor${level}-area-${area}`),
     a,
     b,
-    evidence: { type: "user-confirmed-open-corridor", date: "2026-10-20" },
+    evidence: {
+      type: "user-confirmed-open-corridor",
+      date: wing ? "2026-12-26" : "2026-10-20",
+    },
   }),
 );
 
@@ -108,76 +129,6 @@ const wardrobeFront = {
   b: [32.125, 29.8304],
   doorId: "v-78-floor2-door-83",
 };
-
-const tolerance = 0.005;
-const epsilon = 1e-7;
-function spanCoordinates(point, opening) {
-  const dx = opening.b[0] - opening.a[0],
-    dz = opening.b[1] - opening.a[1];
-  const length = Math.hypot(dx, dz);
-  const x = point[0] - opening.a[0],
-    z = point[1] - opening.a[1];
-  return {
-    along: (x * dx + z * dz) / length,
-    across: (x * dz - z * dx) / length,
-    length,
-  };
-}
-
-function onOpening(segment, opening, endTolerance = tolerance) {
-  return [segment.a, segment.b].every((point) => {
-    const { along, across, length } = spanCoordinates(point, opening);
-    return (
-      Math.abs(across) <= tolerance &&
-      along >= -endTolerance &&
-      along <= length + endTolerance
-    );
-  });
-}
-
-function subtractOpening(segment, opening) {
-  const a = spanCoordinates(segment.a, opening),
-    b = spanCoordinates(segment.b, opening);
-  if (
-    Math.abs(a.across) > tolerance ||
-    Math.abs(b.across) > tolerance ||
-    Math.min(a.along, b.along) >= a.length - epsilon ||
-    Math.max(a.along, b.along) <= epsilon
-  )
-    return [segment];
-  const delta = b.along - a.along;
-  if (Math.abs(delta) < epsilon) return [segment];
-  const t0 = Math.max(
-    0,
-    Math.min((0 - a.along) / delta, (a.length - a.along) / delta),
-  );
-  const t1 = Math.min(
-    1,
-    Math.max((0 - a.along) / delta, (a.length - a.along) / delta),
-  );
-  if (t1 - t0 < epsilon) return [segment];
-  const point = (t) =>
-    segment.a.map((value, i) => value + (segment.b[i] - value) * t);
-  const parts = [];
-  if (t0 > epsilon) parts.push({ ...segment, b: point(t0) });
-  if (t1 < 1 - epsilon) parts.push({ ...segment, a: point(t1) });
-  return parts;
-}
-
-const samePoint = (a, b) =>
-  Array.isArray(a) &&
-  Array.isArray(b) &&
-  Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.0001;
-const boundarySegments = (points, close = false) =>
-  points
-    .slice(0, close ? undefined : -1)
-    .map((a, i) => ({ a, b: points[(i + 1) % points.length] }));
-const hasSourceEdge = (polygon, segment) =>
-  boundarySegments(polygon.points || [], true).some(
-    (edge) =>
-      (samePoint(edge.a, segment.a) && samePoint(edge.b, segment.b)) ||
-      (samePoint(edge.a, segment.b) && samePoint(edge.b, segment.a)),
-  );
 
 /** Only exact source identities and contours receive a user display correction. */
 export function getConfirmedHallDisplay(floor) {

@@ -5,6 +5,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createRouteGuidance } from "./route-guidance.js";
 import { roundWalkingRoute } from "./route-rounding.js";
+import { iStairUnderpass } from "../data/i-main-stair.js";
 
 const isPoint = (p) =>
   Array.isArray(p) && p.length >= 2 && p.slice(0, 2).every(Number.isFinite);
@@ -203,6 +204,7 @@ export function createRouteLayer(
     stairPaths = [],
     overlay = false,
     overlayEndpoints = false,
+    showUnderpass = false,
     floor = null,
     protectedAreaIds = [],
     protectedRegions = [],
@@ -254,7 +256,7 @@ export function createRouteLayer(
       points.flatMap(([x, z]) => [x, elevation, z]),
     );
   }
-  function line(points, color, linewidth, elevation, order) {
+  function line(points, color, linewidth, elevation, order, covered = false) {
     const geometry = lineGeometry(points, elevation);
     const material = new LineMaterial({
       color,
@@ -262,6 +264,12 @@ export function createRouteLayer(
       worldUnits: false,
       alphaToCoverage: true,
       ...visibility,
+      ...(covered && {
+        depthFunc: THREE.GreaterDepth,
+        dashed: true,
+        dashSize: 0.45,
+        gapSize: 0.26,
+      }),
       toneMapped: false,
     });
     const object = new Line2(geometry, material);
@@ -285,6 +293,23 @@ export function createRouteLayer(
       arrows: route?.hasCheckpoints ? [] : routeArrowAnchors(segment.points),
       traveledDistance: 0,
     };
+    // Only the pixels hidden by the landing need a dotted continuation.
+    // The usual depth test still hides routes behind all other walls.
+    const i = showUnderpass && !overlay ? iStairUnderpass(segment) : -1;
+    if (i >= 0) {
+      const points = segment.points.slice(i, i + 2);
+      line(points, dark ? 0x182a49 : 0xffffff, 8, 0.31, 8, true);
+      const through = line(points, blue, 5, 0.31, 9, true);
+      through.name = "Under landing";
+      leg.underpass = {
+        start: leg.distances[i],
+        points,
+        distances: lineDistances(points),
+        stroke: through,
+        arrows: [],
+        traveledDistance: 0,
+      };
+    }
     legs.set(segment.sourceSegmentIndex, leg);
   }
   for (const path of stairPaths) {
@@ -518,6 +543,18 @@ export function createRouteLayer(
   function paintLeg(leg, distance) {
     if (leg.traveledDistance === distance) return false;
     leg.traveledDistance = distance;
+    if (leg.underpass) {
+      const covered = leg.underpass;
+      paintLeg(
+        covered,
+        THREE.MathUtils.clamp(
+          distance - covered.start,
+          0,
+          covered.distances.at(-1),
+        ),
+      );
+    }
+    const { dashed, linewidth } = leg.stroke.material;
     const length = leg.distances.at(-1);
     const full = distance >= length;
     leg.stroke.material.color.setHex(full ? traveled : blue);
@@ -534,15 +571,22 @@ export function createRouteLayer(
         ...leg.points.slice(leg.distances[end] === distance ? end + 1 : end),
       ];
       if (!leg.traveledStroke) {
-        leg.traveledStroke = line(prefix, traveled, 7, 0.31, 9);
-        leg.traveledStroke.name = "Traveled route";
+        leg.traveledStroke = line(prefix, traveled, linewidth, 0.31, 9, dashed);
+        leg.traveledStroke.name = dashed
+          ? "Traveled under landing"
+          : "Traveled route";
       } else {
         leg.traveledStroke.geometry.dispose();
         leg.traveledStroke.geometry = lineGeometry(prefix, 0.31);
+        if (dashed) leg.traveledStroke.computeLineDistances();
       }
     }
     leg.stroke.geometry.dispose();
     leg.stroke.geometry = lineGeometry(remaining, 0.31);
+    if (dashed) {
+      leg.stroke.computeLineDistances();
+      leg.stroke.material.dashOffset = full ? 0 : distance;
+    }
     if (leg.traveledStroke) leg.traveledStroke.visible = distance > 0 && !full;
     for (const arrow of leg.arrows) arrow.passed = arrow.distance <= distance;
     return true;

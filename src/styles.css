@@ -1260,8 +1260,24 @@ summary:focus-visible {
 .map-label.service-sign.sign-small svg {
   margin: 0;
 }
-.map-label.service-sign.sign-small span {
+.map-label.service-sign.food.sign-small span {
   display: none;
+}
+.map-label.service-sign.wc.identified.sign-small {
+  width: 28px;
+  height: 32px;
+  padding: 1px 0;
+  font-size: 10px;
+  line-height: 1.1;
+  text-align: center;
+}
+.map-label.service-sign.wc.shared.sign-small {
+  width: 42px;
+}
+.map-label.service-sign.wc.identified.sign-small span {
+  display: block;
+  font-size: 13px;
+  font-weight: 750;
 }
 .map-label.selected,
 .map-label:focus-visible {

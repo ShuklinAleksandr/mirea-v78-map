@@ -10,7 +10,11 @@ import {
 } from "./wayfinding-labels.js";
 import { publicStop } from "./hall-stops.js";
 import { v86Observation, v86DisplayPlace } from "./vernadsky86-places.js";
-import { toiletPlan, toiletEvidence } from "./toilet-plans.js";
+import {
+  pairedToiletBuilding,
+  toiletPlan,
+  toiletEvidence,
+} from "./toilet-plans.js";
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
 import { sportsHallLevel } from "./entrance-hints.js";
@@ -43,6 +47,24 @@ const hallPlaces = {
     physicalLevel: 2,
     description:
       "Слева от главного входа, за длинной стойкой. Рядом спуск к коридору с библиотекой и соединением с корпусом И. Первый марш идёт к стене главного входа, затем площадка и разворот на 180°.",
+  },
+  "v-78--floor-1--6ap": {
+    kind: "cafeteria",
+    label: "Unifood у А-127",
+    building: "А",
+    physicalLevel: 1,
+    confirmedAt: "2026-12-26",
+    searchAliases: [
+      "Юнифуд",
+      "Унифуд",
+      "Столовая",
+      "Столовая у А-127",
+      "Буфет у А-127",
+      "Кафе у А-127",
+      "Кафе у главной лестницы",
+    ],
+    description:
+      "Спуститесь по главной лестнице на первый этаж. Стойка напротив круглых столиков у А-127 обращена к центру зала.",
   },
   "v-78--floor-2--9y7": {
     kind: "cafeteria",
@@ -128,7 +150,7 @@ function confirmedHallPlace(room, floor) {
   )
     return null;
   const floorId = floor?.id || room?.floorId;
-  if (floorId !== "v-78-floor2") return null;
+  if (floorId !== "v-78-floor" + correction.physicalLevel) return null;
   return correction;
 }
 
@@ -136,6 +158,9 @@ function confirmedHallPlace(room, floor) {
  * A connection to A does not establish that the entrance hall belongs to A.
  */
 export function presentPlaceIdentity(room, floor = null) {
+  const wing = pairedToiletBuilding(room, floor);
+  if (wing)
+    return { ...room, floorId: floor?.id || room.floorId, building: wing };
   const toilet = toiletPlan(room, floor);
   if (toilet)
     return {
@@ -156,6 +181,7 @@ export function presentPlaceIdentity(room, floor = null) {
     floorId: floor?.id || room.floorId,
     kind: correction.displayKind || room.kind,
     label: correction.label || room.label,
+    ...(correction.building && { building: correction.building }),
     ...(correction.searchAliases && {
       searchAliases: correction.searchAliases,
     }),
@@ -183,6 +209,13 @@ export function presentPlaceIdentity(room, floor = null) {
  */
 export function placeBuilding(room, floor) {
   if (toiletPlan(room, floor)) return "А";
+  const wing = pairedToiletBuilding(room, floor);
+  if (wing) return wing;
+  if (
+    (room?.roomId || room?.id) === "v-78--floor-1--6ap" &&
+    confirmedHallPlace(room, floor)
+  )
+    return "А";
   const known = v86Observation(room, floor)?.building;
   if (known) return known;
   if (room?.building) return room.building;

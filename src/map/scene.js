@@ -98,6 +98,8 @@ import {
   isDisplayPassage,
   serviceSign,
   serviceSignSize,
+  pairToiletSigns,
+  fitRoomBadge,
   roomNumberFocus,
   roomNumberInFocus,
 } from "./room-labels.js";
@@ -398,17 +400,16 @@ export class AtlasScene {
         else this.callbacks.onEmpty?.();
       },
       {
-        quickZoomEnabled: () =>
-          this.oneFingerZoom && !this.locationPicking && !this.placeMap?.active,
-        canZoomAt: (event) => {
-          const hit = this.hit(event);
-          if (hit?.building || hit?.routeFloor) return false;
-          const room = hit?.room;
-          if (!room) return true;
-          const place = presentPlaceIdentity(room, this.floor);
-          return !place.label && !place.roomId && isDisplayPassage(place);
-        },
-        startQuickZoom: (event) => this.touchRotation.startQuickZoom(event),
+        dragZoomEnabled: () => this.oneFingerZoom,
+        canZoomAt: (event, label) =>
+          !this.locationPicking &&
+          !this.placeMap?.active &&
+          (label
+            ? !label.classList.contains("stair-action")
+            : !this.hit(event)?.routeFloor),
+        startQuickZoom: (event, allowDrag) =>
+          this.touchRotation.startQuickZoom(event, allowDrag),
+        zoomTap: (event) => this.touchRotation.zoomTap(event),
       },
     );
     host.addEventListener("pointermove", (e) => {
@@ -2203,6 +2204,7 @@ export class AtlasScene {
       dark: this.theme === "dark",
       overlay: Boolean(this.stackDisplay),
       overlayEndpoints: !this.plan,
+      showUnderpass: !this.plan,
       floor: routeFloor,
       protectedRegions: [
         ...mappedStairLayouts(this.floor).flatMap(({ layout }) => {
@@ -2644,6 +2646,7 @@ export class AtlasScene {
         "pickables",
         "floorDisplay",
         "locationFloor",
+        "peerFloor",
         "locationCutouts",
         "sportsCompanion",
         "preserveSharedComponents",
@@ -2688,6 +2691,7 @@ export class AtlasScene {
       if (this.locationPicking) this.setLocationPicking(false);
     }
     this.locationFloor = null;
+    this.peerFloor = null;
     this.locationCutouts = null;
     this.floorDisplay = null;
     this.preserveSharedComponents = false;
@@ -3228,6 +3232,17 @@ export class AtlasScene {
       !scopedBuilding && !this.stackDisplay && !this.route
         ? fourthFloorWings(floor, this.floors)
         : null;
+    this.peerFloor = peers
+      ? {
+          id: "v-78-floor3",
+          campusId: floor.campusId,
+          polygons: peers.polygons,
+          exteriorFootprints: peers.footprints,
+          buildingLevels: Object.fromEntries(
+            peers.centers.map((c) => [c.sourceWing, 4]),
+          ),
+        }
+      : null;
     const walkway =
       !this.stackDisplay &&
       sportsWalkway(
@@ -3322,7 +3337,6 @@ export class AtlasScene {
       if (
         displayPlace.label &&
         !(showClinicDoor && isClinicAnnex(displayPlace)) &&
-        !secondaryParts.has(p.id) &&
         (indoorRoom ||
           !building ||
           p.building === building ||
@@ -3346,9 +3360,12 @@ export class AtlasScene {
             anchor?.radius,
             {
               roomNumber: p.kind === "room" && /\d/u.test(displayPlace.label),
+              roomShape: p.kind === "room" ? shape : null,
               lecture: isV78Lecture(displayPlace),
               sign: serviceSign(displayPlace),
-              detailNumber: detailedNumbers.has(p.id),
+              detailNumber:
+                detailedNumbers.has(p.id) || secondaryParts.has(p.id),
+              floorId: p.floorId ?? floor.id,
               category: placeCategory(displayPlace),
             },
           );
@@ -3490,7 +3507,7 @@ export class AtlasScene {
           }),
         },
       );
-      if (!stop.machine) {
+      if (badge && !stop.machine) {
         badge.title = stop.label;
         badge.setAttribute("aria-label", stop.label);
       }
@@ -4850,7 +4867,7 @@ export class AtlasScene {
       const { type, caption } = options.sign;
       el.classList.add("service-sign", type);
       el.title = text;
-      // Both the full sign (WC · М/Ж) and the compact WC must be speakable.
+      // The visible prefix is also the accessible name used by voice control.
       el.setAttribute(
         "aria-label",
         type === "wc" ? `WC${caption} — ${text}` : text,
@@ -4860,6 +4877,10 @@ export class AtlasScene {
         el.insertAdjacentHTML("afterbegin", icon("cafeteria", 16));
       const detail = document.createElement("span");
       detail.textContent = caption;
+      if (type === "wc" && caption) {
+        el.classList.add("identified");
+        if (caption.includes("/")) el.classList.add("shared");
+      }
       el.append(detail);
     }
     if (options.campusName) {
@@ -4882,9 +4903,13 @@ export class AtlasScene {
       roomRadius,
       campusName: options.campusName ? text : null,
       roomNumber: options.roomNumber,
+      roomShape: options.roomShape,
       detailNumber: options.detailNumber,
       category: options.category,
       sign: options.sign?.type,
+      gender:
+        options.sign?.type === "wc" ? options.sign.caption.slice(3) : null,
+      floorId: options.floorId,
     });
     return el;
   }
@@ -5084,6 +5109,8 @@ export class AtlasScene {
       label.el.classList.toggle("selected", selected);
       if (label.sign) {
         label.el.classList.remove("sign-small");
+        if (label.gender)
+          label.el.lastElementChild.textContent = " · " + label.gender;
         label.signSize = null;
       }
       label.el.style.display = "block";
@@ -5153,6 +5180,7 @@ export class AtlasScene {
       previous.selectedId !== this.selectedId ||
       previous.category !== this.placeLabelCategory
     ) {
+      pairToiletSigns(this.roomLabels);
       this.labelOrder = {
         source: this.roomLabels,
         count: this.roomLabels.length,
@@ -5175,6 +5203,9 @@ export class AtlasScene {
             Number(Boolean(b.sportsTrigger)) -
               Number(Boolean(a.sportsTrigger)) ||
             (b.id === this.selectedId) - (a.id === this.selectedId) ||
+            // Fixed pair first. Nearby stair buttons have several safe
+            // placements above and below their anchor; route actions win.
+            Number(Boolean(b.neighbor)) - Number(Boolean(a.neighbor)) ||
             (b.kind === "stairs") - (a.kind === "stairs") ||
             (b.kind === "stair-action") - (a.kind === "stair-action") ||
             (b.kind === "building") - (a.kind === "building") ||
@@ -5189,7 +5220,9 @@ export class AtlasScene {
                   this.placeLabelCategory &&
                     a.category === this.placeLabelCategory,
                 ),
-              ),
+              ) ||
+            Number(Boolean(b.gender)) - Number(Boolean(a.gender)) ||
+            Number(Boolean(a.detailNumber)) - Number(Boolean(b.detailNumber)),
         ),
       };
     }
@@ -5226,6 +5259,7 @@ export class AtlasScene {
     const p = new THREE.Vector3();
     const forward = this.camera.getWorldDirection(new THREE.Vector3());
     const cameraToLabel = new THREE.Vector3();
+    const badgeRay = new THREE.Vector3();
     const orthographicScale = this.camera.isOrthographicCamera
       ? (this.camera.top - this.camera.bottom) / (this.camera.zoom * height)
       : null;
@@ -5326,22 +5360,6 @@ export class AtlasScene {
           label.inRoomFocus = false;
           continue;
         }
-        if (label.sign) {
-          const size = serviceSignSize(label.signSize, unitsPerPixel, selected);
-          if (size !== label.signSize) {
-            label.el.classList.toggle("sign-small", size === "small");
-            label.signSize = size;
-          }
-          if (
-            size === "hidden" ||
-            (showWings &&
-              !selected &&
-              this.placeLabelCategory !== label.category)
-          ) {
-            label.el.style.display = "none";
-            continue;
-          }
-        }
       }
       p.copy(label.position).project(this.camera);
       if (
@@ -5353,6 +5371,67 @@ export class AtlasScene {
       }
       let x = (p.x * 0.5 + 0.5) * width,
         y = (-p.y * 0.5 + 0.5) * height + (label.offsetY || 0);
+      if (label.sign) {
+        let size = serviceSignSize(label.signSize, unitsPerPixel, selected);
+        if (
+          size === "hidden" ||
+          (showWings &&
+            !label.gender &&
+            !selected &&
+            this.placeLabelCategory !== label.category)
+        ) {
+          label.signSize = "hidden";
+          label.el.style.display = "none";
+          continue;
+        }
+        if (label.neighbor && (!selected || unitsPerPixel < 0.235)) {
+          const other = cameraToLabel
+            .copy(label.neighbor.position)
+            .project(this.camera);
+          const dx = ((p.x - other.x) * width) / 2;
+          const dy = ((other.y - p.y) * height) / 2;
+          // Use the actual projection, including the tilt and rotation. As
+          // two signs approach, shorten both before hiding either one.
+          // A selected sign still shares the available space with its
+          // neighbour. Keep its outline and reserve room for that outline.
+          const pairedSelection =
+            selected || label.neighbor.id === this.selectedId;
+          const gap =
+            (label.signSize === "small" ? 9 : 4) + (pairedSelection ? 3 : 0);
+          if (
+            Math.abs(dx) <
+              (label.boxWidth + label.neighbor.boxWidth) / 2 + gap &&
+            Math.abs(dy) <
+              (label.boxHeight + label.neighbor.boxHeight) / 2 + gap
+          )
+            size = "small";
+          if (size === "small") {
+            const span = Math.max(
+              Math.abs(dx) / (pairedSelection ? 35 : 32),
+              Math.abs(dy) / (pairedSelection ? 39 : 36),
+            );
+            if (span > 0 && span < 1) {
+              // Keep the pair centred on the two doors. Each half remains
+              // on its own side, one half-badge from the common centre.
+              const shift = (1 / span - 1) / 2;
+              x += dx * shift;
+              y += dy * shift;
+            }
+          }
+        }
+        if (size !== label.signSize) {
+          label.el.classList.toggle("sign-small", size === "small");
+          if (label.gender) {
+            const caption = (size === "small" ? " " : " · ") + label.gender;
+            label.el.lastElementChild.textContent = caption;
+            label.el.setAttribute(
+              "aria-label",
+              "WC" + caption + " — " + label.el.title,
+            );
+          }
+          label.signSize = size;
+        }
+      }
       if (label.shortName || wingBadge) {
         x += label.nudgeX || 0;
         y += label.nudgeY || 0;
@@ -5377,7 +5456,9 @@ export class AtlasScene {
       const w =
         (label.signSize === "small"
           ? label.sign === "wc"
-            ? 42
+            ? label.gender?.length === 1
+              ? 28
+              : 42
             : 34
           : label.boxWidth ||
             (compact
@@ -5389,18 +5470,21 @@ export class AtlasScene {
         label.el.style.display = "none";
         continue;
       }
-      const h = (label.boxHeight || 24) + (tappableFloor ? 16 : 0);
+      const h =
+        (label.signSize === "small" && label.gender
+          ? 32
+          : label.boxHeight || 24) + (tappableFloor ? 16 : 0);
       const inset = h / 2 + 4;
       // Reintroduce a number only once it has enough space to stay legible.
       // This also prevents subpixel camera damping at screen edges from
       // repeatedly adding and removing a neighbour.
-      const returnGap = compact && label.el.style.display === "none" ? 5 : 0;
+      const returnGap = compact && label.el.style.display === "none" ? 1 : 0;
       // Each wing already reserves a transparent tap margin.
       const labelGapX =
         wingBadge || label.campusName
           ? 0
-          : compact
-            ? 7 + returnGap
+          : compact || label.gender
+            ? 3 + returnGap
             : roomLabel
               ? 4
               : routeLabel || stairName
@@ -5409,8 +5493,8 @@ export class AtlasScene {
       const labelGapY =
         wingBadge || label.campusName
           ? 0
-          : compact
-            ? 6 + returnGap
+          : compact || label.gender
+            ? 3 + returnGap
             : roomLabel || routeLabel || stairName
               ? 4
               : 10;
@@ -5534,6 +5618,53 @@ export class AtlasScene {
           label.el.style.display = "none";
           continue;
         }
+      }
+      if (
+        (compact || label.gender) &&
+        !routeNumber &&
+        label.roomRadius &&
+        (x <= w / 2 + returnGap ||
+          x >= width - w / 2 - returnGap ||
+          y <= inset + returnGap ||
+          y >= height - inset - returnGap ||
+          collides(x, y))
+      ) {
+        const fit = fitRoomBadge(
+          (p.x * 0.5 + 0.5) * width,
+          (-p.y * 0.5 + 0.5) * height,
+          w,
+          h,
+          label.roomRadius / unitsPerPixel - 2 * returnGap,
+          Math.abs(forward.y),
+          width,
+          height,
+          obstacles,
+          occupied,
+          labelGapX,
+          collides,
+          // Narrow classrooms have usable space beyond the inscribed
+          // circle. Permit a shift only if the centre is still in this room.
+          compact && label.roomShape && unitsPerPixel <= 0.125
+            ? (px, py) => {
+                const point = cameraToLabel
+                  .set((2 * px) / width - 1, 1 - (2 * py) / height, p.z)
+                  .unproject(this.camera);
+                const ray = this.camera.isOrthographicCamera
+                  ? forward
+                  : badgeRay.subVectors(point, this.camera.position);
+                if (Math.abs(ray.y) < 1e-6) return false;
+                point.addScaledVector(
+                  ray,
+                  (label.position.y - point.y) / ray.y,
+                );
+                return pointInLocationPolygon(
+                  [point.x, point.z],
+                  label.roomShape,
+                );
+              }
+            : null,
+        );
+        if (fit) [x, y] = fit;
       }
       let visible =
         p.z < 1 &&

@@ -59,3 +59,36 @@ export function toiletEvidence(plan) {
     physicalLevel: plan.level,
   };
 }
+
+// Separate doors on the original V78 floor plans, distinct from the photo
+// corrections above. Preserve both the source gender and the physical floor
+// mapping of the wing. For example, plan level 2 here means Г, floor 3.
+const signedPairs = new Map(
+  [
+    [0, "Г", "20w", "214"],
+    [1, "А", "67g", "6a9"],
+    [2, "Г", "a4l", "a4h"],
+  ].flatMap(([level, wing, ...doors]) =>
+    doors.map((key) => [
+      "v-78--floor-" + level + "--" + key,
+      { wing, floorId: "v-78-floor" + level },
+    ]),
+  ),
+);
+
+export function pairedToiletBuilding(room, floor) {
+  if (room?.kind !== "toilet" || !/^Туалет [МЖ]$/u.test(room.label))
+    return null;
+  const pair = signedPairs.get(room.roomId || room.id);
+  if (
+    !pair ||
+    (room.building && room.building !== pair.wing) ||
+    (floor?.campusId && floor.campusId !== "v-78") ||
+    (room.campusId && room.campusId !== "v-78")
+  )
+    return null;
+  return (floor?.id || room.floorId) === pair.floorId &&
+    (!room.floorId || room.floorId === pair.floorId)
+    ? pair.wing
+    : null;
+}

@@ -143,3 +143,24 @@ export const iMainStairReferences = [
     ],
   },
 ];
+
+// These two source doors face one another under the landing on И1. Keep
+// the passage distinct from routes that go up or down the staircase.
+export function iStairUnderpass({ floorId, nodes, points }) {
+  if (floorId !== "v-78-floor1" || !Array.isArray(nodes)) return -1;
+  const hall = "v-78:floor-1:6jc:door:64v";
+  const cyber = "v-78:floor-1:6jc:door:64x";
+  const start = nodes.findIndex(
+    (node, i) =>
+      (node?.id === hall && nodes[i + 1]?.id === cyber) ||
+      (node?.id === cyber && nodes[i + 1]?.id === hall),
+  );
+  if (start < 0 || nodes.length === points.length) return start;
+  // Rounded turns elsewhere can introduce extra vertices. Door thresholds
+  // are preserved, so match their coordinates instead of a stale index.
+  const at = (p, n) =>
+    p && n.position && p[0] === n.position[0] && p[1] === n.position[1];
+  return points.findIndex(
+    (p, i) => at(p, nodes[start]) && at(points[i + 1], nodes[start + 1]),
+  );
+}

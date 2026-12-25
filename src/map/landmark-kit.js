@@ -12,6 +12,7 @@ export function landmarkKit(name, baseY = 0) {
     light: [0xfff4dc, 0xffe6ae],
     blue: [0x526af4, 0x5979ff],
     glazing: [0x7197a9, 0xffd697],
+    glass: [0xffffff, 0x9fc8db],
     reflection: [0x3e6680, 0xb98451],
     lawn: [0x82b990, 0x466e66, 0xd3e4ed, 0x8195af],
     paving: [0xa8b5bd, 0x586982, 0xb9c7d1, 0x637993],
@@ -166,6 +167,12 @@ export function landmarkKit(name, baseY = 0) {
           ? new THREE.MeshBasicMaterial({ color, toneMapped: false })
           : new THREE.MeshStandardMaterial({ color, roughness: 0.87 });
       material.userData = { darkColor, winterLight, winterDark };
+      if (style === "glass") {
+        material.transparent = true;
+        material.opacity = 0.51;
+        material.depthWrite = false;
+        material.roughness = 0.38;
+      }
       const mesh = new THREE.InstancedMesh(geometry, material, items.length);
       mesh.name = name;
       items.forEach(

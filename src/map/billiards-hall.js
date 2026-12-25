@@ -1,20 +1,19 @@
-import { chair, localFrame, iron } from "./interior-furniture.js";
+import { chair, localFrame } from "./interior-furniture.js";
 
 const mahogany = 0x542e26,
   trim = 0x834c38,
   brass = 0xd7a552;
 
-// Turned trestles, leather pockets and green baize. The two tables in
-// the ИИТ gallery differ in length, foot count and the surrounding floor.
-function billiards({ box, round, shade }, small) {
-  const a = small ? 1.41 : 1.91,
-    b = small ? 0.773 : 1.009;
+// Turned trestles, leather pockets and green baize by the library.
+function billiards({ box, round, shade }) {
+  const a = 1.41,
+    b = 0.773;
   shade(0, 0, 2 * a + 0.32, 2 * b + 0.28);
   box(0, 0.675, 0, 2 * a - 0.162, 0.207, 2 * b - 0.15, mahogany);
   box(0, 0.785, 0, 2 * a - 0.104, 0.049, 2 * b - 0.103, 0x088879);
   for (const side of [-1, 1]) {
     const z = side * (b - 0.058);
-    for (const fraction of small ? [-1, 0, 1] : [-1, -1 / 3, 1 / 3, 1]) {
+    for (const fraction of [-1, 0, 1]) {
       const px = (a - 0.231) * fraction,
         pz = (b - 0.212) * side;
       round(px, 0.038, pz, 0.089, 0.06, brass);
@@ -63,20 +62,11 @@ function catalogue({ box, shade }) {
   }
 }
 
-export function billiardsHall(kit, upper) {
+export function billiardsHall(kit) {
   // A local frame follows the 17 degree offset of the gallery and the
   // main stairs. Leave space for the mapped approach to the stair portal.
   const hall = localFrame(kit, -51.637, 53.93543, 0.303);
-  if (!upper) {
-    billiards(localFrame(hall, -4.7, -6.68), false);
-    // The map cuts walls at waist height. Carry the screen on the
-    // marble wall panel visible behind the two machines.
-    hall.box(8.078, 1.42, -4.56, 0.177, 2.84, 2.21, 0xc0ad95);
-    hall.box(7.941, 2.38, -4.56, 0.102, 0.55, 0.985, iron);
-    hall.box(7.892, 2.38, -4.56, 0.011, 0.484, 0.915, 0x67b0c2);
-    return;
-  }
-  billiards(localFrame(hall, 5.38, 11.77, Math.PI / 2), true);
+  billiards(localFrame(hall, 5.38, 11.77, Math.PI / 2));
   catalogue(localFrame(hall, 5.31, 13.89));
   for (const side of [-1, 1])
     chair(hall, 5.38 + side * 2.186, 11.32, (side * Math.PI) / 2, 0x3f6180);

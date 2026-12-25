@@ -106,8 +106,9 @@ async function checkOrientation(page, engine, width, height) {
       x + ((side * span) / 2) * Math.cos((degree * Math.PI) / 180),
       y + dy + ((side * span) / 2) * Math.sin((degree * Math.PI) / 180),
     ]);
-  async function gesture(positions, steps = 6, cancel = false) {
+  async function gesture(positions, steps = 6, cancel = false, hold = 0) {
     await emit("down", positions(0));
+    if (hold) await page.waitForTimeout(hold);
     for (let i = 1; i <= steps; i++) {
       await emit("move", positions(i / steps));
       if (engine !== "chromium")
@@ -155,8 +156,20 @@ async function checkOrientation(page, engine, width, height) {
     ]);
     stable(a, false);
     stable(await post(), false);
+    const corner = await home(true);
+    const box = await label.boundingBox();
+    const tapLabel = () =>
+      page.touchscreen.tap(
+        Math.round(box.x + box.width / 2),
+        Math.round(box.y + box.height / 2),
+      );
+    await tapLabel();
+    await tapLabel();
+    const zoomed = await post();
+    stable(zoomed, false);
+    equal(zoomed.span / corner.span, 0.75, "double tap on А-6");
   }
-  // With the optional gesture off, repeated taps leave the camera alone.
+  // Two short taps always zoom. The optional switch affects only dragging.
   const at = [Math.round(x), Math.round(y)];
   const tapFree = () => page.touchscreen.tap(...at);
   const before = await home();
@@ -173,7 +186,12 @@ async function checkOrientation(page, engine, width, height) {
   await tapFree();
   const def = await post();
   stable(def, false);
-  equal(def.span, before.span, "double tap disabled");
+  equal(def.span / before.span, 0.75, "double tap by default");
+  await tapFree();
+  const pan = await gesture((t) => [[x + 2 * t, y + 70 * t]]);
+  stable(pan, false);
+  equal(pan.span, def.span, "drag zoom disabled");
+  assert.ok(Math.hypot(...pan.target.map((v, i) => v - def.target[i])) > 0.5);
   await tap("settings-open");
   await tap("quick-zoom-setting");
   await tap("settings-close");
@@ -188,6 +206,16 @@ async function checkOrientation(page, engine, width, height) {
     }
     let initial = await home();
     stable(initial, plan);
+    // Holding the very first touch and then moving is an ordinary pan,
+    // even after enabling double-tap-and-drag in the settings.
+    const held = await gesture((t) => [[x + 2 * t, y + 64 * t]], 6, false, 450);
+    stable(held, plan);
+    equal(held.span, initial.span, "holding one finger changed zoom");
+    assert.ok(
+      Math.hypot(...held.target.map((v, i) => v - initial.target[i])) > 0.5,
+      "holding one finger blocked panning",
+    );
+    initial = await home();
     await tapFree();
     await tapFree();
     const double = await post();
@@ -289,7 +317,7 @@ export async function checkTouchNavigation(browser, engine, url) {
         "PASS",
         engine,
         width + "x" + height,
-        "touch: 2D and 3D, label drag, zoom options, cancel, rotation, tilt, page scale",
+        "touch: 2D and 3D, label drag, long press and pan, zoom options, cancel, rotation, tilt, page scale",
       );
     } finally {
       await page.close();

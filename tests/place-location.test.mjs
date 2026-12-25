@@ -286,9 +286,10 @@ test("the generated hints match the current archived graph, catalog, manifest an
   );
   assert.deepEqual(counts, [47, 12, 21]);
   assert.equal(Object.keys(data.hints).length, 80);
-  assert.equal(missing.length, 61);
+  assert.equal(missing.length, 60);
+  assert.ok(!missing.some((room) => room.id === "v-78--floor-1--6ap"));
   const v78Gaps = missing.filter((room) => room.campusId === "v-78");
-  assert.equal(v78Gaps.length, 57);
+  assert.equal(v78Gaps.length, 56);
   assert.equal(data.hints["v-86--floor-0--hg"].label, "Л-001");
   for (const [id, hint] of Object.entries(data.hints)) {
     assert.ok(hint.distanceMeters <= 25);

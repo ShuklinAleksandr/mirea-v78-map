@@ -87,7 +87,7 @@ export function adjacentDoor(graph, floor, route, step, maxDistance = 4.75) {
 function groupWalks(route, graph, steps) {
   const edges = new Map();
   for (const edge of route.edges || []) {
-    if (edge.kind !== "corridor" || !edge.eligible) continue;
+    if (!edge.eligible || !["corridor", "door"].includes(edge.kind)) continue;
     edges.set(edge.from + "|" + edge.to, edge);
     if (edge.bidirectional) edges.set(edge.to + "|" + edge.from, edge);
   }
@@ -109,10 +109,17 @@ function groupWalks(route, graph, steps) {
         a.areaId !== b.areaId ||
         a.building !== b.building ||
         graph.rooms[a.areaId] ||
-        !edges.has(a.id + "|" + b.id)
+        edges.get(a.id + "|" + b.id)?.kind !== "corridor"
       )
         continue;
-      straight.push({ start, end: distance });
+      // The A gallery turns slightly deeper into the hall to clear the
+      // benches. Count that inset only on the actual door crossing that
+      // leads into this edge, never across a junction or a corridor leg.
+      const inset =
+        a.hallInset && edges.get(nodes[i - 2]?.id + "|" + a.id)?.kind === "door"
+          ? a.hallInset
+          : 0;
+      straight.push({ start: start - inset, end: distance });
     }
     return straight;
   });

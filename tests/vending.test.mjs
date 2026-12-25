@@ -99,7 +99,7 @@ test("Food references without a measured location can only open a general area",
     const { areas } = foodGuide(id, opts);
     assert.deepEqual(
       areas.map((a) => a.level),
-      [1, 2],
+      id === "v-78" ? [1, 2, 1] : [1, 2],
     );
     for (const area of areas) {
       assert.equal(area.id, undefined);

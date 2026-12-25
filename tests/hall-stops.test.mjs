@@ -59,11 +59,15 @@ test("В-78 keeps the cafeteria name, recognises its sign and locates only the p
   }
   for (const query of ["Unifood", "Юнифуд", "Унифуд"]) {
     const r = findPlaces(all, { query });
-    assert.deepEqual(
-      r.map((p) => p.id),
-      ["v-78--floor-2--9y7"],
+    assert.deepEqual(r.map((p) => p.id).sort(), [
+      "v-78--floor-1--6ap",
+      "v-78--floor-2--9y7",
+      "v-78-unifood-i",
+    ]);
+    assert.equal(
+      r.find((p) => p.id === "v-78--floor-2--9y7").label,
+      "Столовая",
     );
-    assert.equal(r[0].label, "Столовая");
   }
   assert.ok(!findPlaces(all, { category: "cafeteria" }).includes(hallAtms));
   assert.deepEqual(findPlaces(records, { query: "банкомат" }), []);

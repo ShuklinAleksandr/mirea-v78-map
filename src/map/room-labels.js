@@ -40,6 +40,107 @@ export function serviceSignSize(previous, scale, selected = false) {
   return scale < (previous === "full" ? 0.102 : 0.088) ? "full" : "small";
 }
 
+// Keep separate doors independently selectable. Only pair nearest opposite
+// signs from the same floor; an unmarked WC must never acquire a gender.
+export function pairToiletSigns(labels) {
+  const signs = labels.filter((l) => l.gender === "М" || l.gender === "Ж");
+  for (const sign of signs) {
+    let best = 8 * 8;
+    sign.neighbor = null;
+    for (const other of signs) {
+      if (sign.gender === other.gender || sign.floorId !== other.floorId)
+        continue;
+      const d = sign.position.distanceToSquared(other.position);
+      if (d < best) {
+        sign.neighbor = other;
+        best = d;
+      }
+    }
+  }
+  for (const sign of signs)
+    if (sign.neighbor?.neighbor !== sign) sign.neighbor = null;
+}
+
+// Move a badge only as far as the nearest free edge of its blocker. Bound
+// the centre by the inscribed circle at the anchor or, for elongated rooms
+// at close zoom, check the actual outline. Always start at the same anchor.
+export function fitRoomBadge(
+  x,
+  y,
+  w,
+  h,
+  radius,
+  pitch,
+  width,
+  height,
+  obstacles,
+  occupied,
+  gap,
+  collides,
+  insideRoom,
+) {
+  const rx = Math.min(42, radius * 0.9),
+    ry = Math.min(36, radius * 0.9 * pitch);
+  if (rx < 1 || ry < 1) return null;
+  const left = w / 2 + 2,
+    top = h / 2 + 5;
+  const cx = Math.max(left, Math.min(width - left, x));
+  const cy = Math.max(top, Math.min(height - top, y));
+  let best = null,
+    distance = Infinity;
+  const tryPoint = (px, py) => {
+    if (px < left || px > width - left || py < top || py > height - top) return;
+    const dx = px - x,
+      dy = py - y,
+      d = dx * dx + dy * dy;
+    if (
+      d >= distance ||
+      Math.abs(dx) > 42 ||
+      Math.abs(dy) > 36 ||
+      collides(px, py)
+    )
+      return;
+    if ((dx / rx) ** 2 + (dy / ry) ** 2 > 1 && !insideRoom?.(px, py)) return;
+    best = [px, py];
+    distance = d;
+  };
+  if (cx !== x || cy !== y) tryPoint(cx, cy);
+  if (best) return best;
+  let leftEdge = -Infinity,
+    rightEdge = Infinity,
+    above = -Infinity,
+    below = Infinity;
+  const tryEdges = (bx, by, dx, dy) => {
+    if (Math.abs(cx - bx) > dx || Math.abs(cy - by) > dy) return;
+    tryPoint(bx - dx, cy);
+    tryPoint(bx + dx, cy);
+    tryPoint(cx, by - dy);
+    tryPoint(cx, by + dy);
+    leftEdge = Math.max(leftEdge, bx - dx);
+    rightEdge = Math.min(rightEdge, bx + dx);
+    above = Math.max(above, by - dy);
+    below = Math.min(below, by + dy);
+  };
+  for (const r of obstacles)
+    tryEdges(
+      r.x + r.w / 2,
+      r.y + r.h / 2,
+      (w + r.w) / 2 + 2,
+      (h + r.h) / 2 + 2,
+    );
+  for (const r of occupied)
+    tryEdges(r.x, r.y, (w + r.w) / 2 + gap + 1, (h + r.h) / 2 + gap + 1);
+  // Neighbours on opposite sides can block all four straight shifts but
+  // leave a corner free. Check at most four more points, even in a crowd.
+  if (!best && leftEdge !== -Infinity) {
+    tryPoint(leftEdge, above);
+    tryPoint(leftEdge, below);
+    tryPoint(rightEdge, above);
+    tryPoint(rightEdge, below);
+  }
+  return best;
+}
+
 export function roomLabelAnchor(center, polygon, triangles) {
   if (pointInLocationPolygon(center, polygon)) {
     let clearance = Infinity;
@@ -110,7 +211,7 @@ export function detailLabelVisibleAtScale(
     kind === "stairs"
       ? [0.14, 0.18]
       : kind === "detail-number"
-        ? [0.048, 0.058]
+        ? [0.105, 0.125]
         : kind === "room-number"
           ? [0.27, 0.31]
           : [0.32, 0.4];
@@ -131,10 +232,10 @@ export function roomNumberFocus(width, height, panel) {
 }
 
 export function roomNumberInFocus(previouslyVisible, scale, x, y, focus) {
-  if (scale <= 0.12) return true;
+  if (scale <= 0.18) return true;
   // Reveal more of the map continuously with zoom, with a small buffer for
   // labels already on screen so tiny pan changes do not switch them on/off.
-  const zoom = Math.min(1, (scale - 0.12) / 0.12);
+  const zoom = Math.min(1, (scale - 0.18) / 0.06);
   const margin = previouslyVisible ? 20 : 0;
   const fraction = 0.52 - 0.15 * zoom;
   return (

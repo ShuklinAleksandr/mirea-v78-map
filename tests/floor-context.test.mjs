@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   resolveFloorContext,
+  resolveCameraFloorContext,
   resolveGpsFloorContext,
   resolveRouteFloorContext,
 } from "../src/data/floor-context.js";
@@ -34,6 +35,51 @@ const floors = Array.from({ length: 5 }, (_, i) =>
   ),
 );
 const floor2 = floors[2];
+
+test("camera follows A2, four wings, their courtyards and both halves of each link without changing location ownership", () => {
+  const before = JSON.stringify(floor2);
+  const area = (id) =>
+    floor2.polygons.find((p) => p.id === "v-78-floor2-area-" + id);
+  for (const n of [6, 24, 29, 56]) {
+    const point = area(n).center;
+    assert.deepEqual(resolveCameraFloorContext(floor2, point), {
+      building: "А",
+      physicalLevel: 2,
+    });
+    assert.equal(resolveFloorContext(floor2, point), null);
+  }
+  for (const [wing, id, entrance, courtyard] of [
+    ["Г", 27, 221, [-9, -46]],
+    ["В", 41, 151, [106, -47]],
+    ["Б", 63, 103, [176, -21]],
+    ["Д", 35, 294, [246, -5]],
+  ]) {
+    const expected = { building: wing, physicalLevel: 3 };
+    for (const pt of [area(entrance).center, courtyard])
+      assert.deepEqual(resolveCameraFloorContext(floor2, pt), expected);
+    const sorted = area(id)
+      .points.slice()
+      .sort((a, b) => a[1] - b[1]);
+    const result = [];
+    for (let i = 1; i < 100; i++) {
+      const t = i / 100;
+      const p = [0, 1].map(
+        (k) =>
+          ((sorted[0][k] + sorted[1][k]) * t +
+            (sorted[2][k] + sorted[3][k]) * (1 - t)) /
+          2,
+      );
+      result.push(resolveCameraFloorContext(floor2, p)?.building);
+    }
+    assert.deepEqual(
+      result.filter((b, i) => !i || b !== result[i - 1]),
+      ["А", wing],
+    );
+    assert.equal(resolveFloorContext(floor2, courtyard), null);
+  }
+  assert.equal(resolveCameraFloorContext(floor2, [0, 1000]), null);
+  assert.equal(JSON.stringify(floor2), before);
+});
 
 test("one source plan resolves A2 and G3 without guessing from its internal level", () => {
   const before = JSON.stringify(floor2);

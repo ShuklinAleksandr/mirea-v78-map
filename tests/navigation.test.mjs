@@ -13,6 +13,7 @@ import {
 } from "../src/data/wayfinding-labels.js";
 import { entryForPart } from "../src/data/numbered-rooms.js";
 import { withG309Room, withG309Search } from "../src/data/g309.js";
+import { withFirstFloorPassages } from "../src/data/v78-first-floor.js";
 import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
 import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import {
@@ -55,6 +56,7 @@ import {
 } from "../src/ui/map-viewport.js";
 import { isNextInterface } from "../src/ui/variant.js";
 import {
+  resolveCameraFloorContext,
   resolveFloorContext,
   resolveGpsFloorContext,
   resolveRouteFloorContext,
@@ -291,6 +293,7 @@ function harness({
     resolveSavedMapPlace,
     isNextInterface,
     resolveFloorContext,
+    resolveCameraFloorContext,
     resolveGpsFloorContext,
     resolveRouteFloorContext,
     mainEntranceFraming,
@@ -346,6 +349,7 @@ function harness({
     physicalLabel,
     geometryEvidence,
     withG309Room,
+    withFirstFloorPassages,
     withG309Search,
     withPirogovskayaPlan,
     withSportsPassageFloors,
@@ -1379,18 +1383,17 @@ test("close camera context moves from A2 to G3 in the same frame without changin
     h.calls.some(([kind]) => kind === "floor"),
     false,
   );
-  const confirmed = h.state.floorContext;
   const shared = floor.polygons.find(
     (polygon) => polygon.id === "v-78-floor2-area-29",
   );
   assert.equal(resolveFloorContext(floor, shared.center), null);
   h.cameraContext(shared.center);
   assert.equal(
-    h.state.floorContext,
-    confirmed,
-    "ambiguous corridor retains the last clear G3 context",
+    h.state.floorContext.building,
+    "А",
+    "the main corridor belongs to A in camera mode",
   );
-  assert.match(h.$("#next-floor-open").innerHTML, /Уровень плана 2/);
+  assert.match(h.$("#next-floor-open").innerHTML, /А · 2/);
   assert.doesNotMatch(h.$("#next-floor-open").innerHTML, /Г · 3/);
   h.cameraContext(h.room("Г-310").center);
   assert.match(h.$("#next-floor-open").innerHTML, /Г · 3/);
@@ -1398,6 +1401,18 @@ test("close camera context moves from A2 to G3 in the same frame without changin
   assert.match(h.$("#next-floor-open").innerHTML, /Уровень плана 2/);
   h.cameraContext(h.room("А-203").center);
   assert.match(h.$("#next-floor-open").innerHTML, /А · 2/);
+  h.state.selected = h.room("Г-310");
+  h.cameraContext([-9, -46]);
+  assert.match(h.$("#next-floor-open").innerHTML, /Г · 3/);
+  h.cameraContext([166.64, 22.62]);
+  assert.match(h.$("#next-floor-open").innerHTML, /А · 2/);
+  h.cameraContext([166.93, -1.59]);
+  assert.match(h.$("#next-floor-open").innerHTML, /Б · 3/);
+  h.cameraContext([33, 199]);
+  assert.doesNotMatch(h.$("#next-floor-open").innerHTML, /[АГБ] ·/);
+  assert.doesNotMatch(h.$("#focus-floor-status").innerHTML, /корпус [АГБ]/i);
+  assert.match(h.$("#caption-title").textContent, /Все корпуса/);
+  assert.equal(h.state.selected.label, "Г-310");
   assert.equal(JSON.stringify(h.state.floorData), source);
 });
 

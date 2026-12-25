@@ -21,6 +21,8 @@ import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
 import { withG309Access } from "./g309.js";
+import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
+import { hallWalkingNodes, withHallClearance } from "./v78-hall-clearance.js";
 import { withLectureAccess } from "./lecture-entrances.js";
 import { v86Observation } from "./vernadsky86-places.js";
 
@@ -42,15 +44,17 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
   horizontalMetres / 1.1 + transitions * 30;
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-function classroomAccess(graph) {
-  return withG309Access(withLectureAccess(graph));
+export function withCampusAccess(graph) {
+  return withHallClearance(
+    withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+  );
 }
 
 /** Apply entrance observations to a copy, keeping the archived graph intact. */
 export function loadRouting(campusId) {
   if (!/^(v-78|v-86|s-20|mp-1)$/.test(campusId))
     return Promise.reject(new Error("Неизвестная площадка"));
-  return getJSON(`/data/routing/${campusId}.json`).then(classroomAccess);
+  return getJSON(`/data/routing/${campusId}.json`).then(withCampusAccess);
 }
 
 function rootOf(components, i) {
@@ -388,7 +392,7 @@ function endpointAnchors(graph, value, otherId) {
  */
 export function findRoute(graph, fromRoom, toRoom, options = {}) {
   graph = withSportsComplexGraph(
-    withLibraryPassageGraph(classroomAccess(graph)),
+    withLibraryPassageGraph(withCampusAccess(graph)),
   );
   if (
     (fromRoom?.campusId && fromRoom.campusId !== graph.campusId) ||
@@ -664,6 +668,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       };
     }
   }
+  routeNodes = hallWalkingNodes(graph, routeNodes);
   routeNodes = sportsWalkingNodes(
     graph,
     routeNodes,

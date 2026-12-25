@@ -480,18 +480,51 @@ async function checkFood(browser, url, axePath, accessibility) {
   await checkCyberVending(browser, url, axePath, accessibility);
   await checkMedicalRoute(browser, url, axePath, accessibility);
   await checkLowerHall(browser, url, axePath, accessibility);
+  // The confirmed cafe now has a route endpoint. Its precise alias should
+  // open the card, while a wider area query still offers the hall preview.
+  await visit(
+    browser,
+    url,
+    campusView("v-78"),
+    [412, 915],
+    axePath,
+    async (page, press) => {
+      await press("#sheet-toggle");
+      await page.fill("#search", "кафе у Киберзоны");
+      const option = '#results [role="option"][data-id="v-78-unifood-i"]';
+      await page.waitForSelector(option);
+      assert.equal(await page.locator('#results [role="option"]').count(), 1);
+      await press(option);
+      await page.waitForSelector("#room-to");
+      assert.deepEqual(
+        await page.evaluate(() => [
+          window.__atlas.state.floor.level,
+          window.__atlas.state.selected?.id,
+        ]),
+        [1, "v-78-unifood-i"],
+      );
+      assert.equal(
+        await page.innerText("#room-card h2"),
+        "Unifood в корпусе И",
+      );
+      await press("#room-to");
+      await page.waitForSelector("#route-from");
+      assert.equal(await page.inputValue("#route-to"), "Unifood в корпусе И");
+    },
+  );
   for (const [campus, query, level, total = 1, selected = 1] of [
     ["mp-1", "столовая", 2, 2, 2],
-    ["v-78", "юнифуд", 1, 2],
-    ["v-78", "Unifood", 2, 2, 2],
+    ["v-78", "юнифуд", 1, 3],
+    ["v-78", "Unifood", 2, 3, 2],
+    ["v-78", "унифуд", 1, 3, 3],
     ["v-86", "банкомат", 1],
     ["s-20", "зона отдыха", 4],
     ["s-20", "Студсоюз", 4],
     ["s-20", "Профсоюз", 4],
     ["v-86", "Студсоюз", 1],
-    ["v-78", "кафе у Киберзоны", 1],
+    ["v-78", "кафе рядом с Киберзоной", 1],
     ["v-78", "настольный теннис", 1],
-    ["v-78", "бильярд", 2, 2, 2],
+    ["v-78", "бильярд", 2],
     ["v-78", "библиотека", 1, 2],
     ["v-78", "читальный зал", 2],
     ["mp-1", "гардероб", 1],
@@ -507,14 +540,22 @@ async function checkFood(browser, url, axePath, accessibility) {
         await page.fill("#search", query);
         await page.waitForSelector(".guide-area");
         assert.equal(await page.locator(".guide-area").count(), total);
-        if (query === "юнифуд" || query === "Unifood") {
+        if (["юнифуд", "унифуд", "Unifood"].includes(query)) {
           const precise = page.locator('#results [role="option"]');
-          assert.equal(await precise.count(), 1);
-          assert.equal(
-            await precise.getAttribute("data-id"),
-            "v-78--floor-2--9y7",
+          assert.deepEqual(
+            (
+              await precise.evaluateAll((nodes) =>
+                nodes.map((node) => node.dataset.id),
+              )
+            ).sort(),
+            ["v-78--floor-1--6ap", "v-78--floor-2--9y7", "v-78-unifood-i"],
           );
-          assert.match(await precise.innerText(), /Столовая/);
+          assert.match(
+            await page
+              .locator('#results [data-id="v-78--floor-2--9y7"]')
+              .innerText(),
+            /Столовая/,
+          );
         }
         await press(".guide-area:nth-of-type(" + selected + ")");
         await page.waitForFunction(

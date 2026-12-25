@@ -6,8 +6,18 @@ import {
   stairBuffets,
 } from "./v78-cafeteria.js";
 import { cashMachines } from "./v78-atms.js";
-import { buffetCounter, diningTable } from "./dining-furniture.js";
+import {
+  buffetCounter,
+  diningTable,
+  roundCafeTable,
+} from "./dining-furniture.js";
 import { cyberVending } from "../data/vending.js";
+import {
+  corridorFixtures,
+  counterA,
+  counterI,
+  tablesA,
+} from "../data/v78-hall-layout.js";
 import { vendingMachine } from "./vending-machine.js";
 import { billiardsHall } from "./billiards-hall.js";
 import { random } from "./surface-noise.js";
@@ -31,6 +41,47 @@ function sofa(kit, x, z, angle, tint) {
     box(i * 0.661, 0.401, -0.057, 0.636, 0.205, 0.664, tint);
   for (const side of [-1, 1])
     box(side * 1.066, 0.422, 0, 0.158, 0.542, 0.842, tint);
+}
+
+// Two graphite bases and three seat slats, pooled with the other fixtures.
+function corridorBench(kit, { x, z, turn, width }) {
+  const seat = localFrame(kit, x, z, turn);
+  seat.shade(0, 0, width, 0.48);
+  for (const side of [-1, 1])
+    seat.box(side * (width / 2 - 0.27), 0.191, 0, 0.094, 0.382, 0.384, ink);
+  for (let i = -1; i <= 1; i++)
+    seat.box(0, 0.424, i * 0.153, width, 0.086, 0.138, i ? 0xb47c50 : 0xc28b5b);
+}
+
+// Fixed glass side sections of a doorway, with a waist rail and kick plate.
+// Both faces are visible from the corridor. No leaf, lintel or threshold.
+function sidelight(kit, { x, z, turn, width, depth }) {
+  const { box, beam } = localFrame(kit, x, z, turn);
+  const height = 1.48,
+    jamb = 0.062,
+    pane = width - 2 * jamb;
+  const frame = 0x455b6b,
+    silver = 0xa2b4c1;
+  for (const side of [-1, 1]) {
+    box((side * (width - jamb)) / 2, height / 2, 0, jamb, height, depth, frame);
+    box(0, 0.081, side * 0.043, pane, 0.105, 0.013, silver);
+    box(0, 0.638, side * 0.05, pane, 0.014, 0.01, silver);
+    for (const [u, h] of [
+      [-0.18, 0.21],
+      [-0.08, 0.16],
+    ])
+      beam(
+        [u, 0.945, side * 0.027],
+        [u + h, 0.945 + h, side * 0.027],
+        0.011,
+        0xd8f3fa,
+      );
+  }
+  box(0, 0.079, 0, pane, 0.158, 0.081, frame);
+  box(0, 0.62, 0, pane, 0.072, depth, frame);
+  box(0, height - 0.036, 0, pane, 0.072, depth, frame);
+  box(0, height + 0.005, 0, width, 0.012, depth, silver);
+  box(0, 0.783, 0, pane, 1.25, 0.032, 0x92d6ec, 0, "glass");
 }
 
 function sakura({ round, blossom, shade, beam }) {
@@ -203,13 +254,32 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
         });
     }
     if (areas.has("v-78--floor-1--6ap")) {
-      const room = localFrame(kit, 60.17, -6.72, -0.303);
-      buffetCounter(room, 0.52, -2.116, 0, 1.754);
-      diningTable(room, -1.138, 0.893, { turn: Math.PI / 2 });
+      // From the corner at the passage to the side wall. Keep the rear door clear.
+      if (areas.has("v-78-floor1-area-181")) {
+        buffetCounter(
+          kit,
+          counterA.x,
+          counterA.z,
+          counterA.turn,
+          counterA.width,
+        );
+        // Parallel to the wall, clear of the diagonal path across the hall.
+        for (const [x, z] of tablesA) roundCafeTable(kit, x, z, -0.1);
+      } else {
+        // A standalone room cutaway must not extend past its missing hall.
+        const room = localFrame(kit, 60.17, -6.72, -0.303);
+        buffetCounter(room, 0.36, -0.46, -Math.PI / 2, 3.13);
+      }
     }
     if (areas.has(cyberVending.approach.area)) {
       tile([cyberVending.approach.area], { tint: 0xe7dcca, repeat: 3.64 });
-      billiardsHall(kit, false);
+      // Keep a staff aisle along the stair wall, entered from the stair end.
+      const hall = localFrame(kit, -51.637, 53.93543, 0.303);
+      buffetCounter(kit, counterI.x, counterI.z, counterI.turn, counterI.width);
+      // Panel and screen behind the vending machines.
+      hall.box(8.078, 1.42, -4.56, 0.177, 2.84, 2.21, 0xc0ad95);
+      hall.box(7.941, 2.38, -4.56, 0.102, 0.55, 0.985, iron);
+      hall.box(7.892, 2.38, -4.56, 0.011, 0.484, 0.915, 0x67b0c2);
       vendingMachine(kit, cyberVending, { snack: 0x8c939b, coffee: 0x413b3f });
     }
     if (areas.has("v-78--floor-1--6h2")) {
@@ -233,6 +303,11 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     if (areas.has("v-78-floor1-area-440")) gallery(kit);
   }
   if (floor.id !== "v-78-floor2") return;
+  for (const item of corridorFixtures(floor)) {
+    if (!areas.has(item.areaId)) continue;
+    if (item.kind === "bench") corridorBench(kit, item);
+    else sidelight(kit, item);
+  }
   if (floor.stairBuffets) stairBuffets(kit, floor.stairBuffets);
   if (areas.has("v-78--floor-2--a0j")) {
     const room = localFrame(kit, 183.51, 10.44743, -0.35);
@@ -258,7 +333,7 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
       repeat: 1.18,
       parquet: true,
     });
-    billiardsHall(kit, true);
+    billiardsHall(kit);
   }
   if (areas.has("v-78--floor-2--9yc")) wardrobe(kit);
 }

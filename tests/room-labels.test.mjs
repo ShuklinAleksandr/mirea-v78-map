@@ -12,6 +12,8 @@ import {
   isDisplayPassage,
   serviceSign,
   serviceSignSize,
+  pairToiletSigns,
+  fitRoomBadge,
   roomFocusBounds,
 } from "../src/map/room-labels.js";
 import { createStaircase, getMapStairMarkers } from "../src/map/stairs.js";
@@ -329,13 +331,110 @@ test("detail scale hysteresis keeps room and stair names stable around zoom thre
   assert.equal(detailLabelVisibleAtScale(true, 0.31, "room-number"), false);
   assert.equal(detailLabelVisibleAtScale(false, 0.04, "detail-number"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.05, "detail-number"), true);
-  assert.equal(detailLabelVisibleAtScale(false, 0.05, "detail-number"), false);
-  assert.equal(detailLabelVisibleAtScale(true, 0.06, "detail-number"), false);
+  assert.equal(detailLabelVisibleAtScale(false, 0.1, "detail-number"), true);
+  assert.equal(detailLabelVisibleAtScale(true, 0.12, "detail-number"), true);
+  assert.equal(detailLabelVisibleAtScale(false, 0.12, "detail-number"), false);
+  assert.equal(detailLabelVisibleAtScale(true, 0.13, "detail-number"), false);
   assert.equal(detailLabelVisibleAtScale(undefined, 0.14, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.17, "stairs"), true);
   assert.equal(detailLabelVisibleAtScale(true, 0.18, "stairs"), false);
   assert.equal(detailLabelVisibleAtScale(false, 0.17, "stairs"), false);
   assert.equal(detailLabelVisibleAtScale(false, 0.13, "stairs"), true);
+});
+
+test("only adjacent, individually marked WC doors on the same level form a visual pair", () => {
+  const wc = (gender, x, floorId = 2) => ({
+    gender,
+    position: new THREE.Vector3(x, 0, 0),
+    floorId,
+  });
+  const [m, f, ...others] = [
+    wc("М", 0),
+    wc("Ж", 5.2),
+    wc("М/Ж", 2),
+    wc("", 3),
+    wc("Ж", 0.1, 1),
+    wc("М", 18),
+    wc("М", -1),
+  ];
+  pairToiletSigns([m, f, ...others]);
+  assert.equal(m.neighbor, f);
+  assert.equal(f.neighbor, m);
+  for (const sign of others) assert.ok(!sign.neighbor);
+});
+
+test("move a crowded room number inside the room, never through a wall", () => {
+  const fit = (radius, pitch = 1) =>
+    fitRoomBadge(
+      154,
+      200,
+      40,
+      24,
+      radius,
+      pitch,
+      390,
+      844,
+      [],
+      [{ x: 118, y: 200, w: 40, h: 24 }],
+      3,
+      (x, y) => Math.abs(x - 118) < 43 && Math.abs(y - 200) < 27,
+    );
+  assert.deepEqual(fit(20), [162, 200]);
+  assert.equal(fit(7), null);
+});
+
+test("offset a label into a free corner between two diagonal neighbours", () => {
+  const neighbours = [
+    { x: 253, y: 174, w: 67, h: 24 },
+    { x: 142, y: 217, w: 69, h: 24 },
+  ];
+  const blocked = (x, y) =>
+    neighbours.some(
+      (r) => Math.abs(x - r.x) < (69 + r.w) / 2 + 4 && Math.abs(y - r.y) < 28,
+    );
+  const result = fitRoomBadge(
+    200,
+    200,
+    69,
+    24,
+    41,
+    0.9,
+    390,
+    844,
+    [],
+    neighbours,
+    4,
+    blocked,
+  );
+  assert.deepEqual(result, [216, 203]);
+  assert.equal(blocked(...result), false);
+});
+
+test("use the long side of a narrow room only when the outline permits it", () => {
+  const fit = (inside) =>
+    fitRoomBadge(
+      200,
+      200,
+      60,
+      24,
+      7,
+      1,
+      390,
+      844,
+      [],
+      [{ x: 200, y: 200, w: 60, h: 24 }],
+      3,
+      (x, y) => Math.abs(x - 200) < 63 && Math.abs(y - 200) < 27,
+      inside,
+    );
+  assert.equal(
+    fit(() => false),
+    null,
+  );
+  assert.deepEqual(
+    fit((x, y) => x === 200 && y > 200),
+    [200, 228],
+  );
 });
 
 function labelHarness(plan, width = 390, height = 844) {
@@ -643,12 +742,16 @@ test("small camera adjustments at the edge and next to a label do not flash room
   view.roomLabels = [fixed, nearby, atEdge];
   for (const [gap, expected] of [
     [15, "block"],
-    [-1, "none"],
-    [1, "none"],
-    [-1, "none"],
-    [4, "none"],
+    [-1, "block"],
+    [1, "block"],
+    [-1, "block"],
+    [4, "block"],
     [7, "block"],
     [1, "block"],
+    [-22, "none"],
+    [-20, "none"],
+    [-22, "none"],
+    [-14, "block"],
   ]) {
     nearby.position.x = (47 + gap) * 0.1;
     atEdge.position.x = (20 + gap - 195) * 0.1;
@@ -656,6 +759,11 @@ test("small camera adjustments at the edge and next to a label do not flash room
     assert.equal(fixed.el.style.display, "block");
     assert.equal(nearby.el.style.display, expected);
     assert.equal(atEdge.el.style.display, expected);
+    if (expected === "block") {
+      assert.ok(nearby.screenX - fixed.screenX >= 43);
+      assert.ok(atEdge.screenX > 20);
+      assert.ok(Math.abs(atEdge.screenX - (20 + gap)) < 20);
+    }
   }
 });
 

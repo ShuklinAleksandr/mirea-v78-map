@@ -404,7 +404,7 @@ test("new local stair footprints fit known source areas without changing toilets
   assert.match(right.note, /Длина модели уменьшена/);
 });
 
-test("lower views render ascending solid flights, walls, receiving platforms and a floor rather than a point symbol", () => {
+test("lower views keep the flights and landings with an open left side and the original right enclosure", () => {
   const floor = readFloor(1);
   for (const layout of libraryStairLayoutsForFloor(floor)) {
     const marker = getMapStairMarkers(floor).find(
@@ -418,17 +418,20 @@ test("lower views render ascending solid flights, walls, receiving platforms and
       const platforms = group.children.find((mesh) =>
         mesh.name.endsWith(" · landing"),
       );
-      assert.ok(enclosure && platforms);
-      enclosure.geometry.computeBoundingBox();
+      assert.ok(platforms);
       platforms.geometry.computeBoundingBox();
-      assert.ok(enclosure.geometry.boundingBox.max.y > 3.5);
+      if (layout.id.endsWith("-library")) {
+        assert.equal(enclosure, undefined);
+        assert.deepEqual(layout.enclosureWalls, []);
+        assert.equal(layout.flights.length, 2);
+        assert.deepEqual(layout.landings[0].railEdges, [1, 2, 3]);
+      } else {
+        enclosure.geometry.computeBoundingBox();
+        assert.ok(enclosure.geometry.boundingBox.max.y > 3.5);
+        assert.deepEqual(layout.enclosureWalls[0].to, [0.46, 0.04]);
+      }
       assert.ok(platforms.geometry.boundingBox.min.y < 0.05);
       assert.ok(platforms.geometry.boundingBox.max.y > 3.5);
-      assert.deepEqual(
-        layout.enclosureWalls[0].to,
-        [0.46, 0.04],
-        "entrance into the lower landing remains open",
-      );
       assert.equal(
         layout.landings.find(
           (item) => item.role === "shaft-bottom-display-only",

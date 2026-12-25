@@ -72,14 +72,13 @@ export async function checkWebWayfinding(browser, engine, url) {
   try {
     await prepareDeniedLocation(page);
     await go();
-    // At some zooms only WC is visible. Check the expanded text of every
-    // variant too, regardless of which one is selected or currently on screen.
+    // Both stacked and full-size WC signs keep the gender in their name.
     const signs = await page
       .locator(".map-label.service-sign.wc")
       .evaluateAll((nodes) =>
         nodes.map((el) => [el.textContent, el.getAttribute("aria-label")]),
       );
-    assert.ok(signs.some(([text]) => text === "WC · М/Ж"));
+    assert.ok(signs.some(([text]) => /^WC (?:· )?М\/Ж$/u.test(text)));
     for (const [text, name] of signs) {
       assert.ok(name?.startsWith(text), `Visible ${text}, accessible ${name}`);
       assert.match(name, /Туалет/u);

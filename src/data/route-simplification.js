@@ -5,6 +5,7 @@ import { getStairDisplayCutouts, getStairFootprints } from "../map/stairs.js";
 import { getObservedFloorView } from "../map/hall-adjacency.js";
 import { getStairPartitionView } from "../map/stair-partitions.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
+import { interiorClearances } from "./v78-hall-layout.js";
 
 const floorGeometry = new WeakMap();
 const walkable = new Set([
@@ -34,6 +35,7 @@ function prepareFloor(sourceFloor) {
         p.innerWall ? [{ points: p.innerWall.wallPoints }] : [],
       ),
       ...(entrance?.furnitureFootprints || []).map((points) => ({ points })),
+      ...interiorClearances(floor),
       ...(floor.uncertaintyRegions || []),
     ];
     for (const marker of floor.transitions || []) {

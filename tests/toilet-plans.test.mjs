@@ -8,7 +8,7 @@ import {
 } from "../src/data/place-location.js";
 import { findPlaces, categoryForPlaceQuery } from "../src/data/place-search.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
-import { toiletPlan } from "../src/data/toilet-plans.js";
+import { pairedToiletBuilding, toiletPlan } from "../src/data/toilet-plans.js";
 
 const read = (file) =>
   JSON.parse(
@@ -54,6 +54,52 @@ test("Only four unnamed V78 areas have unambiguous signs on both evacuation and 
     assert.equal(toiletPlan(source, { id: "v-78-floor0" }), null);
   }
 });
+test("Separate WC doors keep their own labels and use the physical wing level in search and cards", () => {
+  for (const [level, wing, physical, male, female] of [
+    [0, "Г", 1, "20w", "214"],
+    [1, "А", 1, "67g", "6a9"],
+    [2, "Г", 3, "a4l", "a4h"],
+  ]) {
+    const floor = read("campuses/v-78/v-78-floor" + level);
+    for (const [door, gender] of [
+      [male, "М"],
+      [female, "Ж"],
+    ]) {
+      const id = "v-78--floor-" + level + "--" + door;
+      const record = raw.find((p) => p.id === id);
+      assert.equal(presentPlaceIdentity(record).building, wing);
+      for (const source of [record, floor.polygons.find((p) => p.id === id)]) {
+        const shown = presentPlaceIdentity(source, floor);
+        assert.equal(shown.id, id);
+        assert.equal(shown.label, "Туалет " + gender);
+        assert.equal(shown.building, wing);
+        assert.equal(
+          placeLocation(source, floor).summary,
+          "Корпус " + wing + " · " + physical + " этаж",
+        );
+        assert.equal(placeLocation(shown, floor).physicalLevel, physical);
+        assert.equal(
+          pairedToiletBuilding({ ...source, label: "Туалет" }, floor),
+          null,
+        );
+        assert.equal(
+          pairedToiletBuilding(source, { ...floor, id: "v-78-floor4" }),
+          null,
+        );
+        assert.equal(
+          pairedToiletBuilding({ ...source, building: "Б" }, floor),
+          null,
+        );
+        assert.equal(
+          pairedToiletBuilding({ ...source, campusId: "s-20" }, floor),
+          null,
+        );
+        assert.equal(source.building, null);
+      }
+    }
+  }
+});
+
 test("Search and route endpoints accept spoken toilet names, preserving shared entrances and omitting unknowns", () => {
   const records = raw.map((r) => presentPlaceIdentity(r));
   for (const find of [findPlaces, findNextPlaces]) {

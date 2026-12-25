@@ -396,6 +396,7 @@ function localCompanion(
   // rather than moving the portal or pretending the two plan frames coincide.
   if (axisV[1] < 0 !== lower) axisV = axisV.map((value) => -value);
   const size = [3.6, right && !lower ? 4.9 : 5.5];
+  const openLeftLanding = lower && !right;
   const center = lower ? portal.lower : portal.upper;
   const anchor = lower ? [0.75, 0.1] : [0.25, 0.1];
   const origin = center.map(
@@ -467,20 +468,24 @@ function localCompanion(
     ...(!lower
       ? { displayCutoutFootprints: [footprint.map((point) => [...point])] }
       : {}),
-    enclosureStatus: "user-confirmed-walls-approximate-interior",
+    enclosureStatus: openLeftLanding
+      ? "user-confirmed-open-landing"
+      : "user-confirmed-walls-approximate-interior",
     interiorDisplayStatus: "local-stairwell-inside-existing-source-plan",
-    // Leave the lower entrance open, rather than placing a full-height wall
-    // across the bottom landing. The other three sides enclose the staircase.
-    enclosureWalls: footprint.map((point, i) => ({
-      from: [...point],
-      to:
-        lower && i === 0
-          ? [0.46, 0.04]
-          : [...footprint[(i + 1) % footprint.length]],
-      bottomFraction: lower ? 0 : -1,
-      topFraction: lower ? 1 : 0,
-      thickness: 0.14,
-    })),
+    // At the left landing the stair stands in the hall. The flights and
+    // intermediate landing already have their own open railings.
+    enclosureWalls: openLeftLanding
+      ? []
+      : footprint.map((point, i) => ({
+          from: [...point],
+          to:
+            lower && i === 0
+              ? [0.46, 0.04]
+              : [...footprint[(i + 1) % footprint.length]],
+          bottomFraction: lower ? 0 : -1,
+          topFraction: lower ? 1 : 0,
+          thickness: 0.14,
+        })),
     flights: lower
       ? [
           flight([0.75, 0.1], [0.75, 0.78], 0, 0.5),

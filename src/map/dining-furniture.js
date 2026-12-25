@@ -54,13 +54,34 @@ export function diningTable(
   }
 }
 
+// Four seats face the pedestal. A diagonal arrangement leaves the edge
+// nearest the walking line free of chair backs.
+export function roundCafeTable(frame, x, z, turn) {
+  const table = localFrame(frame, x, z, turn + Math.PI / 4);
+  table.round(0, 0.052, 0, 0.287, 0.06, graphite);
+  table.round(0, 0.399, 0, 0.067, 0.65, black);
+  table.round(0, 0.722, 0, 0.47, 0.06, graphite);
+  table.round(0, 0.761, 0, 0.465, 0.023, 0xe2b37e);
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2;
+    seat(
+      table,
+      Math.sin(angle) * 0.65,
+      Math.cos(angle) * 0.65,
+      angle,
+      i % 2 ? porcelain : black,
+    );
+  }
+}
+
 // +z is the public face. Keep the case, register and menu board within
 // the footprint of the counter, even at the two small kiosks.
 export function displayCase(room, x, z, turn, width, top = 0.921) {
   const { box } = localFrame(room, x, z, turn, top);
   const small = width < 2.6,
+    wide = width > 5,
     half = width / 2,
-    w = small ? width - 0.59 : Math.min(1.71, width * 0.512);
+    w = small ? width - 0.59 : Math.min(wide ? 3.08 : 1.71, width * 0.512);
   const center = -half + w / 2 + 0.102;
   box(center, 0.035, 0, w, 0.064, 0.576, black);
   box(center, 0.282, -0.254, w, 0.498, 0.054, graphite);
@@ -77,7 +98,7 @@ export function displayCase(room, x, z, turn, width, top = 0.921) {
   for (let i = 0; i < 2; i++) {
     const height = 0.074 + i * 0.206;
     box(center, height, 0.012, w - 0.058, 0.022, 0.484, steel);
-    const count = small ? 3 : 5;
+    const count = small ? 3 : wide ? 9 : 5;
     for (let j = 0; j < count; j++) {
       box(
         center + ((j - (count - 1) / 2) * (w - 0.055)) / count,
