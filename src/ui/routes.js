@@ -70,6 +70,8 @@ export function bindRoutes({
   onLocate,
   onRefineLocation,
   onPickOrigin,
+  onPickDestination,
+  onPinChange,
   onShowPlace,
   onConfirmFloor,
   onPauseFollowing,
@@ -106,7 +108,8 @@ export function bindRoutes({
   let displayExpiryTimer = null;
   const pending = new Map();
   const routeOptionPicker = createRouteOptionPicker();
-  function calculate(a, b, id) {
+  let probeId = 0;
+  function calculate(a, b, id, pick) {
     if (!worker) {
       worker = new Worker(new URL("../data/route-worker.js", import.meta.url), {
         type: "module",
@@ -128,14 +131,43 @@ export function bindRoutes({
     }
     return new Promise((resolve) => {
       pending.set(id, resolve);
-      worker.postMessage({
-        from: a,
-        to: b,
-        id,
-        includeGuidance: true,
-        walkingFloorIds: state.floorData?.map((floor) => floor.id) || [],
-      });
+      worker.postMessage(
+        pick
+          ? { pick, id }
+          : {
+              from: a,
+              to: b,
+              id,
+              includeGuidance: true,
+              walkingFloorIds: state.floorData?.map((floor) => floor.id) || [],
+            },
+      );
     });
+  }
+  function showPin() {
+    const ready = Boolean((to?.mapPin || from?.mapPin) && from && to && !route);
+    $("#route-panel").dataset.pinReady = String(ready);
+    if ($("#route-point-heading")) $("#route-point-heading").hidden = !ready;
+    for (const [key, endpoint] of [
+      ["from", from],
+      ["to", to],
+    ]) {
+      const caption = $("#route-" + key + "-caption");
+      if (!caption) continue;
+      caption.hidden = !endpoint?.mapPin;
+      caption.textContent = endpoint?.caption || "";
+    }
+    onPinChange?.(
+      !route && !$("#route-panel").hidden && to?.mapPin ? to : null,
+    );
+  }
+  function buildFromShortcut() {
+    // Choosing an origin after a map destination must not commit the trip.
+    if (!to?.mapPin) return build();
+    panel(true);
+    experience.expand(false);
+    closeResults();
+    status("Проверьте начало и финиш.");
   }
   function panel(routeMode) {
     if (routeMode) scene.placeMap?.clear();
@@ -145,6 +177,7 @@ export function bindRoutes({
     }
     $("#explore-panel").hidden = routeMode;
     $("#route-panel").hidden = !routeMode;
+    showPin();
     const supported = campusHasRoutes(state.campus?.id);
     $("#route-use-entrance").hidden = !campusEntrance(
       state.campus?.id,
@@ -166,12 +199,16 @@ export function bindRoutes({
     const entrance = campusEntrance(state.campus?.id, state.search);
     if (!entrance) return;
     setEndpoint("from", entrance);
-    if (to) build();
+    if (to) buildFromShortcut();
   };
   $("#route-back-search").onclick = () => experience.openSearch();
+  $("#route-point-close")?.addEventListener("click", () => {
+    panel(false);
+    minimizePanel();
+  });
   $("#route-open").onclick = (event) => {
     panel(true);
-    experience.expand(!route);
+    experience.expand(!route && !(from && to && (to.mapPin || from.mapPin)));
     if (campusHasRoutes(state.campus?.id) && !route && (!from || !to)) {
       const key = to ? "from" : "to";
       if (shouldFocusRouteInput(event)) focusEndpoint(key);
@@ -221,6 +258,7 @@ export function bindRoutes({
     if (key === "from") from = room;
     else to = room;
     $("#route-" + key).value = room.label;
+    showPin();
     closeResults();
     if (room.kind !== "user-location") experience.remember(room);
     refreshCurrentOriginButton();
@@ -230,14 +268,15 @@ export function bindRoutes({
     const button = $("#route-use-location");
     if (!button) return;
     button.disabled = false;
-    button.classList.toggle("active", from?.kind === "user-location");
+    const current = from?.kind === "user-location" && !from.mapPin;
+    button.classList.toggle("active", current);
     button.setAttribute(
       "aria-label",
       pendingCurrentOrigin
         ? "Получаем моё местоположение для начала маршрута"
         : "Начать маршрут от моего местоположения",
     );
-    button.setAttribute("aria-pressed", String(from?.kind === "user-location"));
+    button.setAttribute("aria-pressed", String(current));
   }
   function currentOriginResult() {
     const observation = state.userLocation;
@@ -313,7 +352,7 @@ export function bindRoutes({
     const options = pendingCurrentOrigin;
     if (isCurrentUserLocation(state.userLocation)) {
       pendingCurrentOrigin = null;
-      if (useCurrentLocation(options) && to) build();
+      if (useCurrentLocation(options) && to) buildFromShortcut();
     } else if (
       ["error", "stopped"].includes(state.locationTracking?.status) ||
       (state.locationTracking?.enabled === false &&
@@ -498,7 +537,7 @@ export function bindRoutes({
     if (!experience.finishInputEditing?.({ focusHandle: false }))
       $("#route-from").blur();
     closeResults();
-    if (useCurrentLocation({ open: !to }) && to) build();
+    if (useCurrentLocation({ open: !to }) && to) buildFromShortcut();
   }
   const mapOriginButton = $("#route-pick-origin");
   if (mapOriginButton)
@@ -535,7 +574,7 @@ export function bindRoutes({
             room || { ...endpoint.endpoint, label: "Точка на плане" },
           );
           panel(true);
-          if (to) build();
+          if (to) buildFromShortcut();
           else {
             experience.expand(true);
             focusEndpoint("to");
@@ -543,6 +582,31 @@ export function bindRoutes({
         },
       });
     };
+  function pickDestination() {
+    pendingCurrentOrigin = null;
+    experience.finishInputEditing?.({ focusHandle: false });
+    closeResults();
+    const restore = () => {
+      panel(true);
+      experience.expand(true);
+      focusEndpoint("to");
+    };
+    const started = onPickDestination({
+      onCanceled: restore,
+      onPicked: (endpoint) => {
+        if (endpoint.campusId !== state.campus?.id) return;
+        setEndpoint("to", endpoint);
+        panel(true);
+        experience.expand(!from);
+        if (!from) focusEndpoint("from");
+        else {
+          status("Проверьте начало и финиш.");
+          $("#route-build").focus({ preventScroll: true });
+        }
+      },
+    });
+    if (started === false) restore();
+  }
   const currentOriginButton = $("#route-use-location");
   if (currentOriginButton) currentOriginButton.onclick = chooseCurrentOrigin;
   function focusEndpoint(key) {
@@ -607,6 +671,15 @@ export function bindRoutes({
       list.innerHTML =
         `<button type="button" role="option" data-current-origin><span class="result-icon">${icon("locate", 17)}</span><span><b>От моего местоположения</b></span></button>` +
         list.innerHTML;
+    if (
+      key === "to" &&
+      !query.trim() &&
+      onPickDestination &&
+      campusHasRoutes(state.campus?.id)
+    )
+      list.innerHTML =
+        `<button type="button" role="option" data-map-destination><span class="result-icon">${icon("map", 18)}</span><span><b>Выбрать на карте</b><small>Поставить финиш в проходе</small></span></button>` +
+        list.innerHTML;
     list.hidden = false;
     list.scrollTop = 0;
     $("#route-" + (key === "from" ? "to" : "from")).setAttribute(
@@ -616,6 +689,10 @@ export function bindRoutes({
     $("#route-" + key).setAttribute("aria-expanded", "true");
     for (const b of list.querySelectorAll("button"))
       b.onclick = () => {
+        if (b.dataset.mapDestination !== undefined) {
+          pickDestination();
+          return;
+        }
         if (b.dataset.currentOrigin !== undefined) {
           chooseCurrentOrigin();
           return;
@@ -631,6 +708,7 @@ export function bindRoutes({
         } else if (!experience.finishInputEditing?.()) {
           $("#route-" + key).blur();
         }
+        if (from && to && (from.mapPin || to.mapPin)) experience.expand(false);
       };
   }
   for (const key of ["from", "to"]) {
@@ -648,6 +726,7 @@ export function bindRoutes({
         pendingCurrentOrigin = null;
         refreshCurrentOriginButton();
       } else to = null;
+      showPin();
       invalidate();
       candidates(key);
     };
@@ -704,6 +783,7 @@ export function bindRoutes({
     pendingCurrentOrigin = null;
     [from, to] = [to, from];
     invalidate();
+    showPin();
     closeResults();
     refreshCurrentOriginButton();
   };
@@ -860,6 +940,7 @@ export function bindRoutes({
         applyGuidance({ animate: false, keepStep: true, keepCamera });
       toast(
         "Не удалось открыть этаж этого шага. Выберите другой шаг или измените маршрут.",
+        { error: true },
       );
     } else if (automatic && liveTracker) {
       resetRouteDisplay();
@@ -929,7 +1010,10 @@ export function bindRoutes({
       ? route.segments[nextSection.sourceSegmentIndex]?.nodes?.[0]
       : null;
     if (
-      focusStep(index + 1, { keepCamera, correction: true }) &&
+      focusStep((route.steps[index]?.walkGroup?.last ?? index) + 1, {
+        keepCamera,
+        correction: true,
+      }) &&
       automatic &&
       targetFloorId
     ) {
@@ -1046,7 +1130,7 @@ export function bindRoutes({
       </div>
       <div class="route-dock-secondary" role="group" aria-label="Управление маршрутом">
         <button type="button" id="route-dock-recenter" class="route-dock-recenter" aria-label="Вернуться к текущему шагу" title="Вернуться к текущему шагу">${icon("route", 20)}<span>К шагу</span></button>
-        <button type="button" id="route-dock-details" class="route-dock-details" aria-label="${guiding ? "Весь маршрут" : "Изменить"}" title="${guiding ? "Весь маршрут" : "Изменить"}">${icon("route", 16)}<span>${guiding ? "Весь маршрут" : "Изменить"}</span></button>
+        <button type="button" id="route-dock-details" class="route-dock-details" aria-label="${guiding ? "Весь маршрут" : "Изменить"}" title="${guiding ? "Весь маршрут" : "Изменить"}">${icon(guiding ? "list" : "route", 16)}<span>${guiding ? "Весь маршрут" : "Изменить"}</span></button>
       </div>`;
     if (nextInterface) {
       const open = () => {
@@ -1103,9 +1187,12 @@ export function bindRoutes({
         clear({ completed: true });
       else advanceStep(stepIndex);
     });
-    $("#route-dock-previous")?.addEventListener("click", () =>
-      focusStep(stepIndex - 1, { correction: true }),
-    );
+    $("#route-dock-previous")?.addEventListener("click", () => {
+      const index = (route.steps[stepIndex]?.walkGroup?.first ?? stepIndex) - 1;
+      focusStep(route.steps[index]?.walkGroup?.first ?? index, {
+        correction: true,
+      });
+    });
     $("#route-dock-recenter")?.addEventListener("click", () => {
       if (guiding && onLocate && !route.schematic) {
         pausePreview(false);
@@ -1129,6 +1216,8 @@ export function bindRoutes({
       pausePreview();
       panel(true);
       experience.expand(true);
+      if (route.steps[stepIndex]?.walkGroup)
+        $("#route-steps .active")?.scrollIntoView?.({ block: "center" });
     });
     $("#route-dock-close")?.addEventListener("click", () => clear());
     updateDockReadout();
@@ -1266,6 +1355,7 @@ export function bindRoutes({
           : sampleRouteGuidance(guide, guideSection, guideDistance),
       });
       if (meta) meta.textContent = view.meta;
+      if (instruction && view.walk) instruction.textContent = view.walk;
       if (note)
         note.textContent =
           guiding &&
@@ -1679,6 +1769,7 @@ export function bindRoutes({
       }
       if (state.loading !== campusRevision || state.campus.id !== a.campusId)
         return;
+      toast.dismissSuccess?.();
       route = withRouteCheckpoints(result);
       guide = createRouteGuidance(route);
       liveTracker = route.schematic ? null : createRouteTracker(route);
@@ -1689,6 +1780,7 @@ export function bindRoutes({
       stepIndex = 0;
       guiding = false;
       $("#route-panel").dataset.complete = "true";
+      showPin();
       $("#route-share").hidden =
         a.kind === "user-location" || b.kind === "user-location";
       const partial = routePreviewInfo(result);
@@ -1783,7 +1875,13 @@ export function bindRoutes({
       !path.includes($("#route-edit")) &&
       !path.includes($("#route-clear")) &&
       !path.some((element) =>
-        ["room-to", "route-dock-details"].includes(element?.id),
+        [
+          "room-to",
+          "route-dock-details",
+          "location-pick-confirm",
+          "location-pick-cancel",
+          "destination-back",
+        ].includes(element?.id),
       )
     )
       closeResults();
@@ -1852,6 +1950,8 @@ export function bindRoutes({
   }
   return {
     getViewportPadding: padding,
+    previewDestination: (pick) =>
+      calculate(null, null, "destination-" + ++probeId, pick),
     showSearch: () => panel(false),
     getStairAction,
     routeLocationMatch,
@@ -1873,6 +1973,7 @@ export function bindRoutes({
           route.segments.some((segment) => segment.floorId === state.floor?.id),
       ),
     useCurrentLocation,
+    chooseCurrentOrigin,
     locationChanged,
     refreshCurrentOrigin: locationChanged,
     showFloor: viewFloor,
@@ -1901,6 +2002,7 @@ export function bindRoutes({
       pendingCurrentOrigin = null;
       from = null;
       $("#route-from").value = "";
+      showPin();
       refreshCurrentOriginButton();
       invalidate();
     },

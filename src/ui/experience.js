@@ -58,14 +58,16 @@ export async function shareView(hash, toast) {
     } else if (navigator.share) await navigator.share({ title, url });
     else {
       await navigator.clipboard.writeText(url);
-      toast("Ссылка скопирована");
+      toast("Ссылка скопирована", { success: true });
     }
   } catch (e) {
     if (
       e?.name !== "AbortError" &&
       !(native && e?.message === "Share canceled")
     )
-      toast("Не удалось отправить ссылку. Попробуйте ещё раз.");
+      toast("Не удалось отправить ссылку. Попробуйте ещё раз.", {
+        error: true,
+      });
   }
 }
 export function bindExperience({
@@ -535,6 +537,22 @@ export function bindExperience({
   });
   state.routeSnapEnabled = settings.routeSnap;
   state.routeAutoStart = settings.routeAutoStart;
+  const touch = readSaved("touch-controls", { quickZoom: false, left: false });
+  const quickZoom = $("#quick-zoom-setting");
+  const leftControls = $("#left-controls-setting");
+  function applyTouchControls() {
+    quickZoom.checked = scene.oneFingerZoom = touch.quickZoom;
+    leftControls.checked = touch.left;
+    document.body.dataset.leftControls = String(touch.left);
+  }
+  applyTouchControls();
+  quickZoom.onchange = leftControls.onchange = () => {
+    touch.quickZoom = quickZoom.checked;
+    touch.left = leftControls.checked;
+    applyTouchControls();
+    writeSaved("touch-controls", touch);
+    scene.invalidate?.();
+  };
   // The document also restores the legacy preference when storage is read-only.
   settings.theme = document.documentElement.dataset.themePreference;
   if (!["auto", "low", "balanced", "high", "ultra"].includes(settings.quality))

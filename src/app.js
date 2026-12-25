@@ -66,6 +66,8 @@ import { bindMapHud } from "./ui/map-hud.js";
 import { bindMapViewSwitch } from "./ui/map-view-switch.js";
 import "./ui/map-view-switch.css";
 import { bindMapTools } from "./ui/map-tools.js";
+import { bindNotice } from "./ui/notice.js";
+import { bindDestinationPicker } from "./ui/destination-picker.js";
 import "./ui/map-tools.css";
 import { bindDesktopNavigation } from "./ui/desktop.js";
 import { isCurrentUserLocation } from "./data/user-location.js";
@@ -138,6 +140,7 @@ let lastCameraFloorProbe = null;
 let floorContextOwner = "camera";
 $("#app").innerHTML = layout;
 initializeInterface();
+const toast = bindNotice();
 const campusDirectory = bindCampusDirectory(state, currentMapView);
 const buildingRooms = bindBuildingRooms({
   state,
@@ -193,14 +196,23 @@ const searchUI = bindSearch({
       : userPosition?.locate(),
   getPosition: () => userPosition?.nearbyOrigin(),
 });
-let scene, experience, routes, userPosition, mapHud, mapView, cleanMap;
+let scene,
+  experience,
+  routes,
+  userPosition,
+  mapHud,
+  mapView,
+  cleanMap,
+  destinationPicker;
 try {
   scene = new AtlasScene($("#viewport"), {
     interfaceVariant: getInterfaceVariant(),
     getViewportPadding: () =>
-      isNextInterface() && routes?.getRoute()
-        ? routes.getViewportPadding()
-        : roomPadding(),
+      destinationPicker?.active
+        ? {}
+        : isNextInterface() && routes?.getRoute()
+          ? routes.getViewportPadding()
+          : roomPadding(),
     shouldFollowHeading: () => routes?.isFollowingHeading(),
     shouldFollowRouteCamera: () => routes?.isFollowingHeading(),
     shouldFollowUserLocation: () =>
@@ -219,6 +231,7 @@ try {
     onCameraChange: () => {
       refreshCampusCutaway();
       refreshCameraFloorContext();
+      destinationPicker?.cameraChanged();
     },
     onMapTap: () => mapHud?.onMapTap(),
     // The user has already framed this part of the map. Only search and
@@ -241,7 +254,7 @@ try {
     getStairTargets: stairTargetsFor,
     onStairTarget: (target) => openStairTarget(target, { keepCamera: true }),
     getRouteStairAction: () => routes?.getStairAction(),
-    onPositionPickPreview: () => userPosition?.previewPicking(),
+    onPositionPickPreview: (pick) => userPosition?.previewPicking(pick),
     onPickTap: (event) => userPosition?.tapPicking(event),
     onBuilding: (b) => chooseBuilding(b),
     onRouteFloor: (id) =>
@@ -321,20 +334,34 @@ if (scene) {
     onShowPlace: navigateRoom,
     onPickOrigin: (options) =>
       userPosition?.beginPicking({ ...options, purpose: "route-origin" }),
+    onPickDestination: (options) =>
+      userPosition?.beginPicking({ ...options, purpose: "route-destination" }),
+    onPinChange: (pin) => destinationPicker?.showPin(pin),
     onRefineLocation: () =>
       userPosition?.beginPicking({
-        onPicked: () => {
-          const destination = routes.getEndpoints().to;
-          if (
-            routes.useCurrentLocation?.({ open: !destination }) &&
-            destination
-          )
-            routes.build();
-        },
+        onPicked: () => routes.chooseCurrentOrigin(),
       }),
   });
   bindDesktopNavigation({ experience, dismissRoom });
+  destinationPicker = bindDestinationPicker({
+    scene,
+    state,
+    validate: routes.previewDestination,
+    setContext: (floorId, building) => {
+      if (
+        floorId !== state.floor?.id ||
+        !Number.isFinite(state.floor?.buildingLevels?.[building])
+      )
+        return;
+      state.wideFloor = false;
+      applyFloorContext(
+        { building, physicalLevel: state.floor.buildingLevels[building] },
+        "camera",
+      );
+    },
+  });
   userPosition = bindLocation({
+    destinationPicker,
     surveyStorage: getInterfaceStorage(),
     state,
     scene,
@@ -414,12 +441,6 @@ function showError(message, e) {
 function busy(value, message = "Читаем планы кампуса") {
   $("#loading").hidden = !value;
   $("#load-message").textContent = message;
-}
-function toast(text) {
-  $("#toast").textContent = text;
-  $("#toast").hidden = false;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => ($("#toast").hidden = true), 4000);
 }
 function floorPhysical(f, building = state.building) {
   return f.buildingLevels?.[building] ?? f.level;
@@ -559,8 +580,13 @@ function refreshCameraFloorContext() {
   const point = scene.floorFocusPoint(roomPadding(), { maxSpan: 120 });
   if (!point) {
     lastCameraFloorProbe = null;
+    if (!state.wideFloor && !state.selected) {
+      state.wideFloor = true;
+      renderFloors();
+    }
     return;
   }
+  const wasWide = state.wideFloor;
   const floor = visibleCampusFloor(scene.locationFloor || state.floor);
   const last = lastCameraFloorProbe;
   // Rendering can continue for route or HUD updates while the map is still.
@@ -570,7 +596,12 @@ function refreshCameraFloorContext() {
     Math.hypot(point[0] - last.point[0], point[1] - last.point[1]) < 0.2
   )
     return;
-  applyFloorContext(resolveFloorContext(floor, point), "camera");
+  const context = resolveFloorContext(floor, point);
+  // Keep the last confirmed wing for routing. The badge itself stays
+  // neutral over a shared connector as well as over the campus overview.
+  state.wideFloor = !context && !state.selected;
+  applyFloorContext(context, "camera");
+  if (wasWide !== state.wideFloor) renderFloors();
   lastCameraFloorProbe = { floor, point, context: state.floorContext };
 }
 function floorName(f, building = state.building) {
@@ -600,13 +631,21 @@ function renderFloors() {
       s.floorId === state.floor?.id &&
       upperSportsSegment(s) === Boolean(state.floor?.sportsUpper),
   );
-  const railBuilding =
+  const candidate =
     floorContextBuilding() ||
     segment?.nodes[0]?.building ||
     (state.selected?.geometrySource === "sports-gallery" &&
     state.floor?.id === "v-78-floor1"
       ? "Д"
       : null);
+  const visibleFloor = visibleCampusFloor();
+  // Never combine a building left over from another plan with this plan's
+  // source number. In particular Д2 and А2 are on different source plans.
+  const railBuilding =
+    (floorContextOwner !== "camera" || !state.wideFloor) &&
+    Number.isFinite(visibleFloor?.buildingLevels?.[candidate])
+      ? candidate
+      : null;
   // Source plans 0 and 1 are not signed floor numbers in the sports wing.
   const sportsFocus =
     !railBuilding &&
@@ -625,7 +664,6 @@ function renderFloors() {
       ? "Большой зал"
       : "Вход и раздевалки"
     : null;
-  const visibleFloor = visibleCampusFloor();
   const railFloors = state.campus.floors.filter(
     (f) => !railBuilding || Object.hasOwn(f.buildingLevels || {}, railBuilding),
   );
@@ -667,7 +705,16 @@ function renderFloors() {
       : railBuilding
         ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
         : planLabel(visibleFloor);
-    picker.innerHTML = `${icon("layers", 18)}<span class="floor-picker-number${sportsName ? " sports-floor-name" : ""}" aria-hidden="true">${sportsName ? (state.floor.sportsUpper ? "Зал" : "Холл") : number === -1 ? "Ц" : (number ?? "—")}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
+    const wing =
+      railBuilding && railBuilding !== "Основной" ? railBuilding : "";
+    const value = sportsName
+      ? state.floor.sportsUpper
+        ? "Зал"
+        : "Холл"
+      : number === -1
+        ? "Ц"
+        : (number ?? "—");
+    picker.innerHTML = `${wing ? "" : icon("layers", 18)}<span class="floor-picker-number${sportsName ? " sports-floor-name" : wing ? " wing-floor" : ""}" aria-hidden="true">${wing ? escape(wing) + " · " : ""}${value}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
     picker.setAttribute("aria-label", `Выбрать этаж. ${description}`);
     picker.title = description;
     if (!$("#next-floor-dialog").open)
@@ -689,7 +736,7 @@ function renderFloorOptions(railBuilding, sportsFocus = false) {
     buildings
       .map(
         (name) =>
-          `<option value="${escape(name)}">${escape(name === "Основной" ? "Главный корпус" : name)}</option>`,
+          `<option value="${escape(name)}">${escape(buildingLabel(name))}</option>`,
       )
       .join("");
   const sports =
@@ -741,7 +788,7 @@ function renderFloorOptions(railBuilding, sportsFocus = false) {
     $("#next-floor-title").textContent = wing
       ? `${buildingLabel(wing)} · этажи`
       : "Уровни карты";
-    $("#next-floor-rooms").hidden = !wing;
+    $("#next-floor-rooms").hidden = !wing || !!scene?.locationPicking;
     $("#floor-entry-tip").hidden = !(
       state.campus.id === "v-78" && wing === "А"
     );
@@ -751,8 +798,7 @@ function renderFloorOptions(railBuilding, sportsFocus = false) {
       .reverse()
       .map((f) => {
         const level = floorPhysical(f, wing);
-        const current =
-          visibleCampusFloor()?.id === f.id && (!wing || wing === railBuilding);
+        const current = visibleCampusFloor()?.id === f.id;
         const floorLabel = level === -1 ? "Цоколь" : `${level} этаж`;
         const heading = wing ? floorLabel : planLabel(f);
         const byLevel = new Map();
@@ -940,7 +986,10 @@ function cancelPendingNavigation() {
   state.loading++;
   busy(false);
 }
-async function loadCampus(id, { navigationToken = null } = {}) {
+async function loadCampus(
+  id,
+  { navigationToken = null, initialFloorId = null } = {},
+) {
   const token = navigationToken ?? ++state.loading;
   if (token !== state.loading) return false;
   busy(true);
@@ -981,7 +1030,12 @@ async function loadCampus(id, { navigationToken = null } = {}) {
     updateCampusDirectory(campus);
     if (changingCampus) experience?.renderSaved?.();
     document.title = `МИРЭА · ${campus.title}`;
-    scene.setCampus(campus, floors);
+    // Both an indoor share link and a cross-campus room selection synchronously
+    // install their floor next. Leave the exterior lazy until it is visible.
+    const opensFloor =
+      initialFloorId != null &&
+      floors.some((floor) => floor.id === initialFloorId);
+    scene.setCampus(campus, floors, { deferOverview: opensFloor });
     if (typeof userPosition !== "undefined") userPosition?.refresh?.();
     if (typeof routes !== "undefined") routes?.changedCampus();
     updateUI();
@@ -1070,6 +1124,8 @@ function chooseFloor(
   if (sportsUpper) state.floor = withUpperSportsView(state.floor);
   else if (sportsFocus) state.floor = withLowerSportsView(state.floor);
   state.sportsFocus = sportsFocus;
+  state.wideFloor = false;
+  lastCameraFloorProbe = null;
   state.exteriorLocked = false;
   state.mode = "floor";
   state.interiorReturnView = null;
@@ -1094,7 +1150,7 @@ function overview({ building, perspective = false, keepCamera = false } = {}) {
   cancelPendingNavigation();
   userPosition?.cancelPicking();
   if (!state.campus) return;
-  if ($("#toast").textContent === cutawayHint) $("#toast").hidden = true;
+  if ($("#toast").textContent === cutawayHint) toast.dismiss();
   scene.placeMap?.clear();
   revealMap();
   busy(false);
@@ -1520,7 +1576,12 @@ async function navigateRoom(r) {
   const token = ++state.loading;
   $("#results").hidden = true;
   if (r.campusId !== state.campus?.id) {
-    if (!(await loadCampus(r.campusId, { navigationToken: token })))
+    if (
+      !(await loadCampus(r.campusId, {
+        navigationToken: token,
+        initialFloorId: r.floorId,
+      }))
+    )
       return false;
   }
   if (token !== state.loading || r.campusId !== state.campus?.id) return false;
@@ -1548,11 +1609,32 @@ async function navigateRoom(r) {
 $("#campus-overview").onclick = overview;
 $("#next-floor-open").onclick = () => {
   renderFloors();
+  positionFloorMenu();
   $("#next-floor-dialog").showModal();
 };
+function positionFloorMenu() {
+  const button = $("#next-floor-open").getBoundingClientRect();
+  const style = $("#next-floor-dialog").style;
+  style.setProperty("--floors-top", Math.round(button.bottom + 8) + "px");
+  style.setProperty(
+    "--floors-right",
+    Math.max(12, Math.round(innerWidth - button.right - 46)) + "px",
+  );
+}
+window.addEventListener("resize", () => {
+  if ($("#next-floor-dialog").open) positionFloorMenu();
+});
 $("#next-floor-close").onclick = () => $("#next-floor-dialog").close();
 $("#next-floor-dialog").addEventListener("click", (event) => {
-  if (event.target === $("#next-floor-dialog")) event.target.close();
+  if (event.target !== $("#next-floor-dialog")) return;
+  const rect = event.target.getBoundingClientRect();
+  if (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  )
+    event.target.close();
 });
 $("#next-floor-rooms").onclick = () => {
   $("#next-floor-dialog").close();
@@ -1714,13 +1796,16 @@ function restoreInitialCamera(view) {
     ? mainEntranceFraming(source)
     : null;
   if (entranceBounds) revealMap();
+  const startOnPlan = view.mode === "floor" && view.projection === "2d";
+  if (startOnPlan)
+    scene.setProjection(true, { fit: false, rebuild: false, initial: true });
   if (view.mode === "floor")
     chooseFloor(view.floorId, {
       fit: !entranceBounds,
       navigationToken: state.loading,
     });
   else if (view.building) scene.setOverview(view.building);
-  if (view.projection === "2d")
+  if (view.projection === "2d" && !startOnPlan)
     scene.setProjection(true, { fit: !entranceBounds });
   if (entranceBounds)
     scene.fit(entranceBounds, false, roomPadding(), {
@@ -1813,9 +1898,16 @@ async function restoreMapView({ hash, resumeMainEntrance }, superseded) {
   });
   if (!restored) return;
   if (state.campus) dismissPreviousView();
-  if (!(await loadCampus(restored.campusId)) || superseded()) return;
-  state.building = restored.building;
   const showExterior = restored.projection === "building";
+  if (
+    !(await loadCampus(restored.campusId, {
+      initialFloorId:
+        !showExterior && restored.mode === "floor" ? restored.floorId : null,
+    })) ||
+    superseded()
+  )
+    return;
+  state.building = restored.building;
   const mainEntrance = !showExterior && restoreInitialCamera(restored);
   updateUI();
   searchUI.renderCategories();

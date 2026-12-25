@@ -1,6 +1,7 @@
 import { pointInLocationPolygon } from "../location.js";
 import { sportsSupport } from "../data/sports-complex.js";
 import { presentPlaceIdentity } from "../data/place-location.js";
+import { isV78Lecture } from "../data/wayfinding-labels.js";
 
 // These numbers identify facilities in the source plans. A room code alone
 // is not sufficient if a newer observation says the room has a special use.
@@ -32,8 +33,7 @@ export function classroomKind(p, floor) {
     return null;
   if (/^Лаборатория /iu.test(label)) return "lab";
   if (/^ЛК[ -]?\d/iu.test(label)) return null;
-  if (p.id?.startsWith("v-78--floor-") && /^А-(?:[1-9]|1[0-8])$/u.test(label))
-    return "lecture";
+  if (isV78Lecture(place)) return "lecture";
   // Keep the entire code, including dotted and hyphenated subdivisions.
   // Free-form titles (museums, stores, lounges, sports halls) fail closed.
   if (

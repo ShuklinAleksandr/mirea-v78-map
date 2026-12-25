@@ -16,3 +16,6 @@ src/data/campus-massing.json
 
 # Generated from source SVG, OSM and reviewed circulation paths.
 src/data/pirogovskaya-navigation.json
+
+# Public circulation geometry for the indoor floor colours.
+src/data/passage-areas.json

@@ -316,17 +316,31 @@ export function nextRouteReadout({
           : /направо/iu.test(text)
             ? "right"
             : "straight";
-  const distance =
-    guiding &&
-    tracking &&
-    !manualOnly &&
-    Number.isFinite(liveProgress?.distanceToNextMeters)
+  const group =
+    guiding && !previewing && !liveProgress?.arrived && step?.walkGroup;
+  const remaining =
+    group && tracking && Number.isFinite(liveProgress.distance)
+      ? Math.max(0, Math.round(group.end - liveProgress.distance))
+      : null;
+  const distance = group
+    ? group.detail
+    : guiding &&
+        tracking &&
+        !manualOnly &&
+        Number.isFinite(liveProgress?.distanceToNextMeters)
       ? `≈ ${Math.max(0, Math.round(liveProgress.distanceToNextMeters))} м${manualEntry ? ` до ${partial.viaTarget || partial.via}` : ""}`
       : "";
   return {
     status,
     direction,
     distance,
+    walk: group
+      ? remaining === null
+        ? `По коридору около ${group.meters} м`
+        : remaining > 0
+          ? `По коридору ещё ${remaining} м`
+          : "Продолжайте прямо"
+      : null,
     progress:
       guiding && route?.schematic && !previewing
         ? schematicProgress(route, stepIndex)
@@ -343,9 +357,11 @@ export function nextRouteReadout({
     meta:
       !guiding && route?.schematic
         ? "Маршрут по схеме"
-        : guiding
-          ? `${partial && !partial.nearby ? `До ${partial.viaTarget || partial.via}` : sportsHallTitle(to?.roomId || to?.id) || to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
-          : routeEstimateLabel(route, partial),
+        : group && route.start?.label && to?.label && !partial
+          ? `${route.start.label} → ${to.label}`
+          : guiding
+            ? `${partial && !partial.nearby ? `До ${partial.viaTarget || partial.via}` : sportsHallTitle(to?.roomId || to?.id) || to?.label || "Назначение"} · шаг ${stepIndex + 1} из ${route.steps.length}`
+            : routeEstimateLabel(route, partial),
     note: guiding
       ? previewing
         ? `${partial ? `Демонстрация до ${partial.viaTarget || partial.via}` : "Демонстрация"} · это не ваше движение`

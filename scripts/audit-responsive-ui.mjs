@@ -28,6 +28,8 @@ import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import { checkSportsUI } from "./lib/audit-sports-ui.mjs";
 import { checkMapZoom, checkRestoredViewport } from "./lib/audit-map-zoom.mjs";
 import { checkClassroomsUI } from "./lib/audit-classrooms-ui.mjs";
+import { checkWebWayfinding } from "./lib/audit-web-wayfinding.mjs";
+import { checkTouchNavigation } from "./lib/audit-touch-navigation.mjs";
 import {
   checkGuidanceFlow,
   prepareDeniedLocation,
@@ -45,6 +47,7 @@ const projectPage = process.argv.includes("--project");
 const campusOnly = process.argv.includes("--campus");
 const sportsOnly = process.argv.includes("--sports");
 const zoomOnly = process.argv.includes("--zoom");
+const touchOnly = process.argv.includes("--touch");
 const classroomsOnly = process.argv.includes("--classrooms");
 const requested = process.argv
   .slice(2)
@@ -56,6 +59,7 @@ const requested = process.argv
         "--project",
         "--sports",
         "--zoom",
+        "--touch",
         "--campus",
         "--classrooms",
       ].includes(name),
@@ -649,6 +653,10 @@ async function run(engine, url) {
       await checkMapZoom(browser, engine, url);
       return;
     }
+    if (touchOnly) {
+      await checkTouchNavigation(browser, engine, url);
+      return;
+    }
     if (classroomsOnly) {
       await checkClassroomsUI(browser, engine, url);
       return;
@@ -674,6 +682,7 @@ async function run(engine, url) {
     await checkCampusNavigation(browser, url);
     await checkPirogovskaya(browser, url);
     await checkTypedRoute(browser, url);
+    await checkWebWayfinding(browser, engine, url);
     await checkLandmarkPreviews(browser, url);
     await checkWinterSeason(browser, url);
     await checkCampusExteriorSeasons(browser, url);
@@ -819,6 +828,7 @@ try {
       !campusOnly &&
       !sportsOnly &&
       !zoomOnly &&
+      !touchOnly &&
       !classroomsOnly &&
       name === "chromium"
     ) {

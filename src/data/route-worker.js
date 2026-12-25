@@ -3,9 +3,28 @@ import { loadRouting } from "./routing.js";
 import { findIRouteOptions } from "./i-route-options.js";
 import { getJSON } from "./client.js";
 import { indexedRoomGroup } from "./indexed-room-neighbors.js";
+import { previewDestination } from "./route-destination.js";
 self.onmessage = async ({ data }) => {
   try {
-    const graph = await loadRouting(data.from.campusId);
+    const graph = await loadRouting((data.pick || data.from).campusId);
+    if (data.pick) {
+      const { floorId } = data.pick;
+      if (!Object.hasOwn(graph.floors || {}, floorId))
+        throw new Error("Этаж не найден.");
+      const read = (id) =>
+        getJSON(`/data/campuses/${graph.campusId}/${id}.json`);
+      const floor = await read(floorId);
+      const related =
+        graph.campusId === "v-78" &&
+        ["v-78-floor0", "v-78-floor1"].includes(floorId)
+          ? await Promise.all(["v-78-floor0", "v-78-floor1"].map(read))
+          : [floor];
+      self.postMessage({
+        id: data.id,
+        result: previewDestination(graph, floor, data.pick, related),
+      });
+      return;
+    }
     const ids = [
       ...new Set(
         [data.from, data.to]

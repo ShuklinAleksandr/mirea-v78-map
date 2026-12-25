@@ -1,4 +1,5 @@
 const icons = {
+  lecture: '<path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v5q6 5 12 0v-5m4-2v7"/>',
   plus: '<path d="M5 12h14M12 5v14" stroke-width="2.5"/>',
   minus: '<path d="M5 12h14" stroke-width="2.5"/>',
   vending:

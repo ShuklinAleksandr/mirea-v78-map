@@ -1390,7 +1390,14 @@ test("close camera context moves from A2 to G3 in the same frame without changin
     confirmed,
     "ambiguous corridor retains the last clear G3 context",
   );
-  assert.match(h.$("#next-floor-open").innerHTML, /Корпус Г · 3 этаж/);
+  assert.match(h.$("#next-floor-open").innerHTML, /Уровень плана 2/);
+  assert.doesNotMatch(h.$("#next-floor-open").innerHTML, /Г · 3/);
+  h.cameraContext(h.room("Г-310").center);
+  assert.match(h.$("#next-floor-open").innerHTML, /Г · 3/);
+  h.cameraContext(null);
+  assert.match(h.$("#next-floor-open").innerHTML, /Уровень плана 2/);
+  h.cameraContext(h.room("А-203").center);
+  assert.match(h.$("#next-floor-open").innerHTML, /А · 2/);
   assert.equal(JSON.stringify(h.state.floorData), source);
 });
 

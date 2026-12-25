@@ -230,6 +230,19 @@ export function attachCurrentRouteEndpoint(
     );
   const areaId =
     area.sourcePolygonId || area.sourceAreaId || area.roomId || area.id;
+  // A meeting point is deliberately more restrictive than a manual start.
+  // Repeat this check when building the route, even after a valid preview.
+  if (
+    endpoint.mapPin &&
+    (!["circulation", "corridor", "unclassified", "hall"].includes(area.kind) ||
+      area.roomId ||
+      graph.rooms[areaId] ||
+      (endpoint.areaId && areaId !== endpoint.areaId))
+  )
+    return failure(
+      "destination-not-public",
+      "Выберите точку в коридоре или холле.",
+    );
   const boundaries = [area.points, ...(area.holes || [])].flatMap(ringEdges);
   const barriers = [...(floor.walls || []), ...(floor.doors || [])].filter(
     (b) => finitePoint(b.a) && finitePoint(b.b),
@@ -452,6 +465,11 @@ export function attachCurrentRouteEndpoint(
   };
   return {
     ok: true,
+    ...(endpoint.mapPin && {
+      areaId,
+      projection: target.position,
+      gap: target.gap,
+    }),
     graph: {
       ...graph,
       nodes: [...graph.nodes, ...(snapToRoute ? [] : [node]), projection],

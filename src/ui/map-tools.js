@@ -65,7 +65,7 @@ export function bindMapTools(onChange) {
         .filter(visible)
         .map((el) => el.getBoundingClientRect().top - 6),
     );
-    const toast = $("#toast");
+    const toast = $("#map-notice");
     if (toast) {
       if (portrait) {
         const clearance = Math.min(
@@ -139,6 +139,7 @@ export function bindMapTools(onChange) {
     attributeFilter: [
       "data-route-navigation",
       "data-route-available",
+      "data-left-controls",
       "data-origin-picking",
       "data-location-picking",
       "data-map-hud-hidden",

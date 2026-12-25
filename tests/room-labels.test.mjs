@@ -4,8 +4,14 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { AtlasScene } from "../src/map/scene.js";
 import { getHallAdjacencyView } from "../src/map/hall-adjacency.js";
+import { passageAreas } from "../scripts/classify-passages.mjs";
+import passages from "../src/data/passage-areas.json" with { type: "json" };
+import { isV78Lecture } from "../src/data/wayfinding-labels.js";
 import {
   detailLabelVisibleAtScale,
+  isDisplayPassage,
+  serviceSign,
+  serviceSignSize,
   roomFocusBounds,
 } from "../src/map/room-labels.js";
 import { createStaircase, getMapStairMarkers } from "../src/map/stairs.js";
@@ -147,7 +153,7 @@ test("room badges keep the same size at both zooms and skip overlapping neighbor
   }
 });
 
-test("bathroom labels appear on explicit lookup or selection in both projections", () => {
+test("bathroom signs appear without a search, respect the map settings and shrink at medium zoom", () => {
   for (const plan of [true, false]) {
     const camera = plan
       ? new THREE.OrthographicCamera(-30, 30, 30, -30, 0.1, 1000)
@@ -160,6 +166,7 @@ test("bathroom labels appear on explicit lookup or selection in both projections
       id: String(i),
       kind: "room",
       category,
+      sign: category === "toilet" ? "wc" : null,
       roomRadius: 2,
       position: new THREE.Vector3((i - 1) * 12, 0.13, 0),
       el: {
@@ -189,15 +196,78 @@ test("bathroom labels appear on explicit lookup or selection in both projections
         .filter((label) => label.el.style.display === "block")
         .map(({ id }) => id);
     };
-    assert.deepEqual(visible(), ["0"]);
+    assert.deepEqual(visible(), ["0", "1", "2"]);
+    assert.equal(labels[1].signSize, plan ? "small" : "full");
     view.setPlaceLabelCategory("toilet");
     assert.deepEqual(visible(), ["0", "1", "2"]);
     view.setPlaceLabelCategory(null);
     view.selectedId = "1";
-    assert.deepEqual(visible(), ["0", "1"]);
+    assert.deepEqual(visible(), ["0", "1", "2"]);
+    assert.equal(labels[1].signSize, "full");
+    if (plan) camera.zoom = 0.43;
+    else camera.position.set(0, 200, 25);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    assert.deepEqual(
+      visible(),
+      ["1"],
+      "a selected WC remains visible even when the nearby labels no longer fit",
+    );
     view.labelsOn = false;
     assert.deepEqual(visible(), []);
   }
+});
+
+test("amenities identify only documented types and stay stable near both zoom thresholds", () => {
+  for (const [name, caption] of [
+    ["Ж", " · Ж"],
+    ["М", " · М"],
+    ["МЖ", " · М/Ж"],
+    ["", ""],
+    ["инвалидный", ""],
+  ]) {
+    assert.deepEqual(
+      serviceSign({ kind: "toilet", label: ("Туалет " + name).trim() }),
+      { type: "wc", caption },
+    );
+  }
+  assert.deepEqual(serviceSign({ kind: "cafeteria", label: "Буфет" }), {
+    type: "food",
+    caption: "Буфет",
+  });
+  assert.equal(serviceSign({ kind: "vending", label: "Кофе" }), null);
+  assert.equal(serviceSignSize(null, 0.08), "full");
+  assert.equal(serviceSignSize("full", 0.096), "full");
+  assert.equal(serviceSignSize("small", 0.096), "small");
+  assert.equal(serviceSignSize("small", 0.22), "small");
+  assert.equal(serviceSignSize("hidden", 0.22), "hidden");
+  assert.equal(serviceSignSize("full", 0.55), "hidden");
+});
+
+test("only known lecture rooms and supported public passage polygons are styled", () => {
+  assert.deepEqual(
+    passages,
+    passageAreas(),
+    "Regenerate with node scripts/classify-passages.mjs",
+  );
+  const floor = JSON.parse(
+    readFileSync(
+      new URL("../public/data/campuses/v-78/v-78-floor2.json", import.meta.url),
+    ),
+  );
+  const by = (id) =>
+    floor.polygons.find((p) => p.id === "v-78-floor2-area-" + id);
+  assert.equal(isDisplayPassage(by(56)), true);
+  assert.equal(isDisplayPassage(by(6)), false);
+  assert.equal(isDisplayPassage({ ...by(56), kind: "toilet" }), false);
+  const hall = floor.polygons.find((p) => p.label === "А-6");
+  assert.ok(isV78Lecture(hall));
+  assert.equal(isV78Lecture({ ...hall, label: "А-215" }), false);
+  assert.equal(isV78Lecture({ ...hall, label: "А-19" }), false);
+  assert.equal(
+    isV78Lecture({ ...hall, id: "mp-1--floor-2--6", roomId: null }),
+    false,
+  );
 });
 
 test("label measurements follow the actual font and selection without remeasuring camera movement", () => {

@@ -38,6 +38,7 @@ export function bindLocation({
   closeRoom,
   chooseFloor,
   openForPicking,
+  destinationPicker,
   toast,
   onChange,
   allowTrackingPoint,
@@ -445,6 +446,7 @@ export function bindLocation({
   }
   function stopPicking({ notify = false } = {}) {
     const canceled = pickCanceled;
+    if (pickPurpose === "route-destination") destinationPicker.reset();
     pickCompletion = null;
     pickCanceled = null;
     pickPurpose = "manual";
@@ -513,7 +515,7 @@ export function bindLocation({
         tracking.status = "needs-refinement";
         tracking.reason = error.message;
         publish(location, "needs-refinement");
-        toast(error.message + recordNote);
+        toast(error.message + recordNote, { error: true });
       }
     } else {
       if (tracking.status !== "error" && tracking.status !== "stopped") {
@@ -521,12 +523,17 @@ export function bindLocation({
         tracking.reason = "Точка указана вручную.";
       }
       publish(location);
+      toast("Точка уточнена", { success: true });
     }
     return true;
   }
-  function previewPicking() {
+  function previewPicking(pick) {
     if (!scene.locationPicking) return null;
-    const pick = scene.getCenterLocationPick?.() || null;
+    // The scene already checked the floor for throttled camera events.
+    // A null hit is a result too. Confirm always samples the current frame.
+    if (pick === undefined) pick = scene.getCenterLocationPick?.() || null;
+    if (pickPurpose === "route-destination")
+      return destinationPicker.preview(pick);
     $("#location-pick-confirm").disabled = !pick;
     $("#location-crosshair").dataset.valid = String(Boolean(pick));
     const floor = state.floorData.find((f) => f.id === pick?.floorId);
@@ -561,6 +568,7 @@ export function bindLocation({
     if (
       purpose !== "manual" &&
       purpose !== "route-origin" &&
+      !(purpose === "route-destination" && destinationPicker) &&
       !(purpose === "gps-survey" && nativeSurvey)
     )
       return false;
@@ -587,6 +595,7 @@ export function bindLocation({
     pickPurpose = purpose;
     if (purpose === "route-origin")
       document.body.dataset.originPicking = "true";
+    if (purpose === "route-destination") destinationPicker.start();
     $("#location-pick-banner").hidden = false;
     $("#location-crosshair").hidden = false;
     $("#location-pick-banner-text").textContent =
@@ -598,9 +607,11 @@ export function bindLocation({
     $("#location-pick-confirm").textContent =
       purpose === "gps-survey"
         ? "Место замера"
-        : purpose === "route-origin"
-          ? "Отсюда"
-          : "Я здесь";
+        : purpose === "route-destination"
+          ? "Финиш здесь"
+          : purpose === "route-origin"
+            ? "Отсюда"
+            : "Я здесь";
     document.body.dataset.locationPicking = "true";
     previewPicking();
     refresh();
@@ -675,6 +686,14 @@ export function bindLocation({
   $("#location-pick-cancel").onclick = () => stopPicking({ notify: true });
   $("#location-pick-confirm").onclick = () => {
     const point = previewPicking();
+    if (pickPurpose === "route-destination") {
+      if (!point) return;
+      const complete = pickCompletion;
+      stopPicking();
+      refresh();
+      complete?.(point);
+      return;
+    }
     if (point) pick(point);
   };
   function clearLocation() {
@@ -755,7 +774,8 @@ export function bindLocation({
     if (tracking.following) locate();
   };
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") stopPicking({ notify: true });
+    if (e.key === "Escape" && !$("#next-floor-dialog")?.open)
+      stopPicking({ notify: true });
   });
   window.addEventListener("atlas:back", (e) => {
     if (!$("#location-pick-banner").hidden) {
@@ -803,7 +823,11 @@ export function bindLocation({
     beginPicking,
     tapPicking(event) {
       if (!scene.locationPicking || pickPurpose === "gps-survey") return;
-      if (!scene.centerPickOnTap(event))
+      const destination = pickPurpose === "route-destination";
+      if (
+        !scene.centerPickOnTap(event, { allowBlocked: destination }) &&
+        !destination
+      )
         toast("Выберите точку внутри помещения или коридора.");
     },
     previewPicking,

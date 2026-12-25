@@ -71,6 +71,9 @@ export function bindMapTouchRotation(
   let interactionStarted = false;
   let disposed = false;
   let singleDragStarted = false;
+  // Armed by the tap recognizer only after two touches on free map space.
+  // One finger uses the same ground anchor and zoom limits as a pinch.
+  let quickZoom = null;
   let pairOrigin = null;
   let pairIntent = null;
   let pairPoints = null;
@@ -177,7 +180,7 @@ export function bindMapTouchRotation(
       return null;
     return result;
   };
-  const apply = ({ flush = false } = {}) => {
+  const apply = ({ flush = false, releaseTime } = {}) => {
     cancelPending();
     const previous = baseline;
     const current = points();
@@ -207,6 +210,7 @@ export function bindMapTouchRotation(
       const intent = pairIntent,
         zooming = pinchStarted,
         rotating = twistStarted;
+      quickZoom = null;
       rebase();
       resetPairIntent();
       // Rotation of the screen rebases coordinates, not the user's intention.
@@ -233,10 +237,30 @@ export function bindMapTouchRotation(
     }
     const before = shape(previous.points);
     const after = shape(current);
+    let quickRatio = null;
+    if (quickZoom && current.length === 1) {
+      const dx = after.x - quickZoom.x,
+        dy = after.y - quickZoom.y;
+      if (!quickZoom.dragging) {
+        if (Math.hypot(dx, dy) < 5) {
+          if (releaseTime == null || releaseTime - quickZoom.time > 320) return;
+          quickRatio = 0.75;
+        } else if (Math.abs(dy) > Math.abs(dx) * 1.4) {
+          if (Math.abs(dy) < 9) return;
+          quickZoom.dragging = true;
+        } else {
+          // A second tap followed by a horizontal drag is still a pan.
+          quickZoom = null;
+        }
+      }
+      if (quickZoom?.dragging) {
+        quickRatio = Math.exp((before.y - after.y) / 150);
+      }
+    }
     // Match the tap guard's five-pixel tolerance: a slightly shaky label tap
     // must not nudge the camera before opening its card. Keep the original
     // baseline so slow intentional movement can still cross the threshold.
-    if (current.length === 1 && !singleDragStarted) {
+    if (current.length === 1 && !singleDragStarted && !quickZoom) {
       if (Math.hypot(after.x - before.x, after.y - before.y) < 5) return;
       singleDragStarted = true;
     }
@@ -257,27 +281,33 @@ export function bindMapTouchRotation(
           x: p.x - pairPoints[i].x,
           y: p.y - pairPoints[i].y,
         }));
-        const coherent =
-          motion[0].y * motion[1].y > 0 &&
-          motion.every(
-            (p) =>
-              Math.abs(p.y) >= PAIR_START_PIXELS &&
-              Math.abs(p.y) > Math.abs(p.x) * 1.5,
-          ) &&
-          Math.abs(motion[0].y - motion[1].y) <=
-            Math.max(8, Math.abs(dy) * 0.6);
+        // A 7–9px difference between fingers only 75px apart looks like a
+        // pinch or a 6° turn. Check common vertical travel first. Limit the
+        // tolerated separation change in both pixels and relative terms,
+        // so an intentional spread, twist or one stationary finger still wins.
+        const transform = pinch >= PINCH_START || twist >= TWIST_START;
+        const drift = Math.hypot(
+          motion[0].x - motion[1].x,
+          motion[0].y - motion[1].y,
+        );
         const sideBySide = Math.abs(Math.cos(pairOrigin.angle)) >= 0.64;
-        if (pinch >= PINCH_START || twist >= TWIST_START)
-          pairIntent = "transform";
-        else if (
+        const parallel =
           !planModes.get(controls) &&
           controls.enableTouchRotate !== false &&
           sideBySide &&
-          coherent &&
-          Math.abs(dy) >= TILT_START_PIXELS
-        )
-          pairIntent = "tilt";
-        else if (
+          motion[0].y * motion[1].y > 0 &&
+          motion.every((p) => Math.abs(p.y) > Math.abs(p.x) * 1.5) &&
+          (!transform || drift <= Math.min(12, pairOrigin.span * 0.16)) &&
+          Math.abs(motion[0].y - motion[1].y) <=
+            Math.max(10, Math.abs(dy) * 0.6);
+        if (parallel) {
+          if (
+            Math.abs(dy) >= TILT_START_PIXELS &&
+            motion.every((p) => Math.abs(p.y) >= PAIR_START_PIXELS)
+          )
+            pairIntent = "tilt";
+        } else if (
+          transform ||
           Math.abs(dx) >= PAIR_START_PIXELS ||
           ((planModes.get(controls) ||
             !sideBySide ||
@@ -310,13 +340,14 @@ export function bindMapTouchRotation(
     const up = camera.up.clone();
     const zoom = camera.zoom;
     const height = controls.target.y;
-    const pivotBefore = tilting ? pairOrigin : before;
-    const pivotAfter = tilting ? pairOrigin : after;
+    const pivotBefore = tilting ? pairOrigin : quickZoom || before;
+    const pivotAfter = tilting ? pairOrigin : quickZoom || after;
     const anchor =
       controls.enablePan !== false
         ? groundPoint(pivotBefore, rect, camera, height)
         : null;
     const canMove =
+      (quickRatio !== null && quickRatio !== 1) ||
       (anchor &&
         (pivotBefore.x !== pivotAfter.x || pivotBefore.y !== pivotAfter.y)) ||
       (tilting && before.y !== after.y) ||
@@ -358,11 +389,14 @@ export function bindMapTouchRotation(
         camera.position.copy(controls.target).add(offset);
       }
     }
-    if (pair && pinchStarted && !tilting && controls.enableZoom !== false) {
+    if (
+      (quickRatio !== null || (pair && pinchStarted && !tilting)) &&
+      controls.enableZoom !== false
+    ) {
       const speed = Number.isFinite(controls.zoomSpeed)
         ? controls.zoomSpeed
         : 1;
-      const ratio = Math.pow(before.span / after.span, speed);
+      const ratio = quickRatio ?? Math.pow(before.span / after.span, speed);
       if (Number.isFinite(ratio) && ratio > 0) {
         if (camera.isPerspectiveCamera) {
           const offset = camera.position.clone().sub(controls.target);
@@ -441,6 +475,7 @@ export function bindMapTouchRotation(
   const finishSession = () => {
     cancelPending();
     baseline = null;
+    quickZoom = null;
     singleDragStarted = false;
     pairOrigin = pairIntent = null;
     pairPoints = null;
@@ -482,7 +517,11 @@ export function bindMapTouchRotation(
     if (controls.enabled === false || !finitePoint(event)) return;
     consume(event);
     if (pointers.has(event.pointerId)) return;
-    if (pointers.size) apply({ flush: true });
+    if (pointers.size) {
+      if (quickZoom) cancelPending();
+      else apply({ flush: true });
+      quickZoom = null;
+    }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     singleDragStarted = false;
     resetPairIntent();
@@ -521,7 +560,7 @@ export function bindMapTouchRotation(
     if (event.type === "pointerup") {
       if (finitePoint(event))
         pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      apply({ flush: true });
+      apply({ flush: true, releaseTime: event.timeStamp });
     } else cancelPending();
     pointers.delete(event.pointerId);
     singleDragStarted = false;
@@ -547,6 +586,24 @@ export function bindMapTouchRotation(
   window?.addEventListener("blur", blur);
   const binding = {
     drainDamping,
+    startQuickZoom(event) {
+      if (
+        !active ||
+        pointers.size !== 1 ||
+        !pointers.has(event.pointerId) ||
+        controls.enabled === false ||
+        controls.enableZoom === false ||
+        controls.zoomSpeed === 0
+      )
+        return false;
+      quickZoom = {
+        x: event.clientX,
+        y: event.clientY,
+        time: event.timeStamp,
+        dragging: false,
+      };
+      return true;
+    },
     refresh() {
       if (!disposed) reset();
     },

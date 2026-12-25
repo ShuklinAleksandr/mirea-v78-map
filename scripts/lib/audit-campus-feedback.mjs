@@ -703,7 +703,11 @@ async function checkFloorAndRecovery(browser, url, axePath, accessibility) {
       await press("#next-floor-open");
       await page.selectOption("#next-floor-wing", "А");
       const entrance = page.locator('[data-next-floor="v-78-floor2"]');
-      assert.match(await entrance.innerText(), /2 этаж\s+Главный вход/);
+      assert.equal((await entrance.innerText()).trim(), "2");
+      assert.match(
+        await entrance.getAttribute("aria-label"),
+        /2 этаж\s+Главный вход/,
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.locator("#floor-entry-tip").waitFor();
       await accessibility(page, "compact entrance floor");

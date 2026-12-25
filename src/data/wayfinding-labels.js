@@ -1,3 +1,11 @@
+export function isV78Lecture(room) {
+  return (
+    room?.kind === "room" &&
+    (room.roomId || room.id)?.startsWith("v-78--floor-") &&
+    /^А-(?:[1-9]|1[0-8])$/u.test(room.label?.trim())
+  );
+}
+
 // "Основной" is an identifier in the source. Keep it in links and data,
 // and use the same name as the street view throughout the interface.
 export function buildingLabel(building, form = "title") {

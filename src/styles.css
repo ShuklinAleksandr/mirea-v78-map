@@ -1219,6 +1219,50 @@ summary:focus-visible {
 .map-label.route {
   z-index: 4;
 }
+.map-label.service-sign,
+.map-label.room-number.lecture-number,
+[data-theme="dark"] .map-label.room-number.lecture-number {
+  color: #fff;
+  background: #6653a3;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 5px #142b4836;
+  font: 650 13px/1.2 var(--font-ui);
+  min-height: 30px;
+  padding: 4px 8px;
+}
+.map-label.service-sign.food {
+  background: #87471f;
+}
+.map-label.room-number.lecture-number {
+  background: #fff;
+  border-color: #80aaff;
+  color: #1745b6;
+  min-height: 28px;
+  padding: 4px 7px;
+}
+[data-theme="dark"] .map-label.room-number.lecture-number {
+  background: #1b3562;
+  color: #e2edff;
+  border-color: #82aafb;
+}
+.map-label:is(.lecture-number, .service-sign) svg {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.map-label.service-sign.sign-small {
+  width: 42px;
+  padding-inline: 2px;
+}
+.map-label.service-sign.food.sign-small {
+  width: 34px;
+}
+.map-label.service-sign.sign-small svg {
+  margin: 0;
+}
+.map-label.service-sign.sign-small span {
+  display: none;
+}
 .map-label.selected,
 .map-label:focus-visible {
   outline: 2px solid #9abff5;
@@ -1495,23 +1539,6 @@ dialog::backdrop {
     scrollbar-color: auto;
   }
 }
-#toast {
-  position: fixed;
-  pointer-events: none;
-  overflow-wrap: anywhere;
-  z-index: 50;
-  bottom: var(--toast-bottom, calc(24px + var(--safe-bottom)));
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: 90vw;
-  padding: 13px 20px;
-  border-radius: 14px;
-  background: #182b45;
-  color: #fff;
-  font-size: 12px;
-  box-shadow: var(--shadow);
-  text-align: center;
-}
 [data-theme="dark"] {
   --ink: #edf2fc;
   --muted: #a1afc3;
@@ -1784,11 +1811,6 @@ dialog::backdrop {
   }
   .settings-content {
     padding: 4px 18px 18px;
-  }
-  #toast {
-    bottom: var(--toast-bottom, var(--portrait-over-sheet));
-    max-width: 94vw;
-    width: max-content;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2350,10 +2372,6 @@ dialog::backdrop {
     left: 12px;
     right: 12px;
     bottom: var(--portrait-over-sheet);
-  }
-  [data-route-navigation="true"] #toast {
-    top: calc(162px + var(--safe-top));
-    bottom: auto;
   }
 }
 @media (max-width: 360px) {

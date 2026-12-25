@@ -40,7 +40,9 @@ export function measuredLandscapePadding(width, height, rectangles) {
   };
   const left = ["sidebar", "dock"].map(visible).filter(Boolean);
   const top = ["top", "status", "floorPicker"].map(visible).filter(Boolean);
-  const right = ["tools", "floors", "route"].map(visible).filter(Boolean);
+  const right = [];
+  for (const rect of ["tools", "floors", "route"].map(visible).filter(Boolean))
+    (rect.left + rect.width * 0.5 < width / 2 ? left : right).push(rect);
   const location = visible("location");
   // A picker in the left column replaces the sheet and reserves width only.
   const sidePicker =
@@ -70,6 +72,15 @@ export function measuredPortraitPadding(width, height, rectangles) {
   const firstRow = ["top", "settings"].map(visible).filter(Boolean);
   const tools = visible("tools");
   const floorPicker = visible("floorPicker");
+  // A left-hand column leaves the same vertical interval as a right-hand
+  // column. A horizontal row on a very short screen is handled below.
+  if (tools && tools.left < width / 2 && tools.width <= 100) {
+    const pad = measuredPortraitPadding(width, height, {
+      ...rectangles,
+      tools: null,
+    });
+    return { ...pad, left: Math.max(pad.left, tools.right + 12) };
+  }
   const toolsOnLeft = tools && (tools.left < width / 2 || tools.width > 120);
   // Only a very shallow gap above a sheet needs a horizontal toolbar.
   const top = toolsOnLeft ? [...firstRow, tools] : firstRow;

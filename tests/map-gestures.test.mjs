@@ -75,6 +75,7 @@ function harness(
   {
     binding = true,
     damping = false,
+    quickZoom = false,
     width = 390,
     height = 844,
     left = 15,
@@ -151,8 +152,14 @@ function harness(
   });
   if (plan) view.setProjection(true);
   controls.update();
-  const taps = bindMapTapActions(element, (_event, target) =>
-    target ? target.click() : picks++,
+  const taps = bindMapTapActions(
+    element,
+    (_event, target) => (target ? target.click() : picks++),
+    {
+      quickZoomEnabled: () => quickZoom,
+      canZoomAt: (e) => e.clientX < 270,
+      startQuickZoom: (e) => touch.startQuickZoom(e),
+    },
   );
   element.addEventListener("click", (event) => {
     if (event.target === label) label.click();
@@ -511,6 +518,91 @@ function assertStill(h, before) {
   close(after.zoom, before.zoom, "zoom");
 }
 
+for (const plan of [false, true]) {
+  const projection = plan ? "2D" : "3D";
+  const span = (h) =>
+    plan ? 1 / h.camera.zoom : h.camera.position.distanceTo(h.controls.target);
+  const touch = (h, id, x = 130, y = 420, options = {}) => {
+    h.pointer("pointerdown", id, x, y, options);
+    h.pointer("pointerup", id, x, y);
+  };
+  test(
+    projection +
+      ": optional double tap and vertical drag keep the initial point under the finger",
+    () => {
+      const h = harness(plan, { quickZoom: true, damping: true });
+      try {
+        const start = span(h),
+          anchor = worldAt(h, 130, 420);
+        touch(h, 1);
+        touch(h, 2);
+        h.frame();
+        close(span(h), 0.75 * start, "one step");
+        assertAnchor(h, anchor, 130, 420);
+        touch(h, 3);
+        h.pointer("click", 3, 130, 420, { detail: 3 });
+        h.pointer("pointerdown", 4, 130, 420);
+        h.pointer("pointermove", 4, 134, 510);
+        h.frame();
+        assert.ok(span(h) < 0.65 * start);
+        assertAnchor(h, anchor, 130, 420);
+        h.pointer("pointermove", 4, 131, 375);
+        h.frame();
+        assert.ok(span(h) > start);
+        assertAnchor(h, anchor, 130, 420);
+        const last = snapshot(h);
+        h.pointer("pointerup", 4, 131, 375);
+        h.frame();
+        mock.timers.tick(450);
+        assertStill(h, last);
+        assert.equal(h.picks, 0);
+      } finally {
+        h.dispose();
+      }
+    },
+  );
+  test(
+    projection +
+      ": touch zoom respects labels, rooms, horizontal panning, cancellation and a second finger",
+    () => {
+      const h = harness(plan, { quickZoom: true });
+      try {
+        const start = span(h),
+          before = snapshot(h);
+        touch(h, 1, 130, 420, { target: h.label });
+        assert.equal(h.picks, 1);
+        touch(h, 2, 275);
+        assert.equal(h.picks, 2);
+        touch(h, 3);
+        touch(h, 4, 130, 420, { target: h.label });
+        assert.equal(h.picks, 3);
+        touch(h, 5);
+        h.pointer("pointerdown", 6, 130, 420);
+        h.pointer("pointercancel", 6, 130, 420);
+        assertStill(h, before);
+        touch(h, 7);
+        h.pointer("pointerdown", 8, 130, 420);
+        h.pointer("pointerdown", 9, 230, 420);
+        h.pointer("pointerup", 9, 230, 420);
+        h.pointer("pointerup", 8, 130, 420);
+        h.frame();
+        assertStill(h, before);
+        touch(h, 10);
+        h.pointer("pointerdown", 11, 130, 420);
+        h.pointer("pointermove", 11, 190, 424);
+        h.frame();
+        h.pointer("pointerup", 11, 190, 424);
+        close(span(h), start, "pan on the second contact");
+        assert.notDeepEqual(h.controls.target.toArray(), before.target);
+        mock.timers.tick(450);
+        assert.equal(h.picks, 3);
+      } finally {
+        h.dispose();
+      }
+    },
+  );
+}
+
 test("two fingers tilt 3D around a fixed map pivot without changing bearing or distance", () => {
   const h = harness(false, { damping: true });
   try {
@@ -638,6 +730,66 @@ test("uneven parallel swipes and finger drift keep only tilt around the original
     assertAnchor(h, anchor, 180, 440);
     endPair(h, pair(186, 370, 82, 15));
     assert.equal(h.picks, 0);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("close or slanted fingers: 7–8px vertical lag and minor spread do not hijack a tilt", () => {
+  for (const [span, degrees, steps, sign, lag, spread] of [
+    [72, 5, 5, 1, 7, 3],
+    [82, 0, 5, 1, 0, 3],
+    [76, 15, 4, 1, 8, 0],
+    [77, 26, 6, -1, 7, -3],
+  ]) {
+    const h = harness();
+    try {
+      const { controls } = h;
+      h.camera.position
+        .copy(controls.target)
+        .add(new THREE.Vector3(35, 90, 48));
+      controls.update();
+      const pivot = worldAt(h, 180, 440);
+      const distance = offset(h).length();
+      const pitch = controls.getPolarAngle();
+      const bearing = controls.getAzimuthalAngle();
+      const origin = pair(180, 440, span / 2, degrees);
+      startPair(h, origin);
+      let end;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        end = origin.map(([x, y], j) => [
+          x + (j ? 1 : -1) * spread * Math.min(1, t * 3),
+          y + sign * Math.max(0, t * 65 - (j === (sign > 0 ? 1 : 0) ? lag : 0)),
+        ]);
+        movePair(h, end, { order: i % 2 ? [1, 2] : [2, 1] });
+        close(controls.getAzimuthalAngle(), bearing, "no accidental twist");
+        close(offset(h).length(), distance, "no accidental zoom");
+      }
+      endPair(h, end);
+      assert.ok(
+        (controls.getPolarAngle() - pitch) * sign > 0.16,
+        "tilt was lost",
+      );
+      assertAnchor(h, pivot, 180, 440);
+      assert.equal(h.picks, 0);
+    } finally {
+      h.dispose();
+    }
+  }
+});
+
+test("a deliberate spread with two downward-moving fingers still zooms", () => {
+  const h = harness();
+  try {
+    const pitch = h.controls.getPolarAngle();
+    const distance = offset(h).length();
+    startPair(h, pair(180, 440, 40));
+    const end = pair(180, 480, 56);
+    movePair(h, end);
+    endPair(h, end);
+    close(h.controls.getPolarAngle(), pitch, "scale keeps tilt");
+    close(offset(h).length(), (distance * 40) / 56, "deliberate spread");
   } finally {
     h.dispose();
   }

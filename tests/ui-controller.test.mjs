@@ -1446,6 +1446,26 @@ test("malformed saved arrays/settings cannot prevent startup or favorite/history
   assert.equal(restored.element("#route-snap-setting").checked, false);
 });
 
+test("one finger zoom and left side controls default off and persist independently", () => {
+  const h = experienceHarness();
+  const zoom = h.element("#quick-zoom-setting"),
+    left = h.element("#left-controls-setting");
+  assert.equal(zoom.checked, false);
+  assert.equal(left.checked, false);
+  left.checked = true;
+  left.onchange();
+  const h2 = experienceHarness(Object.fromEntries(h.store));
+  assert.equal(h2.element("#left-controls-setting").checked, true);
+  assert.equal(h2.element("#quick-zoom-setting").checked, false);
+  zoom.checked = true;
+  zoom.onchange();
+  left.checked = false;
+  left.onchange();
+  const h3 = experienceHarness(Object.fromEntries(h.store));
+  assert.equal(h3.element("#left-controls-setting").checked, false);
+  assert.equal(h3.element("#quick-zoom-setting").checked, true);
+});
+
 test("existing route preferences survive migration and auto-start can be changed independently", () => {
   const key = variantStorageKey("atlas:settings");
   for (const old of [false, true]) {

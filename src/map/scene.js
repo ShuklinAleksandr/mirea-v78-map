@@ -16,6 +16,7 @@ import {
 } from "./sports-levels.js";
 import {
   buildingLabel,
+  isV78Lecture,
   physicalLabel,
   planLabel,
 } from "../data/wayfinding-labels.js";
@@ -94,6 +95,9 @@ import {
   roomFocusBounds,
   roomLabelAnchor,
   detailLabelVisibleAtScale,
+  isDisplayPassage,
+  serviceSign,
+  serviceSignSize,
   roomNumberFocus,
   roomNumberInFocus,
 } from "./room-labels.js";
@@ -157,12 +161,11 @@ import {
 
 const COLORS = {
   room: 0xc3daed,
-  corridor: 0xf5f3ec,
+  corridor: 0xa2d7cf,
   stairs: 0xcbd9ee,
   elevator: 0xcbd9ee,
   unknown: 0xe8e5df,
   unclassified: 0xf6f2e7,
-  circulation: 0xf5f3ec,
   hall: 0xf5f3ec,
   outdoor: 0xa9b4bf,
 };
@@ -374,24 +377,40 @@ export class AtlasScene {
     host.append(this.labelLayer);
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
-    this.mapTapActions = bindMapTapActions(host, (e, label) => {
-      if (this.locationPicking) {
-        this.callbacks.onPickTap?.(e);
-        this.updateLocationPickPreview({ force: true });
-        return;
-      }
-      const revealed = this.callbacks.onMapTap?.();
-      if (revealed && !label?.classList.contains("stair-action")) return;
-      if (label?.isConnected) {
-        label.click();
-        return;
-      }
-      const hit = this.hit(e);
-      if (hit?.routeFloor) this.callbacks.onRouteFloor?.(hit.routeFloor);
-      else if (hit?.room) this.callbacks.onRoom?.(hit.room);
-      else if (hit?.building) this.callbacks.onBuilding?.(hit.building);
-      else this.callbacks.onEmpty?.();
-    });
+    this.mapTapActions = bindMapTapActions(
+      host,
+      (e, label) => {
+        if (this.locationPicking) {
+          this.callbacks.onPickTap?.(e);
+          this.updateLocationPickPreview({ force: true });
+          return;
+        }
+        const revealed = this.callbacks.onMapTap?.();
+        if (revealed && !label?.classList.contains("stair-action")) return;
+        if (label?.isConnected) {
+          label.click();
+          return;
+        }
+        const hit = this.hit(e);
+        if (hit?.routeFloor) this.callbacks.onRouteFloor?.(hit.routeFloor);
+        else if (hit?.room) this.callbacks.onRoom?.(hit.room);
+        else if (hit?.building) this.callbacks.onBuilding?.(hit.building);
+        else this.callbacks.onEmpty?.();
+      },
+      {
+        quickZoomEnabled: () =>
+          this.oneFingerZoom && !this.locationPicking && !this.placeMap?.active,
+        canZoomAt: (event) => {
+          const hit = this.hit(event);
+          if (hit?.building || hit?.routeFloor) return false;
+          const room = hit?.room;
+          if (!room) return true;
+          const place = presentPlaceIdentity(room, this.floor);
+          return !place.label && !place.roomId && isDisplayPassage(place);
+        },
+        startQuickZoom: (event) => this.touchRotation.startQuickZoom(event),
+      },
+    );
     host.addEventListener("pointermove", (e) => {
       if (
         this.cleanMap ||
@@ -618,7 +637,7 @@ export class AtlasScene {
         this.cameraHalfFovTangent();
     return span <= maxSpan ? [point.x, point.z] : null;
   }
-  setProjection(plan, { fit = false, rebuild = true } = {}) {
+  setProjection(plan, { fit = false, rebuild = true, initial = false } = {}) {
     if (rebuild && plan && (this.routeOverview || this.buildingOverview))
       this.setRouteOverview(false);
     if (plan === this.plan) return;
@@ -627,7 +646,11 @@ export class AtlasScene {
     const target = this.controls.target.clone(),
       distance = this.cameraViewDistance();
     if (plan) {
-      this.lastPerspectiveOffset = this.camera.position.clone().sub(target);
+      // When a link opens the plan directly, no 3D view has been framed yet.
+      // Give the first 3D toggle a normal tilt instead of a top-down offset.
+      this.lastPerspectiveOffset = initial
+        ? new THREE.Vector3(0, 1.3, 1)
+        : this.camera.position.clone().sub(target);
       // Keep the bearing when switching projection, including a touch twist.
       // A flat plan rotates through its up vector rather than camera tilt.
       const bearing = this.lastPerspectiveOffset.clone().setY(0);
@@ -724,7 +747,7 @@ export class AtlasScene {
       ...arrival.approach,
     });
   }
-  setCampus(campus, floors) {
+  setCampus(campus, floors, { deferOverview = false } = {}) {
     this.discardMapViews();
     this.floorDisplay = null;
     this.floorDisplayCache = [];
@@ -744,7 +767,12 @@ export class AtlasScene {
         ps.reduce((s, p) => s + p[1], 0) / ps.length,
       ];
     }
-    this.setOverview();
+    if (deferOverview) {
+      this.clear();
+      this.mode = "overview";
+      this.floor = this.building = null;
+      this.streetApproach = false;
+    } else this.setOverview();
   }
   setUserLocation(location) {
     clearTimeout(this.userLocationExpiryTimer);
@@ -1530,8 +1558,29 @@ export class AtlasScene {
     const event = this.locationPickAnchor(options);
     return event ? this.pickUserLocation(event) : null;
   }
-  centerPickOnTap(event) {
-    const tap = this.pickUserLocation(event);
+  projectMapPin({ floorId, point }) {
+    if (this.mode !== "floor" || !point) return null;
+    const height =
+      floorId === this.floor?.id
+        ? 0
+        : floorId === this.sportsCompanion?.floor.id
+          ? this.sportsCompanion.height
+          : null;
+    if (height == null) return null;
+    const mark = new THREE.Vector3(point[0], height, point[1]).project(
+      this.camera,
+    );
+    if (Math.abs(mark.z) > 1 || Math.abs(mark.x) > 1 || Math.abs(mark.y) > 1)
+      return null;
+    return [(mark.x + 1) * 50, (1 - mark.y) * 50];
+  }
+  centerPickOnTap(event, { allowBlocked = false } = {}) {
+    let tap = this.pickUserLocation(event);
+    if (!tap && allowBlocked) {
+      const ground = this.floorPlanePoint(event);
+      if (ground)
+        tap = { point: [ground.x, ground.z], floorId: this.floor?.id };
+    }
     const anchor = this.locationPickAnchor();
     if (!tap || !anchor) return false;
     // The reticle can initially be outside every footprint. Intersect the
@@ -3255,6 +3304,7 @@ export class AtlasScene {
         const color = new THREE.Color(
           placeColor ||
             sportsFill ||
+            (isDisplayPassage(displayPlace) && COLORS.corridor) ||
             (dim ? 0xd3e2ef : COLORS[p.kind] || COLORS.room),
         );
         if (placeColor && dim) color.lerp(new THREE.Color(0xe9ece7), 0.55);
@@ -3296,6 +3346,8 @@ export class AtlasScene {
             anchor?.radius,
             {
               roomNumber: p.kind === "room" && /\d/u.test(displayPlace.label),
+              lecture: isV78Lecture(displayPlace),
+              sign: serviceSign(displayPlace),
               detailNumber: detailedNumbers.has(p.id),
               category: placeCategory(displayPlace),
             },
@@ -3430,7 +3482,13 @@ export class AtlasScene {
         () => this.callbacks.onRoom?.(stop),
         stop.id,
         1.35,
-        { category: stop.kind === "vending" ? "cafeteria" : stop.kind },
+        {
+          category: stop.kind === "vending" ? "cafeteria" : stop.kind,
+          sign: serviceSign({
+            ...stop,
+            label: stop.machine ? stop.label : stop.label.split(" ")[0],
+          }),
+        },
       );
       if (!stop.machine) {
         badge.title = stop.label;
@@ -4783,6 +4841,23 @@ export class AtlasScene {
     el.className = `map-label ${kind}${options.roomNumber ? " room-number" : ""}`;
     el.textContent = text;
     if (options.roomNumber || options.campusName) el.title = text;
+    if (options.lecture) {
+      el.classList.add("lecture-number");
+      el.insertAdjacentHTML("afterbegin", icon("lecture", 16));
+      el.setAttribute("aria-label", "Лекторий " + text);
+    }
+    if (options.sign) {
+      const { type, caption } = options.sign;
+      el.classList.add("service-sign", type);
+      el.title = text;
+      el.setAttribute("aria-label", type === "wc" ? "WC · " + text : text);
+      el.textContent = type === "wc" ? "WC" : "";
+      if (type === "food")
+        el.insertAdjacentHTML("afterbegin", icon("cafeteria", 16));
+      const detail = document.createElement("span");
+      detail.textContent = caption;
+      el.append(detail);
+    }
     if (options.campusName) {
       el.classList.add("campus-name");
       el.setAttribute("aria-label", text);
@@ -4805,6 +4880,7 @@ export class AtlasScene {
       roomNumber: options.roomNumber,
       detailNumber: options.detailNumber,
       category: options.category,
+      sign: options.sign?.type,
     });
     return el;
   }
@@ -5002,6 +5078,10 @@ export class AtlasScene {
         continue;
       label.selected = selected;
       label.el.classList.toggle("selected", selected);
+      if (label.sign) {
+        label.el.classList.remove("sign-small");
+        label.signSize = null;
+      }
       label.el.style.display = "block";
       pending.push(label);
     }
@@ -5208,9 +5288,6 @@ export class AtlasScene {
         (selected && label.id === LARGE_HALL && label.kind === "room") ||
         (label.id === "sports-passage-below" &&
           (routeShown || !placeLabelsEnabled || this.locationPicking)) ||
-        (label.category === "toilet" &&
-          this.placeLabelCategory !== "toilet" &&
-          !selected) ||
         (!routeLabel &&
           !showContext &&
           !showSelectedRoom &&
@@ -5245,6 +5322,22 @@ export class AtlasScene {
           label.inRoomFocus = false;
           continue;
         }
+        if (label.sign) {
+          const size = serviceSignSize(label.signSize, unitsPerPixel, selected);
+          if (size !== label.signSize) {
+            label.el.classList.toggle("sign-small", size === "small");
+            label.signSize = size;
+          }
+          if (
+            size === "hidden" ||
+            (showWings &&
+              !selected &&
+              this.placeLabelCategory !== label.category)
+          ) {
+            label.el.style.display = "none";
+            continue;
+          }
+        }
       }
       p.copy(label.position).project(this.camera);
       if (
@@ -5278,10 +5371,14 @@ export class AtlasScene {
       // Reserve the tap area as well as the visible badge for floor buttons.
       const tappableFloor = stairAction || levelLabel;
       const w =
-        (label.boxWidth ||
-          (compact
-            ? Math.min(112, Math.max(24, label.el.textContent.length * 7 + 8))
-            : Math.max(24, label.el.textContent.length * 7.5 + 16))) +
+        (label.signSize === "small"
+          ? label.sign === "wc"
+            ? 42
+            : 34
+          : label.boxWidth ||
+            (compact
+              ? Math.min(112, Math.max(24, label.el.textContent.length * 7 + 8))
+              : Math.max(24, label.el.textContent.length * 7.5 + 16))) +
         (tappableFloor ? 4 : 0);
       // Avoid drawing a room badge across the walking line on a small plan.
       if (routeNumber && label.roomRadius / unitsPerPixel < w * 0.33) {
@@ -5533,8 +5630,8 @@ export class AtlasScene {
       this.camera.updateMatrixWorld();
       this.updateExteriorDepthRange();
     }
-    const winterMoving = this.updateWinterExterior(time);
-    const smokeMoving = this.updateGateSmoke(time);
+    const winterMoving = this.winterExterior && this.updateWinterExterior(time);
+    const smokeMoving = this.gateSmoke && this.updateGateSmoke(time);
     let rendered = false;
     if (this.dirty) {
       this.dirty = false;

@@ -2,6 +2,7 @@ import { withRouteCheckpoints } from "../map/route-guidance.js";
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
+import { isV78Lecture } from "./wayfinding-labels.js";
 
 const indexes = new WeakMap();
 const guards = new WeakMap();
@@ -52,11 +53,11 @@ function corridorDoors(graph) {
   return index;
 }
 
-function adjacentDoor(graph, floor, route, step) {
+export function adjacentDoor(graph, floor, route, step, maxDistance = 4.75) {
   const candidates = corridorDoors(graph).get(floor.id);
   if (!candidates) return null;
   let best = null,
-    nearest = 4.75;
+    nearest = maxDistance;
   let guard = guards.get(floor);
   if (!guard) {
     guard = createRouteTrackingSurfaceGuard(floor, { requireSourceArea: true });
@@ -78,6 +79,90 @@ function adjacentDoor(graph, floor, route, step) {
     best = door;
   }
   return best;
+}
+
+// Group only targets on one uninterrupted, measured public edge. A turn
+// often sits on the near side of a 50 cm doorway at the start of the edge.
+// Never infer a straight path by joining the ends of a simplified polyline.
+function groupWalks(route, graph, steps) {
+  const edges = new Map();
+  for (const edge of route.edges || []) {
+    if (edge.kind !== "corridor" || !edge.eligible) continue;
+    edges.set(edge.from + "|" + edge.to, edge);
+    if (edge.bidirectional) edges.set(edge.to + "|" + edge.from, edge);
+  }
+  const spans = route.segments.map(({ points, nodes }) => {
+    if (!nodes?.length || nodes.length !== points.length) return [];
+    const straight = [];
+    let distance = 0;
+    for (let i = 1; i < nodes.length; i++) {
+      const a = nodes[i - 1],
+        b = nodes[i],
+        start = distance;
+      distance += Math.hypot(
+        points[i][0] - points[i - 1][0],
+        points[i][1] - points[i - 1][1],
+      );
+      if (
+        distance - start < 30 ||
+        !a.areaId ||
+        a.areaId !== b.areaId ||
+        a.building !== b.building ||
+        graph.rooms[a.areaId] ||
+        !edges.has(a.id + "|" + b.id)
+      )
+        continue;
+      straight.push({ start, end: distance });
+    }
+    return straight;
+  });
+  for (let first = 1; first < steps.length; first++) {
+    if (steps[first].kind !== "checkpoint") continue;
+    const { sectionIndex, distance: start } = steps[first - 1].checkpoint;
+    const edge = spans[sectionIndex]?.find(
+      (e) => start >= e.start - 0.6 && start < e.end,
+    );
+    if (!edge) continue;
+    let last = first - 1;
+    const signs = [];
+    for (let i = first; i < steps.length; i++) {
+      const s = steps[i];
+      if (
+        s.kind !== "checkpoint" ||
+        s.checkpoint.sectionIndex !== sectionIndex ||
+        s.checkpoint.distance > edge.end ||
+        s.checkpoint.distance - start > 96
+      )
+        break;
+      if (s.landmarkRoomId) {
+        const room = graph.rooms[s.landmarkRoomId];
+        const name =
+          (isV78Lecture({ ...room, roomId: s.landmarkRoomId })
+            ? "лектория "
+            : "") + room.label;
+        if (!signs.some((sign) => sign.name === name))
+          signs.push({ index: i, name });
+      }
+      last = i;
+    }
+    if (last <= first) continue;
+    const end = steps[last].checkpoint.distance;
+    const dest = signs.at(-1)?.index === last ? signs.pop().name : "";
+    const via = signs[0]?.name;
+    const group = {
+      first,
+      last,
+      end,
+      meters: Math.round((end - start) / 10) * 10,
+      detail: dest
+        ? "До " + dest + (via ? ", мимо " + via : "")
+        : via
+          ? "Мимо " + via
+          : "",
+    };
+    for (let i = first; i <= last; i++) steps[i].walkGroup = group;
+    first = last;
+  }
 }
 
 // Run in the routing worker. The path, distances, prompts at turns and
@@ -105,6 +190,8 @@ export function withCheckpointCues(result, graph, floors) {
         }
       : { ...step, text: walk };
   });
+  if (graph.units === "meters" && steps.some((s) => s.kind === "checkpoint"))
+    groupWalks(route, graph, steps);
   const prepared = { ...route, steps };
   if (result.routeOptions)
     prepared.routeOptions = result.routeOptions.map((option) => ({

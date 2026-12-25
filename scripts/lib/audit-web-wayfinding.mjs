@@ -1,0 +1,235 @@
+import assert from "node:assert/strict";
+import { prepareDeniedLocation } from "./audit-guidance-flow.mjs";
+
+export async function checkWebWayfinding(browser, engine, url) {
+  const page = await browser.newPage({
+    viewport: { width: 393, height: 768 },
+    hasTouch: true,
+    ...(engine !== "firefox" ? { isMobile: true } : {}),
+    reducedMotion: "reduce",
+    colorScheme: "light",
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(15500);
+  const el = (id) => page.locator("#" + id);
+  const tap = (id) => el(id).tap();
+  const go = async (extra = "") => {
+    await page.goto("about:blank");
+    await page.goto(
+      url + "#campus=v-78&view=floor&projection=3d&floor=v-78-floor2" + extra,
+    );
+    await page.waitForFunction(
+      () => window.__atlas?.state.floor && !window.__atlas.scene.transition,
+    );
+  };
+  const frame = async (x, z) => {
+    await page.evaluate(
+      ([x, z]) => {
+        const s = window.__atlas.scene,
+          t = s.controls.target.clone().set(x, 0, z);
+        s.beginMapInteraction();
+        s.moveCamera(t.clone().add(t.clone().set(-19, 54, 7)), t, false);
+        s.invalidate();
+        s.animate(performance.now());
+      },
+      [x, z],
+    );
+    await page.evaluate(
+      () =>
+        new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        ),
+    );
+  };
+  const choose = async (wing, level, physical) => {
+    await tap("next-floor-open");
+    await el("next-floor-wing").selectOption(wing);
+    await page.locator('[data-next-floor="v-78-floor' + level + '"]').tap();
+    await page.waitForFunction(() => !window.__atlas.scene.transition);
+    assert.equal(
+      await el("next-floor-open").innerText(),
+      wing + " · " + physical,
+    );
+    assert.equal(
+      await page.evaluate(() => window.__atlas.state.floor.id),
+      "v-78-floor" + level,
+    );
+    assert.equal(
+      await page.evaluate(() => window.__atlas.scene.neighborsOn),
+      true,
+    );
+  };
+  const camera = () =>
+    page.evaluate(() => {
+      const { scene } = window.__atlas;
+      return [
+        ...scene.camera.position.toArray(),
+        ...scene.controls.target.toArray(),
+      ];
+    });
+  const point = () => page.locator("[data-map-destination]");
+  try {
+    await prepareDeniedLocation(page);
+    await go();
+    assert.deepEqual(
+      await page.evaluate(() => [...window.__atlas.scene.mapViews.keys()]),
+      ["floor"],
+      "an indoor launch built the exterior",
+    );
+    await choose("Г", 2, 3);
+    const before = await camera();
+    await choose("Г", 1, 2);
+    assert.ok(
+      (await camera()).every((v, i) => Math.abs(v - before[i]) < 0.001),
+      "floor switch moved the camera",
+    );
+    await choose("Д", 2, 3);
+    await choose("А", 2, 2);
+    await frame(-34, 6.8);
+    await tap("route-open");
+    if (!(await el("route-use-entrance").isVisible()))
+      await el("route-to").blur();
+    await tap("route-use-entrance");
+    await tap("route-to");
+    await point().waitFor();
+    assert.ok((await page.locator("#route-results button").count()) > 2);
+    assert.equal(
+      await page
+        .locator("#route-results button")
+        .first()
+        .getAttribute("data-map-destination"),
+      "",
+    );
+    assert.equal(
+      await page.locator("#route-results [data-current-origin]").count(),
+      0,
+    );
+    await point().tap();
+    await frame(-34, 6.8);
+    await page.waitForFunction(
+      () => !document.querySelector("#location-pick-confirm").disabled,
+    );
+    await frame(-31.8, 12.3);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#location-pick-banner-text").innerText ===
+        "Внутри лектория А-6",
+    );
+    assert.ok(await el("location-pick-confirm").isDisabled());
+    await tap("location-pick-cancel");
+    assert.equal(await el("route-from").inputValue(), "Главный вход");
+    assert.equal(await el("route-to").inputValue(), "");
+    await point().tap();
+    await frame(-34, 6.8);
+    await page.waitForFunction(
+      () => !document.querySelector("#location-pick-confirm").disabled,
+    );
+    await tap("location-pick-confirm");
+    await el("route-build").waitFor();
+    assert.equal(await el("route-to").inputValue(), "У лектория А-6");
+    assert.equal(await el("route-from").inputValue(), "Главный вход");
+    assert.ok(await el("map-destination-pin").isVisible());
+    assert.equal(
+      await page.evaluate(() =>
+        Boolean(
+          window.__atlas.routes.getRoute() || window.__atlas.state.userLocation,
+        ),
+      ),
+      false,
+    );
+    await tap("route-swap");
+    assert.match(await el("route-from-caption").innerText(), /А, 2 этаж/);
+    await tap("route-swap");
+    await tap("route-build");
+    await page.waitForFunction(() => window.__atlas.routes.getRoute()?.ok);
+    assert.equal(await page.evaluate(() => window.locationRequests.gps), 0);
+    const [target, chosen] = await page.evaluate(() => {
+      const r = window.__atlas.routes;
+      return [r.getRoute().end.point, r.getEndpoints().to.location.point];
+    });
+    assert.deepEqual(target, chosen);
+    assert.equal(new URL(page.url()).hash.includes("to="), false);
+    await go("&from=v-78--floor-1--6fo&to=v-78--floor-1--6ds");
+    for (let i = 0; i < 7; i++) await tap("route-dock-next");
+    assert.equal(
+      await el("route-dock-instruction").innerText(),
+      "По коридору около 90 м",
+    );
+    assert.match(
+      await el("route-dock-distance").innerText(),
+      /А-210, мимо лектория А-1/,
+    );
+    await tap("route-dock-next");
+    assert.match(await el("route-dock-meta").innerText(), /шаг 10 из 21/);
+    await tap("route-dock-previous");
+    assert.equal(
+      await el("route-dock-instruction").innerText(),
+      "По коридору около 90 м",
+    );
+    await tap("route-dock-details");
+    assert.equal(await page.locator("#route-steps button").count(), 21);
+    await go("&room=v-78--floor-2--9yw");
+    await tap("room-from");
+    const notice = await el("map-notice").boundingBox();
+    assert.ok(
+      notice &&
+        notice.y + notice.height <= (await el("sheet-toggle").boundingBox()).y,
+    );
+    await tap("notice-close");
+    assert.ok(await el("map-notice").isHidden());
+    await tap("settings-open");
+    for (const id of ["left-controls-setting", "quick-zoom-setting"]) {
+      assert.equal(await el(id).isChecked(), false);
+      await tap(id);
+    }
+    await tap("settings-close");
+    await page.goto("about:blank");
+    await page.goto(
+      url + "#campus=v-78&view=floor&projection=2d&floor=v-78-floor2",
+    );
+    await page.waitForFunction(
+      () => window.__atlas?.scene.plan && !window.__atlas.scene.transition,
+    );
+    assert.deepEqual(
+      await page.evaluate(() => [...window.__atlas.scene.mapViews.keys()]),
+      ["plan"],
+      "a 2D launch built a hidden 3D view",
+    );
+    await tap("mode-toggle");
+    await page.waitForFunction(
+      () => !window.__atlas.scene.plan && !window.__atlas.scene.transition,
+    );
+    assert.ok(
+      await page.evaluate(
+        () => window.__atlas.scene.controls.getPolarAngle() > 0.1,
+      ),
+      "3D toggle is stuck vertically above the floor",
+    );
+    await go();
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.leftControls),
+      "true",
+    );
+    assert.ok((await el("route-open").boundingBox()).x < 40);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".map-tools").getBoundingClientRect().left < 55,
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".map-tools").getBoundingClientRect().left >
+        1000,
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      "PASS",
+      engine,
+      "wing/floor switch, route pin, blocked room, grouped directions, notices and phone preferences",
+    );
+  } finally {
+    await page.close();
+  }
+}

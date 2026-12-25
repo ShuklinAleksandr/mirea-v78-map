@@ -17,6 +17,20 @@ const element = (tagName) => ({
   style: {},
   dataset: {},
   children: [],
+  get classList() {
+    return {
+      add: (...names) => {
+        this.className += " " + names.join(" ");
+      },
+    };
+  },
+  insertAdjacentHTML(where, html) {
+    assert.equal(where, "afterbegin");
+    this.icon = html;
+  },
+  setAttribute(name, value) {
+    this[name] = value;
+  },
   append(child) {
     this.children.push(child);
   },
@@ -96,6 +110,22 @@ for (const plan of [true, false]) {
         assert.equal(roomButton.el.tagName, "BUTTON");
         assert.equal(typeof roomButton.el.onclick, "function");
         assert.equal(view.pickables.includes(entrance), false);
+        const lecture = view.roomLabels.find(
+          (l) => l.el["aria-label"] === "Лекторий А-6",
+        );
+        assert.match(lecture.el.icon, /<svg/);
+        assert.equal(lecture.el.textContent, "А-6");
+        assert.equal(typeof lecture.el.onclick, "function");
+        assert.ok(
+          view.roomLabels.some(
+            (l) => l.sign === "wc" && l.el.textContent === "WC",
+          ),
+        );
+        assert.ok(
+          view.roomLabels.some(
+            (l) => l.sign === "food" && l.el.icon?.includes("<svg"),
+          ),
+        );
         assert.ok(
           view.pickables.every(
             (object) =>
