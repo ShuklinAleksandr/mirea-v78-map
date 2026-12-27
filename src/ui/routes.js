@@ -101,6 +101,19 @@ function markRoomPart(route, place, entry, atStart) {
 // Repeating a plan does not mean returning to the same building. In
 // particular, no route crosses straight from the isolated И2 to А2.
 function passageVisit(route, segment) {
+  if (route?.campusId === "v-86" && segment) {
+    if (segment.towerVisit) return segment.towerVisit;
+    if (
+      route.segments.some(
+        (other) => other.towerVisit && other.floorId === segment.floorId,
+      )
+    ) {
+      const n = segment.nodes[0];
+      return n?.building && n.physicalLevel != null
+        ? n.building + "·" + n.physicalLevel
+        : "Уровень " + n.sourceLevel;
+    }
+  }
   if (!route?.routeOptionId || route.campusId !== "v-78" || !segment) return;
   if (segment.floorId === "v-78-floor1") {
     if (segment.nodes.some((n) => n.areaId === "v-78-floor1-area-604"))

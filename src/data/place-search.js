@@ -191,6 +191,14 @@ export function stairQuery(query) {
   return /^лестниц(?:а|ы|у)?$/u.test(searchWords(query).join(" "));
 }
 
+export function towerStairQuery(query) {
+  const words = normalizePlaceQuery(searchWords(query).join(" "));
+  const match = words.match(
+    /^(?:лестниц[аыу]?(?:корпус[ае]?)?([ост])|([ост])лестниц[аыу]?)$/u,
+  );
+  return (match?.[1] || match?.[2])?.toLocaleUpperCase("ru");
+}
+
 // A room may display its purpose before its number. Match its original
 // number before a longer neighbour (Л-036 precedes Л-036.1).
 export function exactPlaceName(place, key) {
@@ -240,6 +248,7 @@ export function findPlaces(
   const brand = foodBrand(query);
   const toilet = queryCategory === "toilet" && toiletQualifier(query);
   const stairsOnly = stairQuery(query);
+  const tower = towerStairQuery(query);
   const machinesOnly = vendingQuery(query);
   const atmOnly = atmQuery(query);
   const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
@@ -254,6 +263,8 @@ export function findPlaces(
     if (brand)
       return foodBrand(room.label) || room.searchAliases?.some(foodBrand);
     if (stairsOnly) return room.kind === "stairs";
+    if (tower && room.campusId === "v-86")
+      return room.kind === "stairs" && room.building === tower;
     if (machinesOnly) return room.kind === "vending";
     if (atmOnly) return room.kind === "atm";
     if (toilet) {

@@ -4,6 +4,7 @@ import {
   landmarkEndpoint,
   landingGap,
 } from "./route-landmark.js";
+import { towerGap } from "./itht-towers.js";
 import { withCosmosAccess } from "./cosmos.js";
 import { withDigitalAccess } from "./g302.js";
 import { withG322Access } from "./g322-routing.js";
@@ -404,8 +405,9 @@ export function findNavigationRoute(graph, from, to, options = {}) {
   const message =
     unavailableEndpoints.length === 2
       ? "На плане нет непрерывного пути между выбранными точками. Для обеих точек не подтверждён проход к главному входу. Уточните проходы на месте."
-      : origin
-        ? `На плане нет непрерывного пути от ${name} к главному входу. Уточните выход на месте или выберите другое начало маршрута.`
-        : `На плане нет непрерывного пути от главного входа до ${name}. Уточните проход на месте или выберите другую цель.`;
+      : (towerGap(graph, graph.rooms[roomKey(place)], name, origin) ??
+        (origin
+          ? `На плане нет непрерывного пути от ${name} к главному входу. Уточните выход на месте или выберите другое начало маршрута.`
+          : `На плане нет непрерывного пути от главного входа до ${name}. Уточните проход на месте или выберите другую цель.`));
   return { ...route, unavailableEndpoints, message };
 }

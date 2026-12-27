@@ -310,6 +310,34 @@ const cases = {
     mobile: true,
     full: true,
   },
+  "tower-through": kMobile(entrance86, "v-86--floor-3--2sz", {
+    showLast: true,
+  }),
+  "tower-transfer": kMobile("v-86--floor-4--4il", "v-86--floor-4--4h9", {
+    floor: 2,
+  }),
+  "tower-o2": kGo([-31.15, 0, 48.95], null, { floor: 2, plan: 7.6 }),
+  "tower-o3": kGo([-31.15, 0.27, 48.95], [1.75, 9.52, 6.91], { floor: 3 }),
+  "tower-section": {
+    campus: "v-86",
+    floor: 2,
+    room: "v-86:edge:5805@stairs:-29.5715,48.8025",
+    full: true,
+    mobile: true,
+  },
+  "tower-search": {
+    campus: "v-86",
+    floor: 2,
+    query: "лестница О",
+    full: true,
+    mobile: true,
+  },
+  "tower-gap": kMobile(entrance86, "v-86--floor-8--6uo", {
+    details: false,
+    gap: "выход с лестницы",
+  }),
+  "tower-route": kMobile(entrance86, "v-86--floor-9--70k", { showLast: true }),
+  "tower-back": kMobile("v-86--floor-8--6vb", entrance86, { floor: 6 }),
   "k-history": kGo([-0.8, 0.94, 50.85], [2.17, 7.72, 5.65]),
   "k-cabinets": kGo([-0.81, 1.17, 49.88], [-0.74, 1.64, 4.12]),
   "k-chairs": kGo([4.2, 0.81, 50.9], [-2.13, 7.76, 5.86]),
@@ -1419,14 +1447,68 @@ async function render(browser, name, c) {
       ).includes("И · 1")
     )
       throw Error("Wrong entrance wing");
-    if (after && ["i-back-library", "i-back-street"].includes(name)) {
+    if (after && name === "tower-section") {
+      const readLanding = async () =>
+        page.evaluate(() => {
+          const { selected, floor } = window.__atlas.state;
+          return [
+            floor.level,
+            selected?.building,
+            selected?.stairDirection,
+            selected?.towerLanding,
+            selected?.sourceIds?.[0],
+          ];
+        });
+      const links = [5802, 5805, 5808, 5811, 5813, 5814];
+      for (const level of [3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 2]) {
+        const [start, b, direction, cell] = await readLanding();
+        const dir = level - start;
+        if (Math.abs(dir) !== 1 || b !== "О")
+          throw Error("Lost tower at " + start);
+        if (direction !== dir) {
+          await page
+            .locator("#room-card [data-stair-variant]")
+            .click({ timeout: 3000 });
+          const alternate = await readLanding();
+          if (alternate[2] !== dir || alternate[3] !== cell)
+            throw Error("Wrong branch " + alternate);
+        }
+        await page.locator("#room-card [data-target]").click({ timeout: 3000 });
+        const [arrived, wing, back, , edge] = await readLanding();
+        if (
+          arrived !== level ||
+          wing !== "О" ||
+          back !== -dir ||
+          edge !== "v-86:edge:" + links[Math.min(start, level) - 1]
+        )
+          throw Error("Wrong handoff " + [arrived, wing, back, edge]);
+        if (level === 6) {
+          await page
+            .locator("#room-card details summary")
+            .click({ timeout: 3000 });
+          if (
+            !/Уточните выход/.test(
+              await page.locator("#room-card details").innerText(),
+            )
+          )
+            throw Error("Exit warning lost");
+        }
+      }
+    }
+    if (
+      after &&
+      ["i-back-library", "i-back-street", "tower-transfer"].includes(name)
+    ) {
+      const transfer = name === "tower-transfer";
       const chips = page.locator("#route-floor-chips button");
       const labels = await chips.allTextContents();
-      const expected = [
-        "И·2",
-        name.endsWith("street") ? "И → двор → А" : "Библиотека",
-        "А·2",
-      ];
+      const expected = transfer
+        ? ["С·2", "С·1 → К·1 → Т·1", "Т·2"]
+        : [
+            "И·2",
+            name.endsWith("street") ? "И → двор → А" : "Библиотека",
+            "А·2",
+          ];
       if (labels.join("|") !== expected.join("|"))
         throw Error("Merged visits " + JSON.stringify(labels));
       const selected = () =>
@@ -1443,7 +1525,7 @@ async function render(browser, name, c) {
           await page.locator("#route-dock-details").click();
         await chips.nth(index).click({ timeout: 5000 });
         await page.waitForTimeout(740);
-        if (name === "i-back-library")
+        if (name === "i-back-library" || transfer)
           await page.screenshot({
             path: path.join(dir, name + "-visit" + index + ".png"),
             animations: "disabled",
@@ -1498,8 +1580,8 @@ async function render(browser, name, c) {
           );
       }
       if (
-        !visits[0].header.includes("А · 2") ||
-        !visits[2].header.includes("И · 2") ||
+        !visits[0].header.includes(transfer ? "Т · 2" : "А · 2") ||
+        !visits[2].header.includes(transfer ? "С · 2" : "И · 2") ||
         Math.hypot(...visits[0].center.map((x, i) => x - visits[2].center[i])) <
           35
       )

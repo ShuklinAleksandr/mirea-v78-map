@@ -367,3 +367,17 @@
 | ![К‑101 с учебными столами](screens/k-history-before.png) | ![Исторический зал с тремя группами витрин и книгой](screens/k-history-after.png) |
 | ![Место для учащихся у глухой стены](screens/k-cabinets-before.png) | ![Пюпитр перед скульптурой и отдельные витрины для медалей](screens/k-cabinets-after.png) |
 | ![К‑124 с доской и проходом во двор](screens/k-chairs-before.png) | ![Зал с экраном, трибуной и тремя рядами посадочных мест](screens/k-chairs-after.png) |
+
+## Вернадского, 86. Лестницы О, С и Т
+
+[Поэтажная проверка](itht-towers.md). В обоих видах метка обозначает начало перехода. Количество маршей по значку установить нельзя. Для С‑223 → Т‑225 первый и последний участки относятся к разным корпусам на одном листе.
+
+| До | После |
+| --- | --- |
+| ![О2, два квадрата на плане](screens/tower-o2-before.png) | ![О2, одна площадка, два направления](screens/tower-o2-after.png) |
+| ![О3, одинаковые стрелки](screens/tower-o3-before.png) | ![О3, к каждому этажу своя стрелка](screens/tower-o3-after.png) |
+| ![Безымянная карточка](screens/tower-section-before.png) | ![Корпус и выбор направления](screens/tower-section-after.png) |
+| ![Пять одинаковых шагов](screens/tower-route-before.png) | ![Подъём на седьмой, подтверждение каждого этажа](screens/tower-route-after.png) |
+| ![Ориентир пропущен](screens/tower-through-before.png) | ![Переход без смены этажа](screens/tower-through-after.png) |
+| ![Две кнопки](screens/tower-transfer-before.png) | ![Три участка](screens/tower-transfer-after.png) |
+| ![Общее сообщение](screens/tower-gap-before.png) | ![Нет выхода на плане О6](screens/tower-gap-after.png) |

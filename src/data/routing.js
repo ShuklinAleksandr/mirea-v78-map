@@ -1,3 +1,8 @@
+import {
+  towerTransition,
+  towerInstructions,
+  towerEndpoint,
+} from "./itht-towers.js";
 import { withMuseumAisles, museumArrival } from "./itht-museum.js";
 import {
   withKVestibule,
@@ -860,6 +865,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
           ...kTransition(graph, transitionEdge, previousNode),
+          ...towerTransition(graph, transitionEdge, previousNode, node),
           ...entranceStepTransition(graph, transitionEdge, previousNode),
           ...iMainTransition(graph, transitionEdge, routeNodes, i),
           ...eStairTransition(graph, transitionEdge, previousNode),
@@ -914,7 +920,10 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   }
   let horizontalDistance = 0;
   const startLabel =
-    sportsHallTitle(fromId) || backStairLabel(graph, fromId) || from.label;
+    sportsHallTitle(fromId) ||
+    backStairLabel(graph, fromId) ||
+    (from.endpointKind === "stairs" && towerEndpoint(graph, routeNodes[0])) ||
+    from.label;
   const endLabel =
     sportsHallTitle(toId) || backStairLabel(graph, toId) || to.label;
   const steps = [
@@ -930,7 +939,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       position: routeNodes[0].position,
     },
   ];
-  for (const segment of segments) {
+  for (const [segmentIndex, segment] of segments.entries()) {
     for (let i = 1; i < segment.points.length; i++)
       horizontalDistance += pointDistance(
         segment.points[i - 1],
@@ -984,6 +993,14 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     lectureStepDirections(graph, segment, segmentSteps);
     wingDirections(graph, segment, segmentSteps, edges);
     kInstructions(graph, segment, segmentSteps, toId);
+    if (graph.campusId === "v-86")
+      towerInstructions(
+        graph,
+        segments,
+        segmentSteps,
+        transitions,
+        segmentIndex,
+      );
     steps.push(
       ...withEPathDirections(
         graph,
@@ -1010,7 +1027,10 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     text:
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
-        : (museumArrival(graph, toId, endDoor) ??
+        : ((to.endpointKind === "stairs"
+            ? towerEndpoint(graph, routeNodes.at(-1))
+            : null) ??
+          museumArrival(graph, toId, endDoor) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
             ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."

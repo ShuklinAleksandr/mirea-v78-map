@@ -50,9 +50,18 @@ export function stairSearchRecords(index, floors = [], campusId) {
   });
   return items.map((item) => {
     const count = counts.get(item.floorId);
-    if (!count || count < 2) return item;
+    if (!item.towerLanding && (!count || count < 2)) return item;
     const position = (positions.get(item.floorId) || 0) + 1;
     positions.set(item.floorId, position);
+    if (item.towerLanding)
+      return {
+        ...item,
+        searchSummary:
+          item.searchSummary +
+          (item.unverifiedExitLevel
+            ? " · выход на " + item.unverifiedExitLevel + " этаже уточняется"
+            : ""),
+      };
     return {
       ...item,
       searchSummary: item.searchSummary + ` · ${position} из ${count} на плане`,

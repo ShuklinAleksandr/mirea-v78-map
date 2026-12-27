@@ -1,4 +1,5 @@
 import { physicalLabel } from "./wayfinding-labels.js";
+import { towerMarker } from "./itht-towers.js";
 
 /** Data adapters. These functions never infer dimensions or a room's identity. */
 export function pointOf(object) {
@@ -102,7 +103,10 @@ export function getFloorMarkers(floor) {
       });
     }
   }
-  return [...groups.values()];
+  const markers = [...groups.values()];
+  return floor.campusId === "v-86"
+    ? markers.map((m) => towerMarker(floor, m))
+    : markers;
 }
 
 /** Resolve an index result without losing its source URL or marker coordinates.

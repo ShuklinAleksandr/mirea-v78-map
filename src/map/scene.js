@@ -4010,7 +4010,7 @@ export class AtlasScene {
           schematicStairIcon(floor, marker, {
             relief: !this.plan && !this.stackDisplay,
           })) ||
-        (this.plan
+        (this.plan && !marker.towerLanding
           ? null
           : createStaircase(marker, floor, this.assumptions, {
               layout: stairLayout,
@@ -4098,7 +4098,14 @@ export class AtlasScene {
         if (stairLabel.textContent === "") {
           // A Unicode up/down arrow can render as an emoji on iOS and as
           // a pair of tiny dots in WebView. Use the same icon on every OS.
-          stairLabel.innerHTML = icon("stair", 18);
+          stairLabel.innerHTML = icon(
+            marker.towerLanding
+              ? marker.stairDirection > 0
+                ? "stairUp"
+                : "stairDown"
+              : "stair",
+            18,
+          );
           stairLabel.classList.add("stair-symbol");
           stairLabel.setAttribute("aria-label", marker.label || "Лестница");
           this.roomLabels.at(-1).stairSymbol = true;

@@ -986,6 +986,19 @@ function matchStairLayout(marker, floor, layouts) {
 /** Prefer the other view of this physical stair over a nearby overlapping stair. */
 export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
   const candidates = getMapStairMarkers(targetFloor);
+  if (marker.towerLanding)
+    return (
+      candidates.find(
+        (candidate) =>
+          candidate.shaftId === marker.shaftId &&
+          candidate.stairDirection === -marker.stairDirection &&
+          candidate.targets?.some(
+            (t) =>
+              t.sourceId === target.sourceId && t.floorId === sourceFloor.id,
+          ) &&
+          candidate.center.every((v, i) => v === target.center?.[i]),
+      ) || null
+    );
   const paired = stairLayoutFor(marker, sourceFloor)?.pairedLayoutId;
   return (
     (paired && candidates.find((candidate) => candidate.layoutId === paired)) ||
@@ -1287,14 +1300,43 @@ function pointSymbol(marker, anchor, areaId, compact) {
     [-0.27, 0.22],
     [-0.09, 0.22],
   ];
-  const shapes = [-1, 1].map(
+  const directions = marker.towerLanding ? [marker.stairDirection] : [-1, 1];
+  const shapes = directions.map(
     (direction) =>
       new THREE.Shape(
         arrow.map(
-          ([x, z]) => new THREE.Vector2(x + direction * 0.32, z * direction),
+          ([x, z]) =>
+            new THREE.Vector2(
+              x + (marker.towerLanding ? -0.39 : direction * 0.32),
+              z * direction,
+            ),
         ),
       ),
   );
+  if (marker.towerLanding) {
+    // A stepped profile beside the arrow distinguishes a change of level
+    // from a compass direction. This is a glyph, never a modeled flight.
+    const steps = [
+      [-0.12, -0.44],
+      [0.04, -0.44],
+      [0.04, -0.1],
+      [0.29, -0.1],
+      [0.29, 0.24],
+      [0.49, 0.24],
+      [0.49, 0.43],
+      [0.69, 0.43],
+      [0.69, 0.06],
+      [0.47, 0.06],
+      [0.47, -0.28],
+      [0.22, -0.28],
+      [0.22, -0.62],
+      [-0.12, -0.62],
+    ];
+    shapes.push(
+      new THREE.Shape(steps.map(([x, z]) => new THREE.Vector2(x, z))),
+    );
+    group.userData.stairDirection = marker.stairDirection;
+  }
   const glyph = new THREE.Mesh(
     new THREE.ShapeGeometry(shapes).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xf2f7ef }),

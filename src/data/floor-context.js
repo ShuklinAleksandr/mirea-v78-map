@@ -1,4 +1,5 @@
 import { getBuildingFloorComponentScopes } from "../map/building-view.js";
+import { towerRouteContext } from "./itht-towers.js";
 import { knownWingPlan } from "./standard-stairs.js";
 import { planWings } from "../map/physical-floor.js";
 import {
@@ -396,6 +397,7 @@ export function resolveRouteFloorContext(floor, point, nodes) {
 // doors belongs to the actual side selected by the route, even when
 // resolveRouteFloorContext correctly refuses the mixed edge itself.
 export function resolveRoutePassageContext(floor, point, nodes) {
+  if (floor?.campusId === "v-86") return towerRouteContext(floor, point, nodes);
   if (
     !knownWingPlan(floor) ||
     floor.level !== 1 ||
