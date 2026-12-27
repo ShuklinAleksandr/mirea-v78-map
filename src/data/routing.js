@@ -13,6 +13,12 @@ import {
   iUnderpassCue,
 } from "./i-main-stair.js";
 import { withCyberVestibuleAccess } from "./cyber-entrance.js";
+import {
+  withCosmosAccess,
+  cosmosOptions,
+  cosmosArrival,
+  cosmosDirections,
+} from "./cosmos.js";
 import { withVrLocations, vrObservation, techCentre } from "./vr-places.js";
 import {
   withLectureSteps,
@@ -114,7 +120,7 @@ export function withCampusAccess(graph) {
   graph = withEPath(graph);
   graph = withInnerApproaches(graph);
   graph = withDClassAccess(graph);
-  graph = withDigitalAccess(withG322Access(graph));
+  graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
 
@@ -499,6 +505,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
+  options = cosmosOptions(graph, options);
   options = digitalOptions(
     graph,
     g322Options(graph, observedDoorOptions(graph, options)),
@@ -724,6 +731,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       from.doorEdgeId
         ? i === 0
         : !startDoor &&
+          !from.cosmosCentre &&
           a.areaId === fromId &&
           b.areaId !== fromId &&
           !(
@@ -741,7 +749,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (
       to.doorEdgeId
         ? i === edges.length - 1
-        : b.areaId === toId &&
+        : !to.cosmosCentre &&
+          b.areaId === toId &&
           a.areaId !== toId &&
           !(
             to.sharedEntranceHall &&
@@ -961,6 +970,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
     g322Directions(graph, segment, segmentSteps);
     digitalDirections(graph, segment, segmentSteps);
+    cosmosDirections(graph, segment, segmentSteps);
     lectureStepDirections(graph, segment, segmentSteps);
     wingDirections(graph, segment, segmentSteps, edges);
     steps.push(
@@ -989,11 +999,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     text:
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
-        : toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
-          ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."
-          : backStairLabel(graph, toId) && endDoor
-            ? endLabel + " · у двери из коридора"
-            : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
+        : (cosmosArrival(graph, toId) ??
+          (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
+            ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."
+            : backStairLabel(graph, toId) && endDoor
+              ? endLabel + " · у двери из коридора"
+              : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`)),
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });

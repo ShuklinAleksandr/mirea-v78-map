@@ -1,4 +1,5 @@
 import { conferenceInterior } from "./conference.js";
+import { cosmosInterior } from "./cosmos.js";
 import { digitalInterior } from "./g302.js";
 import { g322Interior } from "./g322.js";
 import { dClassInterior } from "./d-class.js";
@@ -145,6 +146,7 @@ export function createCampusInterior(
   const labs = [
     ...g322Interior(kit, floor, tile),
     ...digitalInterior(kit, floor, tile),
+    ...cosmosInterior(kit, floor, tile),
   ];
   const auditorium = conferenceInterior(kit, floor, flatGeometry);
   if (auditorium) finishes.push(auditorium);

@@ -63,7 +63,79 @@ function digital(label, center, node, description, aliases = []) {
   };
 }
 export const techCentre = "v-78--floor-1--6je";
+function cosmosPlace(label, center, node, scene, description, hall = false) {
+  return {
+    campusId: "v-78",
+    floorId: "v-78-floor3",
+    building: "Б",
+    level: 3,
+    physicalLevel: 4,
+    label,
+    center,
+    kind: "room",
+    nodeId: "v-78:floor-3:" + node + ":anchor",
+    typeLabel: hall ? "Холл" : "Космоцентр",
+    aliases: hall ? ["Космоцентр", "Холл космоцента", "Космоцентр Б4"] : [],
+    description,
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 4,
+      scene: "mirea-0" + scene,
+    },
+    ...(hall ? { sourceLabel: "Холл космоцента" } : {}),
+  };
+}
 const observations = {
+  "v-78--floor-3--css": cosmosPlace(
+    "Холл Космоцентра",
+    [183.653, -41.5276],
+    "cu2",
+    40,
+    "Между двумя парами наклонных опор — ряды бежевых кресел. Со стороны Б-418 обойдите белую колонну. Со стороны Б-402 вход через тёмную дверь.",
+    true,
+  ),
+  "v-78--floor-3--cs6": cosmosPlace(
+    "Б-420",
+    [176.9995, -48.5886],
+    "ctg",
+    34,
+    "Дверь в стеклянной стене с волнами. Если идти от Б-418, она слева перед наклонной опорой.",
+  ),
+  "v-78--floor-3--csj": cosmosPlace(
+    "Б-421",
+    [185.3999, -46.6566],
+    "ctt",
+    40,
+    "Белая дверь в расширении холла со стороны проекционного экрана. Напротив — Б-424.",
+  ),
+  "v-78--floor-3--csv": cosmosPlace(
+    "Б-422",
+    [192.9422, -42.2046],
+    "cu5",
+    43,
+    "Стекло с рисунком из вертикальных полос. Если войти от Б-402, дверь справа перед наклонной опорой.",
+  ),
+  "v-78--floor-3--cse": cosmosPlace(
+    "Б-423",
+    [190.375, -34.5971],
+    "cto",
+    43,
+    "Вход из холла Космоцентра. Если войти от Б-402 через тёмную дверь, Б-423 сразу слева. На стекле мелкий узор из ромбов.",
+  ),
+  "v-78--floor-3--csm": cosmosPlace(
+    "Б-424",
+    [181.6918, -35.6621],
+    "ctw",
+    40,
+    "Белая дверь за рядами кресел в широкой части холла. Напротив — Б-421.",
+  ),
+  "v-78--floor-3--ct1": cosmosPlace(
+    "Б-425",
+    [173.921, -39.6626],
+    "cub",
+    34,
+    "Стеклянная дверь с точками возле белой колонны. Если идти от Б-418, это первая дверь справа.",
+  ),
   [techCentre]: {
     campusId: "v-78",
     floorId: "v-78-floor1",
@@ -238,7 +310,8 @@ export function vrObservation(room, floor) {
   if (
     !match ||
     room.kind !== match.kind ||
-    room.label !== match.label ||
+    (room.label !== match.label &&
+      (!match.sourceLabel || room.label !== match.sourceLabel)) ||
     (room.floorId || floor?.id) !== match.floorId ||
     (floor?.id && floor.id !== match.floorId) ||
     (room.campusId && room.campusId !== match.campusId) ||

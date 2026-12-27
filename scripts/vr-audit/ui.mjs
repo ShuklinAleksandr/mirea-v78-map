@@ -235,7 +235,49 @@ const tech = {
   mobile: true,
   expandPlace: true,
 };
+const cosmos = (x, z, eye, options = {}) => {
+  const point = (x, z) => [
+    x * 0.94832232 - z * 0.31730865,
+    z * 0.94832232 + x * 0.31730865,
+  ];
+  const [a, b] = point(x, z),
+    [c, d] = point(eye[0], eye[2]);
+  return {
+    campus: "v-78",
+    floor: 3,
+    center: [183.653 + a, 0.86, -41.5276 + b],
+    eye: [c, eye[1], d],
+    ...options,
+  };
+};
+const bRoom = (k) => "v-78--floor-3--" + k;
 const cases = {
+  "cosmos-all": cosmos(0, 0.35, [2, 29.5, 23]),
+  "cosmos-rings": cosmos(0.21, -1.37, [-3.72, 4.52, 7.61]),
+  "cosmos-braces": cosmos(0, 0.12, [-13.73, 6.11, 1.08]),
+  "cosmos-column": cosmos(-11.74, 0.03, [-5.37, 7.08, 4.47]),
+  "cosmos-clients": cosmos(5, 0.25, [6, 19, 17], {
+    from: bRoom("csx"),
+    to: bRoom("cse"),
+    plan: 24,
+  }),
+  "cosmos-hall": cosmos(0, 0, [4.1, 7.85, -8.77]),
+  "cosmos-wave": cosmos(-7.3, -1, [-4.5, 4.35, 5.3]),
+  "cosmos-entry": cosmos(-9.45, 0.14, [-6.3, 4.6, -4.1]),
+  "cosmos-door": cosmos(9.3, 0.57, [7.34, 6.37, -5.56], {
+    from: bRoom("csx"),
+    to: bRoom("cse"),
+  }),
+  "cosmos-phone": {
+    campus: "v-78",
+    floor: 3,
+    from: bRoom("csx"),
+    to: bRoom("cse"),
+    mobile: true,
+    full: true,
+    details: true,
+    showLast: true,
+  },
   "tech-tables": { ...tech, techView: "Столики" },
   "tech-mini": {
     ...tech,

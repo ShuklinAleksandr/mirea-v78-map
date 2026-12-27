@@ -10,6 +10,7 @@ import { routeStackStages, routeStageAt } from "./stack-registration.js";
 import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
+import { cosmosPlan } from "./cosmos.js";
 import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
 import { dClassPlan } from "./d-class.js";
@@ -3516,6 +3517,7 @@ export class AtlasScene {
         dClassPlan,
         g322Plan,
         digitalPlan,
+        cosmosPlan,
         bLobbyPlan,
         galleryPlan,
         conferencePlan,
@@ -3836,6 +3838,11 @@ export class AtlasScene {
       if (wall.source === "cyber-vestibule-glass") return 0.075;
       if (!this.stackDisplay && wall.wingWindow)
         return wall.wingWindow.kind.startsWith("v316") ? 0.055 : 0.49;
+      if (!this.stackDisplay && wall.cosmosSide) {
+        if (wall.cosmosSide === "windows") return 0.712;
+        if (["roundels", "leaves"].includes(wall.cosmosSide)) return 2.193;
+        return 0.069;
+      }
       if (!this.stackDisplay && wall.digitalSide)
         return wall.digitalSide === "window" ? 0.744 : 2.118;
       if (!this.stackDisplay && (wall.dClassSolid || wall.gSolid)) return 2.118;

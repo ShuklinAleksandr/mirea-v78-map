@@ -3,6 +3,7 @@ import {
   labelLandmark,
   landmarkEndpoint,
 } from "./route-landmark.js";
+import { withCosmosAccess } from "./cosmos.js";
 import { withDigitalAccess } from "./g302.js";
 import { withG322Access } from "./g322-routing.js";
 import { withInnerApproaches } from "./inner-approaches.js";
@@ -139,6 +140,7 @@ function findDestinationNavigationRoute(graph, from, to, options) {
   if (
     graph.rooms[targetId]?.g322 ||
     graph.rooms[targetId]?.g302 ||
+    graph.rooms[targetId]?.cosmos ||
     entranceHint({ id: targetId }) ||
     graph.innerApproaches?.links[targetId]
   )
@@ -206,6 +208,7 @@ function findKnownRoute(graph, from, to, options) {
   if (
     graph.rooms[originId]?.g322 ||
     graph.rooms[originId]?.g302 ||
+    graph.rooms[originId]?.cosmos ||
     graph.innerApproaches?.links[originId]
   )
     return exact;
@@ -359,8 +362,10 @@ function missingAccess(graph, entrance, endpoint, side) {
 }
 
 export function findNavigationRoute(graph, from, to, options = {}) {
-  graph = withDigitalAccess(
-    withG322Access(withInnerApproaches(withObservedAccess(graph))),
+  graph = withCosmosAccess(
+    withDigitalAccess(
+      withG322Access(withInnerApproaches(withObservedAccess(graph))),
+    ),
   );
   const route = routeWithLandmarks(graph, from, to, options);
   if (

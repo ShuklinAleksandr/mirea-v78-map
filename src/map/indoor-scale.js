@@ -54,7 +54,13 @@ export function indoorOpenings(walls, doors, floorId) {
     for (const end of ends) if (door[end]) doorEnds.add(pointKey(door[end]));
   const cuts = new Map();
   const adjusted = doors.map((door) => {
-    if (!isFramedDoor(door) || door.sharedOpeningIds || !door.a || !door.b)
+    if (
+      !isFramedDoor(door) ||
+      door.cosmosDoor ||
+      door.sharedOpeningIds ||
+      !door.a ||
+      !door.b
+    )
       return door;
     const length = span(door.a, door.b);
     const opening =

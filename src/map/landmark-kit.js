@@ -96,6 +96,7 @@ export function landmarkKit(name, baseY = 0) {
       paint = null,
       resolution = 1024,
       relief = true,
+      doubleSided = false,
     } = {},
   ) {
     if (typeof document === "undefined") return;
@@ -148,6 +149,10 @@ export function landmarkKit(name, baseY = 0) {
       depthWrite: false,
       toneMapped: false,
     });
+    if (doubleSided) {
+      material.side = THREE.DoubleSide;
+      material.forceSinglePass = true;
+    }
     material.userData.darkColor = backlit ? nightInk : 0xffffff;
     const label = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
     label.name = lines.join(" ");

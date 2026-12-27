@@ -199,6 +199,7 @@ export function presentPlaceIdentity(room, floor = null) {
   if (vr)
     return {
       ...room,
+      label: vr.label,
       floorId: vr.floorId,
       building: vr.building,
       physicalLevel: vr.physicalLevel,

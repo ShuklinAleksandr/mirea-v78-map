@@ -2,6 +2,7 @@ import polygonClipping from "polygon-clipping";
 import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
+import { withCosmosFloor } from "../data/cosmos.js";
 import { withDigitalFloor } from "../data/g302.js";
 import { withG322Floor } from "../data/g322.js";
 import { withConferenceFloor } from "../data/conference.js";
@@ -15,17 +16,19 @@ import adjacency from "../data/hall-adjacency.json" with { type: "json" };
 const epsilon = 1e-7;
 const cached = new WeakMap();
 export function getObservedFloorView(floor) {
-  return withGalleryFloor(
-    withDigitalFloor(
-      withG322Floor(
-        withDClassFloor(
-          withEPathFloor(
-            withObservedDoors(
-              withStandardLandings(
-                withLectureEntrances(
-                  withFirstFloorPassages(
-                    withConferenceFloor(
-                      withG309Room(getHallAdjacencyView(floor)),
+  return withCosmosFloor(
+    withGalleryFloor(
+      withDigitalFloor(
+        withG322Floor(
+          withDClassFloor(
+            withEPathFloor(
+              withObservedDoors(
+                withStandardLandings(
+                  withLectureEntrances(
+                    withFirstFloorPassages(
+                      withConferenceFloor(
+                        withG309Room(getHallAdjacencyView(floor)),
+                      ),
                     ),
                   ),
                 ),
