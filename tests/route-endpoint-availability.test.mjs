@@ -49,7 +49,13 @@ test("map cards and the routing graph agree about every selectable V-78 anchor",
   assert.ok(available.has(hallAtms.id));
   assert.ok(available.has(cyberCafe.id));
   assert.equal(available.size, 1219);
-  assert.equal(endpoints.length - available.size, 630);
+  // Three unlinked ЛК-10 drawings are now explicitly display-only.
+  for (const i of [2, 3, 4]) {
+    const id = "photo-stair:v78-А-" + i + "-ЛК-10";
+    assert.ok(!endpoints.some((p) => p.id === id));
+    assert.deepEqual(stairEndpointCandidates(graph, id), []);
+  }
+  assert.equal(endpoints.length - available.size, 627);
   assert.ok(available.has("photo-stair:v78-Д-scan-v-78-floor2"));
   assert.ok(
     available.has("v-78--floor-3--cv1"),

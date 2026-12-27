@@ -5,6 +5,8 @@ import {
   courtCamera,
   LARGE_HALL,
 } from "./sports-interior.js";
+import { routeStackOffsets } from "./stack-registration.js";
+import { aStairPanels } from "./a-stairs.js";
 import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
 import {
   pairedSportsLevel,
@@ -1184,7 +1186,12 @@ export class AtlasScene {
       : "manual-user-location";
     group.userData.location = location;
     group.userData.presentation = presentation;
-    group.position.set(displayPoint[0], presentation.y, displayPoint[1]);
+    const [dx, dz] = presentation.stageOffset || [0, 0];
+    group.position.set(
+      displayPoint[0] + dx,
+      presentation.y,
+      displayPoint[1] + dz,
+    );
     group.userData.accuracyCircle = null;
     const color = presentation.stale ? 0x8997a7 : 0x2585ff;
     if (gps && Number.isFinite(location.accuracyRadiusMap)) {
@@ -2375,6 +2382,7 @@ export class AtlasScene {
       labels = [],
       pickables = [],
       layers = [];
+    const offsets = routeStackOffsets(visited, route);
     const floorBounds = visited.map((floor) => {
       if (building) return this.boundsForBuilding(building, floor);
       const routeBox = routeBounds(route, floor.id, 10);
@@ -2430,10 +2438,15 @@ export class AtlasScene {
       view.setFloor(floor, building, { fit: false });
       const stage = new THREE.Group();
       stage.name = `Stacked level ${floor.id}`;
-      stage.position.y = (floor.level - visited[0].level) * this.floorHeight;
+      const [dx, dz] = offsets.get(floor.id) || [0, 0];
+      stage.position.set(
+        dx,
+        (floor.level - visited[0].level) * this.floorHeight,
+        dz,
+      );
       stage.userData.routeFloorId = floor.id;
       stage.add(view.model, view.context);
-      const bounds = floorBounds[index];
+      const bounds = floorBounds[index].map((x, i) => x + (i % 2 ? dz : dx));
       const clipPlanes = [
         new THREE.Plane(new THREE.Vector3(1, 0, 0), -bounds[0]),
         new THREE.Plane(new THREE.Vector3(-1, 0, 0), bounds[2]),
@@ -2453,8 +2466,21 @@ export class AtlasScene {
           ];
           material.clipShadows = true;
           material.transparent = true;
-          material.opacity = active ? 0.94 : object.isLineSegments ? 0.3 : 0.14;
-          material.depthWrite = false;
+          // Render the actual supporting treads between the contextual slabs
+          // and the line. Depth within the stair keeps its rails and landings
+          // readable at both ends of a climb through several ghost floors.
+          if (object.userData.routeStair) {
+            material.opacity = Math.min(material.opacity, active ? 0.96 : 0.86);
+            material.depthWrite = material.opacity > 0.7;
+            object.renderOrder = 5;
+          } else {
+            material.opacity = active
+              ? 0.94
+              : object.isLineSegments
+                ? 0.3
+                : 0.14;
+            material.depthWrite = false;
+          }
         }
       });
       if (view.routeLayer) {
@@ -2473,6 +2499,7 @@ export class AtlasScene {
       for (const label of view.roomLabels) {
         if (label.kind !== "route" && (!active || label.kind !== "stairs"))
           continue;
+        label.position.add(stage.position);
         if (
           label.position.x < bounds[0] ||
           label.position.x > bounds[2] ||
@@ -2480,7 +2507,6 @@ export class AtlasScene {
           label.position.z > bounds[3]
         )
           continue;
-        label.position.y += stage.position.y;
         labels.push(label);
       }
       const segment = route?.segments.find((item) => item.floorId === floor.id);
@@ -2525,6 +2551,7 @@ export class AtlasScene {
         floorId: floor.id,
         bounds,
         y: stage.position.y,
+        offset: offsets.get(floor.id),
         view,
       });
     }
@@ -2575,8 +2602,14 @@ export class AtlasScene {
       const b = toPath
         ? [...toPath.points[0]]
         : [transition.targetPoint[0], 0.31, transition.targetPoint[1]];
-      a[1] += from.y;
-      b[1] += to.y;
+      for (const [point, stage] of [
+        [a, from],
+        [b, to],
+      ]) {
+        point[0] += stage.group.position.x;
+        point[1] += stage.y;
+        point[2] += stage.group.position.z;
+      }
       if (Math.hypot(...a.map((value, i) => value - b[i])) < 0.35) continue;
       const connector = createSchematicConnection(
         [a, b],
@@ -3645,9 +3678,10 @@ export class AtlasScene {
   }
   addWalls(walls, doors = []) {
     const wallHeight = Math.min(this.wallHeight, 1.2);
-    const valid = walls.filter(
+    const valid = aStairPanels(this.floor, walls).filter(
       (w) => w.a && w.b && Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 0.03,
     );
+    const closed = valid.filter((w) => w.source === "plan-door-no-public-link");
     if (this.plan) {
       const vertices = valid.flatMap(({ a, b }) => [
         a[0],
@@ -3657,6 +3691,18 @@ export class AtlasScene {
         0.15,
         b[1],
       ]);
+      // Keep the continuous wall stroke. A pair of ticks and a second
+      // stroke distinguish a closed door from the green passable opening.
+      for (const { a, b } of closed) {
+        const r = 0.15 / Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const dx = (b[1] - a[1]) * r,
+          dz = (a[0] - b[0]) * r;
+        for (const [x, z] of [a, b])
+          vertices.push(x - dx, 0.18, z - dz, x + dx, 0.18, z + dz);
+        for (const sign of [-1, 1])
+          for (const [x, z] of [a, b])
+            vertices.push(x + sign * dx * 0.67, 0.18, z + sign * dz * 0.67);
+      }
       this.model.add(planOutline(vertices));
       return;
     }
@@ -3670,6 +3716,7 @@ export class AtlasScene {
             d.b &&
             Math.hypot(d.a[0] - d.b[0], d.a[1] - d.b[1]) >= 0.55,
         );
+    framed.push(...closed);
     const mesh = new THREE.InstancedMesh(
       cutawayBox(),
       new THREE.MeshStandardMaterial({
@@ -3707,6 +3754,8 @@ export class AtlasScene {
       dummy.rotation.y = -Math.atan2(dz, dx);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
+      if (w.source === "plan-door-no-public-link")
+        mesh.setColorAt(i, new THREE.Color(0xcd9460));
     }
     // A slim reveal reads as a door without adding a leaf across the path.
     const trim = new THREE.Color(wood ? 0x94674e : 0x70869a);
@@ -3754,6 +3803,12 @@ export class AtlasScene {
     const batches = new Map(),
       placed = [];
     const treads = [];
+    const activeStairs =
+      this.stackDisplay && this.route?.transitions?.length
+        ? new Set(
+            this.route.transitions.map((t) => t.sourceEdgeId).filter(Boolean),
+          )
+        : null;
     const bounds =
       this.building && !this.neighborsOn
         ? this.boundsForBuilding(this.building, floor)
@@ -3979,17 +4034,23 @@ export class AtlasScene {
         batch.rooms.push(marker, marker);
         continue;
       }
+      const routeStair =
+        !!activeStairs &&
+        stairLayout?.flights?.some((f) =>
+          activeStairs.has(f.sourceTransitionId),
+        );
       stair.updateMatrixWorld(true);
       stair.traverse((o) => {
         if (!o.isMesh) return;
         // Scan display tones add a color attribute. Keep their material apart
         // from uncolored procedural stairs, even when the base color matches.
-        const key = `${o.material.color.getHex()}:${!!o.material.vertexColors}:${o.castShadow}:${o.receiveShadow}:${o.material.opacity}`;
+        const key = `${o.material.color.getHex()}:${!!o.material.vertexColors}:${o.castShadow}:${o.receiveShadow}:${o.material.opacity}:${routeStair ? 1 : 0}`;
         if (!batches.has(key))
           batches.set(key, {
             geometries: [],
             rooms: [],
             material: o.material.clone(),
+            routeStair,
             castShadow: o.castShadow,
             receiveShadow: o.receiveShadow,
           });
@@ -4012,12 +4073,14 @@ export class AtlasScene {
       material,
       castShadow = false,
       receiveShadow = false,
+      routeStair = false,
     } of batches.values()) {
       const geo = mergeGeometries(geometries);
       geometries.forEach((g) => g.dispose());
       const mesh = new THREE.Mesh(geo, material);
       mesh.name = this.plan ? "Stair symbols" : "Approximate stair flights";
       mesh.userData.faceRooms = rooms;
+      if (routeStair) mesh.userData.routeStair = true;
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
       this.model.add(mesh);

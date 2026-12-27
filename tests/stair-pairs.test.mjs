@@ -281,19 +281,44 @@ test("the actual new stair card endpoints build in both directions on original g
     ]) {
       const route = findNavigationRoute(graph, from, to);
       assert.equal(route.ok, true, `${reference.label}: ${route.message}`);
+      const endpoint =
+        from === card ? route.graphNodes[0] : route.graphNodes.at(-1);
+      assert.ok(near(endpoint.sourcePosition, reference.position));
       assert.ok(
         near(
           (from === card ? route.start : route.end).point,
-          reference.position,
+          endpoint.position,
         ),
       );
+      assert.equal(endpoint.areaId, reference.sourceAreaId);
+      assert.equal(endpoint.walkingAdjustment, "a-stair-landing");
       assert.ok(
         (from === card ? route.start : route.end).label.includes(
           reference.label,
         ),
       );
       assert.deepEqual(route.diagnostics.localConnectorIds, []);
-      route.edges.forEach((e) => assert.deepEqual(e, originalEdges.get(e.id)));
+      for (const [i, e] of route.edges.entries()) {
+        const original = originalEdges.get(e.id);
+        const [a, b] = route.graphNodes.slice(i, i + 2);
+        if (
+          e.kind !== "corridor" ||
+          (!a.walkingAdjustment && !b.walkingAdjustment)
+        ) {
+          assert.deepEqual(e, original);
+        } else {
+          const d = Math.hypot(
+            a.position[0] - b.position[0],
+            a.position[1] - b.position[1],
+          );
+          assert.deepEqual(e, {
+            ...original,
+            distanceMeters: d,
+            cost: d + (original.cost - original.distanceMeters),
+            preserveShape: true,
+          });
+        }
+      }
     }
   }
   assert.equal(JSON.stringify(graph), before);

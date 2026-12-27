@@ -98,6 +98,10 @@ function prepare(graph) {
         }))
       : []),
   ];
+  // Bind the card to the archived portal. Its visible landing can have
+  // moved within its cell to clear a tread, rail or doorway.
+  const sourcePoint = (n) =>
+    (n.walkingAdjustment && n.sourcePosition) || n.position;
   const matchingNodes = (layout, edge) =>
     [nodes.get(edge.from), nodes.get(edge.to)].filter(
       (node) =>
@@ -105,8 +109,8 @@ function prepare(graph) {
         (!layout.routingPortal ||
           (edge.sourceId === layout.routingPortal.sourceTransitionId &&
             Math.hypot(
-              node.position[0] - layout.routingPortal.position[0],
-              node.position[1] - layout.routingPortal.position[1],
+              sourcePoint(node)[0] - layout.routingPortal.position[0],
+              sourcePoint(node)[1] - layout.routingPortal.position[1],
             ) <= 0.001)) &&
         (!layout.routingPortals ||
           layout.routingPortals.some(
@@ -115,8 +119,8 @@ function prepare(graph) {
               edge.sourceId === portal.sourceTransitionId &&
               node.floorId === portal.floorId &&
               Math.hypot(
-                node.position[0] - portal.position[0],
-                node.position[1] - portal.position[1],
+                sourcePoint(node)[0] - portal.position[0],
+                sourcePoint(node)[1] - portal.position[1],
               ) <= 0.001,
           )) &&
         (!layout.building || node.building === layout.building) &&

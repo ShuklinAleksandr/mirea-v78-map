@@ -17,6 +17,7 @@ export function returnProfile(
     link,
     rear,
     turn,
+    turnRise = 0.5,
     nose,
     side = 0.25,
     width = 0.42,
@@ -24,6 +25,7 @@ export function returnProfile(
     entry,
     exit,
     passage = false,
+    through = Boolean(layout.incomingDisplay),
     top = false,
   },
 ) {
@@ -34,8 +36,9 @@ export function returnProfile(
     from: [x, i ? turn : nose],
     to: [x, i ? nose : turn],
     widthFraction: width,
-    baseFraction: base + 0.5 * i,
-    topFraction: base + 0.5 * (i + 1),
+    ...(passage && i ? { aboveWalkway: true } : {}),
+    baseFraction: base + (i ? turnRise : 0),
+    topFraction: base + (i ? 1 : turnRise),
     treadCount: null,
     treadCountStatus: "not-reliably-readable",
     ...(link ? { sourceTransitionId: link.id } : {}),
@@ -50,11 +53,18 @@ export function returnProfile(
     [edge, turn],
   ];
   const landings = [
-    { points: landing, elevationFraction: base + 0.5, railEdges: [0, 1, 3, 5] },
+    {
+      points: landing,
+      ...(passage ? { aboveWalkway: true } : {}),
+      elevationFraction: base + turnRise,
+      railEdges: [0, 1, 3, 5],
+    },
     ...(base === 0
       ? [
           {
-            points: rect(edge, nose, divider, front),
+            // The through-floor landing is continuous up to the arrival
+            // strip on the other side of the central well.
+            points: rect(edge, nose, through ? 1 - divider : divider, front),
             elevationFraction: 0,
             railEdges: [],
           },

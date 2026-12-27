@@ -6,6 +6,7 @@ import {
   lowerHallFit,
   lowerHallBarriers,
 } from "../data/grand-stair.js";
+import { aStairLayout } from "./a-stairs.js";
 import { sideStair } from "./return-stairs.js";
 import { standardStair } from "./standard-stairs.js";
 import { iitStairLayout } from "./iit-stair.js";
@@ -415,9 +416,12 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...scanBackedStairLayoutsForFloor(floor),
     ].map((layout) =>
       boundWalkingBarriers(
-        sideStair(
-          standardStair(
-            mainHallStair(iitStairLayout(layout, floor), floor),
+        aStairLayout(
+          sideStair(
+            standardStair(
+              mainHallStair(iitStairLayout(layout, floor), floor),
+              floor,
+            ),
             floor,
           ),
           floor,
@@ -493,7 +497,7 @@ export function getStairDisplayCutouts(floor, { observedCutouts = null } = {}) {
     .flatMap((layout) => {
       const reference = stairScanReference(layout);
       if (
-        !observedCutouts &&
+        (!observedCutouts || layout.aProfile) &&
         (reference || layout.centralWell || layout.profileCutout)
       )
         return structuralStairOpenings(
@@ -620,6 +624,7 @@ export function getStairRoutePaths(
     (layout) =>
       !isSchematic(layout) ||
       layout.standardProfile ||
+      layout.aProfile ||
       layout.partialDeparture ||
       layout.geometrySource === "sports-gallery" ||
       layout.geometrySource === "sports-hall-flight",
@@ -816,6 +821,7 @@ export function getPhotoStairMarkers(
     note:
       layout.shapeReviewStatus === "vr-plan-observed" ||
       layout.geometrySource === "grand-upper-profile" ||
+      layout.aProfile ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
         : layout.incomingDisplay?.partialArrival
@@ -1314,6 +1320,7 @@ export function createStaircase(
     note:
       layout.shapeReviewStatus === "vr-plan-observed" ||
       layout.geometrySource === "grand-upper-profile" ||
+      layout.aProfile ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
         : layout.displayOnlyArrival
@@ -1524,7 +1531,14 @@ export function createStaircase(
     });
     geometry.rotateY(-angle);
     geometry.translate(a[0], 0, a[1]);
-    add(geometry, flight.finish || "structure");
+    // A lateral door can be reached below the return. In the single-floor
+    // cutaway keep its high slab translucent, with solid nosings and rails.
+    add(
+      geometry,
+      flight.aboveWalkway && !renderOptions.stack
+        ? "overhead"
+        : flight.finish || "structure",
+    );
     for (let i = 0; i < n; i++) {
       const d = (i + 0.04) * step,
         p = [a[0] + (dx * d) / run, a[1] + (dz * d) / run];
@@ -1622,7 +1636,10 @@ export function createStaircase(
     geometry.translate(0, height - slab, 0);
     add(
       geometry,
-      landing.finish || (landing.overPassage ? "overhead" : "landing"),
+      landing.finish ||
+        ((landing.overPassage || landing.aboveWalkway) && !renderOptions.stack
+          ? "overhead"
+          : "landing"),
     );
     // Rails only on explicitly listed free edges; open flight connections stay open.
     for (const edge of landing.railEdges || []) {

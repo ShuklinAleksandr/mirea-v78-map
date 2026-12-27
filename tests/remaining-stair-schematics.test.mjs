@@ -56,10 +56,20 @@ test("seven conditional profiles and the observed IIT arrival preserve the eight
       assert.equal(l.geometryStatus, "user-authorized-schematic");
       assert.equal(m.source, "source-navigation-graph");
       assert.equal(m.confidence, "source-graph");
-      assert.deepEqual(l.frame.size, [1.4, 2.4]);
+      if (ref.layoutId === "v78-source-floor4-schematic-20760") {
+        assert.equal(l.aProfile, true);
+        assert.deepEqual(l.sourceFrame.size, [1.4, 2.4]);
+        assert.deepEqual(l.frame.size, [3.56, 7.24]);
+        assert.equal(l.flights.length, 2);
+        assert.equal(l.flights[0].baseFraction, -1);
+        assert.equal(l.verticalRise, undefined);
+      } else assert.deepEqual(l.frame.size, [1.4, 2.4]);
     }
     assert.equal(placeLocation(m, f).physicalLevel, ref.physicalFloor);
-    assert.deepEqual(m.position, ref.portals[0].position);
+    if (l.aProfile) {
+      assert.deepEqual(m.graphAnchors[0].position, ref.portals[0].position);
+      assert.deepEqual(m.position, l.center);
+    } else assert.deepEqual(m.position, ref.portals[0].position);
     assert.deepEqual(m.sourceIds, [ref.portals[0].sourceEdgeId]);
     assert.deepEqual(
       m.targets.map((t) => [t.floorId, t.center]),
@@ -105,7 +115,7 @@ test("all actual mesh vertices stay in local source cells and upper fragments de
         fromIit(ref) ? /площадка под экраном ИИТ/ : /условн/,
       );
       if (ref.levelRole === "upper-arrival") {
-        assert.ok(box.min.y < -1);
+        assert.ok(box.min.y < (l.aProfile ? -3.5 : -1));
         assert.ok(box.max.y < 1.1, "upper floor has no extra ascent");
         assert.ok(l.flights.every((f) => f.topFraction <= 0));
       } else assert.ok(box.max.y > 1);
@@ -168,7 +178,22 @@ test("five downward depictions have only bounded local display openings in the o
         zs = c.points.map((p) => p[1]);
       if (fromIit(ref))
         assert.deepEqual(c.points, ring(46.28, -10.77, 51.16, -7.19));
-      else {
+      else if (ref.layoutId === "v78-source-floor4-schematic-20760") {
+        const doorway = f.doors[11];
+        assert.equal(
+          pc.intersection([c.points], [ring(-51.5, 16.9, -51, 17.4)]).length,
+          0,
+        );
+        for (const p of [doorway.a, doorway.b]) {
+          assert.equal(
+            pc.intersection(
+              [c.points],
+              [ring(p[0] - 0.5, p[1] - 0.5, p[0] + 0.5, p[1] + 0.5)],
+            ).length,
+            0,
+          );
+        }
+      } else {
         assert.ok(Math.max(...xs) - Math.min(...xs) < 3);
         assert.ok(Math.max(...zs) - Math.min(...zs) < 3);
       }

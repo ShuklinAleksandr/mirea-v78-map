@@ -78,7 +78,15 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
         const box = new THREE.Box3().setFromObject(section);
         const full = new THREE.Box3().setFromObject(stack);
         assert.equal(section.userData.middleFloorCutaway, true);
-        assert.ok(box.min.y < -1.5 && box.min.y > -2.1, marker.id);
+        if (
+          level === 2 &&
+          layout.aProfile &&
+          ["ЛК-4", "ЛК-5", "ЛК-7", "ЛК-8"].includes(layout.label)
+        ) {
+          // The half landing clears the passage on А1. The visible incoming
+          // run is shorter than half of the total model rise.
+          assert.ok(Math.abs(box.min.y + 3.6 * 0.4) < 0.001, marker.id);
+        } else assert.ok(box.min.y < -1.5 && box.min.y > -2.1, marker.id);
         assert.ok(
           box.max.y > 2.5 && box.max.y < 3,
           "only the nearest up/down flights remain in a floor section",
@@ -123,7 +131,8 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
     }
     assert.deepEqual(floor, original);
   }
-  assert.equal(count, 20);
+  // Six new A2 descents. Three cells on A3 only arrive from below.
+  assert.equal(count, 23);
   assert.deepEqual(supportedFromAbove, [["v78-Б-1-ЛК2", ["v-78:edge:20716"]]]);
   assert.deepEqual(iMiddleViews, [
     {

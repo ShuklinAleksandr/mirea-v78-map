@@ -75,10 +75,17 @@ test("all real mesh vertices stay in their own cells and local frames; large hal
         new THREE.Box3().setFromObject(g).max.y > 1,
         "a real volumetric flight, not only a marker",
       );
-      assert.ok(
-        l.frame.size[0] <= 4.51 && l.frame.size[1] <= 6.51,
-        "never stretch across the whole D/E hall",
-      );
+      if (ref.building === "А") {
+        assert.equal(l.aProfile, true);
+        assert.ok(l.frame.size[0] <= 4 && l.frame.size[1] <= 7.7);
+        assert.equal(l.levelRole, "lower-departure");
+        assert.ok(l.flights[0].approach);
+        assert.ok(l.flights[1].exit);
+      } else
+        assert.ok(
+          l.frame.size[0] <= 4.51 && l.frame.size[1] <= 6.51,
+          "never stretch across the whole D/E hall",
+        );
       const v = new THREE.Vector3();
       g.traverse((o) => {
         if (!o.geometry) return;

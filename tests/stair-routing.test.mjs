@@ -43,7 +43,9 @@ function assertOriginalEdges(route, source = graph) {
       b = nodes.get(edge.to);
     if (
       edge.kind === "corridor" &&
-      [a, b].some((n) => n?.walkingAdjustment === "side-stair-runs")
+      [a, b].some((n) =>
+        ["side-stair-runs", "a-stair-landing"].includes(n?.walkingAdjustment),
+      )
     ) {
       assert.ok([a, b].some((n) => n.sourcePosition));
       const d = Math.hypot(

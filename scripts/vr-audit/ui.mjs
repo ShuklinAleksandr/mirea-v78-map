@@ -67,7 +67,56 @@ const gRoom = (target, options = {}) => ({
   to: "v-78--floor-3--" + target,
   ...options,
 });
+const aStair = (floor, center, from, to, options = {}) => ({
+  campus: "v-78",
+  floor,
+  center,
+  eye: center[0] < 0 ? [1.2, 12.7, -8.6] : [3, 12.9, -8.8],
+  from: from && "v-78--floor-" + from[0] + "--" + from.slice(1),
+  to: to && "v-78--floor-" + to[0] + "--" + to.slice(1),
+  ...options,
+});
 const cases = {
+  "a4-exit2": aStair(4, [-140.64, 0.52, 48.69], null, null, {
+    eye: [-2.7, 5.9, -8.6],
+  }),
+  "a4-exit2-plan": aStair(4, [-139.8, 0, 50.02], null, null, { plan: 12.4 }),
+  "a3-exit3": aStair(3, [-96.71, 0.56, 31.69], null, null, {
+    eye: [-3.1, 6.35, -8.45],
+  }),
+  "a3-exit10": aStair(3, [238.34, 0.53, 44.55], null, null, {
+    eye: [3.1, 5.9, -8.45],
+  }),
+  "a4-exit10": aStair(4, [237.35, 0.55, 49.52], null, null, {
+    eye: [3.1, 5.9, -8.45],
+  }),
+  "a1-lk8": aStair(1, [147, 0.56, 18.3], "168r", "3cry"),
+  "a1-lk8-plan": aStair(1, [147, 0.4, 18.3], "168r", "3cry", { plan: 15 }),
+  "a2-lk8": aStair(2, [147, 0.58, 23.1], "168r", "3cry"),
+  "a3-lk8": aStair(3, [144.6, -0.65, 18.8], "168r", "3cry"),
+  "a2-lk4": aStair(2, [-46, 0.52, 19.1], "29zu", "3cru"),
+  "a4-lk4": aStair(4, [-50, -0.45, 20.2], "3crx", "4dgk"),
+  "a2-lk5": aStair(2, [-3, 0.47, 4.1], "166d", "2a0d"),
+  "a3-lk7": aStair(3, [103, -0.42, 5], "3cr9", "29yu"),
+  "a3-lk3": aStair(3, [-95.7, 0.58, 35.6], "16b0", "4dge"),
+  "a4-lk3": aStair(4, [-97.2, -0.44, 37.5], "16b0", "4dge"),
+  "a1-lk2": aStair(1, [-137.6, 0.64, 50.4], "16as", "29zj"),
+  "a4-lk2": aStair(4, [-139.3, -0.48, 52.3]),
+  "a4-lk10": aStair(4, [236, -0.5, 53]),
+  "a3-lk9": aStair(3, [193.74, 0.61, 34.4], "16aw", "4dga"),
+  "a4-lk9": aStair(4, [193.74, -0.45, 38.3], "16aw", "4dga"),
+  "a-stack9": aStair(2, [195.8, 5.6, 35.2], "16aw", "4dga", {
+    stack: true,
+    eye: [-13.5, 11, -18.5],
+  }),
+  "a-stack8": aStair(2, [147, 3.8, 19], "168r", "3cry", {
+    stack: true,
+    eye: [-13.55, 9.1, -13.93],
+  }),
+  "a-stack3": aStair(3, [-95.5, 5.45, 34], "16b0", "4dge", {
+    stack: true,
+    eye: [-15.5, 11.8, -19],
+  }),
   "g424-suite": gRoom("cvf"),
   "g424-plan": gRoom("cvf", { plan: 30 }),
   "g424-mobile": gRoom("cv0", { mobile: true, full: true }),
@@ -294,6 +343,7 @@ async function render(browser, name, c) {
         else chooseFloor(floorId, { fit: false });
         scene.setProjection(Boolean(c.plan), { fit: false });
         scene.setCleanMap(true);
+        if (c.stack) scene.setRouteOverview(true, { focusFloorId: floorId });
         scene.transition = null;
         const { camera, controls } = scene;
         const target = controls.target.clone().set(...c.center);
@@ -328,6 +378,27 @@ async function render(browser, name, c) {
         stats: getStats(),
         route: route?.steps?.map((s) => s.text),
         selected: state.selected?.id,
+        stages: scene.routeStages?.map((s) => [
+          s.floorId,
+          s.group.position.toArray(),
+        ]),
+        highlightedStairBatches: scene.routeStages?.map((s) => {
+          const batches = [];
+          s.group.traverse((o) => {
+            if (o.userData.routeStair)
+              batches.push([
+                o.renderOrder,
+                o.material.opacity,
+                o.material.depthWrite,
+              ]);
+          });
+          return batches;
+        }),
+        connections: scene.routeLayers?.filter((l) =>
+          l.group.children.some(
+            (o) => o.userData.status === "source-stair-placement-approximate",
+          ),
+        ).length,
       };
     }, c);
     await page.evaluate(async () => {

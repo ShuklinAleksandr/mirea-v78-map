@@ -221,6 +221,9 @@ export function presentLocationOnMap(
   return {
     label,
     y: (stacked ? (matchingStage || visibleStage)?.y || 0 : 0) + 0.4,
+    ...(stacked && (matchingStage || visibleStage)?.offset
+      ? { stageOffset: (matchingStage || visibleStage).offset }
+      : {}),
     floorState: !knownFloor
       ? "unknown"
       : !sameFloor && mode !== "overview"

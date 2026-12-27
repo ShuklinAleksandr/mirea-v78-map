@@ -46,6 +46,12 @@ def floor_audit(floor, edges):
     obstacles = [polygon.buffer(-0.002) for _, polygon in guards]
     guard_tree = STRtree(obstacles)
     flags = defaultdict(list)
+    for i, p in enumerate(cuts):
+        layout = floor["cutouts"][i]["layoutId"]
+        if not p.is_valid:
+            flags["invalidCutout"].append(layout)
+        elif p.minimum_clearance < 0.0005:
+            flags["cutoutSpike"].append(layout)
     for i, p in enumerate(polygons):
         if not p.is_valid:
             flags["invalid"].append(data[i]["id"])

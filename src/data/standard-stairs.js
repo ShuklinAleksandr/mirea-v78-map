@@ -16,6 +16,7 @@ const svg = [
   "0bd46ad48eb9d4da130e74b4f7da51bb8ddb2eadf033c3439578f0a5286c03b9",
   "e8e8a7a002e4370f6213b041fadc92d7244dfc3acf9eee12d6f49c78d3adb828",
   "7427000cc65ebb7050026cfa5e6b6211c346d38237e6ce67ed67d789c3ef9f4e",
+  "ea9169f9f4c8c2e3cdcc77b7b8fd4b269d446178275301a2a33bcce511fac5cb",
 ];
 const floorKey = (level) => "v-78-floor" + level;
 export const nearPortal = (a, b) =>
@@ -141,7 +142,9 @@ export function knownWingGeometry(graph, level) {
   const expected =
     level === 0
       ? "1963609b3d52d68f2d20c1999cb3411cd6fa935fe97cebd5ebd126454c6c94b5"
-      : partitions.sourceGeometrySha256[key];
+      : level === 4
+        ? "7d2107e1af01759bdfc5874876e352673fd0e0c21f8fa8ea30a2deb2f5734850"
+        : partitions.sourceGeometrySha256[key];
   return (
     Boolean(expected) &&
     graph.source?.geometrySha256?.[key] === expected &&

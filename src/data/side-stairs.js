@@ -298,12 +298,12 @@ export function withSideAccess(graph) {
   return view;
 }
 export function sideTransition(graph, edge, before) {
-  const info = graph.sideStairs?.[edge?.id];
+  const info = graph.sideStairs?.[edge?.id] || graph.aStairs?.[edge?.id];
   if (!info) return {};
   const { name, building, level } = info;
   const up = before.floorId === floorKey(level);
   const heading = (up ? "Поднимитесь" : "Спуститесь") + " по " + name;
-  const to = level + (up ? 2 : 1);
+  const to = graph.floors[floorKey(level + (up ? 1 : 0))].buildingLevels[building];
   // Side of departure is a fit to the plans, not a wayfinding cue.
   return {
     label:

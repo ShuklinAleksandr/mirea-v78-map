@@ -1,3 +1,4 @@
+import { withAStairAccess } from "./a-stairs.js";
 import {
   withObservedAccess,
   observedDoorOptions,
@@ -60,25 +61,18 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  return withObservedAccess(
-    withSideAccess(
-      withLandingAccess(
-        withStandardAccess(
-          withLowerHallAccess(
-            withGrandAccess(
-              withIitAccess(
-                withHallClearance(
-                  withFirstFloorAccess(
-                    withG309Access(withLectureAccess(graph)),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
+  graph = withLectureAccess(graph);
+  graph = withG309Access(graph);
+  graph = withFirstFloorAccess(graph);
+  graph = withHallClearance(graph);
+  graph = withIitAccess(graph);
+  graph = withGrandAccess(graph);
+  graph = withLowerHallAccess(graph);
+  graph = withStandardAccess(graph);
+  graph = withLandingAccess(graph);
+  graph = withSideAccess(graph);
+  graph = withAStairAccess(graph);
+  return withObservedAccess(graph);
 }
 
 /** Apply entrance observations to a copy, keeping the archived graph intact. */

@@ -1,5 +1,30 @@
 import polygonClipping from "polygon-clipping";
 
+// The long side of a landing and the foot of a flight coincide. After
+// rotation their two representations can differ at machine precision. A
+// tiny out-and-back spike extrudes into a visible face across the void.
+// Remove exact reversals and zero-length edges before float32 conversion.
+// Keep even very thin real returns and never change the source polygons.
+function openRing(polygon) {
+  const ring = polygon[0].slice(0, -1);
+  const tolerance = 1e-8;
+  while (ring.length > 3) {
+    const i = ring.findIndex(([x, z], k) => {
+      const [x0, z0] = ring[(k + ring.length - 1) % ring.length],
+        [x1, z1] = ring[(k + 1) % ring.length];
+      const dx = x - x0,
+        dz = z - z0,
+        ex = x1 - x,
+        ez = z1 - z;
+      const span = Math.max(Math.hypot(dx, dz), Math.hypot(ex, ez));
+      return Math.abs(dx * ez - dz * ex) <= tolerance * span;
+    });
+    if (i === -1) break;
+    ring.splice(i, 1);
+  }
+  return ring;
+}
+
 /** Display-only cutouts from the same accepted profiles as the clean solids.
  * No convex hull bridges unrelated flights or removes the arrival landing. */
 export function structuralStairOpenings(layout, floor, reference) {
@@ -83,7 +108,7 @@ export function structuralStairOpenings(layout, floor, reference) {
       layoutId: layout.id,
       sourcePolygonIds: layout.sourcePolygonIds,
       openingIndex,
-      points: polygon[0].slice(0, -1),
+      points: openRing(polygon),
       geometryEvidence:
         reference.assetId === "plan-only"
           ? "photo-plan-and-native-arrival"
