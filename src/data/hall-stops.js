@@ -228,9 +228,9 @@ export function hallDirections(route) {
 const geometry = {
   [adjacency.floorId]: adjacency.sourceGeometrySha256,
   "v-86-floor0":
-    "9842a5c4c1c110492c15666e8198c7cb43601f74cfef9c1258b25bab84f2ceca",
+    "e66d6474e8d059a8163c1599e5ccf0e07df43df895126a53dea8dbe249c3d8d2",
   "v-86-floor1":
-    "ddca8ead8ebdd4d50eaa8f0787353ad9aca4737b396357b766948240192fe488",
+    "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
   "v-78-floor1":
     "00662efaf0d44e68ba615e0e8cb2d3a77b5e8a4a6d0eafadeae0052b9084da7c",
 };

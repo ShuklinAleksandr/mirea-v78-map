@@ -19,6 +19,7 @@ from lib.mp1_routes import OVERLAY, add_routes
 from lib.plan_entrances import apply_plan_entrances
 
 from lib.map_output import graph_source, write_map_text
+from lib import v86_annex
 
 ROOT = Path(__file__).resolve().parents[1]
 TOLERANCE = 0.003  # rounding of source-plan coordinates, not a doorway width
@@ -76,6 +77,7 @@ def build(campus):
         if room.get("source_layer_id") and room.get("source_room_id")
     }
     raw_positions = {}
+    local = set()
     groups = defaultdict(list)
     for node in original["graph"]["nodes"]:
         floor = floors[node["floor_id"]]
@@ -84,6 +86,13 @@ def build(campus):
             round((value - origin) * scale["displayUnitsPerSvgUnit"], 5)
             for value, origin in zip((node["x"], node["y"]), scale["originSvg"])
         ]
+        if cid == "v-86" and scale.get("localRegistration"):
+            if scale["localRegistration"] != v86_annex.registration():
+                raise ValueError("Rebuild В-86 floor geometry before exporting routes")
+            pos = raw_positions[node["id"]]
+            if v86_annex.detached(pos):
+                local.add(node["id"])
+                raw_positions[node["id"]] = v86_annex.convert(pos, floor["level"], 4 if node.get("kind") == "stairs" else 5)
         if not all(math.isfinite(value) for value in raw_positions[node["id"]]):
             raise ValueError(f'Non-finite source coordinates: {node["id"]}')
         groups[(node["floor_id"], area_id(node["id"]))].append(node)
@@ -181,6 +190,10 @@ def build(campus):
             reason = "unsupported-edge-kind"
         # A source traversal cost is a routing penalty, never metres or seconds.
         distance = edge.get("distance_meters")
+        if distance is not None and (a["id"] in local or b["id"] in local):
+            if a["id"] not in local or b["id"] not in local or a["floorId"] != b["floorId"]:
+                raise ValueError("Unexpected metric edge leaving the V86 inset")
+            distance = round(line.length, 6)
         cost = distance if distance is not None else edge.get("traversal_cost")
         if cost is None or not math.isfinite(cost) or cost < 0:
             reason = reason or "invalid-source-cost"

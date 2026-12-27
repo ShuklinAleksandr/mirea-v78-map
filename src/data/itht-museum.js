@@ -10,7 +10,7 @@ const prefix = "v-86:floor-3:",
   floorId = "v-86-floor1",
   reason = "itht-museum";
 const geometry =
-  "ddca8ead8ebdd4d50eaa8f0787353ad9aca4737b396357b766948240192fe488";
+  "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3";
 export const museumHalls = [
   {
     id: "v-86--floor-3--2n8",

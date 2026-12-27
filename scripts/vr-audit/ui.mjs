@@ -310,6 +310,32 @@ const cases = {
     mobile: true,
     full: true,
   },
+  "an-shell": kGo([-73, 0, -14.1], [-20.72, 179.1, 64.4], { exterior: true }),
+  "an-grade": kGo([-76.3, 0, -14.8], null, { plan: 141 }),
+  "an-passage": kGo([-63.2, 0, 3.8], null, {
+    plan: 45,
+    floor: 0,
+    from: entrance86,
+    to: "v-86--floor-4--4jx",
+  }),
+  "an-hall": kGo(
+    after ? [-79.7, 0, 5.25] : [-86.8, 0, 1.66],
+    after ? [-4.5, 15, 8.8] : [-8, 27, 15.8],
+    { from: entrance86, to: "v-86--floor-4--4jx" },
+  ),
+  "an-plan": kGo(after ? [-79.7, 0, 5.25] : [-86.8, 0, 1.66], null, {
+    plan: after ? 23 : 42,
+    from: entrance86,
+    to: "v-86--floor-4--4jx",
+  }),
+  "an-200": kMobile(entrance86, "v-86--floor-4--4jx", { showLast: true }),
+  "an-200-rev": kMobile("v-86--floor-4--4jx", entrance86, { floor: 2 }),
+  "an-upper": kGo(after ? [-79.7, 0, 3] : [-86.8, 0, -2.16], null, {
+    plan: after ? 22 : 40,
+    floor: 2,
+    from: entrance86,
+    to: "v-86--floor-4--4jx",
+  }),
   "k8-stairs": {
     campus: "v-86",
     floor: 2,

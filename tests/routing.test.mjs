@@ -42,10 +42,43 @@ test("source graph export retains every original node and edge, and coordinate t
     assert.equal(exported.nodes.length, source.graph.nodes.length);
     assert.equal(exported.edges.length, source.graph.edges.length);
     const byId = new Map(exported.nodes.map((node) => [node.id, node]));
+    const inset = new Map();
     for (const sourceNode of source.graph.nodes) {
       const floor = source.floors.find((f) => f.id === sourceNode.floor_id);
       const node = byId.get(sourceNode.id);
       assert.ok(node);
+      // One inset in Pulse was explicitly excluded from the geographic
+      // registration. Independently apply the two-floor tie to OSM 918394153.
+      const native = [
+        (sourceNode.x - floor.width / 2) * floor.meters_per_unit,
+        (sourceNode.y - floor.height / 2) * floor.meters_per_unit,
+      ];
+      if (
+        campus === "v-86" &&
+        [0, 1, 2].includes(floor.level) &&
+        native[0] < -50 &&
+        native[1] < 20
+      ) {
+        const [x, z] = native.map((v) => +v.toFixed(5));
+        const s = 0.5499,
+          dx = -32.151,
+          dz = 5.003;
+        const t = floor.level
+          ? 0
+          : Math.min(1, Math.max(0, (x + 74.1615) / (74.1615 - 55.7345)));
+        const expected = [
+          x * s + dx + t * (-46.1995 + 55.7345 * s - dx),
+          z * s + dz + t * (6.7755 - 6.4535 * s - dz),
+        ];
+        for (const [i, v] of expected.entries())
+          assert.ok(
+            Math.abs(node.position[i] - v) <
+              (sourceNode.kind === "stairs" ? 0.00005001 : 0.00000501),
+            node.id,
+          );
+        inset.set(node.id, native);
+        continue;
+      }
       assert.ok(
         Math.abs(
           node.position[0] -
@@ -59,6 +92,8 @@ test("source graph export retains every original node and edge, and coordinate t
         ) < 0.00001,
       );
     }
+    assert.equal(inset.size, campus === "v-86" ? 781 : 0);
+    let adjusted = 0;
     const exportedEdges = new Map(
       exported.edges.map((edge) => [edge.id, edge]),
     );
@@ -70,14 +105,27 @@ test("source graph export retains every original node and edge, and coordinate t
       assert.equal(actual.to, edge.to_node_id);
       assert.equal(actual.kind, edge.kind);
       assert.equal(actual.bidirectional, edge.bidirectional ?? false);
-      assert.equal(actual.distanceMeters, edge.distance_meters ?? null);
-      assert.equal(
-        actual.cost,
-        edge.distance_meters ?? edge.traversal_cost ?? null,
-      );
+      let meters = edge.distance_meters ?? null;
+      if (meters != null && (inset.has(actual.from) || inset.has(actual.to))) {
+        const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        assert.ok(inset.has(actual.from) && inset.has(actual.to));
+        assert.ok(
+          Math.abs(
+            length(inset.get(actual.from), inset.get(actual.to)) - meters,
+          ) < 0.00001,
+        );
+        meters = +length(
+          byId.get(actual.from).position,
+          byId.get(actual.to).position,
+        ).toFixed(6);
+        adjusted++;
+      }
+      assert.equal(actual.distanceMeters, meters);
+      assert.equal(actual.cost, meters ?? edge.traversal_cost ?? null);
       assert.ok(byId.has(actual.from) && byId.has(actual.to));
       assert.ok(Number.isFinite(actual.cost) && actual.cost >= 0);
     }
+    assert.equal(adjusted, campus === "v-86" ? 1368 : 0);
   }
 });
 

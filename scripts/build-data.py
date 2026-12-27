@@ -25,6 +25,7 @@ from shapely.ops import unary_union
 from svgpathtools import parse_path, Line
 
 from lib.map_output import write_map_text
+from lib import v86_annex
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
@@ -238,6 +239,9 @@ def make_floor(campus,floor):
     for t in transitions:
         key=(tuple(t['position']),t['targetFloorId'])
         if not any(tuple(x['position'])==key[0] and x.get('targetFloorId')==key[1] for x in markers):markers.append(t)
+    inset = cid == 'v-86' and floor['level'] in (0, 1, 2)
+    if inset:
+        v86_annex.apply_inset(floor['level'], polygons, shape_geoms, extra_walls, doors, markers, uncertainty_regions)
     union=unary_union(shape_geoms)
     interior_geoms=[g for g,p in zip(shape_geoms,polygons) if p['exteriorEligible']]
     outdoor_geoms=[g for g,p in zip(shape_geoms,polygons) if not p['exteriorEligible']]
@@ -269,6 +273,15 @@ def make_floor(campus,floor):
         'sourceScale':{'metersPerSvgUnit':floor.get('meters_per_unit'),'sourceUnit':floor.get('source_unit'),
             'displayUnitsPerSvgUnit':scale,'originSvg':[ox,oy],'yDirection':'source-svg-down'},
         'unmatchedRoomIds':unmatched}
+    if inset:
+        result["sourceScale"]["localRegistration"] = v86_annex.registration()
+        if floor['level'] == 0:
+            result["sourceScale"]["passageFit"] = {
+                "area": "v-86-floor0-area-82", "status": "schematic",
+                "startX": v86_annex.ELBOW, "sourceEnd": v86_annex.END,
+                "tie": v86_annex.THRESHOLD,
+            }
+        result["limitations"].append(uncertainty_regions[0]["note"])
     return result
 
 
@@ -346,6 +359,8 @@ def main(argv=None):
             'source-meter-fidelity':'absent-schematic' if cid=='mp-1' else 'declared-centimeters-in-source-not-field-verified',
             'georeference':campus['floors'][0].get('georeference'),'geographicCenter':[campus['longitude'],campus['latitude']],
             'heightStatus':'unknown','layoutStatus':'schematic' if cid=='mp-1' else 'source-plan'}
+        if cid == "v-86":
+            item["displayRegistration"] = {"building": "86с2", **v86_annex.registration()}
         allbounds=[];floor_reports=[]
         for f in campus['floors']:
             data=make_floor(campus,f)

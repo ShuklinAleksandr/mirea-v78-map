@@ -60,16 +60,19 @@ export function getFloorMarkers(floor) {
     const key = `${kind}:${center.map((n) => n.toFixed(4)).join(",")}`;
     let marker = groups.get(key);
     if (!marker) {
+      // Georeferencing a detached inset moves its portals. Only the
+      // archived key belongs in saved URLs. All hit-testing and grouping
+      // continues to use the current, registered centre above.
+      const saved = source.sourcePosition || center;
+      const savedTarget = source.sourceTargetPosition || source.targetPosition;
       const id = source.targetFloorId
-        ? `${source.id || floor.id}@${key}`
+        ? `${source.id || floor.id}@${kind}:${saved.map((n) => n.toFixed(4)).join(",")}`
         : source.id || `${floor.id}:marker:${groups.size}`;
       // Both ends of a vertical connection may use the same graph edge
       // and the same X/Z. Preserve old links but give each landing its own ID.
       const stacked =
         source.targetFloorId &&
-        center.every(
-          (n, i) => n.toFixed(4) === source.targetPosition?.[i]?.toFixed?.(4),
-        );
+        saved.every((n, i) => n.toFixed(4) === savedTarget?.[i]?.toFixed?.(4));
       marker = {
         ...source,
         ...(stacked ? { id: `${id}@${floor.id}`, legacyId: id } : { id }),
