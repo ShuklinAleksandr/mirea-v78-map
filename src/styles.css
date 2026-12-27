@@ -2095,6 +2095,58 @@ dialog::backdrop {
   color: var(--muted);
   font-size: 14px;
 }
+.place-details summary:has(+ .tech-stairs) {
+  color: var(--green);
+}
+.place-details summary:has(+ .tech-stairs)::after {
+  content: "";
+  margin-left: auto;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.place-details[open] summary:has(+ .tech-stairs)::after {
+  transform: rotate(225deg);
+}
+.tech-stairs {
+  container-type: inline-size;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.tech-stairs [aria-live] {
+  margin: 8px 0;
+  font-size: clamp(12px, 5.5cqi, 14px);
+}
+.tech-stairs [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tech-stairs button {
+  min-height: 44px;
+  padding: 0 3px;
+  font-size: clamp(11px, 5.3cqi, 13px);
+  font-weight: 550;
+  flex: 1 0 auto;
+  min-width: 44px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 10px;
+}
+.tech-stairs button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--green);
+}
+.tech-stairs svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 10px;
+}
 .place-details summary,
 .route-demo summary {
   cursor: pointer;

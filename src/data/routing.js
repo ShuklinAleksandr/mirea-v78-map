@@ -13,7 +13,7 @@ import {
   iUnderpassCue,
 } from "./i-main-stair.js";
 import { withCyberVestibuleAccess } from "./cyber-entrance.js";
-import { withVrLocations } from "./vr-places.js";
+import { withVrLocations, vrObservation, techCentre } from "./vr-places.js";
 import {
   withLectureSteps,
   lectureStepDirections,
@@ -989,9 +989,11 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     text:
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
-        : backStairLabel(graph, toId) && endDoor
-          ? endLabel + " · у двери из коридора"
-          : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
+        : toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
+          ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."
+          : backStairLabel(graph, toId) && endDoor
+            ? endLabel + " · у двери из коридора"
+            : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });

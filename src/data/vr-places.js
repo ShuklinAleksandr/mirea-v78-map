@@ -62,7 +62,34 @@ function digital(label, center, node, description, aliases = []) {
     },
   };
 }
+export const techCentre = "v-78--floor-1--6je";
 const observations = {
+  [techCentre]: {
+    campusId: "v-78",
+    floorId: "v-78-floor1",
+    label: "А-128 Техноковоркинг",
+    kind: "room",
+    building: "А",
+    level: 1,
+    physicalLevel: 1,
+    nodeId: "v-78:floor-1:6kp:anchor",
+    center: [62.94, 3.0014],
+    typeLabel: "Центр молодёжного техноковоркинга",
+    aliases: [
+      "Центр молодёжного техноковоркинга",
+      "Лекторий техноковоркинга",
+      "Брифинг-центр техноковоркинга",
+      "Компьютерные классы техноковоркинга",
+      "Техноковоркинг А-128",
+    ],
+    description:
+      "Маршрут ведёт к двери А-128 по плану. У входа в классы на антресоли низкий потолок.",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "mirea-294",
+    },
+  },
   "v-78--floor-2--a1m": {
     campusId: "v-78",
     floorId: "v-78-floor2",

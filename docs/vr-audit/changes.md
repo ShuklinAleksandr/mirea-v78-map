@@ -1035,3 +1035,17 @@
 **Основания.** Воспроизведено в Chromium на мобильном экране и на маршрутах из трёх кампусов.
 
 **Проверка.** tests/vr-conference.test.mjs и tests/campus-route-landmarks.test.mjs. У раздевалок, «Черепахи», медпунктов 103 и Л‑036 свои ориентиры.
+
+## V78-TECH · v-78 · А · 1 · A
+
+`v-78--floor-1--6je` · `v-78:edge:9160`
+
+**До.** По записи А-128 нельзя было различить подъёмы внутри зала. Съёмка приписывалась соседнему коридору.
+
+**Изменение.** Карточка показывает четыре вида с пятью разными подъёмами. В поиске доступны лекторий и классы. На подходе подсказка о низком потолке.
+
+**Основания.** Лекторий идентифицирован по сообщению РТУ МИРЭА, галерее ИИТ и видам от столиков и кресел. Внутренние марши B в пределах зала. [mirea-294](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_73965a81-35fc-4742-a794-73debe5f01e5) [mirea-295](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_90df882c-bf60-4d7a-9508-5a1b8d4053af) [mirea-296](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_49e4e13d-541c-491b-a987-5dda3026d7d5) [mirea-299](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_5aca008b-384e-40a6-8094-71947334c180) [mirea-300](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_58f2f56e-7472-413e-bf7a-cb1ff6eac38a) [mirea-301](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_06814cdf-d718-4f21-a3ef-c1f0a310cbdc) [mirea-302](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_9fa6d5c3-226a-44a2-a6aa-6a36e43caff1)
+
+**Проверка.** Маршруты к двери 51 с двух сторон, закрытие ребра 9160, три соседних индекса. Визуально 320×568, 740×360 и большой экран.
+
+**Границы проверки.** Границы зала, положение лестниц на плане и дробные номера не подтверждены. В графе нет сквозного прохода через классы.

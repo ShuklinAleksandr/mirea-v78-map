@@ -62,6 +62,7 @@ import {
   measuredPortraitPadding,
   measuredLandscapePadding,
 } from "../src/ui/map-viewport.js";
+import { techStairs } from "../src/ui/tech-stairs.js";
 import { isNextInterface } from "../src/ui/variant.js";
 import {
   resolveCameraFloorContext,
@@ -276,6 +277,7 @@ function harness({
       }),
     );
   const context = vm.createContext({
+    techStairs,
     state,
     $,
     searchUI: {

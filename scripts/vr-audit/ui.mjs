@@ -227,7 +227,29 @@ const conference = {
   center: [95.8, 0.9, 53.6],
   eye: [-11.4, 33, 36],
 };
+const tech = {
+  campus: "v-78",
+  floor: 1,
+  room: "v-78--floor-1--6je",
+  full: true,
+  mobile: true,
+  expandPlace: true,
+};
 const cases = {
+  "tech-tables": { ...tech, techView: "Столики" },
+  "tech-mini": {
+    ...tech,
+    techView: "Кресла",
+    viewport: { width: 320, height: 568 },
+  },
+  "tech-land": {
+    ...tech,
+    techView: "Наука",
+    viewport: { width: 740, height: 360 },
+  },
+  "tech-rows": { ...tech, techView: "Кресла" },
+  "tech-crest": { ...tech, techView: "Герб" },
+  "tech-science": { ...tech, techView: "Наука", mobile: false },
   conference,
   "conference-view": {
     ...conference,
@@ -1026,9 +1048,9 @@ await server.listen();
 const url = server.resolvedUrls.local[0];
 
 async function render(browser, name, c) {
-  const viewport = c.mobile
-    ? { width: 390, height: 844 }
-    : { width: 1440, height: 940 };
+  const viewport =
+    c.viewport ||
+    (c.mobile ? { width: 390, height: 844 } : { width: 1440, height: 940 });
   const page = await browser.newPage({
     viewport,
     locale: "ru-RU",
@@ -1182,6 +1204,25 @@ async function render(browser, name, c) {
     }
     if (c.expandPlace && after)
       await page.locator("#room-card .place-details summary").click();
+    if (c.techView && after) {
+      const section = page.locator("#room-card .tech-stairs");
+      const button = section.getByRole("button", {
+        name: c.techView,
+        exact: true,
+      });
+      await button.click({ timeout: 4000 });
+      if ((await button.getAttribute("aria-pressed")) !== "true")
+        throw Error("Wrong A128 panel");
+      if (
+        await section.evaluate((s) =>
+          [s, ...s.querySelectorAll("button")].some(
+            (el) => el.scrollWidth > el.clientWidth + 1,
+          ),
+        )
+      )
+        throw Error("A128 overflow");
+      await page.waitForTimeout(380);
+    }
     if (c.details) {
       await page.locator("#route-dock-next").click();
       await page.locator("#route-dock-details").click();
