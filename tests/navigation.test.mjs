@@ -17,6 +17,7 @@ import { withObservedDoors } from "../src/data/observed-doors.js";
 import { withGalleryFloor } from "../src/data/v78-hall-layout.js";
 import { withDigitalFloor } from "../src/data/g302.js";
 import { withG322Floor } from "../src/data/g322.js";
+import { withConferenceFloor } from "../src/data/conference.js";
 import { withDClassFloor } from "../src/data/d-class.js";
 import { withStandardLandings } from "../src/data/standard-landings.js";
 import { withG309Room, withG309Search } from "../src/data/g309.js";
@@ -358,6 +359,7 @@ function harness({
     withG309Room,
     withFirstFloorPassages,
     withStandardLandings,
+    withConferenceFloor,
     withDClassFloor,
     withG322Floor,
     withGalleryFloor,

@@ -22,6 +22,7 @@ import { withObservedDoors } from "./data/observed-doors.js";
 import { withGalleryFloor } from "./data/v78-hall-layout.js";
 import { withDigitalFloor } from "./data/g302.js";
 import { withG322Floor } from "./data/g322.js";
+import { withConferenceFloor } from "./data/conference.js";
 import { withDClassFloor } from "./data/d-class.js";
 import { withStandardLandings } from "./data/standard-landings.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
@@ -1073,6 +1074,7 @@ async function loadCampus(
         .map(withG309Room)
         .map(withFirstFloorPassages)
         .map(withStandardLandings)
+        .map(withConferenceFloor)
         .map(withDClassFloor)
         .map(withG322Floor)
         .map(withGalleryFloor)

@@ -221,7 +221,37 @@ const viaList = {
 const argv = process.argv.slice(2);
 const names = argv.filter((arg) => !arg.startsWith("--"));
 const after = !argv.includes("--before");
+const conference = {
+  campus: "v-78",
+  floor: 1,
+  center: [95.8, 0.9, 53.6],
+  eye: [-11.4, 33, 36],
+};
 const cases = {
+  conference,
+  "conference-view": {
+    ...conference,
+    center: [96.8, 1.3, 50.48],
+    eye: [-3.85, 5.6, 13],
+  },
+  "conference-stage": { ...conference, eye: [8, 13, -26] },
+  "conference-plan": { ...conference, plan: 39 },
+  "conference-guide": {
+    ...conference,
+    mobile: true,
+    full: true,
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-1--6kc",
+  },
+  "conference-steps": {
+    ...conference,
+    mobile: true,
+    full: true,
+    details: true,
+    showLast: true,
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-1--6kc",
+  },
   "b326-frame": {
     campus: "v-78",
     floor: 2,

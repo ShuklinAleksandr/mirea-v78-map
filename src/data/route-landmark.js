@@ -1,3 +1,4 @@
+import { auditorium, conferenceLanding } from "./conference.js";
 import reference from "./route-landmarks.json" with { type: "json" };
 
 import campusPlans from "./campus-route-landmarks.json" with { type: "json" };
@@ -45,6 +46,8 @@ export function routeLandmark(graph, id) {
     graph.campusId === "v-78" ? reference : campusPlans[graph.campusId];
   if (!room || !plan || graph.source?.sha256 !== plan.sourceSha256) return null;
   if (graph.g322 && room.g322) return g322Landmark(room);
+  if (plan === reference && id === auditorium)
+    return conferenceLanding(graph, room);
   if (plan === reference) return plan.rooms[id] || null;
   const hash = plan.geometrySha256[room.floorId];
   if (!hash || hash !== graph.source.geometrySha256?.[room.floorId])
@@ -108,7 +111,14 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     room.label;
   const locker = lockerPosition({ ...room, id });
   let directions, message;
-  if (landmark.landing) {
+  if (landmark.landing && id === auditorium) {
+    directions = atStart
+      ? "Путь из «Черепахи» к лестнице на плане не подтверждён. Уточните выход к главному холлу на месте."
+      : "Путь от лестницы до зала «Черепаха» не подтверждён. Уточните вход у организаторов.";
+    message = atStart
+      ? "Начните на нижней площадке лестницы у столиков."
+      : "Здесь заканчивается маршрут. Уточните вход в «Черепаху» у организаторов.";
+  } else if (landmark.landing) {
     directions = atStart
       ? "От Л-036 дойдите до нижней площадки лестницы у К-8. Этот участок на плане не отмечен."
       : "От нижней площадки идите прямо по коридору. Ищите дверь Л-036 справа. Этот участок на плане не отмечен.";

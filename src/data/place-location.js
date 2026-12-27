@@ -5,6 +5,7 @@ import {
   lockerPosition,
 } from "./sports-complex.js";
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
+import { conferenceNote, isConference } from "./conference.js";
 import { vrObservation } from "./vr-places.js";
 import { numberedChoice } from "./numbered-rooms.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
@@ -178,6 +179,22 @@ export function presentPlaceIdentity(room, floor = null) {
     };
   if (room?.id === SPORTS_LOBBY && floor?.sportsJunction && floor.sportsPassage)
     return { ...room, ...sportsLobby };
+  if (isConference(room) && (!floor || floor.id === "v-78-floor1"))
+    return {
+      ...room,
+      placeType: "Купольный зал",
+      photoHint: conferenceNote,
+      searchAliases: [
+        ...new Set([
+          ...(room.searchAliases || []),
+          "Конгресс-центр",
+          "Черепаха",
+          "Купольный зал",
+          "Иммерсивный зал",
+          "Конференц-зал Черепаха",
+        ]),
+      ],
+    };
   const vr = vrObservation(room, floor);
   if (vr)
     return {
@@ -400,6 +417,7 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  if (isConference(room)) return conferenceNote;
   const toilet = toiletPlan(room);
   if (toilet) return toilet.description;
   const stop = publicStop(room);

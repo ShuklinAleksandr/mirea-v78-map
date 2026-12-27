@@ -1,3 +1,4 @@
+import { conferenceInterior } from "./conference.js";
 import { digitalInterior } from "./g302.js";
 import { g322Interior } from "./g322.js";
 import { dClassInterior } from "./d-class.js";
@@ -145,6 +146,8 @@ export function createCampusInterior(
     ...g322Interior(kit, floor, tile),
     ...digitalInterior(kit, floor, tile),
   ];
+  const auditorium = conferenceInterior(kit, floor, flatGeometry);
+  if (auditorium) finishes.push(auditorium);
   const obstacles = classroomObstacles(floor);
   const details = classroomDetails(kit);
   for (const [index, p] of floor.polygons.entries()) {

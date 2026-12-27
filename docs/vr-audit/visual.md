@@ -302,3 +302,13 @@
 | ![Д‑401, стойки наложены](screens/d401-frame-before.png) | ![Д‑401, стойки по концам стены](screens/d401-frame-after.png) |
 | ![Д3, наложение в холле перед Д‑307](screens/d294-frame-before.png) | ![Д3, одна рама](screens/d294-frame-after.png) |
 | ![Вернадского, 86, К2, наложение перед лестницей](screens/k-frames-before.png) | ![К2, проход между крайними стойками](screens/k-frames-after.png) |
+
+## Купольный конференц-зал и две внутренние лестницы
+
+[Сцена и зал](conference.md) сопоставлены по двум ракурсам. Внутренние ступени показаны в секциях амфитеатра. Последняя доступная точка маршрута — ориентир у спуска, вход в зал предстоит проверить.
+
+| До | После |
+| --- | --- |
+| ![Две стены на кромке и пустой пол](screens/conference-before.png) | ![Приподнятая сцена, экран, ступени и синие кресла](screens/conference-after.png) |
+| ![Пустой план амфитеатра](screens/conference-plan-before.png) | ![Секции и продолжение лестниц у задних стен](screens/conference-plan-after.png) |
+| ![Путь до двери А-128](screens/conference-guide-before.png) | ![Нижняя площадка и предупреждение о входе](screens/conference-guide-after.png) |

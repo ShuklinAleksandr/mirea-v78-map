@@ -40,17 +40,37 @@ export function partialRouteInfo(route) {
       note: `Дальше путь к ${destination} уточните на месте.`,
       completion: `Путь до ориентира «${via}» завершён.`,
     };
-  if (leg.kind === "area-landmark" && leg.directions)
+  if (leg.kind === "area-landmark" && leg.directions) {
+    // Directions also exist for the lockers, adjoining offices, the
+    // Stromynka clinic and the conference hall. A description alone
+    // does not identify a landing or even the campus.
+    const id = route.requestedDestination?.roomId;
+    const clinic = id === "v-86--floor-0--hz";
+    const conference = id === "v-78--floor-1--6kc";
+    const viaTarget = clinic
+      ? "лестницы у К-8"
+      : conference
+        ? "нижней площадки лестницы"
+        : `ориентира «${via}»`;
     return {
       via,
       destination,
-      viaTarget: "лестницы у К-8",
-      summary: "К медпункту Л-036",
+      viaTarget,
+      summary: clinic
+        ? "К медпункту Л-036"
+        : conference
+          ? "К залу «Черепаха»"
+          : `Финиш у ориентира «${via}»`,
       instruction: leg.message,
       note: leg.directions,
-      finalNote: "Участок до двери Л-036 на плане не отмечен.",
-      completion: "Путь до лестницы у К-8 завершён.",
+      finalNote: clinic
+        ? "Участок до двери Л-036 на плане не отмечен."
+        : conference
+          ? "Проход от лестницы до зала на плане не подтверждён."
+          : leg.directions,
+      completion: `Путь до ${viaTarget} завершён.`,
     };
+  }
   if (leg.kind === "area-landmark")
     return {
       via,

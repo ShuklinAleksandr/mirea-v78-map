@@ -7,6 +7,7 @@ import {
   LARGE_HALL,
 } from "./sports-interior.js";
 import { routeStackStages, routeStageAt } from "./stack-registration.js";
+import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
 import { digitalPlan } from "./g302.js";
@@ -3517,6 +3518,7 @@ export class AtlasScene {
         digitalPlan,
         bLobbyPlan,
         galleryPlan,
+        conferencePlan,
       ]) {
         const rows = plan(renderFloor);
         if (rows) {
@@ -3830,6 +3832,7 @@ export class AtlasScene {
     mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
+      if (wall.source === "conference-apron") return 0.902;
       if (wall.source === "cyber-vestibule-glass") return 0.075;
       if (!this.stackDisplay && wall.wingWindow)
         return wall.wingWindow.kind.startsWith("v316") ? 0.055 : 0.49;
@@ -3865,7 +3868,12 @@ export class AtlasScene {
       dummy.rotation.y = -Math.atan2(dz, dx);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      if (w.source === "plan-door-no-public-link")
+      if (w.source === "conference-apron")
+        mesh.setColorAt(
+          i,
+          new THREE.Color(Math.floor(i / 5) % 3 === 1 ? 0x57616a : 0xb6a188),
+        );
+      else if (w.source === "plan-door-no-public-link")
         mesh.setColorAt(i, new THREE.Color(w.tint ?? 0xcd9460));
     }
     // A slim reveal reads as a door without adding a leaf across the path.

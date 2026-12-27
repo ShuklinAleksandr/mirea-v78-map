@@ -4,6 +4,7 @@ import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
 import { withDigitalFloor } from "../data/g302.js";
 import { withG322Floor } from "../data/g322.js";
+import { withConferenceFloor } from "../data/conference.js";
 import { withDClassFloor } from "../data/d-class.js";
 import { withStandardLandings } from "../data/standard-landings.js";
 import { withG309Room } from "../data/g309.js";
@@ -23,7 +24,9 @@ export function getObservedFloorView(floor) {
               withStandardLandings(
                 withLectureEntrances(
                   withFirstFloorPassages(
-                    withG309Room(getHallAdjacencyView(floor)),
+                    withConferenceFloor(
+                      withG309Room(getHallAdjacencyView(floor)),
+                    ),
                   ),
                 ),
               ),
