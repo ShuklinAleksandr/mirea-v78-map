@@ -625,7 +625,10 @@ test("last available A/B/V/G plans show incoming stairs below their floor instea
       assert.equal(layout.levelRole, "upper-arrival", layout.id);
       assert.equal(layout.levelRoleSource, "last-available-building-plan");
       assert.equal(layout.displayOnlyArrival, true);
-      assert.deepEqual(layout.frame, native.frame);
+      assert.deepEqual(
+        layout.standardProfile ? layout.sourceFrame : layout.frame,
+        native.frame,
+      );
       assert.deepEqual(layout.sourcePhotoIds, native.sourcePhotoIds);
       assert.ok(layout.flights.every((flight) => flight.topFraction <= 0));
       assert.ok(

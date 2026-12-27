@@ -135,6 +135,7 @@ import {
   createStaircase,
   mappedStairLayouts,
   getStairDisplayCutouts,
+  getStairWalkingBarriers,
   getStairRoutePaths,
   presentStairIdentity,
   stairLayoutFor,
@@ -1667,7 +1668,10 @@ export class AtlasScene {
     const floor = this.locationFloor || this.floor;
     const surface = pickLocationSurface(floor, point, {
       building: this.building || null,
-      cutouts: this.locationCutouts || getStairDisplayCutouts(floor),
+      cutouts:
+        this.locationBarriers ||
+        this.locationCutouts ||
+        getStairWalkingBarriers(floor),
       wallThickness: this.assumptions?.wallThickness || 0.2,
     });
     if (!surface) return null;
@@ -2209,6 +2213,7 @@ export class AtlasScene {
       floorRise: this.plan ? 0 : this.floorHeight,
       floor: routeFloor,
       protectedRegions: [
+        ...(routeFloor.fixedObstacles || []).map((o) => o.points),
         ...mappedStairLayouts(this.floor).flatMap(({ layout }) => {
           return layout
             ? [
@@ -2233,7 +2238,9 @@ export class AtlasScene {
             stack: Boolean(this.stackDisplay),
           }).filter(
             (path) =>
-              !this.stackDisplay || !path.points.some((point) => point[1] < 0),
+              !this.stackDisplay ||
+              path.partialArrival ||
+              !path.points.some((point) => point[1] < 0),
           ),
     });
     const displayedProgress =
@@ -2549,7 +2556,7 @@ export class AtlasScene {
       ).find(
         (path) =>
           path.sourceEdgeId === transition.sourceEdgeId &&
-          !path.points.some((point) => point[1] < 0),
+          (path.partialArrival || !path.points.some((point) => point[1] < 0)),
       );
       const toPath = getStairRoutePaths(
         route,
@@ -2559,7 +2566,7 @@ export class AtlasScene {
       ).find(
         (path) =>
           path.sourceEdgeId === transition.sourceEdgeId &&
-          !path.points.some((point) => point[1] < 0),
+          (path.partialArrival || !path.points.some((point) => point[1] < 0)),
       );
       const a = fromPath
         ? [...fromPath.points.at(-1)]
@@ -2650,6 +2657,7 @@ export class AtlasScene {
         "locationFloor",
         "peerFloor",
         "locationCutouts",
+        "locationBarriers",
         "sportsCompanion",
         "preserveSharedComponents",
         "openCorridorPartitions",
@@ -2695,6 +2703,7 @@ export class AtlasScene {
     this.locationFloor = null;
     this.peerFloor = null;
     this.locationCutouts = null;
+    this.locationBarriers = null;
     this.floorDisplay = null;
     this.preserveSharedComponents = false;
     this.openCorridorPartitions = 0;
@@ -3230,6 +3239,7 @@ export class AtlasScene {
     this.preserveSharedComponents = preserveSharedComponents;
     this.locationFloor = renderFloor;
     this.locationCutouts = stairCutouts;
+    this.locationBarriers = getStairWalkingBarriers(renderFloor, stairCutouts);
     const peers =
       !scopedBuilding && !this.stackDisplay && !this.route
         ? fourthFloorWings(floor, this.floors)
@@ -3922,7 +3932,7 @@ export class AtlasScene {
                 }
             }
           }
-          for (const flight of stairLayout.flights) {
+          for (const flight of stairLayout.planFlights || stairLayout.flights) {
             if (
               stairLayout.planAdjacentOnly &&
               flight.baseFraction !== 0 &&

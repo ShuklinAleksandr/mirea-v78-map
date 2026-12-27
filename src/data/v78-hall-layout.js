@@ -146,5 +146,8 @@ export function interiorClearances(floor) {
         clearance({ x, z, turn: -0.1, width: 1.94, depth: 1.94 }),
       ),
     ];
-  return corridorFixtures(floor).map(clearance);
+  return [
+    ...corridorFixtures(floor).map(clearance),
+    ...(floor.fixedObstacles || []),
+  ];
 }

@@ -53,7 +53,8 @@ export function structuralStairOpenings(layout, floor, reference) {
   if (!outlines.length) return [];
   // The broad rectangular cell has an observed central well. Retain that
   // opening; never hide it beneath an invented floor spanning the cell.
-  if (reference.assetId === "standard-cell")
+  if (layout.centralWell) outlines.push(layout.centralWell.map(world));
+  else if (reference.assetId === "standard-cell")
     outlines.push(
       [
         [0.24, 0.22],
@@ -84,7 +85,9 @@ export function structuralStairOpenings(layout, floor, reference) {
       openingIndex,
       points: polygon[0].slice(0, -1),
       geometryEvidence:
-        "accepted-descending-flight-and-landing-profile-with-observed-central-well",
+        reference.assetId === "plan-only"
+          ? "photo-plan-and-native-arrival"
+          : "accepted-descending-flight-and-landing-profile-with-observed-central-well",
       sourceSha256: reference.sourceSha256,
       modelApproximation: true,
     }));

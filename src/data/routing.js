@@ -1,3 +1,5 @@
+import { withLandingAccess } from "./standard-landings.js";
+import { withStandardAccess, standardTransition } from "./standard-stairs.js";
 import {
   withGrandAccess,
   grandTransition,
@@ -52,11 +54,15 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  return withLowerHallAccess(
-    withGrandAccess(
-      withIitAccess(
-        withHallClearance(
-          withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+  return withLandingAccess(
+    withStandardAccess(
+      withLowerHallAccess(
+        withGrandAccess(
+          withIitAccess(
+            withHallClearance(
+              withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+            ),
+          ),
         ),
       ),
     ),
@@ -757,6 +763,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...standardTransition(
+            graph,
+            transitionEdge,
+            previousNode,
+            routeNodes[i - 2],
+          ),
           ...(graph.lowerHallFit
             ? lowerHallTransition(transitionEdge, previousNode)
             : {}),

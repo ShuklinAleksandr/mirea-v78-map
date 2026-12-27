@@ -42,6 +42,7 @@ const inRing = (p, ring) => {
 
 test("middle-floor sections show an up-flight and a down-flight while stacks retain the complete original ascent", () => {
   let count = 0;
+  const supportedFromAbove = [];
   const dMiddleViews = [];
   const iMiddleViews = [];
   for (const level of [1, 2, 3]) {
@@ -51,6 +52,14 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
       const layout = stairLayoutFor(marker, floor);
       if (!layout?.incomingDisplay) continue;
       count++;
+      if (
+        layout.incomingDisplay.levelRoleSource ===
+        "current-photo-and-retained-transition"
+      )
+        supportedFromAbove.push([
+          layout.id,
+          layout.incomingDisplay.sourceEdgeIds,
+        ]);
       if (layout.building === "И")
         iMiddleViews.push({
           floorId: floor.id,
@@ -76,9 +85,16 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
         );
         assert.equal(stack.userData.middleFloorCutaway, false);
         assert.ok(
-          full.min.y > -0.05 && full.max.y > 4,
-          "the complete source ascent is rendered once in a stack",
+          full.min.y > (layout.incomingDisplay.partialArrival ? -2.1 : -0.05) &&
+            full.max.y > 4,
+          "show the complete ascent once and only add a lower part if it is missing below",
         );
+        if (layout.incomingDisplay.partialArrival) {
+          assert.ok(
+            ["v78-Б-1-ЛК2", "v78-Д-scan-v-78-floor1"].includes(layout.id),
+          );
+          assert.ok(full.min.y < -1.5);
+        }
         const front = layout.frame.origin.map(
           (value, i) =>
             value +
@@ -107,7 +123,8 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
     }
     assert.deepEqual(floor, original);
   }
-  assert.equal(count, 19);
+  assert.equal(count, 20);
+  assert.deepEqual(supportedFromAbove, [["v78-Б-1-ЛК2", ["v-78:edge:20716"]]]);
   assert.deepEqual(iMiddleViews, [
     {
       floorId: "v-78-floor2",

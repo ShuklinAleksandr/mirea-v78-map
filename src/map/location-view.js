@@ -92,6 +92,7 @@ export function pickLocationSurface(
     return null;
   if (
     cutouts.some((cutout) => inRing(point, cutout.points)) ||
+    floor.fixedObstacles?.some((o) => inRing(point, o.points)) ||
     (floor.walls || []).some((wall) => onWall(point, wall, wallThickness))
   )
     return null;

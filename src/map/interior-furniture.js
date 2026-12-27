@@ -106,7 +106,14 @@ function parquetValue(x, z) {
 export function tileFinish(
   shapes,
   flatGeometry,
-  { tint = 0xf4eee1, dark = 0x8996a9, repeat = 2.4, parquet = false } = {},
+  {
+    tint = 0xf4eee1,
+    dark = 0x8996a9,
+    repeat = 2.4,
+    parquet = false,
+    rotation = 0,
+    terrazzo = false,
+  } = {},
 ) {
   if (!shapes.length || !flatGeometry) return null;
   const group = new THREE.Group();
@@ -118,13 +125,15 @@ export function tileFinish(
       z = Math.floor(i / n);
     const grout = x % 32 === 0 || z % 32 === 0;
     const fleck = ((x * 39 + z * 79 + x * z * 37) % 29) - 14;
-    const sample = parquet
-      ? parquetValue(x, z)
-      : grout
-        ? 195
-        : 237 +
-          Math.floor(fleck * 0.58) +
-          ((Math.floor(z / 32) * 7 + Math.floor(x / 32) * 3) % 9);
+    const sample = terrazzo
+      ? 230 + Math.floor(fleck * 1.6)
+      : parquet
+        ? parquetValue(x, z)
+        : grout
+          ? 195
+          : 237 +
+            Math.floor(fleck * 0.58) +
+            ((Math.floor(z / 32) * 7 + Math.floor(x / 32) * 3) % 9);
     texels.set([sample, sample, sample, 255], i * 4);
   }
   const map = new THREE.DataTexture(texels, n, n, THREE.RGBAFormat);
@@ -133,7 +142,7 @@ export function tileFinish(
   map.generateMipmaps = true;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(1 / repeat, 1 / repeat);
-  if (parquet) map.rotation = Math.PI / 4 + 0.303;
+  map.rotation = parquet ? Math.PI / 4 + 0.303 : rotation;
   map.colorSpace = THREE.SRGBColorSpace;
   map.needsUpdate = true;
   const material = new THREE.MeshStandardMaterial({

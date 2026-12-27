@@ -17,6 +17,7 @@ import {
   withPirogovskayaPlan,
   withPirogovskayaPlaces,
 } from "./data/pirogovskaya-navigation.js";
+import { withStandardLandings } from "./data/standard-landings.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
 import { withFirstFloorPassages } from "./data/v78-first-floor.js";
 import { publicStops } from "./data/hall-stops.js";
@@ -84,7 +85,7 @@ import {
   getMapStairMarkers,
   presentStairIdentity,
   resolveStairTarget,
-  getStairDisplayCutouts,
+  getStairWalkingBarriers,
   withConfirmedStairSearch,
 } from "./map/stairs.js";
 import { AtlasScene } from "./map/scene.js";
@@ -402,7 +403,7 @@ if (scene) {
         : hall;
       const surface = pickLocationSurface(floor, point, {
         building,
-        cutouts: getStairDisplayCutouts(floor),
+        cutouts: getStairWalkingBarriers(floor),
       });
       return Boolean(
         surface &&
@@ -1041,7 +1042,8 @@ async function loadCampus(
       (await Promise.all(campus.floors.map((f) => getJSON(f.url))))
         .map(withPirogovskayaPlan)
         .map(withG309Room)
-        .map(withFirstFloorPassages),
+        .map(withFirstFloorPassages)
+        .map(withStandardLandings),
     );
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;

@@ -1,3 +1,4 @@
+import { standardFoyers } from "./standard-landings.js";
 import { iitInterior } from "./iit-interior.js";
 import { hallEntrance, seatingHall, wardrobe } from "./v78-foyer.js";
 import {
@@ -305,6 +306,7 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     if (areas.has("v-78-floor1-area-440")) gallery(kit);
   }
   if (floor.id !== "v-78-floor2") return;
+  standardFoyers(kit, areas, floor, tile);
   for (const item of corridorFixtures(floor)) {
     if (!areas.has(item.areaId)) continue;
     if (item.kind === "bench") corridorBench(kit, item);

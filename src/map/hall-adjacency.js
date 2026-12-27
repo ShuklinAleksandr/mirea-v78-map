@@ -1,4 +1,5 @@
 import polygonClipping from "polygon-clipping";
+import { withStandardLandings } from "../data/standard-landings.js";
 import { withG309Room } from "../data/g309.js";
 import { withFirstFloorPassages } from "../data/v78-first-floor.js";
 import { withLectureEntrances } from "../data/lecture-entrances.js";
@@ -7,8 +8,10 @@ import adjacency from "../data/hall-adjacency.json" with { type: "json" };
 const epsilon = 1e-7;
 const cached = new WeakMap();
 export function getObservedFloorView(floor) {
-  return withLectureEntrances(
-    withFirstFloorPassages(withG309Room(getHallAdjacencyView(floor))),
+  return withStandardLandings(
+    withLectureEntrances(
+      withFirstFloorPassages(withG309Room(getHallAdjacencyView(floor))),
+    ),
   );
 }
 const samePoint = (a, b) =>

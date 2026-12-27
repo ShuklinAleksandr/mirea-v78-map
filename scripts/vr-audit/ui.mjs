@@ -17,7 +17,77 @@ const grand = {
   center: [49.5, 1.35, -18],
   eye: [-1.6, 19.5, 29.3],
 };
+const wide = (name, floor, options = {}) => {
+  const [x, z, theta] = {
+    g: [-7.35, -31.44, -19.7],
+    v: [101.36, -32.19, 21.5],
+    b: [171.15, -5.64, 20.2],
+    d: [240.28, 10.96, 19.5],
+  }[name];
+  const turn = (theta * Math.PI) / 180;
+  const eye = [-5, 13, 9];
+  return {
+    campus: "v-78",
+    floor,
+    center: [x, floor === 3 ? -0.7 : 0.7, z],
+    eye: [
+      eye[0] * Math.cos(turn) - eye[2] * Math.sin(turn),
+      eye[1],
+      eye[2] * Math.cos(turn) + eye[0] * Math.sin(turn),
+    ],
+    ...options,
+  };
+};
 const cases = {
+  g1: wide("g", 0),
+  g2: wide("g", 1),
+  g3: wide("g", 2),
+  g4: wide("g", 3),
+  "g3-plan": wide("g", 2, { plan: 14 }),
+  "g3-hall": wide("g", 2, {
+    center: [-5.62, 0.92, -25.5],
+    eye: [3.7, 6.2, 11.76],
+  }),
+  "v3-hall": wide("v", 2, {
+    center: [99.0, 0.92, -27.5],
+    eye: [-4.1, 6.2, 11.65],
+  }),
+  "g3-hall-plan": wide("g", 2, { center: [-5.62, 0.92, -25.5], plan: 17 }),
+  "v3-hall-plan": wide("v", 2, { center: [99, 0.92, -27.5], plan: 17 }),
+  "g3-walk": wide("g", 2, {
+    center: [-5.62, 0.85, -27.9],
+    eye: [-0.1, 16.3, 13.3],
+    from: "v-78--floor-1--6ds",
+    to: "v-78--floor-2--a4l",
+  }),
+  "g2-route": wide("g", 1, {
+    from: "v-78--floor-0--200",
+    to: "v-78--floor-1--6dn",
+  }),
+  "g3-toilet": wide("g", 2, {
+    from: "v-78--floor-1--6ds",
+    to: "v-78--floor-2--a4l",
+  }),
+  "g3-dest": wide("g", 2, {
+    from: "v-78--floor-1--6ds",
+    to: "v-78--floor-3--cv3",
+  }),
+  "g4-dest": wide("g", 3, {
+    from: "v-78--floor-1--6ds",
+    to: "v-78--floor-3--cv3",
+  }),
+  v1: wide("v", 0),
+  v2: wide("v", 1),
+  v3: wide("v", 2),
+  v4: wide("v", 3),
+  b1: wide("b", 0),
+  b2: wide("b", 1),
+  b3: wide("b", 2),
+  b4: wide("b", 3),
+  d1: wide("d", 0),
+  d2: wide("d", 1),
+  d3: wide("d", 2),
+  d4: wide("d", 3),
   "grand-lower": grand,
   "grand-a1": {
     ...grand,

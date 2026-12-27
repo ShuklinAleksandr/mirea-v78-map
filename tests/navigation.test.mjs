@@ -12,6 +12,7 @@ import {
   physicalLabel,
 } from "../src/data/wayfinding-labels.js";
 import { entryForPart } from "../src/data/numbered-rooms.js";
+import { withStandardLandings } from "../src/data/standard-landings.js";
 import { withG309Room, withG309Search } from "../src/data/g309.js";
 import { withFirstFloorPassages } from "../src/data/v78-first-floor.js";
 import { withPirogovskayaPlan } from "../src/data/pirogovskaya-navigation.js";
@@ -350,6 +351,7 @@ function harness({
     geometryEvidence,
     withG309Room,
     withFirstFloorPassages,
+    withStandardLandings,
     withG309Search,
     withPirogovskayaPlan,
     withSportsPassageFloors,

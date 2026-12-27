@@ -6,6 +6,7 @@ import {
   lowerHallFit,
   lowerHallBarriers,
 } from "../data/grand-stair.js";
+import { standardStair } from "./standard-stairs.js";
 import { iitStairLayout } from "./iit-stair.js";
 import { getFloorMarkers } from "../data/utils.js";
 import { libraryStairLayoutsForFloor } from "./library-stair.js";
@@ -411,7 +412,9 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
       ...scanBackedStairLayoutsForFloor(floor),
-    ].map((layout) => mainHallStair(iitStairLayout(layout, floor), floor)),
+    ].map((layout) =>
+      standardStair(mainHallStair(iitStairLayout(layout, floor), floor), floor),
+    ),
   ));
 }
 
@@ -436,12 +439,16 @@ export function getStairFootprints(floor) {
 // A pin and the line from it to the corridor must clear the same
 // openings and low rails as a walk along the graph. The rest of a
 // footprint can include usable landings or a genuine underpass.
-export function getStairWalkingBarriers(floor) {
+export function getStairWalkingBarriers(floor, cutouts) {
   if (!floor?.polygons || !floor.markers) return [];
   return [
-    ...getStairDisplayCutouts(floor),
+    ...(cutouts ?? getStairDisplayCutouts(floor)),
     ...displayLayoutsForFloor(floor).flatMap(({ walkingBarriers, id }) =>
-      (walkingBarriers || []).map((points) => ({ points, layoutId: id })),
+      (walkingBarriers || []).map((points) => ({
+        points,
+        layoutId: id,
+        walkingOnly: true,
+      })),
     ),
   ];
 }
@@ -457,8 +464,12 @@ export function getStairDisplayCutouts(floor, { observedCutouts = null } = {}) {
     .filter((layout) => layout.displayCutout)
     .flatMap((layout) => {
       const reference = stairScanReference(layout);
-      if (!observedCutouts && reference)
-        return structuralStairOpenings(layout, floor, reference);
+      if (!observedCutouts && (reference || layout.centralWell))
+        return structuralStairOpenings(
+          layout,
+          floor,
+          reference || { assetId: "plan-only" },
+        );
       const scanOpenings = observedCutouts
         ? observedCutouts(layout, { floor })
         : [];
@@ -577,6 +588,8 @@ export function getStairRoutePaths(
   const layouts = displayLayoutsForFloor(floor).filter(
     (layout) =>
       !isSchematic(layout) ||
+      layout.standardProfile ||
+      layout.partialDeparture ||
       layout.geometrySource === "sports-gallery" ||
       layout.geometrySource === "sports-hall-flight",
   );
@@ -654,6 +667,8 @@ export function getStairRoutePaths(
     const branchPath = layout.branchPaths?.[transition.sourceEdgeId];
     if (branchPath)
       points.push(world(branchPath.start, flights[0].baseFraction));
+    if (flights[0].approach)
+      points.push(world(flights[0].approach, flights[0].baseFraction));
     if (layout.routeStart) {
       if (transition.iitPartial) {
         flights = flights.slice(1);
@@ -688,6 +703,8 @@ export function getStairRoutePaths(
     }
     if (branchPath)
       points.push(world(branchPath.end, flights.at(-1).topFraction));
+    if (flights.at(-1).exit)
+      points.push(world(flights.at(-1).exit, flights.at(-1).topFraction));
     if (layout.routeEnd)
       points.push(world(layout.routeEnd, flights.at(-1).topFraction));
     if (
@@ -700,14 +717,17 @@ export function getStairRoutePaths(
       floorId: floor.id,
       points,
       layoutId: layout.id,
+      partialArrival: layout.partialArrival,
       status:
-        layout.shapeReviewStatus === "vr-plan-observed"
-          ? layout.geometryStatus
-          : layout.geometrySource === "sports-gallery"
-            ? "schematic-gallery"
-            : layout.geometrySource === "sports-hall-flight"
-              ? "sports-hall-flight"
-              : "photo-shape-approximate-height",
+        layout.partialDeparture || layout.partialArrival
+          ? "conditional-partial-flight"
+          : layout.shapeReviewStatus === "vr-plan-observed"
+            ? layout.geometryStatus
+            : layout.geometrySource === "sports-gallery"
+              ? "schematic-gallery"
+              : layout.geometrySource === "sports-hall-flight"
+                ? "sports-hall-flight"
+                : "photo-shape-approximate-height",
       sourcePoint: departing ? transition.point : transition.targetPoint,
       anchorAtEnd: !departing,
       descending: layout.levelRole === "upper-arrival" && departing,
@@ -761,15 +781,17 @@ export function getPhotoStairMarkers(
       layout.shapeReviewStatus === "vr-plan-observed" ||
       layout.geometrySource === "grand-upper-profile"
         ? layout.note
-        : layout.incomingDisplay
-          ? "На этом этаже показаны ближайшие марши вверх и вниз в разрезе. Высоты и размеры приблизительные."
-          : isSchematic(layout)
-            ? layout.note
-            : layout.id === a146Stair.layoutId
-              ? a146Stair.note
-              : layout.displayOnlyArrival
-                ? "На последнем доступном плане корпуса показан приходящий снизу марш. Продолжение выше не подтверждено; высота и направление внутри клетки приблизительны."
-                : layout.note,
+        : layout.incomingDisplay?.partialArrival
+          ? layout.note
+          : layout.incomingDisplay
+            ? "На этом этаже показаны ближайшие марши вверх и вниз в разрезе. Высоты и размеры приблизительные."
+            : isSchematic(layout)
+              ? layout.note
+              : layout.id === a146Stair.layoutId
+                ? a146Stair.note
+                : layout.displayOnlyArrival
+                  ? "На последнем доступном плане корпуса показан приходящий снизу марш. Продолжение выше не подтверждено; высота и направление внутри клетки приблизительны."
+                  : layout.note,
     shapeReviewStatus: layout.shapeReviewStatus,
     geometryStatus: layout.geometryStatus,
     geometrySource: layout.geometrySource,
@@ -1143,6 +1165,19 @@ export function createStaircase(
     ? registeredLayout?.incomingDisplay
     : null;
   let layout = registeredLayout;
+  if (renderOptions.stack && layout?.incomingDisplay?.partialArrival) {
+    // The lower level only contains a conditional departure. Its top
+    // counterpart is attached to this slab, also in a stacked view.
+    const half = layout.incomingDisplay;
+    layout = {
+      ...layout,
+      flights: [...half.flights, ...layout.flights],
+      landings: [
+        ...half.landings.filter((l) => l.elevationFraction <= 0),
+        ...layout.landings,
+      ],
+    };
+  }
   if (incoming) {
     const up = layout.flights.filter(
       (flight) => Math.abs(flight.baseFraction) < 1e-6,
@@ -1400,6 +1435,14 @@ export function createStaircase(
     rod([a[0], height, a[1]], [a[0], h, a[1]]);
     rod([b[0], height, b[1]], [b[0], h, b[1]]);
     rod([a[0], h, a[1]], [b[0], h, b[1]]);
+    if (layout.standardProfile) {
+      const count = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.28);
+      for (let i = 1; i < count; i++) {
+        const x = a[0] + ((b[0] - a[0]) * i) / count,
+          z = a[1] + ((b[1] - a[1]) * i) / count;
+        rod([x, height, z], [x, h, z]);
+      }
+    }
     if (layout.glass) pane(a, b, height, height);
   }
   const displayedSteps = [];
@@ -1469,14 +1512,20 @@ export function createStaircase(
         const from = at(a, y0),
           to = at(b, y1);
         rod(from, to);
-        if (flight.baseFraction === layout.flights[0].baseFraction)
+        if (
+          layout.standardProfile ||
+          flight.baseFraction === layout.flights[0].baseFraction
+        )
           rod([from[0], y0, from[2]], from);
         const mid = Math.floor(n / 2);
         rod(
           [from[0] + (dx * mid) / n, y0 + mid * dy, from[2] + (dz * mid) / n],
           at([a[0] + (dx * mid) / n, a[1] + (dz * mid) / n], y0 + mid * dy),
         );
-        if (flight.topFraction === layout.flights.at(-1).topFraction)
+        if (
+          layout.standardProfile ||
+          flight.topFraction === layout.flights.at(-1).topFraction
+        )
           rod([to[0], y1, to[2]], to);
         continue;
       }

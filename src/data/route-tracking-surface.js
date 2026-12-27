@@ -175,7 +175,10 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
     floor = withLibraryPassageFloor(
       getObservedFloorView(withSportsJunction(sourceFloor)),
     );
-    cutouts = options.cutouts ?? getStairWalkingBarriers(floor);
+    cutouts = options.cutouts ?? [
+      ...getStairWalkingBarriers(floor),
+      ...(floor.fixedObstacles || []),
+    ];
   } catch {
     return () => false;
   }
