@@ -26,11 +26,11 @@
 
 Переменные Java/Android SDK в окружении дочерних процессов проверки не задавались: данный iOS-проход их не требует. Swift Package Manager успешно разрешил зависимости заново для этой распакованной копии.
 
-Доказательства исходного Mac:
+На исходном Mac журналы и результаты проверки хранились в `.native-build/xcode-handoff/`. В репозиторий эти файлы не входят.
 
-- [Статус и команды](../.native-build/xcode-handoff/status.json).
-- [npm ci](../.native-build/xcode-handoff/npm-ci.log), [тесты](../.native-build/xcode-handoff/tests.log), [синхронизация](../.native-build/xcode-handoff/sync.log), [контроль комплекта](../.native-build/xcode-handoff/mobile-check.log).
-- [Новая компиляция Xcode](../.native-build/xcode-handoff/ios-simulator.log), [проверка готового App](../.native-build/xcode-handoff/ios-artifact-verification.json).
+- Статус и команды (`status.json`).
+- npm ci (`npm-ci.log`), тесты (`tests.log`), синхронизация (`sync.log`), контроль комплекта (`mobile-check.log`).
+- Новая компиляция Xcode (`ios-simulator.log`), проверка готового App (`ios-artifact-verification.json`).
 
 ZIP неизменяем после этой проверки; данный отчёт создан отдельно после неё. В архиве есть инструкция и предшествующие отчёты, а этот протокол передаётся рядом с архивом. Временная распакованная копия не является постоянным местом хранения артефактов.
 
