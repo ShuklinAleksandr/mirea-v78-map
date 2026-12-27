@@ -1,12 +1,15 @@
 import { checkPirogovskaya } from "./lib/audit-pirogovskaya-ui.mjs";
-import { checkNativeLinks } from "./lib/audit-native-links.mjs";
+import {
+  checkNativeFallbackLink,
+  checkNativeLinks,
+} from "./lib/audit-native-links.mjs";
 import { checkDeviceProfiles } from "./lib/audit-device-profiles.mjs";
 import { checkProjectPage } from "./lib/audit-project-page.mjs";
 import { checkCampusFeedback } from "./lib/audit-campus-feedback.mjs";
 import { checkCampusSwitcher } from "./lib/audit-campus-switcher.mjs";
 import { checkControlLayout } from "./lib/audit-control-layout.mjs";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -28,7 +31,10 @@ import { checkWinterPhone } from "./lib/audit-winter-phone.mjs";
 import { checkSportsUI } from "./lib/audit-sports-ui.mjs";
 import { checkMapZoom, checkRestoredViewport } from "./lib/audit-map-zoom.mjs";
 import { checkClassroomsUI } from "./lib/audit-classrooms-ui.mjs";
-import { checkWebWayfinding } from "./lib/audit-web-wayfinding.mjs";
+import {
+  checkRoutePanelSpacing,
+  checkWebWayfinding,
+} from "./lib/audit-web-wayfinding.mjs";
 import { checkTouchNavigation } from "./lib/audit-touch-navigation.mjs";
 import {
   checkGuidanceFlow,
@@ -620,6 +626,10 @@ async function checkStaticPlans(url) {
       await page.locator("#fallback-floor").inputValue(),
       "mp-1-floor5",
     );
+    await page.locator("#fallback-plan-link").click();
+    await page.waitForFunction(() => document.contentType === "image/svg+xml");
+    assert.ok(page.url().endsWith("/mp-1-floor5.svg"));
+    await checkNativeFallbackLink(browser, url);
     console.log("PASS chromium floor plans without WebGL, 280x480 offline");
   } finally {
     await browser.close();
@@ -683,6 +693,7 @@ async function run(engine, url) {
     await checkPirogovskaya(browser, url);
     await checkTypedRoute(browser, url);
     await checkWebWayfinding(browser, engine, url);
+    await checkRoutePanelSpacing(browser, url);
     await checkLandmarkPreviews(browser, url);
     await checkWinterSeason(browser, url);
     await checkCampusExteriorSeasons(browser, url);
@@ -808,13 +819,23 @@ let server, directory;
 try {
   let url = process.env.UI_TEST_URL;
   if (!url) {
-    directory = await mkdtemp(path.join(tmpdir(), "mirea-ui-"));
-    // The project page is part of the Pages build only, outside the mobile package.
-    const base = projectPage ? "/mirea-v78-map/" : "/";
-    await build({ base, build: { outDir: directory, emptyOutDir: true } });
+    const artifact = process.env.UI_TEST_DIR;
+    let base = projectPage ? "/mirea-v78-map/" : "/";
+    if (artifact) {
+      // CI tests the exact archive that Pages will deploy. Never rebuild it.
+      const info = JSON.parse(
+        await readFile(path.join(artifact, "build-info.json"), "utf8"),
+      );
+      if (process.env.GITHUB_SHA)
+        assert.equal(info.sourceCommit, process.env.GITHUB_SHA);
+      base = info.base;
+    } else {
+      directory = await mkdtemp(path.join(tmpdir(), "mirea-ui-"));
+      await build({ base, build: { outDir: directory, emptyOutDir: true } });
+    }
     server = await preview({
       base,
-      build: { outDir: directory },
+      build: { outDir: artifact || directory },
       preview: { host: "127.0.0.1", port: 0, open: false },
     });
     url = server.resolvedUrls.local[0];

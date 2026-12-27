@@ -47,7 +47,7 @@ import "./ui/next-route.css";
 import { bindBuildingRooms } from "./ui/building-rooms.js";
 import "./ui/building-rooms.css";
 import { getJSON } from "./data/client.js";
-import { rememberNativeView } from "./mobile.js";
+import { replaceMapView } from "./mobile.js";
 import { loadBootstrapData } from "./data/bootstrap.js";
 import { mainEntranceFraming, resolveInitialView } from "./data/navigation.js";
 import { mergedFloorView } from "./data/floor-view.js";
@@ -274,7 +274,6 @@ try {
   });
 } catch (e) {
   console.warn("WebGL unavailable", e);
-  openPlanFallback();
 }
 if (scene) {
   scene.placeMap = bindPlaceMap({
@@ -1254,13 +1253,7 @@ function saveView({ mainEntrance = false } = {}) {
     !p.has("to")
   )
     p.set("floor", visibleCampusFloor().id);
-  history.replaceState(
-    mainEntrance ? { atlasMainEntrance: true } : null,
-    "",
-    `#${p}`,
-  );
-  // Android can suspend the WebView before a background callback runs.
-  rememberNativeView();
+  replaceMapView(`#${p}`, mainEntrance ? { atlasMainEntrance: true } : null);
 }
 function closeRoom() {
   state.selected = null;
@@ -1979,7 +1972,8 @@ async function restoreMapView({ hash, resumeMainEntrance }, superseded) {
   };
 }
 export function startApp() {
-  if (scene) boot();
+  // Both renderers must read the URL after the native launch intent settles.
+  return scene ? boot() : openPlanFallback();
 }
 
 export function canReloadMap() {

@@ -126,7 +126,7 @@ function shell({
   // reads VIEW_KEY. Run that same migration against this shell's storage.
   migrateInterfaceStorage(sandbox.localStorage);
   const api = vm.runInNewContext(
-    `${source}\n;({initMobileShell, rememberNativeView})`,
+    `${source}\n;({initMobileShell, rememberNativeView, replaceMapView})`,
     sandbox,
   );
   return {
@@ -349,6 +349,44 @@ test("a late safe launch link reloads once only while the original location rema
         "duplicate launch event does not reload again",
       );
     } else assert.equal(h.location.href, before, change);
+  }
+});
+
+test("a late Android intent survives automatic startup URLs but never replaces a user action", async () => {
+  for (const action of [
+    "none",
+    "pointerdown",
+    "keydown",
+    "input",
+    "new-link",
+    "external",
+  ]) {
+    const launch = Promise.withResolvers();
+    const h = shell({ getLaunchUrl: () => launch.promise });
+    const opened = [];
+    const boot = h.initMobileShell({
+      navigate: (hash) => opened.push(hash),
+    });
+    h.expireWait();
+    await boot;
+    h.replaceMapView("#campus=v-78&view=overview");
+    if (action === "new-link")
+      h.callbacks.get("appUrlOpen")({ url: "mireamap://map#campus=s-20" });
+    else if (action === "external") h.location.search = "?interface=classic";
+    else if (action !== "none") h.window.dispatchEvent(new Event(action));
+    h.replaceMapView("#campus=v-78&floor=v-78-floor2");
+    launch.resolve({ url: "mireamap://map#campus=mp-1&floor=mp-1-floor4" });
+    await new Promise(setImmediate);
+    assert.deepEqual(
+      opened,
+      action === "none"
+        ? ["#campus=mp-1&floor=mp-1-floor4"]
+        : action === "new-link"
+          ? ["#campus=s-20"]
+          : [],
+      action,
+    );
+    assert.equal(h.location.reloads, 0);
   }
 });
 

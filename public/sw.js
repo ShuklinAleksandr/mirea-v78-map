@@ -169,7 +169,15 @@ self.addEventListener("fetch", (event) => {
   const legacyAsset =
     path.startsWith("assets/") ||
     (path.startsWith("data/") && !path.startsWith("data/photos/"));
-  if (request.mode === "navigate" ? !opensMap : !releaseRequest && !legacyAsset)
+  // The fallback viewer links directly to the same SVG it shows inline.
+  // Only release-listed floor plans may open as standalone documents.
+  const opensPlan =
+    releaseRequest && path.startsWith("data/plans/") && path.endsWith(".svg");
+  if (
+    request.mode === "navigate"
+      ? !opensMap && !opensPlan
+      : !releaseRequest && !legacyAsset
+  )
     return;
 
   event.respondWith(

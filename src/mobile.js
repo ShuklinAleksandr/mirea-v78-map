@@ -52,6 +52,17 @@ export function rememberNativeView() {
   }
 }
 
+// Boot may canonicalize the URL several times before a delayed getLaunchUrl
+// resolves. Only these renderer writes may advance the expected startup URL.
+let onMapViewWrite;
+export function replaceMapView(hash, state = null) {
+  const before = location.href;
+  history.replaceState(state, "", hash);
+  onMapViewWrite?.(before);
+  // Android can suspend the WebView before a background callback runs.
+  rememberNativeView();
+}
+
 // Native callbacks can stop arriving during a WebView reload. Optional shell
 // services must neither hold map startup nor leave rejected promises unhandled.
 function nativeAttempt(run) {
@@ -107,11 +118,13 @@ export async function initMobileShell({ navigate } = {}) {
   let receivedLink = false;
   let starting = true;
   let pendingView = null;
+  let stopWaiting;
   nativeAttempt(() =>
     App.addListener("appUrlOpen", ({ url }) => {
       const hash = nativeLinkHash(url);
       if (!hash) return;
       receivedLink = true;
+      stopWaiting?.();
       // Android can report the same initial intent via both appUrlOpen and
       // getLaunchUrl. Set the target before boot reads it, without a reload.
       if (starting) {
@@ -199,12 +212,8 @@ export async function initMobileShell({ navigate } = {}) {
     starting = false;
     return;
   }
-  const waitingHash = location.hash;
-  const waitingUrl = location.href;
-  const locationUnchanged = () =>
-    !receivedLink &&
-    location.hash === waitingHash &&
-    location.href === waitingUrl;
+  let waitingUrl = location.href;
+  const locationUnchanged = () => !receivedLink && location.href === waitingUrl;
   const launch = nativeAttempt(() => App.getLaunchUrl());
   let timeout;
   let timedOut = false;
@@ -219,18 +228,44 @@ export async function initMobileShell({ navigate } = {}) {
   ]);
   starting = false;
   clearTimeout(timeout);
+  if (!locationUnchanged()) return;
   if (timedOut) {
-    // A delayed deep link remains usable, but never moves somebody away from
-    // a view they have opened since startup (including an interface switch).
+    // Let automatic map startup finish. Any user action (including exploring
+    // the camera without a URL change) or a newer intent wins permanently.
+    const events = [
+      "pointerdown",
+      "click",
+      "keydown",
+      "wheel",
+      "input",
+      "change",
+      "atlas:back",
+      "pagehide",
+    ];
+    stopWaiting = () => {
+      for (const event of events)
+        window.removeEventListener(event, stopWaiting, true);
+      stopWaiting = null;
+      onMapViewWrite = null;
+    };
+    for (const event of events)
+      window.addEventListener(event, stopWaiting, {
+        capture: true,
+        passive: true,
+      });
+    onMapViewWrite = (before) => {
+      if (before === waitingUrl) waitingUrl = location.href;
+    };
     nativeAttempt(async () => {
       const result = await launch;
+      if (!stopWaiting) return;
+      stopWaiting();
       if (locationUnchanged())
         openNativeView(nativeLinkHash(result?.url), navigate);
     });
   } else {
     const initialHash = nativeLinkHash(initial?.url);
-    if (initialHash && locationUnchanged())
-      history.replaceState(null, "", initialHash);
+    if (initialHash) history.replaceState(null, "", initialHash);
   }
 }
 

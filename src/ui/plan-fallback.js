@@ -1,5 +1,6 @@
 import { getJSON, resolveAssetUrl } from "../data/client.js";
 import { resolveInitialView } from "../data/navigation.js";
+import { replaceMapView } from "../mobile.js";
 import "./plan-fallback.css";
 
 export async function openPlanFallback() {
@@ -68,7 +69,7 @@ export async function openPlanFallback() {
         view: "floor",
         projection: "2d",
       });
-      if (persist) history.replaceState(history.state, "", "#" + params);
+      if (persist) replaceMapView("#" + params, history.state);
     }
 
     function showFloors(initialId) {

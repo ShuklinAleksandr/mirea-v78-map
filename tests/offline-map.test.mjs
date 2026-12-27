@@ -518,6 +518,30 @@ for (const canonical of [false, true]) {
   });
 }
 
+test("only listed floor SVGs can open as offline documents alongside the app shell", async () => {
+  const file = "data/plans/mp-1/mp-1-floor5.svg";
+  const metadata = release("8".repeat(24));
+  metadata.assets.push(file);
+  metadata.integrity[file] = metadata.integrity[routeData];
+  const env = workerEnvironment();
+  await env.seed(metadata);
+  const worker = env.boot(metadata);
+  const options = { mode: "navigate", destination: "document" };
+  assert.equal(await worker.fetch(file), `${metadata.version} ${file}`);
+  assert.equal(
+    await worker.fetch(file, options),
+    `${metadata.version} ${file}`,
+  );
+  for (const other of [
+    "data/plans/mp-1/not-released.svg",
+    file + "?unlisted",
+    routeData,
+    metadata.entry,
+    "project/index.html",
+  ])
+    assert.equal(worker.fetch(other, options), undefined, other);
+});
+
 test("cache cleanup retains all live releases and leaves other scopes alone", async () => {
   const first = release("1".repeat(24));
   const second = release("2".repeat(24));

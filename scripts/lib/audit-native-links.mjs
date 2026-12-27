@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 // Only the Capacitor boundary is simulated. The production shell registers
 // the listeners and the same map, search and routing code handles each link.
-function installBridge() {
+function installBridge(launch) {
   const callbacks = new Map();
   window.androidBridge = {};
   window.Capacitor = {
@@ -21,8 +21,15 @@ function installBridge() {
       return String(callbacks.size);
     },
     async nativePromise(plugin, method) {
-      if (plugin === "App" && method === "getLaunchUrl")
+      if (plugin === "App" && method === "getLaunchUrl") {
+        if (launch) {
+          if (launch.hold)
+            await new Promise((resolve) => (window.finishLaunch = resolve));
+          else await new Promise((resolve) => setTimeout(resolve, 500));
+          return { url: "mireamap://map#" + launch.query };
+        }
         return { url: "mireamap://map#campus=s-20&projection=building" };
+      }
     },
   };
   window.deliverLink = (query) => {
@@ -32,8 +39,59 @@ function installBridge() {
   };
 }
 
+// Exercise the real bootstrap sequence, including the default map's own
+// replaceState calls. The shell-only unit tests cannot catch a wrong plan.
+async function checkColdLaunch(browser, url, webgl) {
+  const page = await browser.newPage({
+    serviceWorkers: "block",
+    reducedMotion: "reduce",
+    viewport: { width: 430, height: 900 },
+  });
+  try {
+    await page.addInitScript(installBridge, {
+      query: "campus=mp-1&floor=mp-1-floor4&projection=2d&view=floor",
+      hold: webgl,
+    });
+    await page.route("**/mobile-package.json", (route) =>
+      route.fulfill({ json: { bytes: 75035708 } }),
+    );
+    await page.goto(url);
+    if (webgl) {
+      await page.waitForFunction(
+        () => window.__atlas?.state.floor?.id === "v-78-floor2",
+      );
+      await page.evaluate(() => window.finishLaunch());
+      await page.waitForFunction(
+        () => window.__atlas?.state.floor?.id === "mp-1-floor4",
+      );
+    } else {
+      await page.waitForFunction(
+        () => document.querySelector("#fallback-plan")?.naturalWidth > 0,
+      );
+      assert.equal(await page.inputValue("#fallback-floor"), "mp-1-floor4");
+      assert.match(
+        await page.locator("#fallback-plan").getAttribute("src"),
+        /\/mp-1\/mp-1-floor4\.svg$/,
+      );
+    }
+    console.log(
+      "PASS",
+      browser.browserType().name(),
+      "Android delayed launch",
+      webgl ? "WebGL" : "fallback",
+    );
+  } finally {
+    await page.close();
+  }
+}
+
+export function checkNativeFallbackLink(browser, url) {
+  return checkColdLaunch(browser, url, false);
+}
+
 export async function checkNativeLinks(browser, url) {
   const engine = browser.browserType().name();
+  if (engine === "chromium") await checkColdLaunch(browser, url, true);
   const page = await browser.newPage({
     viewport: { width: 430, height: 932 },
     hasTouch: true,
