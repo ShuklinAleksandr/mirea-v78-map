@@ -139,6 +139,15 @@ export function withEntranceSteps(graph) {
     barriers,
     reason: "entrance-return-landing",
   });
+  // Only the upper lobby is on the documented second floor of А.
+  // Never infer a physical level for either lower landing from sheet 1.
+  fitted.nodes = fitted.nodes.map((n) =>
+    !n.building &&
+    n.sourceLevel === 2 &&
+    (n.areaId === "v-78-floor2-area-6" || n.areaId === "v-78--floor-2--9yb")
+      ? { ...n, building: "А", physicalLevel: 2 }
+      : n,
+  );
   fitted.entranceSteps = directions;
   cache.set(graph, fitted);
   return fitted;

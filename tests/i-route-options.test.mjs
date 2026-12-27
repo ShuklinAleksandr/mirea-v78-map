@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { findRoute } from "../src/data/routing.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { E_PATH, E_CLOSED_GATE } from "../src/data/e-path.js";
@@ -120,4 +122,161 @@ test("blocking both existing entrances cannot return an invented I path or mutat
   });
   assert.equal(result.ok, false);
   assert.equal(JSON.stringify(graph), original);
+});
+
+const gate = "v-78:edge:9144";
+const outsideIds = AI_OUTDOOR_PASSAGE.portals.map((p) => p.edgeId);
+const navigate = (from, to, blockedEdgeIds = []) =>
+  withCheckpointCues(
+    findIRouteOptions(graph, from, to, {
+      floors,
+      walkingFloors: floors,
+      blockedEdgeIds,
+    }),
+    graph,
+    floors,
+  );
+
+test("И2 → А2 · give a choice in reverse and announce the hall before the turn to the library", () => {
+  const result = navigate(id("И-205-а"), id("Главный вход"));
+  assert.equal(result.leavingI, true);
+  const [inside, outside] = result.routeOptions.map((o) => o.route);
+  assert.deepEqual(
+    inside.transitions.map((t) => t.sourceEdgeId),
+    ["v-78:edge:20736", "v-78:edge:20734"],
+  );
+  assert.deepEqual(
+    outside.edges.map((e) => e.id).filter((k) => outsideIds.includes(k)),
+    [...outsideIds].reverse(),
+  );
+  assert.equal(
+    outside.steps.some((s) => s.text.includes("к выходу во двор")),
+    true,
+  );
+  assert.ok(!outside.steps.some((s) => s.text.includes("библиотек")));
+  const toHall = inside.steps.findIndex((s) =>
+    s.text.includes("в холл корпуса И"),
+  );
+  assert.ok(toHall > 0);
+  assert.match(inside.steps[toHall + 1].text, /направо в коридор библиотеки/);
+  assert.ok(!inside.steps[toHall].text.includes("библиотек"));
+  assert.ok(!onStreet(inside));
+  assert.equal(
+    navigate(id("И-205-а"), id("Главный вход"), [gate, outsideIds[1]]).ok,
+    false,
+  );
+});
+
+test("corridor-facing rooms · both legitimate doors survive without walking through a third room", () => {
+  for (const [label, insideDoor, outsideDoor] of [
+    ["И-103", "64z", "64z"],
+    ["И-105, И-106", "650", "64s"],
+  ]) {
+    for (const leaving of [true, false]) {
+      const pair = [id("Главный вход"), id(label)];
+      if (leaving) pair.reverse();
+      const result = navigate(...pair);
+      assert.equal(result.leavingI, leaving);
+      const [inside, outside] = result.routeOptions.map((o) => o.route);
+      for (const [route, door] of [
+        [inside, insideDoor],
+        [outside, outsideDoor],
+      ]) {
+        assert.ok(!route.partial);
+        assert.equal(route.start.roomId, pair[0]);
+        assert.equal(route.end.roomId, pair[1]);
+        assert.equal(
+          route.edges.filter((e) => e.kind === "door").at(leaving ? 0 : -1)
+            .sourceId,
+          door,
+        );
+        assert.equal(
+          route.edges.some((e) => e.id === gate),
+          route === inside,
+        );
+        assert.equal(
+          route.edges.some((e) => e.id === LIBRARY_PASSAGE_EDGE_ID),
+          route === outside,
+        );
+        assert.equal(onStreet(route), route === outside);
+      }
+      const outdoor = navigate(...pair, [gate]);
+      assert.equal(outdoor.routeOptions, undefined);
+      assert.equal(outdoor.routeOptionId, "street");
+      const indoor = navigate(...pair, [LIBRARY_PASSAGE_EDGE_ID]);
+      assert.equal(indoor.routeOptions, undefined);
+      assert.equal(indoor.routeOptionId, "library");
+      assert.equal(navigate(...pair, [gate, outsideIds[0]]).ok, false);
+    }
+  }
+});
+
+test("the turn at the second vestibule door is separate from the first and only on the way to corridor 440", () => {
+  const street = (label) =>
+    navigate(id("Главный вход"), id(label)).routeOptions[1].route;
+  for (const label of ["И-103", "И-105, И-106"]) {
+    const steps = street(label).steps;
+    const i = steps.findIndex((s) =>
+      s.text.includes("Войдите с улицы в корпус И"),
+    );
+    assert.ok(i > 0);
+    assert.match(steps[i + 1].text, /налево за второй дверью/);
+    const gap = steps[i + 1].checkpoint.distance - steps[i].checkpoint.distance;
+    assert.ok(gap > 1.8 && gap < 1.9);
+  }
+  assert.ok(
+    !street("И-205-а").steps.some((s) => s.text.includes("за второй дверью")),
+  );
+});
+
+test("partial access through an adjacent landmark remains explicitly partial in either direction and variant", () => {
+  for (const label of ["И-100", "И-101", "И-102", "И-104"]) {
+    for (const leaving of [false, true]) {
+      const pair = [id("Главный вход"), id(label)];
+      if (leaving) pair.reverse();
+      const result = navigate(...pair);
+      assert.equal(result.routeOptions.length, 2);
+      for (const { route } of result.routeOptions) {
+        assert.equal(route.partial, true);
+        assert.equal(
+          (leaving ? route.firstLeg : route.lastLeg).geometryAvailable,
+          false,
+        );
+        assert.equal(
+          (leaving ? route.requestedOrigin : route.requestedDestination).roomId,
+          id(label),
+        );
+        assert.equal(
+          (leaving ? route.start : route.end).roomId,
+          (leaving ? result.start : result.end).roomId,
+        );
+      }
+    }
+  }
+});
+
+test("a manual start in И has no catalogue building, both crossings retain the exact pin", () => {
+  for (const point of [
+    [-50, 46],
+    [-20, 34],
+  ]) {
+    const { endpoint } = makeCurrentRouteEndpoint(
+      {
+        source: "manual",
+        campusId: "v-78",
+        floorId: "v-78-floor1",
+        floorEvidence: "manual",
+        point,
+        timestamp: 1000,
+      },
+      { now: 1000 },
+    );
+    const result = navigate(endpoint, id("Главный вход"));
+    assert.equal(result.routeOptions.length, 2);
+    for (const { route } of result.routeOptions) {
+      assert.deepEqual(route.start.point, point);
+      assert.equal(route.leavingI, true);
+    }
+    assert.equal(navigate(endpoint, id("И-205-а")).routeOptions, undefined);
+  }
 });

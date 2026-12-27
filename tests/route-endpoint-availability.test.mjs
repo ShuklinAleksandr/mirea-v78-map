@@ -69,7 +69,10 @@ test("map cards and the routing graph agree about every selectable V-78 anchor",
     assert.ok(!endpoints.some((p) => p.id === "photo-stair:" + id));
     assert.deepEqual(stairEndpointCandidates(graph, "photo-stair:" + id), []);
   }
-  assert.equal(endpoints.length - available.size, 632);
+  const pathToE = endpoints.find((p) => p.id === "v-78-floor2-path-to-e");
+  assert.ok(pathToE && !available.has(pathToE.id));
+  assert.deepEqual(pathToE.auditSources, ["polygon"]);
+  assert.equal(endpoints.length - available.size, 633);
   assert.ok(available.has("photo-stair:v78-Д-scan-v-78-floor2"));
   assert.ok(
     available.has("v-78--floor-3--cv1"),

@@ -1,4 +1,5 @@
 import { getBuildingFloorComponentScopes } from "../map/building-view.js";
+import { knownWingPlan } from "./standard-stairs.js";
 import { planWings } from "../map/physical-floor.js";
 import {
   ROUTE_TRACKING_MAX_ACCURACY_METERS,
@@ -388,4 +389,60 @@ export function resolveRouteFloorContext(floor, point, nodes) {
   return building
     ? { building, physicalLevel: floor.buildingLevels[building] }
     : null;
+}
+
+// For route guidance only. Do not assign a GPS or a free map tap to a
+// building or an unverified physical storey. A step at one of the two
+// doors belongs to the actual side selected by the route, even when
+// resolveRouteFloorContext correctly refuses the mixed edge itself.
+export function resolveRoutePassageContext(floor, point, nodes) {
+  if (
+    !knownWingPlan(floor) ||
+    floor.level !== 1 ||
+    !finitePoint(point) ||
+    !Array.isArray(nodes)
+  )
+    return null;
+  let match;
+  const onPoint = (n) =>
+    Math.hypot(n.position[0] - point[0], n.position[1] - point[1]) < 1e-5;
+  for (let i = 1; i < nodes.length; i++) {
+    const a = nodes[i - 1],
+      b = nodes[i];
+    if (
+      a?.floorId !== floor.id ||
+      b?.floorId !== floor.id ||
+      !finitePoint(a.position) ||
+      !finitePoint(b.position)
+    )
+      return null;
+    if (segmentDistanceSquared(point, a.position, b.position) > 1e-10) continue;
+    const area = onPoint(a)
+      ? a.areaId
+      : onPoint(b)
+        ? b.areaId
+        : a.areaId === b.areaId
+          ? a.areaId
+          : null;
+    if (!area || (match && match !== area)) return null;
+    match = area;
+  }
+  switch (match) {
+    case "v-78-floor1-area-604":
+      return { passage: "Двор", description: "Двор между А и И" };
+    case "v-78-floor1-area-440":
+    case "v-78-floor1-area-475":
+      return { passage: "Переход", description: "Переход у библиотеки" };
+    case "v-78-floor1-area-437":
+    case "v-78-floor1-area-466":
+      return floor.buildingLevels?.И === 1
+        ? { building: "И", physicalLevel: 1 }
+        : null;
+    case "v-78-floor1-area-124":
+      return floor.buildingLevels?.А === 1
+        ? { building: "А", physicalLevel: 1 }
+        : null;
+    default:
+      return null;
+  }
 }

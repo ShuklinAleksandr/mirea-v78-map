@@ -98,6 +98,26 @@ function markRoomPart(route, place, entry, atStart) {
   };
 }
 
+// Repeating a plan does not mean returning to the same building. In
+// particular, no route crosses straight from the isolated И2 to А2.
+function passageVisit(route, segment) {
+  if (!route?.routeOptionId || route.campusId !== "v-78" || !segment) return;
+  if (segment.floorId === "v-78-floor1") {
+    if (segment.nodes.some((n) => n.areaId === "v-78-floor1-area-604"))
+      return route.leavingI ? "И → двор → А" : "А → двор → И";
+    if (segment.nodes.some((n) => n.areaId === "v-78-floor1-area-440"))
+      return "Библиотека";
+  }
+  if (!["v-78-floor2", "v-78-floor3"].includes(segment.floorId)) return;
+  const labels = [];
+  for (const n of segment.nodes) {
+    if (!n.building || n.physicalLevel == null) continue;
+    const label = n.building + "·" + n.physicalLevel;
+    if (labels.at(-1) !== label) labels.push(label);
+  }
+  return labels.length ? labels.join(" → ") : null;
+}
+
 export function bindRoutes({
   state,
   findSavedPlace = (id) => state.search.find((r) => r.id === id),
@@ -136,6 +156,7 @@ export function bindRoutes({
   let guide = { sections: [], anchors: [] },
     guideSection = 0,
     guideDistance = 0,
+    displayedSegment = null,
     previewing = false,
     previewFrame = null,
     previewTimestamp = null,
@@ -892,13 +913,18 @@ export function bindRoutes({
   function viewFloor(
     id,
     focus = true,
-    { keepCamera = false, showNeighbors, sportsUpper } = {},
+    { keepCamera = false, showNeighbors, sportsUpper, visit } = {},
   ) {
     if (!route) return false;
     const active =
       route.segments[guide?.sections?.[guideSection]?.sourceSegmentIndex];
+    const selected = route.segments[visit];
     const segment =
-      (sportsUpper == null && active?.floorId === id ? active : null) ||
+      (selected?.floorId === id ? selected : null) ||
+      (active?.floorId === id &&
+      (sportsUpper == null || upperSportsSegment(active) === sportsUpper)
+        ? active
+        : null) ||
       route.segments.find(
         (s) =>
           s.floorId === id &&
@@ -930,10 +956,18 @@ export function bindRoutes({
         focus: focus && !keepCamera,
         padding: padding(),
       });
-    else if (focus && !keepCamera) scene.focusRoute({ padding: padding() });
+    else if (focus && !keepCamera)
+      scene.focusRoute({ padding: padding(), sourceSegmentIndex: visit });
+    displayedSegment = segment;
+    if (visit != null && segment?.points?.length)
+      onFloorContext?.(
+        { floorId: id, position: segment.points[0], sourceSegmentIndex: visit },
+        segment.nodes,
+      );
     renderFloors();
     const n = segment?.nodes[0];
     const title =
+      passageVisit(route, segment) ||
       sportsSegmentTitle(segment) ||
       (n?.physicalLevel != null
         ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${buildingLabel(n.building, "inline")}` : ""}`
@@ -953,6 +987,7 @@ export function bindRoutes({
         list.findIndex(
           (t) =>
             t.floorId === s.floorId &&
+            (!passageVisit(route, s) || t === s) &&
             upperSportsSegment(t) === upperSportsSegment(s),
         ),
     );
@@ -961,21 +996,30 @@ export function bindRoutes({
         const id = segment.floorId;
         const upper = upperSportsSegment(segment);
         const n = segment.nodes[0];
+        const visit = passageVisit(route, segment);
         const title =
+          visit ||
           sportsSegmentTitle(segment) ||
           (n?.physicalLevel != null
             ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${n.building}` : ""}`
             : `Уровень ${n?.sourceLevel ?? i + 1}`);
-        return `<button data-route-floor="${escape(id)}"${upper ? ' data-sports-upper="true"' : ""} class="${state.floor?.id === id && Boolean(state.floor.sportsUpper) === upper ? "active" : ""}">${escape(title)}</button>`;
+        return `<button data-route-floor="${escape(id)}"${visit ? ' data-route-visit="' + route.segments.indexOf(segment) + '"' : ""}${upper ? ' data-sports-upper="true"' : ""} class="${state.floor?.id === id && Boolean(state.floor.sportsUpper) === upper && (!visit || segment === displayedSegment) ? "active" : ""}">${escape(title)}</button>`;
       })
       .join("");
     for (const b of $("#route-floor-chips").children)
       if (b.dataset.routeFloor)
-        b.onclick = () =>
-          viewFloor(b.dataset.routeFloor, false, {
-            keepCamera: true,
+        b.onclick = () => {
+          const visit =
+            b.dataset.routeVisit == null
+              ? undefined
+              : Number(b.dataset.routeVisit);
+          if (visit != null) minimizePanel();
+          viewFloor(b.dataset.routeFloor, visit != null, {
+            keepCamera: visit == null,
+            visit,
             sportsUpper: b.dataset.sportsUpper === "true",
           });
+        };
   }
   function syncView() {
     if (!route || route.campusId !== state.campus?.id) return;
@@ -988,14 +1032,20 @@ export function bindRoutes({
       state.floorContext?.floorId === state.floor?.id
     )
       return;
-    const segment = route.segments.find(
-      (s) =>
-        s.floorId === state.floor?.id &&
-        upperSportsSegment(s) === Boolean(state.floor?.sportsUpper),
-    );
+    const segment =
+      (displayedSegment?.floorId === state.floor?.id &&
+      route.segments.includes(displayedSegment)
+        ? displayedSegment
+        : null) ||
+      route.segments.find(
+        (s) =>
+          s.floorId === state.floor?.id &&
+          upperSportsSegment(s) === Boolean(state.floor?.sportsUpper),
+      );
     const n = segment?.nodes[0];
     if (n) {
       const title =
+        passageVisit(route, segment) ||
         sportsSegmentTitle(segment) ||
         (n.physicalLevel != null
           ? `${physicalLabel(n.physicalLevel)}${n.building ? ` · ${buildingLabel(n.building, "inline")}` : ""}`
@@ -1655,6 +1705,10 @@ export function bindRoutes({
       !viewFloor(sample.floorId, false, { keepCamera, sportsUpper })
     )
       return null;
+    if (displayedSegment !== segment && passageVisit(route, segment)) {
+      displayedSegment = segment;
+      renderFloors();
+    }
     if (!keepStep) stepIndex = sample.stepIndex;
     if (!frameOnly)
       onFloorContext?.(

@@ -63,6 +63,7 @@ import {
   resolveFloorContext,
   resolveGpsFloorContext,
   resolveRouteFloorContext,
+  resolveRoutePassageContext,
 } from "./data/floor-context.js";
 import { bindPlaceMap } from "./ui/place-map.js";
 import { bindSearch } from "./ui/search.js";
@@ -336,6 +337,7 @@ if (scene) {
       floorContextOwner = "route";
       const context =
         resolveRouteFloorContext(state.floor, sample.position, nodes) ||
+        resolveRoutePassageContext(state.floor, sample.position, nodes) ||
         resolveFloorContext(state.floor, sample.position);
       applyFloorContext(context, "route");
     },
@@ -473,10 +475,16 @@ function floorContextBuilding() {
   );
 }
 function applyFloorContext(context, source) {
-  if (!context?.building || !state.floor || state.mode !== "floor") return;
+  if (
+    (!context?.building && !context?.passage) ||
+    !state.floor ||
+    state.mode !== "floor"
+  )
+    return;
   if (
     state.floorContext?.floorId === state.floor.id &&
-    state.floorContext.building === context.building
+    state.floorContext.building === context.building &&
+    state.floorContext.passage === context.passage
   )
     return;
   state.floorContext = { ...context, floorId: state.floor.id, source };
@@ -657,20 +665,30 @@ function visibleCampusFloor(fallback = state.floor) {
     ? scene.sportsCompanion.floor
     : fallback;
 }
+function activePassage() {
+  return floorContextOwner === "route" &&
+    state.floorContext?.floorId === state.floor?.id &&
+    state.floorContext?.passage &&
+    routes?.getRoute()
+    ? state.floorContext
+    : null;
+}
 function renderFloors() {
   const activeRoute = routes?.getRoute();
+  const passage = activePassage();
   const segment = activeRoute?.segments.find(
     (s) =>
       s.floorId === state.floor?.id &&
       upperSportsSegment(s) === Boolean(state.floor?.sportsUpper),
   );
-  const candidate =
-    floorContextBuilding() ||
-    segment?.nodes[0]?.building ||
-    (state.selected?.geometrySource === "sports-gallery" &&
-    state.floor?.id === "v-78-floor1"
-      ? "Д"
-      : null);
+  const candidate = passage
+    ? null
+    : floorContextBuilding() ||
+      segment?.nodes[0]?.building ||
+      (state.selected?.geometrySource === "sports-gallery" &&
+      state.floor?.id === "v-78-floor1"
+        ? "Д"
+        : null);
   const visibleFloor = visibleCampusFloor();
   // Never combine a building left over from another plan with this plan's
   // source number. In particular Д2 and А2 are on different source plans.
@@ -734,11 +752,13 @@ function renderFloors() {
     const picker = $("#next-floor-open");
     picker.hidden = state.mode !== "floor";
     const number = floorPhysical(visibleFloor || {}, railBuilding);
-    const description = sportsName
-      ? "Спорткомплекс · " + sportsName
-      : railBuilding
-        ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
-        : planLabel(visibleFloor);
+    const description =
+      passage?.description ||
+      (sportsName
+        ? "Спорткомплекс · " + sportsName
+        : railBuilding
+          ? `${buildingLabel(railBuilding)} · ${physicalLabel(number)}`
+          : planLabel(visibleFloor));
     const wing =
       railBuilding && railBuilding !== "Основной" ? railBuilding : "";
     const value = sportsName
@@ -748,8 +768,9 @@ function renderFloors() {
       : number === -1
         ? "Ц"
         : (number ?? "—");
-    const compact = wing ? `${wing} · ${value}` : String(value);
-    picker.innerHTML = `${wing ? "" : icon("layers", 18)}<span class="floor-picker-number${sportsName ? " sports-floor-name" : wing ? " wing-floor" : ""}" aria-hidden="true">${escape(compact)}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
+    const compact =
+      passage?.passage || (wing ? `${wing} · ${value}` : String(value));
+    picker.innerHTML = `${wing ? "" : icon("layers", 18)}<span class="floor-picker-number${sportsName || passage ? " sports-floor-name" : wing ? " wing-floor" : ""}" aria-hidden="true">${escape(compact)}</span><span class="floor-picker-description">${escape(description)}</span><span class="floor-picker-chevron">${icon("down", 16)}</span>`;
     // Voice control needs the visible label in either layout, including
     // short forms such as “Л · 0” and the sports hall on narrow screens.
     const name = description.includes(compact)
@@ -999,7 +1020,8 @@ function renderFocusedFloorStatus() {
     ? placeLocation({ building: focusBuilding }, visibleCampusFloor())
     : selectedLocation;
   const level =
-    state.mode === "floor"
+    activePassage()?.description ||
+    (state.mode === "floor"
       ? focusBuilding
         ? focusLocation.physicalLevel == null
           ? focusLocation.summary
@@ -1011,7 +1033,7 @@ function renderFocusedFloorStatus() {
           : planLabel(visibleCampusFloor())
       : state.building
         ? building
-        : "Обзор кампуса";
+        : "Обзор кампуса");
   $("#focus-floor-status").innerHTML =
     `${icon("layers", 16)}<span>${escape(level)}</span>`;
   if (

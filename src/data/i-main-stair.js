@@ -280,10 +280,19 @@ export function withIMainAccess(graph) {
         building: "И",
         iMainPortal: true,
       };
+    // Both sheltered vestibules belong to their building. Area 604
+    // remains outdoors and the unnumbered library descent stays unassigned.
+    if (
+      !n.building &&
+      n.sourceLevel === 1 &&
+      n.areaId === "v-78-floor1-area-124"
+    )
+      return { ...n, physicalLevel: 1, building: "А" };
     if (
       !n.building &&
       (barriers.has(n.areaId) ||
-        (n.areaId === "v-78-floor1-area-466" && n.sourceLevel === 1))
+        (["v-78-floor1-area-466", "v-78-floor1-area-437"].includes(n.areaId) &&
+          n.sourceLevel === 1))
     )
       return { ...n, physicalLevel: n.sourceLevel, building: "И" };
     return n;
@@ -339,6 +348,10 @@ export function iMainWalk(graph, segment) {
     return "Перейдите по центральной площадке к следующему маршу";
   if (n[0]?.iMainPortal && n[1]?.id === "v-78:floor-1:6jc:door:64x")
     return "Пройдите под площадкой к входу в Киберзону";
+  if (n[0]?.iMainPortal && n[1]?.id === "v-78:floor-1:6jc:door:64v")
+    return n.some((node) => node.id === "v-78:floor-1:6jm:door:64t")
+      ? "Через холл корпуса И идите прямо к выходу во двор"
+      : "Пройдите через дверь в холл корпуса И";
   if (n[0]?.iMainPortal && n[0].sourceLevel !== 1)
     return "Выйдите с центральной площадки в коридор корпуса И";
   if (n.at(-1)?.iMainPortal && n[0]?.building === "И")
@@ -374,13 +387,39 @@ export function iUnderpassCue(graph, segment, steps) {
   );
 }
 
+// Only 1.85 m separate the outside door and the turn after the
+// vestibule. The normal four-metre filter would swallow the second turn.
+export function iVestibuleTurn(graph, segment, i) {
+  return (
+    !!graph.iMainStair &&
+    segment.nodes[i]?.id === "v-78:floor-1:6jm:door:64t" &&
+    segment.nodes[i - 1]?.id === "v-78:floor-1:6iu:door:64t" &&
+    segment.nodes[i + 1]?.id === "v-78:floor-1:6jm:n1" &&
+    segment.nodes[i + 2]?.source === "user-confirmed-library-passage"
+  );
+}
+
 export function iLandingTurn(graph, segment, i, turn) {
-  if (!graph.iMainStair || segment.nodes[i].id !== "v-78:floor-1:6jm:n1")
-    return;
+  if (!graph.iMainStair) return;
+  if (iVestibuleTurn(graph, segment, i))
+    return turn + " за второй дверью, в коридор библиотеки";
+  if (
+    segment.nodes[i].id === "v-78:floor-1:6jm:door:64t" &&
+    segment.nodes[i - 1]?.id === "v-78:floor-1:6jm:n1" &&
+    segment.nodes[i + 1]?.id === "v-78:floor-1:6iu:door:64t"
+  )
+    return turn + " к выходу во двор";
+  if (segment.nodes[i].id !== "v-78:floor-1:6jm:n1") return;
   const previous = segment.nodes[i - 1],
     next = segment.nodes[i + 1];
   if (next?.source === "user-confirmed-library-passage")
-    return turn + " в коридор библиотеки";
+    return (
+      turn +
+      " в коридор библиотеки" +
+      (segment.nodes.some((n) => n.id === "v-78:floor-1:6ix:door:66k")
+        ? ", к лестнице у санузлов"
+        : "")
+    );
   if (
     previous?.source === "user-confirmed-library-passage" &&
     next?.id === "v-78:floor-1:6jm:door:64v"

@@ -8,6 +8,7 @@ import {
   withIMainAccess,
   iMainTransition,
   iLandingTurn,
+  iVestibuleTurn,
   iMainWalk,
   iUnderpassCue,
 } from "./i-main-stair.js";
@@ -374,7 +375,11 @@ function turnsForSegment(segment, graph) {
     )
       continue;
     if (segment.nodes[i]?.iitPart) continue;
-    if (cumulative[i] - lastTurnDistance < minInterval) continue;
+    if (
+      cumulative[i] - lastTurnDistance < minInterval &&
+      !iVestibuleTurn(graph, segment, i)
+    )
+      continue;
     let before = i - 1,
       after = i + 1;
     while (before > 0 && cumulative[i] - cumulative[before] < windowSize)
@@ -915,8 +920,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         kind: "walk",
         text:
           segment.nodes[0].passageWalk ||
-          entranceWalk(graph, segment) ||
           iMainWalk(graph, segment) ||
+          entranceWalk(graph, segment) ||
           (upperLanding ? "Из зала пройдите к лестнице" : null) ||
           (segment.nodes[0].areaId === "v-78-floor0-sports-gallery"
             ? "Идите по крытому переходу"

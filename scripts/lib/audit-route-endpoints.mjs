@@ -2,7 +2,7 @@ import { sportsLobby } from "../../src/data/sports-complex.js";
 import { publicStops } from "../../src/data/hall-stops.js";
 import { presentPlaceIdentity } from "../../src/data/place-location.js";
 import { withLibraryPassageFloor } from "../../src/data/library-passage.js";
-import { getHallAdjacencyView } from "../../src/map/hall-adjacency.js";
+import { getObservedFloorView } from "../../src/map/hall-adjacency.js";
 import { outdoorPassageFloorView } from "../../src/map/outdoor-passage.js";
 import {
   getMapStairMarkers,
@@ -41,7 +41,7 @@ export function auditRouteEndpoints(graph, searchIndex, floors) {
   for (const place of search) if (place.label) add(place, "search");
   for (const floor of campusFloors) {
     const view = outdoorPassageFloorView(
-      withLibraryPassageFloor(getHallAdjacencyView(floor)),
+      withLibraryPassageFloor(getObservedFloorView(floor)),
     );
     for (const [objects, source] of [
       [view.polygons, "polygon"],

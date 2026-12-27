@@ -15,26 +15,27 @@ import { auditRouteEndpoints } from "./lib/audit-route-endpoints.mjs";
 import { auditSportsRoutes } from "./lib/audit-sports-routes.mjs";
 import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import { withSportsComplexGraph } from "../src/data/sports-complex.js";
-import {
-  withG309Room,
-  withG309Search,
-  withG309Access,
-} from "../src/data/g309.js";
-import { withLectureAccess } from "../src/data/lecture-entrances.js";
+import { withG309Search } from "../src/data/g309.js";
+import { facilityDestinations } from "../src/data/entrance-hints.js";
+import { withCampusAccess } from "../src/data/routing.js";
+import { getObservedFloorView } from "../src/map/hall-adjacency.js";
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const graph = withSportsComplexGraph(
   withLibraryPassageGraph(
-    withG309Access(withLectureAccess(read("public/data/routing/v-78.json"))),
+    withCampusAccess(read("public/data/routing/v-78.json")),
   ),
 );
 const floors = Object.keys(graph.floors).map((id) =>
-  withG309Room(read(`public/data/campuses/v-78/${id}.json`)),
+  read(`public/data/campuses/v-78/${id}.json`),
 );
-const displayed = withSportsPassageFloors(floors);
+const displayed = withSportsPassageFloors(floors.map(getObservedFloorView));
 const places = auditRouteEndpoints(
   graph,
-  withG309Search(read("public/data/search-index.json"), floors),
+  facilityDestinations(
+    withG309Search(read("public/data/search-index.json"), displayed),
+    displayed,
+  ),
   displayed,
 );
 const options = { floors, walkingFloors: floors };
@@ -85,11 +86,34 @@ function verifyRoute(route) {
       throw Error("Path crosses unrelated room " + node.areaId);
   }
   if (route.routeOptionId) {
-    const library = route.edges.some((e) => e.id === LIBRARY_PASSAGE_EDGE_ID);
-    const street = route.graphNodes.some(
+    const at = (id) => route.edges.findIndex((e) => e.id === id);
+    const [post, vestibule] = AI_OUTDOOR_PASSAGE.portals.map((p) =>
+      at(p.edgeId),
+    );
+    const gate = at("v-78:edge:9144");
+    const crossing = at(LIBRARY_PASSAGE_EDGE_ID);
+    const street = route.routeOptionId === "street";
+    const outdoor = route.graphNodes.some(
       (n) => n.areaId === AI_OUTDOOR_PASSAGE.id,
     );
-    if (library === street || (route.routeOptionId === "library") !== library)
+    // On the outdoor route the И-103/105/106 doors face back into
+    // corridor 440. Verify the actual crossing direction independently.
+    const from = (k) => route.graphNodes[k].areaId;
+    if (
+      outdoor !== street ||
+      (street
+        ? gate >= 0 ||
+          post < 0 ||
+          vestibule < 0 ||
+          vestibule < post !== route.leavingI
+        : gate < 0 ||
+          post >= 0 ||
+          vestibule >= 0 ||
+          (from(gate) === "v-78-floor1-area-440") !== route.leavingI) ||
+      (crossing >= 0 &&
+        (from(crossing) === "v-78-floor1-area-440") !==
+          (street ? route.leavingI : !route.leavingI))
+    )
       throw Error("Wrong passage for selected alternative");
   }
   for (const [i, edge] of route.edges.entries()) {

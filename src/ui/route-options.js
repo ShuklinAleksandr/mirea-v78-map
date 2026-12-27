@@ -20,6 +20,11 @@ export function createRouteOptionPicker() {
         return Promise.resolve({ ...preferred.route, routeOptions: options });
       const dialog = document.querySelector("#route-choice-dialog");
       const list = document.querySelector("#route-choice-list");
+      const heading = document.querySelector("#route-choice-title");
+      if (heading)
+        heading.textContent = result.leavingI
+          ? "Как выйти из корпуса И?"
+          : "Как идти в корпус И?";
       return new Promise((resolve) => {
         let settled = false;
         const finish = (option) => {

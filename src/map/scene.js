@@ -2308,6 +2308,7 @@ export class AtlasScene {
   }
   focusRoute({
     floorId = this.floor?.id,
+    sourceSegmentIndex,
     animate = true,
     padding,
     paddingBottom,
@@ -2326,8 +2327,9 @@ export class AtlasScene {
       );
       return true;
     }
+    const visit = this.route?.segments?.[sourceSegmentIndex];
     const bounds = routeBounds(
-      this.route,
+      visit && visit.floorId === floorId ? { segments: [visit] } : this.route,
       floorId,
       3,
       sportsRouteExclusion(this.floor, this.sportsCompanion, this.route),

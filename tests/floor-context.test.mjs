@@ -6,8 +6,10 @@ import {
   resolveCameraFloorContext,
   resolveGpsFloorContext,
   resolveRouteFloorContext,
+  resolveRoutePassageContext,
 } from "../src/data/floor-context.js";
 import { getBuildingFloorView } from "../src/map/building-view.js";
+import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { findRoute } from "../src/data/routing.js";
 import {
   createRouteGuidance,
@@ -410,4 +412,54 @@ test("real G103-1 to G209 route samples use each segment's physical floor withou
     assert.ok(resolved > 0, section.floorId);
   }
   assert.equal(JSON.stringify(route), before);
+});
+
+test("И and А vestibules, outdoor span and library stair keep separate guidance contexts", () => {
+  const graph = JSON.parse(
+    readFileSync(new URL("../public/data/routing/v-78.json", import.meta.url)),
+  );
+  const a = "v-78--floor-2--9yb",
+    i = "v-78--floor-1--6h3";
+  for (const [from, to] of [
+    [a, i],
+    [i, a],
+  ]) {
+    const route = findIRouteOptions(graph, from, to, {
+      floors,
+      walkingFloors: floors,
+    });
+    for (const { id, route: r } of route.routeOptions) {
+      const hall = r.segments.find((s) => s.floorId === floors[2].id);
+      const lobbyNodes = hall.nodes.filter((n) =>
+        ["v-78-floor2-area-6", "v-78--floor-2--9yb"].includes(n.areaId),
+      );
+      assert.ok(lobbyNodes.length >= 2);
+      assert.ok(
+        lobbyNodes.every((n) => n.building === "А" && n.physicalLevel === 2),
+      );
+      const { nodes } = r.segments.find((s) => s.floorId === floors[1].id);
+      const contexts = new Set();
+      for (const node of nodes) {
+        const { position: p } = node;
+        const c =
+          resolveRouteFloorContext(floors[1], p, nodes) ||
+          resolveRoutePassageContext(floors[1], p, nodes);
+        if (c) contexts.add(c.passage || c.building);
+        if (node.areaId === "v-78-floor1-area-604")
+          assert.equal(c.passage, "Двор");
+        if (node.areaId === "v-78-floor1-area-437")
+          assert.equal(c.building, "И");
+        if (node.areaId === "v-78-floor1-area-124")
+          assert.equal(c.building, "А");
+        if (node.areaId === "v-78-floor1-area-475")
+          assert.equal(c.passage, "Переход");
+        assert.equal(
+          resolveRoutePassageContext({ ...floors[1], source: {} }, p, nodes),
+          null,
+        );
+      }
+      assert.equal(contexts.has("Двор"), id === "street");
+      assert.ok(contexts.has("Переход"));
+    }
+  }
 });

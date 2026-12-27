@@ -218,6 +218,9 @@ const viaList = {
   showLast: true,
   trip: true,
 };
+const argv = process.argv.slice(2);
+const names = argv.filter((arg) => !arg.startsWith("--"));
+const after = !argv.includes("--before");
 const cases = {
   "b-foyer": passage("b", 3.42, 13.4, 6, 13, 9.3),
   "b-board": passage("b", 3.61, 11.02, -4.1, 5.9, 8.2),
@@ -229,6 +232,47 @@ const cases = {
     plan: 23,
     to: "v-78--floor-1--6ce",
   }),
+  "i-vestibule-choice": {
+    campus: "v-78",
+    floor: 2,
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-1--6h3",
+    full: true,
+    mobile: true,
+    details: true,
+    backChoice: "По улице",
+    focusCue: after ? "за второй дверью" : null,
+    showLast: true,
+  },
+  "i-back-choice": {
+    campus: "v-78",
+    floor: 2,
+    from: "v-78--floor-2--a7o",
+    to: "v-78--floor-2--9yb",
+    full: true,
+    mobile: true,
+    dialog: true,
+  },
+  "i-back-street": {
+    campus: "v-78",
+    floor: 2,
+    from: "v-78--floor-2--a7o",
+    to: "v-78--floor-2--9yb",
+    full: true,
+    mobile: true,
+    details: true,
+    backChoice: "По улице",
+  },
+  "i-back-library": {
+    campus: "v-78",
+    floor: 2,
+    from: "v-78--floor-2--a7o",
+    to: "v-78--floor-2--9yb",
+    full: true,
+    mobile: true,
+    details: true,
+    backChoice: "Через библиотеку",
+  },
   "ab-list": passage("b", 0, 0, 1, 1, 1, viaList),
   "av-windows": passage("v", 2.4, 22, 10.5, 12, 4),
   "av-threshold": passage("v", 2.4, 18.75, -1.17, 6.74, -8.93),
@@ -671,6 +715,7 @@ const cases = {
     stack: true,
     from: "v-78--floor-3--cxr",
     to: "v-78--floor-2--9yb",
+    choice: after ? "Через библиотеку" : null,
     center: [39, 2, 21.5],
     eye: [-9.05, 14.6, -8.45],
   }),
@@ -913,9 +958,6 @@ const cases = {
     eye: [-4.3, 14, -9],
   },
 };
-const argv = process.argv.slice(2);
-const names = argv.filter((arg) => !arg.startsWith("--"));
-const after = !argv.includes("--before");
 const version = after ? "after" : "before";
 const repo = after ? root : path.join(cache, "base");
 const dir = path.join(cache, "shots", version);
@@ -954,7 +996,21 @@ async function render(browser, name, c) {
   const start = performance.now();
   try {
     await page.goto(url + "#" + hash.toString());
+    const showPicker = c.dialog && after;
+    if (showPicker) {
+      const picker = page.locator("#route-choice-dialog[open]");
+      await picker.waitFor({ timeout: 8000 });
+      await page.evaluate(() => document.fonts.ready);
+      if (!/из корпуса И/.test(await picker.innerText()))
+        throw Error("Reverse title");
+      await page.screenshot({
+        path: path.join(dir, name + ".png"),
+        animations: "disabled",
+      });
+      await picker.locator("#route-choice-close").click();
+    }
     const choice =
+      (after && c.backChoice) ||
       c.choice ||
       (after && c.to === "v-78--floor-1--6h2" && c.from === "v-78--floor-2--9yb"
         ? "Через библиотеку"
@@ -965,12 +1021,31 @@ async function render(browser, name, c) {
         .filter({ hasText: choice })
         .click();
     await page.waitForFunction(() => window.__atlas?.state.floorData.length);
+    if (after && c.backChoice) {
+      const option = c.backChoice === "По улице" ? "street" : "library";
+      await page.waitForFunction(() => window.__atlas?.routes.getRoute()?.ok);
+      const chosen = await page.evaluate(
+        () => window.__atlas.routes.getRoute().routeOptionId,
+      );
+      if (option !== chosen) throw Error("Wrong reverse route");
+      const saved = new URL(page.url()).hash;
+      if (new URLSearchParams(saved.slice(1)).get("routeOption") !== chosen)
+        throw Error("Missing reverse option in hash: " + saved);
+      await page.reload();
+      await page.waitForFunction(
+        (option) => window.__atlas?.routes.getRoute()?.routeOptionId === option,
+        chosen,
+        { timeout: 10000 },
+      );
+      if (await page.locator("#route-choice-dialog[open]").count())
+        throw Error("Choice repeated");
+    }
     const load = Math.round(performance.now() - start);
     const stats = await page.evaluate((c) => {
       const { scene, state, routes, chooseFloor, getStats } = window.__atlas;
       const floorId = c.campus + "-floor" + c.floor;
       const route = routes.getRoute();
-      if (c.from && !route?.ok)
+      if (c.from && !route?.ok && !c.dialog)
         throw new Error("Cannot build " + c.from + " → " + c.to);
       if (!c.full) {
         if (c.exterior) {
@@ -1080,11 +1155,140 @@ async function render(browser, name, c) {
     const options = c.full
       ? {}
       : { clip: { x: 470, y: 140, width: 840, height: 660 } };
-    await page.screenshot({
-      ...options,
-      path: path.join(dir, name + ".png"),
-      animations: "disabled",
-    });
+    if (!showPicker)
+      await page.screenshot({
+        ...options,
+        path: path.join(dir, name + ".png"),
+        animations: "disabled",
+      });
+    if (
+      after &&
+      name === "i-vestibule-choice" &&
+      !(
+        await page.locator("#next-floor-open").getAttribute("aria-label")
+      ).includes("И · 1")
+    )
+      throw Error("Wrong entrance wing");
+    if (after && ["i-back-library", "i-back-street"].includes(name)) {
+      const chips = page.locator("#route-floor-chips button");
+      const labels = await chips.allTextContents();
+      const expected = [
+        "И·2",
+        name.endsWith("street") ? "И → двор → А" : "Библиотека",
+        "А·2",
+      ];
+      if (labels.join("|") !== expected.join("|"))
+        throw Error("Merged visits " + JSON.stringify(labels));
+      const selected = () =>
+        page
+          .locator(
+            '#route-steps button[aria-current="step"],#route-steps .active',
+          )
+          .first()
+          .getAttribute("data-step", { timeout: 3000 });
+      const start = await selected();
+      let visits = [];
+      for (const index of [2, 1, 0]) {
+        if (!(await chips.first().isVisible()))
+          await page.locator("#route-dock-details").click();
+        await chips.nth(index).click({ timeout: 5000 });
+        await page.waitForTimeout(740);
+        if (name === "i-back-library")
+          await page.screenshot({
+            path: path.join(dir, name + "-visit" + index + ".png"),
+            animations: "disabled",
+          });
+        const info = await page.evaluate((index) => {
+          const { scene, state, routes } = window.__atlas;
+          const pts = routes
+            .getRoute()
+            .segments[index].points.map(([x, z]) =>
+              scene.controls.target.clone().set(x, 0, z).project(scene.camera),
+            )
+            .map((v) => [
+              ((v.x + 1) * innerWidth) / 2,
+              ((1 - v.y) * innerHeight) / 2,
+            ]);
+          const xx = pts.map((p) => p[0]),
+            yy = pts.map((p) => p[1]);
+          return {
+            points: [
+              Math.min(...xx),
+              Math.max(...xx),
+              Math.min(...yy),
+              Math.max(...yy),
+            ],
+            floor: state.floor.id,
+            header: document
+              .querySelector("#next-floor-open")
+              .getAttribute("aria-label"),
+            active: Array.from(
+              document.querySelectorAll("#route-floor-chips .active"),
+              (e) => e.textContent,
+            ),
+            center: [scene.controls.target.x, scene.controls.target.z],
+          };
+        }, index);
+        visits.push(info);
+        const [left, right, top, bottom] = info.points;
+        if (
+          ![left, right, top, bottom].every(Number.isFinite) ||
+          left < 0 ||
+          right > viewport.width ||
+          top < 60 ||
+          bottom > 650
+        )
+          throw Error("Visit under controls " + JSON.stringify(info));
+        if (
+          (await selected()) !== start ||
+          info.active.join() !== labels[index]
+        )
+          throw Error(
+            "Moved guidance step or wrong active visit " + JSON.stringify(info),
+          );
+      }
+      if (
+        !visits[0].header.includes("А · 2") ||
+        !visits[2].header.includes("И · 2") ||
+        Math.hypot(...visits[0].center.map((x, i) => x - visits[2].center[i])) <
+          35
+      )
+        throw Error("Repeated floor not refocused " + JSON.stringify(visits));
+      stats.visits = visits;
+      if (name === "i-back-street") {
+        const step = await page.evaluate(() => {
+          const route = window.__atlas.routes.getRoute();
+          const nodes = route.segments[1].nodes.filter(
+            (n) => n.areaId === "v-78-floor1-area-604" && n.kind === "waypoint",
+          );
+          return route.steps.findIndex((s) =>
+            nodes.some(
+              (n) =>
+                Math.hypot(
+                  n.position[0] - s.position[0],
+                  n.position[1] - s.position[1],
+                ) < 0.001,
+            ),
+          );
+        });
+        if (step < 0) throw Error("No outdoor step");
+        await page.locator("#route-dock-details").click();
+        await page
+          .locator('#route-steps button[data-step="' + step + '"]')
+          .click({ timeout: 4500 });
+        await page.waitForTimeout(650);
+        if (
+          !(
+            await page.locator("#next-floor-open").getAttribute("aria-label")
+          ).includes("Двор")
+        )
+          throw Error("Outdoor step assigned to a building");
+        await page.screenshot({
+          path: path.join(dir, name + "-yard.png"),
+          animations: "disabled",
+        });
+      }
+    }
     console.log(
       name,
       stats.id,
