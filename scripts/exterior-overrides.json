@@ -14,13 +14,13 @@
     },
     {
       "id": "a-v-source-bridge", "campusId": "v-78", "floorId": "v-78-floor2",
-      "sourcePolygonId": "v-78-floor2-area-79", "label": "Переход А — В · 2 этаж",
+      "sourcePolygonId": "v-78-floor2-area-41", "label": "Переход А — В · 2 этаж",
       "clearanceConfirmed": true, "base": 3.6, "top": 7.2, "displayStorey": 2,
       "heightStatus": "user-confirmed-storey-approximate-metres",
       "clearanceStatus": "user-described-elevated-connection",
       "placementEvidence": {"type": "user-correction", "date": "2026-10-20", "statement": "соединение корпуса А с корпусами Г В Д находится на уровне 2 этажа"},
-      "evidence": ["public/data/photos/IMG_3174.jpg"],
-      "note": "Внешняя отметка второго этажа задана прямой поправкой пользователя; точные метры условны. Геометрия других исходных этажей почти полностью перекрывает контур, поэтому понижается и открывается только уникальная часть, без удаления помещений. Одна дверь исходного графа не доказывает полную проходимость связи."
+      "evidence": ["public/data/photos/IMG_3174.jpg", "public/data/photos/IMG_3209.jpg", "mirea-073"],
+      "note": "Между дверями 52 и 418 на общем листе А2 и В3. Со стороны В виден застеклённый проход у В-315. Высота второго наружного этажа задана пользователем. Метрические размеры условны. Пересечение с другими уровнями сохранено."
     },
     {
       "id": "a-b-photo-bridge", "campusId": "v-78", "floorId": "v-78-floor2",

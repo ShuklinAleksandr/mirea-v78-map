@@ -8,6 +8,7 @@ __pycache__/
 source/lidar/*.glb
 analysis/stair-module-build/
 analysis/maps-geometry-qa.json
+analysis/exterior-connections-qa.json
 analysis/routing-runtime-qa.json
 # Native build outputs; keep generated native source projects.
 .native-build/

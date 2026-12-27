@@ -186,7 +186,18 @@ const aEnd = (location, options = {}) => {
     ...options,
   };
 };
+const shell = (center, eye) => ({
+  campus: "v-78",
+  floor: 2,
+  exterior: true,
+  center,
+  eye,
+});
 const cases = {
+  "av-street": shell([92.54, 4.4, -14.72], [-15, 2.4, -5.7]),
+  "av-side": shell([92.54, 4.4, -14.72], [13, 1.4, 4.88]),
+  "av-high": shell([92.54, 5.23, -14.72], [18, 19.5, 6.6]),
+  "av-old": shell([105.8, 5.88, 7.39], [14, 20.8, -7.0]),
   "a146-turn": aEnd("back"),
   "a3-long": aEnd("right", {
     from: "v-78--floor-3--cr6",
@@ -882,6 +893,7 @@ async function render(browser, name, c) {
     campus: c.campus,
     floor: c.campus + "-floor" + c.floor,
   });
+  if (c.exterior) hash.set("projection", "building");
   for (const key of ["from", "to", "room"]) if (c[key]) hash.set(key, c[key]);
   const start = performance.now();
   try {
@@ -905,7 +917,10 @@ async function render(browser, name, c) {
       if (c.from && !route?.ok)
         throw new Error("Cannot build " + c.from + " → " + c.to);
       if (!c.full) {
-        if (c.from) routes.showFloor(floorId, false, { sportsUpper: c.upper });
+        if (c.exterior) {
+          if (state.mode !== "overview") throw Error("Exterior unavailable");
+        } else if (c.from)
+          routes.showFloor(floorId, false, { sportsUpper: c.upper });
         else
           chooseFloor(floorId, {
             fit: false,

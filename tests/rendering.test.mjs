@@ -243,6 +243,39 @@ test("elevated connections respect user-corrected second-storey placement, close
       (connection) => connection.clearanceConfirmed,
     );
     assert.equal(raised.length, 4);
+    // The previous exterior selected area 79, a stair at А-213м with
+    // a single door. Require the exact corridor and both vestibules.
+    const expected = new Map([
+      ["a-g-source-bridge", [27, 26, 420]],
+      ["a-v-source-bridge", [41, 52, 418]],
+      ["a-b-photo-bridge", [63, 47, 421]],
+      ["a-d-photo-bridge", [35, 69, 419]],
+    ]);
+    const plan = read("campuses/v-78/v-78-floor2.json");
+    for (const c of raised) {
+      const [area, ...openings] = expected.get(c.id);
+      expected.delete(c.id);
+      assert.equal(c.sourcePolygonId, plan.id + "-area-" + area);
+      const points = openings.map((n) => {
+        const d = plan.doors.find((d) => d.id === plan.id + "-door-" + n);
+        return d.a.map((v, i) => (v + d.b[i]) * 0.5);
+      });
+      const at = (t) => points[0].map((x, i) => x + t * (points[1][i] - x));
+      for (let j = 1; j < 100; j++)
+        assert.ok(c.sourcePolygons.some((p) => inPolygon(at(j / 100), p)));
+      // At В the entire middle portion has open space underneath.
+      if (area === 41)
+        for (const t of [0.22, 0.5, 0.78]) {
+          const [x, z] = at(t);
+          const below = new THREE.Raycaster(
+            new THREE.Vector3(x, 0.23, z),
+            new THREE.Vector3(0, 1, 0),
+          ).intersectObjects(model.pickables);
+          assert.equal(below[0].object.userData.exteriorRole, "underside");
+          assert.ok(Math.abs(below[0].point.y - 3.6) < 0.0001);
+        }
+    }
+    assert.equal(expected.size, 0);
     const underside = model.pickables.find(
       (mesh) => mesh.userData.exteriorRole === "underside",
     );
