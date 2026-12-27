@@ -244,3 +244,66 @@ export async function checkWebWayfinding(browser, engine, url) {
     await page.close();
   }
 }
+
+// The route demo and the first active row used to look like one large button.
+// Measure their painted containers, not just the two text hit areas.
+export async function checkRoutePanelSpacing(browser, url) {
+  const page = await browser.newPage({
+    viewport: { width: 1728, height: 980 },
+    reducedMotion: "reduce",
+    colorScheme: "dark",
+  });
+  const demo = page.locator("#route-demo summary");
+  const steps = page.locator("#route-steps .route-step");
+  async function checkGaps() {
+    const boxes = await page.evaluate(() => {
+      const rect = (selector) =>
+        document.querySelector(selector).getBoundingClientRect();
+      const progress = rect("#route-progress");
+      const first = rect("#route-steps .route-step");
+      const summary = rect("#route-demo summary");
+      return {
+        gap: first.top - progress.bottom,
+        above: progress.top - rect("#route-floor-chips").bottom,
+        height: summary.height,
+        overflow: progress.width - rect(".sidebar").width,
+        stepOverflow: [...document.querySelectorAll(".route-step")].some(
+          (el) => el.scrollWidth > el.clientWidth + 1,
+        ),
+      };
+    });
+    assert.ok(boxes.gap >= 10 && boxes.above >= 8, JSON.stringify(boxes));
+    assert.ok(boxes.height >= 44 && boxes.overflow <= 0);
+    assert.equal(boxes.stepOverflow, false);
+  }
+  try {
+    await prepareDeniedLocation(page);
+    await page.goto(
+      url +
+        "#campus=v-78&view=floor&projection=3d&floor=v-78-floor2&from=v-78--floor-2--9yb&to=v-78--floor-1--6c2",
+    );
+    await page.locator("#route-dock-next").click();
+    const details = page.locator("#route-dock-details");
+    if (await details.isVisible()) await details.click();
+    await demo.waitFor();
+    assert.match(await page.locator("#route-summary").innerText(), /Б-209-1/);
+    await checkGaps();
+    await demo.click();
+    await page.locator("#route-progress-position").waitFor();
+    await checkGaps();
+    await page.setViewportSize({ width: 768, height: 800 });
+    await checkGaps();
+    await demo.click();
+    await checkGaps();
+    assert.equal(await steps.first().getAttribute("aria-current"), "step");
+    await steps.nth(1).click();
+    assert.equal(await steps.nth(1).getAttribute("aria-current"), "step");
+    console.log(
+      "PASS",
+      browser.browserType().name(),
+      "Б-209-1 route demo and active step spacing",
+    );
+  } finally {
+    await page.close();
+  }
+}

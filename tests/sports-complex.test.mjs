@@ -17,10 +17,13 @@ import {
   SPORTS_PLAN,
   SPORTS_EDGE,
   sportsGallery,
+  sportsPinFloor,
   withSportsPassageFloors,
 } from "../src/data/sports-passage.js";
 import {
   HALL_STAIR_EDGE,
+  lowerSportsSegment,
+  sportsSegmentTitle,
   upperSportsSegment,
   withUpperSportsView,
   withLowerSportsView,
@@ -77,6 +80,14 @@ test("Д passage requires both matching plans, source walls and stair portals", 
   assert.equal(d3, plans[2]);
   assert.ok(!plans[0].sportsPassage && !plans[1].sportsPassage);
   assert.equal(withSportsPassageFloors(floors), floors);
+  for (const plan of plans.slice(0, 2)) {
+    const prepared = sportsPinFloor(plan, plans);
+    assert.ok(prepared.sportsPassage);
+    assert.equal(sportsPinFloor(plan, plans), prepared);
+    assert.equal(sportsPinFloor(plan, [plan]), plan);
+    const peer = plans[plan === plans[0] ? 1 : 0];
+    assert.equal(sportsPinFloor(plan, [plan, { ...peer, walls: [] }]), plan);
+  }
   for (const changes of [
     { campusId: "another" },
     { walls: [] },
@@ -379,6 +390,44 @@ function scene(plan) {
     plan,
   });
 }
+test("the first leg from the lower deck to Д-201 keeps its own slab in both 2D and 3D", () => {
+  const point = [256.003877, -49.61894];
+  const start = makeCurrentRouteEndpoint({
+    campusId: lower.campusId,
+    floorId: lower.id,
+    source: "manual",
+    floorEvidence: "manual",
+    point,
+  }).endpoint;
+  const result = route(start, "Д-201");
+  assert.equal(result.ok, true);
+  const [approach, campus] = result.segments;
+  assert.ok(approach.points.every((p) => p[1] > -60));
+  assert.equal(lowerSportsSegment(approach), true);
+  assert.equal(sportsSegmentTitle(approach), "Спорткомплекс");
+  assert.equal(lowerSportsSegment(campus), false);
+  assert.equal(
+    lowerSportsSegment({ floorId: lower.id, points: [[0, 0]] }),
+    false,
+  );
+  for (const flat of [true, false]) {
+    const map = scene(flat);
+    map.setFloor(
+      lowerSportsSegment(approach) ? withLowerSportsView(lower) : lower,
+      null,
+      { fit: false },
+    );
+    map.locationPicking = true;
+    map.floorPlanePoint = ({ p }, h = 0) =>
+      new THREE.Vector3(p[0], h + 0.16, p[1]);
+    const hit = map.pickUserLocation({ p: result.start.point });
+    assert.equal(hit?.floorId, lower.id);
+    assert.equal(hit.areaId, lower.sportsPassage.id);
+    assert.equal(map.sportsCompanion.floor.id, d2.id);
+    map.locationPicking = false;
+    map.clear();
+  }
+});
 test("Д2 reveals the lower floor and Д3 the upper hall, both campus-wide and scoped, in 2D and 3D", () => {
   assert.equal(pairedSportsLevel(d2, floors, "В"), null);
   assert.equal(pairedSportsLevel(d2, [d2], "Д"), null);

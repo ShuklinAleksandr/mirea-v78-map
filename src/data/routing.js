@@ -318,6 +318,15 @@ function turnsForSegment(segment, schematic) {
     const a = points[before],
       b = points[i],
       c = points[after];
+    // A pin and its projection can differ by just a rounding error. That
+    // tiny connector has no useful bearing at the start or end of a walk.
+    if (
+      (segment.nodes[before].endpointKind === "user-location" &&
+        pointDistance(a, b) < 0.3) ||
+      (segment.nodes[after].endpointKind === "user-location" &&
+        pointDistance(b, c) < 0.3)
+    )
+      continue;
     const u = [b[0] - a[0], b[1] - a[1]],
       v = [c[0] - b[0], c[1] - b[1]];
     const angle = Math.atan2(
@@ -797,6 +806,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         text:
           segment.nodes[0].passageWalk ||
           (upperLanding ? "Из зала пройдите к лестнице" : null) ||
+          (segment.nodes[0].areaId === "v-78-floor0-sports-gallery"
+            ? "Идите по крытому переходу"
+            : null) ||
           (graph.sportsJunction &&
           segment.floorId === "v-78-floor0" &&
           inSportsWing(segment.points[0])

@@ -10,6 +10,8 @@ import {
 import { withPirogovskayaPlan } from "./pirogovskaya-navigation.js";
 import { isCurrentUserLocation } from "./user-location.js";
 import { getObservedFloorView } from "../map/hall-adjacency.js";
+import { getEntranceLayout } from "../map/entrance-layout.js";
+import { interiorClearances } from "./v78-hall-layout.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import {
@@ -257,6 +259,19 @@ export function attachCurrentRouteEndpoint(
   const protectedAreas = (floor.polygons || []).filter(
     (p) => p !== area && ["stairs", "elevator", "lift"].includes(p.kind),
   );
+  // Endpoint connectors are never straightened. Check the same furniture as
+  // the walking path here, including when a pin is reused as the origin.
+  const furniture = [
+    ...interiorClearances(floor),
+    ...(getEntranceLayout(sourceFloor)?.furnitureFootprints || []).map(
+      (points) => ({ points }),
+    ),
+  ];
+  if (furniture.some((p) => inside(location.point, p)))
+    return noAttachment(
+      "location-connector-unavailable",
+      "Выберите свободное место в проходе рядом с мебелью.",
+    );
   protectedAreas.push(
     ...currentStairBarriers(graph).filter(
       (region) =>
@@ -268,6 +283,7 @@ export function attachCurrentRouteEndpoint(
       "location-connector-unavailable",
       "Выберите точку на площадке или в коридоре рядом с лестницей.",
     );
+  protectedAreas.push(...furniture);
   const clear = (node) => {
     if (!inside(node.position, area)) return false;
     if (distance(location.point, node.position) < EPS) return true;

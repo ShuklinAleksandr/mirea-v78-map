@@ -105,9 +105,6 @@
     line-height: 1.4;
     margin-block: 6px;
   }
-  #route-panel[data-complete="true"] .route-demo summary {
-    padding-block: 10px;
-  }
   .sidebar[data-desktop-collapsed="true"] {
     width: min(100%, 260px);
   }

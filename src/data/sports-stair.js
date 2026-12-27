@@ -9,10 +9,17 @@ export const LOWER_HALL_STAIR = "photo-stair:" + hallLayoutId(0);
 export const inSportsWing = (p) => p?.[0] > 215 && p[1] < -60;
 export const upperSportsSegment = (segment) =>
   segment?.floorId === "v-78-floor1" && inSportsWing(segment.points?.[0]);
+// A route starting on the lower deck and heading to Д can reach the stairs
+// without entering the sports wing itself. Д1 has no gallery slab.
+export const lowerSportsSegment = (segment) =>
+  segment?.floorId === "v-78-floor0" &&
+  Boolean(
+    segment.nodes?.some((n) => n.areaId === "v-78-floor0-sports-gallery") ||
+      segment.points?.some(inSportsWing),
+  );
 export function sportsSegmentTitle(segment) {
   if (upperSportsSegment(segment)) return "Большой зал";
-  if (segment?.floorId === "v-78-floor0" && segment.points?.some(inSportsWing))
-    return "Спорткомплекс";
+  if (lowerSportsSegment(segment)) return "Спорткомплекс";
   return null;
 }
 export function isUpperSportsPlace(p) {

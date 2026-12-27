@@ -1,4 +1,5 @@
 import {
+  lowerSportsSegment,
   upperSportsSegment,
   sportsSegmentTitle,
 } from "../src/data/sports-stair.js";
@@ -8,7 +9,10 @@ import {
   physicalLabel,
   sharedPhysicalLevel,
 } from "../src/data/wayfinding-labels.js";
-import { numberedDestinations } from "../src/data/numbered-rooms.js";
+import {
+  entryForPart,
+  numberedDestinations,
+} from "../src/data/numbered-rooms.js";
 import {
   campusEntrance,
   campusHasRoutes,
@@ -19,6 +23,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
 import { findRoute } from "../src/data/routing.js";
+import { findNavigationRoute } from "../src/data/entrance-route.js";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { resolveSavedMapPlace } from "../src/data/saved-map-place.js";
 import { withConfirmedStairSearch } from "../src/map/stairs.js";
 import { isCurrentUserLocation } from "../src/data/user-location.js";
@@ -158,6 +164,9 @@ function harness(file, exports, saved = {}, options = {}) {
       append(child) {
         el.children.push(child);
       },
+      after(child) {
+        el.nextElementSibling = child;
+      },
       prepend(child) {
         el.children.unshift(child);
       },
@@ -251,6 +260,7 @@ function harness(file, exports, saved = {}, options = {}) {
     planLabel,
     physicalLabel,
     sharedPhysicalLevel,
+    entryForPart,
     numberedDestinations,
     exactPlaceName,
     normalizePlaceQuery,
@@ -272,6 +282,7 @@ function harness(file, exports, saved = {}, options = {}) {
     bindInterfaceControls: () => {},
     createRouteGuidance,
     sampleRouteGuidance,
+    lowerSportsSegment,
     upperSportsSegment,
     sportsSegmentTitle,
     guidanceAnchorForStep,
@@ -509,6 +520,7 @@ function routeHarness({
   onConfirmFloor,
   onPauseFollowing,
   onFloorContext,
+  onShowPlace,
   finishInputEditing,
 } = {}) {
   const h = harness(
@@ -568,14 +580,15 @@ function routeHarness({
     onConfirmFloor,
     onPauseFollowing,
     onFloorContext,
+    onShowPlace,
     scene,
     loadCampus: async (id) => {
       state.campus = { id };
       state.loading++;
       return true;
     },
-    chooseFloor(id) {
-      if (chooseFloorOverride) return chooseFloorOverride(id, state);
+    chooseFloor(id, options) {
+      if (chooseFloorOverride) return chooseFloorOverride(id, state, options);
       state.floor = { id };
       state.loading++;
       return true;
@@ -3222,6 +3235,112 @@ test("an unavailable destination keeps the honest graph explanation visible inst
   assert.equal(h.element("#route-guidance-dock").hidden, true);
 });
 
+test("the plan action opens the disconnected endpoint in either direction and clears the failed link", async () => {
+  const graph = JSON.parse(
+    readFileSync(new URL("../public/data/routing/v-86.json", import.meta.url)),
+  );
+  const entrance = "v-86--floor-3--2ni";
+  const canteen = "v-86--floor-3--2r3";
+  const wing = "v-86--floor-0--go";
+  for (const [from, to, target, label] of [
+    [wing, entrance, wing, /начало/],
+    [entrance, wing, wing, /цель/],
+    [canteen, entrance, canteen, /столовую/],
+    [entrance, canteen, canteen, /столовую/],
+    [wing, canteen, wing, /начало/],
+    [wing, canteen, canteen, /столовую/],
+  ]) {
+    const shown = [];
+    const h = routeHarness({ onShowPlace: (place) => shown.push(place.id) });
+    h.state.campus = { id: graph.campusId };
+    const room = (id) => ({ id, campusId: graph.campusId, ...graph.rooms[id] });
+    h.setEndpoint("from", room(from));
+    h.setEndpoint("to", room(to));
+    const pending = h.build();
+    h.reply(findNavigationRoute(graph, room(from), room(to)));
+    await pending;
+    assert.match(
+      h.element("#route-status").textContent,
+      /нет непрерывного пути/,
+    );
+    const first = h.element("#route-show-place");
+    const both = ![from, to].includes(entrance);
+    assert.equal(Boolean(first.nextElementSibling), both);
+    const action = both && target === to ? first.nextElementSibling : first;
+    assert.equal(action.hidden, false);
+    assert.match(action.textContent, label);
+    action.onclick();
+    assert.deepEqual(shown, [target]);
+    const params = new URLSearchParams();
+    h.appendURL(params);
+    assert.equal(params.toString(), "");
+    for (const button of [first, first.nextElementSibling].filter(Boolean)) {
+      assert.equal(button.hidden, true);
+      assert.equal(button.onclick, null);
+    }
+  }
+});
+
+test("a saved part of 207 and a manual start use its verified door without renaming the shared polygon", async () => {
+  const read = (file) =>
+    JSON.parse(
+      readFileSync(
+        new URL("../public/data/" + file + ".json", import.meta.url),
+      ),
+    );
+  const graph = read("routing/s-20");
+  const search = read("search-index").filter(
+    (p) => p.campusId === graph.campusId,
+  );
+  const part = "s-20--floor-1--1y4",
+    door = "s-20--floor-1--20r",
+    entrance = "s-20--floor-0--11j";
+  const byId = (id) => search.find((p) => p.id === id);
+  assert.equal(findRoute(graph, entrance, part).code, "no-path");
+  for (const start of [false, true]) {
+    const h = routeHarness();
+    h.state.campus = { id: graph.campusId };
+    h.state.search = search;
+    const saved = new URLSearchParams({
+      from: start ? part : entrance,
+      to: start ? entrance : part,
+    });
+    if (start) {
+      h.setOrigin(byId(part));
+      h.setEndpoint("to", byId(entrance));
+    }
+    const pending = start ? h.build() : h.restore(saved);
+    const message = h.workerMessages.at(-1);
+    assert.equal((start ? message.from : message.to).id, door);
+    const route = withCheckpointCues(
+      findNavigationRoute(graph, message.from, message.to),
+      graph,
+      [],
+    );
+    h.reply(route);
+    await pending;
+    const shown = h.getRoute();
+    assert.equal(
+      (start ? shown.requestedOrigin : shown.requestedDestination).roomId,
+      part,
+    );
+    assert.equal((start ? shown.start : shown.end).roomId, door);
+    assert.equal(
+      (start ? shown.firstLeg : shown.lastLeg).geometryAvailable,
+      false,
+    );
+    assert.equal(shown.partial, true);
+    assert.equal(shown.distanceMeters, route.distanceMeters);
+    assert.equal(shown.segments, route.segments);
+    const instruction = shown.steps.at(start ? 0 : -1).text;
+    assert.ok(instruction.startsWith(route.steps.at(start ? 0 : -1).text));
+    assert.match(instruction, /Проход внутри.*двери 207.*не отмечен/);
+    const restored = new URLSearchParams();
+    h.appendURL(restored);
+    assert.equal(restored.toString(), saved.toString());
+  }
+});
+
 test("the single interface uses balanced quality and migrates legacy auto only once", () => {
   for (const nextInterface of [false, true]) {
     const variant = nextInterface ? "next" : "classic";
@@ -3307,6 +3426,39 @@ test("quality migration updates only the active Next settings and retains the Cl
     newUI.store.get("atlas:next:atlas:quality-default-version"),
     "1",
   );
+});
+
+test("the route controller restores the gallery when Д1 has the same source floor as the current step", async () => {
+  const floorId = "v-78-floor0";
+  const h = routeHarness({
+    nextInterface: true,
+    chooseFloor(id, state, options) {
+      state.floor = { id, sportsPassage: {}, sportsLower: options.sportsFocus };
+      return true;
+    },
+  });
+  const points = [
+    [256.003877, -49.61894],
+    [270.162569, -44.632922],
+  ];
+  const nodes = points.map((position) => ({
+    position,
+    floorId,
+    areaId: floorId + "-sports-gallery",
+  }));
+  h.result.segments = [{ floorId, nodes, points }];
+  h.result.steps = [
+    { kind: "start", floorId, position: points[0], text: "Крытый переход" },
+    { kind: "arrive", floorId, position: points[1], text: "У лестницы" },
+  ];
+  const pending = h.build();
+  h.reply(h.result);
+  await pending;
+  assert.equal(h.state.floor.sportsLower, true);
+  assert.match(h.element("#route-floor-chips").innerHTML, /Спорткомплекс/);
+  h.state.floor = { id: floorId, sportsPassage: {} };
+  h.startGuidance();
+  assert.equal(h.state.floor.sportsLower, true);
 });
 
 test("both route interfaces keep individual floors and transitions without an all-floor control", async () => {

@@ -3,7 +3,7 @@ import {
   physicalLabel,
   sharedPhysicalLevel,
 } from "../data/wayfinding-labels.js";
-import { numberedDestinations } from "../data/numbered-rooms.js";
+import { entryForPart, numberedDestinations } from "../data/numbered-rooms.js";
 import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
@@ -17,6 +17,7 @@ import {
 } from "./map-viewport.js";
 import { makeCurrentRouteEndpoint } from "../data/current-route-origin.js";
 import {
+  lowerSportsSegment,
   upperSportsSegment,
   sportsSegmentTitle,
 } from "../data/sports-stair.js";
@@ -53,6 +54,49 @@ import {
 
 const canChooseEndpoint = (record) =>
   record.routingStatus !== "display-only-no-source-transition";
+
+// Selecting a numbered subdivision on the plan or restoring a link should
+// use the same verified corridor door as its room card. Keep the requested
+// polygon in the link and leave the uncharted indoor stretch unmeasured.
+function markRoomPart(route, place, entry, atStart) {
+  const end = atStart ? route.start : route.end;
+  if (!entry || end?.roomId !== entry.id) return route;
+  const message = atStart
+    ? `Проход внутри от выбранной части до двери ${entry.label} не отмечен.`
+    : `Проход внутри от двери ${entry.label} до выбранной части не отмечен.`;
+  const leg = {
+    kind: "area-landmark",
+    scope: "same-floor",
+    geometryAvailable: false,
+    viaRoomId: entry.id,
+    viaLabel: entry.label,
+    viaFloorId: entry.floorId,
+    targetFloorId: place.floorId,
+    label: place.label,
+    message,
+  };
+  return {
+    ...route,
+    partial: true,
+    [atStart ? "originStatus" : "distanceStatus"]: "landmark-only",
+    [atStart ? "firstLeg" : "lastLeg"]: leg,
+    [atStart ? "requestedOrigin" : "requestedDestination"]: {
+      roomId: place.roomId || place.id,
+      floorId: place.floorId,
+      label: place.label,
+    },
+    steps: route.steps.map((step) =>
+      step.kind === (atStart ? "start" : "arrive")
+        ? {
+            ...step,
+            kind: atStart ? "start" : "manual-entry",
+            // The worker can merge a turn into the first or last instruction.
+            text: step.text.replace(/\.?$/, ". ") + message,
+          }
+        : step,
+    ),
+  };
+}
 
 export function bindRoutes({
   state,
@@ -215,10 +259,57 @@ export function bindRoutes({
       else candidates(key);
     }
   };
+  const showPlace = $("#route-show-place");
+  let showOtherPlace;
   function status(text, error = false) {
-    if ($("#route-show-place")) $("#route-show-place").hidden = true;
+    for (const button of [showPlace, showOtherPlace]) {
+      if (!button) continue;
+      button.hidden = true;
+      button.onclick = null;
+    }
     $("#route-status").textContent = text;
     $("#route-status").classList.toggle("error", error);
+  }
+  function showUnavailablePlaces(result, a, b) {
+    status(result.message, true);
+    if (
+      !showPlace ||
+      !onShowPlace ||
+      (result.code !== "no-path" && result.code !== "endpoint-unavailable")
+    )
+      return;
+    const sides =
+      result.unavailableEndpoints ||
+      (result.reason === "target-isolated-source-component"
+        ? ["to"]
+        : ["to", "from"]);
+    const places = sides
+      .map((side) => (side === "from" ? a : b))
+      .filter(
+        (place) => place?.id && place.floorId && place.kind !== "user-location",
+      );
+    if (places.length > 1 && !showOtherPlace) {
+      showOtherPlace = document.createElement("button");
+      showOtherPlace.id = "route-show-other-place";
+      showOtherPlace.className = "secondary-button";
+      showOtherPlace.type = "button";
+      showPlace.after(showOtherPlace);
+    }
+    places.forEach((place, index) => {
+      const button = index ? showOtherPlace : showPlace;
+      button.textContent =
+        place.id === "v-86--floor-3--2r3"
+          ? "Показать столовую на плане"
+          : place === a
+            ? "Показать начало на плане"
+            : "Показать цель на плане";
+      button.hidden = false;
+      button.onclick = () => {
+        // Opening the plan must not leave the failed trip in the shared URL.
+        clear();
+        onShowPlace(place);
+      };
+    });
   }
   function invalidate() {
     routeOptionPicker.cancel();
@@ -824,7 +915,7 @@ export function bindRoutes({
         showNeighbors,
         ...(upperSportsSegment(segment)
           ? { sportsUpper: true }
-          : sportsSegmentTitle(segment)
+          : lowerSportsSegment(segment)
             ? { sportsFocus: true }
             : {}),
       }) === false
@@ -1551,15 +1642,16 @@ export function bindRoutes({
     );
     if (!sample) return null;
     if (previewSection) sample.previewSection = true;
-    const sportsUpper = upperSportsSegment(
-      route.segments[sample.sourceSegmentIndex],
-    );
+    const segment = route.segments[sample.sourceSegmentIndex];
+    const sportsUpper = upperSportsSegment(segment);
     if (
       (scene.routeOverview ||
         (scene.mode && scene.mode !== "floor") ||
         (state.mode && state.mode !== "floor") ||
         state.floor?.id !== sample.floorId ||
-        Boolean(state.floor?.sportsUpper) !== sportsUpper) &&
+        Boolean(state.floor?.sportsUpper) !== sportsUpper ||
+        (state.floor?.sportsPassage &&
+          Boolean(state.floor.sportsLower) !== lowerSportsSegment(segment))) &&
       !viewFloor(sample.floorId, false, { keepCamera, sportsUpper })
     )
       return null;
@@ -1721,43 +1813,16 @@ export function bindRoutes({
       if (state.campus.id !== a.campusId && !(await loadCampus(a.campusId)))
         throw Error("Не удалось открыть площадку");
       const campusRevision = state.loading;
-      let result = await calculate(a, b, id);
+      const startDoor = entryForPart(a, state.search);
+      const endDoor = entryForPart(b, state.search);
+      let result = await calculate(startDoor || a, endDoor || b, id);
       if (id !== revision) return;
       if (state.loading !== campusRevision || state.campus.id !== a.campusId) {
         status("Карта изменилась во время расчёта. Постройте маршрут ещё раз.");
         return;
       }
       if (!result.ok) {
-        const noPath = result.code === "no-path";
-        const canteen = "v-86--floor-3--2r3";
-        const isolated = noPath && (a.id === canteen || b.id === canteen);
-        status(
-          isolated
-            ? "Столовая отмечена на плане. В данных карты нет непрерывного пути до её двери. Уточните проход на месте."
-            : result.message,
-          true,
-        );
-        const place = isolated && a.id === canteen ? a : b;
-        const show = $("#route-show-place");
-        if (
-          (noPath || result.code === "endpoint-unavailable") &&
-          show &&
-          onShowPlace &&
-          place?.kind !== "user-location" &&
-          place?.id &&
-          place.floorId
-        ) {
-          show.textContent = isolated
-            ? "Показать столовую на плане"
-            : "Показать место на плане";
-          show.hidden = false;
-          show.onclick = () => {
-            // Opening a stand-alone destination must not leave the failed
-            // itinerary in the URL or retry it on the next launch.
-            clear();
-            onShowPlace(place);
-          };
-        }
+        showUnavailablePlaces(result, a, b);
         experience.expand(true);
         return;
       }
@@ -1770,6 +1835,8 @@ export function bindRoutes({
       if (state.loading !== campusRevision || state.campus.id !== a.campusId)
         return;
       toast.dismissSuccess?.();
+      result = markRoomPart(result, a, startDoor, true);
+      result = markRoomPart(result, b, endDoor, false);
       route = withRouteCheckpoints(result);
       guide = createRouteGuidance(route);
       liveTracker = route.schematic ? null : createRouteTracker(route);

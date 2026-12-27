@@ -2,6 +2,7 @@ import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { isRouteTrackingConnectorClear } from "./route-tracking-surface.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
 import { withSportsComplexGraph } from "./sports-complex.js";
+import { sportsPinFloor } from "./sports-passage.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import { adjacentDoor } from "./checkpoint-cues.js";
@@ -65,6 +66,9 @@ export function previewDestination(source, floor, pick, walkingFloors = []) {
   )
     return unavailable;
   const graph = withSportsComplexGraph(withLibraryPassageGraph(source));
+  // The worker receives archived plans. Both the attachment and the final
+  // surface check need the same validated pair of gallery decks.
+  floor = sportsPinFloor(floor, walkingFloors);
   const { campusId, floorId } = pick;
   const location = {
     campusId,
@@ -87,6 +91,7 @@ export function previewDestination(source, floor, pick, walkingFloors = []) {
   if (!exact.ok) return unavailable;
   endpoint.areaId = exact.areaId;
   const area = floor.polygons.find((p) => p.id === exact.areaId);
+  const gallery = floor.sportsPassage?.id === exact.areaId;
   const identity = area && presentPlaceIdentity(area, floor);
   const hall = identity?.kind === "hall";
   if (
@@ -139,7 +144,11 @@ export function previewDestination(source, floor, pick, walkingFloors = []) {
   endpoint.physicalLevel = level;
   const where = [
     building && buildingLabel(building, "inline"),
-    Number.isFinite(level) ? physicalLabel(level) : planLabel(floor, true),
+    Number.isFinite(level)
+      ? physicalLabel(level)
+      : gallery
+        ? "со стороны спорткомплекса"
+        : planLabel(floor, true),
   ]
     .filter(Boolean)
     .join(", ");
@@ -148,15 +157,17 @@ export function previewDestination(source, floor, pick, walkingFloors = []) {
     (building && building !== "Основной"
       ? where.replace(/^корпус /u, "")
       : where);
-  endpoint.label = hall
-    ? identity.label
-    : room
-      ? "У " +
-        (isV78Lecture({ ...room, roomId: door.roomId }) ? "лектория " : "") +
-        room.label
-      : stairs
-        ? "У лестницы"
-        : "Точка в коридоре";
+  endpoint.label = gallery
+    ? "Крытый переход"
+    : hall
+      ? identity.label
+      : room
+        ? "У " +
+          (isV78Lecture({ ...room, roomId: door.roomId }) ? "лектория " : "") +
+          room.label
+        : stairs
+          ? "У лестницы"
+          : "Точка в коридоре";
   return {
     ok: true,
     endpoint,

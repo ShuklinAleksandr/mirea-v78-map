@@ -7,6 +7,7 @@ import { findRoute } from "./routing.js";
 import { entranceHint } from "./entrance-hints.js";
 import { indexedRoomNeighbors } from "./indexed-room-neighbors.js";
 import { atNeighborDoor } from "./neighbor-door-route.js";
+import { campusDirectory } from "./campus-directory.js";
 
 const roomKey = (room) =>
   typeof room === "string" ? room : room?.roomId || room?.id;
@@ -250,7 +251,7 @@ function findKnownRoute(graph, from, to, options) {
   return exact;
 }
 
-export function findNavigationRoute(graph, from, to, options = {}) {
+function routeWithLandmarks(graph, from, to, options) {
   const known = findKnownRoute(graph, from, to, options);
   if (known.ok || known.code !== "no-path") return known;
   const fromId = roomKey(from),
@@ -286,4 +287,62 @@ export function findNavigationRoute(graph, from, to, options = {}) {
     if (result) return result;
   }
   return known;
+}
+
+// Two places outside the main entrance's network can still be connected to
+// each other. Only diagnose the endpoints after trying the requested route,
+// including its existing landmarks. Never use these probes as a detour.
+const entranceAccess = new WeakMap();
+function missingAccess(graph, entrance, endpoint, side) {
+  const id = roomKey(endpoint);
+  if (!id || id === entrance || endpoint?.kind === "user-location")
+    return false;
+  const cacheable = graph.rooms[id] && !endpoint?.doorEdgeId;
+  let cache = entranceAccess.get(graph);
+  if (!cache) entranceAccess.set(graph, (cache = new Map()));
+  const key = side + ":" + id;
+  if (cacheable && cache.has(key)) return cache.get(key);
+  const probe =
+    side === "from"
+      ? routeWithLandmarks(graph, endpoint, entrance, {})
+      : routeWithLandmarks(graph, entrance, endpoint, {});
+  const missing =
+    probe.code === "no-path" || probe.code === "endpoint-unavailable";
+  if (cacheable) cache.set(key, missing);
+  return missing;
+}
+
+export function findNavigationRoute(graph, from, to, options = {}) {
+  const route = routeWithLandmarks(graph, from, to, options);
+  if (
+    route.ok ||
+    (route.code !== "no-path" && route.code !== "endpoint-unavailable") ||
+    (graph.campusId !== "s-20" && graph.campusId !== "v-86") ||
+    options.blockedEdgeIds
+  )
+    return route;
+  const entrance = campusDirectory.find(
+    (c) => c.id === graph.campusId,
+  )?.entranceId;
+  if (graph.rooms[entrance]?.kind !== "entrance") return route;
+  const unavailableEndpoints = [];
+  if (missingAccess(graph, entrance, from, "from"))
+    unavailableEndpoints.push("from");
+  if (missingAccess(graph, entrance, to, "to")) unavailableEndpoints.push("to");
+  if (!unavailableEndpoints.length) return route;
+  const origin = unavailableEndpoints[0] === "from";
+  const place = origin ? from : to;
+  const label = place?.label || graph.rooms[roomKey(place)]?.label;
+  const name = label
+    ? `«${label}»`
+    : origin
+      ? "точки старта"
+      : "места назначения";
+  const message =
+    unavailableEndpoints.length === 2
+      ? "На плане нет непрерывного пути между выбранными точками. Для обеих точек не подтверждён проход к главному входу. Уточните проходы на месте."
+      : origin
+        ? `На плане нет непрерывного пути от ${name} к главному входу. Уточните выход на месте или выберите другое начало маршрута.`
+        : `На плане нет непрерывного пути от главного входа до ${name}. Уточните проход на месте или выберите другую цель.`;
+  return { ...route, unavailableEndpoints, message };
 }

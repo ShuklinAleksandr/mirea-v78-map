@@ -8,6 +8,19 @@ import { withRouteCheckpoints } from "../src/map/route-guidance.js";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { nextRouteReadout } from "../src/ui/next-route.js";
 import { previewDestination } from "../src/data/route-destination.js";
+import { getJSON } from "../src/data/client.js";
+import {
+  withSportsPassageFloors,
+  sportsGallery,
+  SPORTS_EDGE,
+} from "../src/data/sports-passage.js";
+import {
+  clearance,
+  counterI,
+  tablesA,
+  cafeWaypoint,
+} from "../src/data/v78-hall-layout.js";
+import { segmentCrossesSurveyInterior } from "../src/data/survey-routing.js";
 import { pickLocationSurface } from "../src/map/location-view.js";
 import { passageAreas } from "../scripts/classify-passages.mjs";
 import { isDisplayPassage } from "../src/map/room-labels.js";
@@ -32,6 +45,138 @@ const selection = (floor, point) => ({
 });
 const preview = (point) =>
   previewDestination(graph, plan, selection(plan, point), floors);
+
+// The worker loads archived JSON on its own. Sending the UI's prepared floor
+// directly to previewDestination would conceal missing gallery geometry.
+async function workerForTest(t) {
+  const savedSelf = globalThis.self;
+  const messages = [];
+  globalThis.self = {
+    postMessage: (msg) => messages.push(structuredClone(msg)),
+  };
+  t.after(() => {
+    if (savedSelf === undefined) delete globalThis.self;
+    else globalThis.self = savedSelf;
+  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url) =>
+      new Response(readFileSync(new URL("../public" + url, import.meta.url))),
+  );
+  await import(
+    "../src/data/route-worker.js?test=" + encodeURIComponent(t.name)
+  );
+  async function send(data) {
+    const id = messages.length + 1;
+    await self.onmessage({ data: structuredClone({ ...data, id }) });
+    assert.equal(messages.at(-1)?.id, id);
+    return messages.at(-1).result;
+  }
+  return {
+    preview(floor, point) {
+      const { campusId, floorId, kind, roomId } = selection(floor, point);
+      assert.equal(roomId, null);
+      return send({ pick: { campusId, floorId, kind, point, roomId } });
+    },
+    route(from, to) {
+      return send({
+        from,
+        to,
+        includeGuidance: true,
+        walkingFloorIds: floors.map((f) => f.id),
+      });
+    },
+  };
+}
+
+test("the route worker accepts both gallery decks in either direction and rejects the flight", async (t) => {
+  const worker = await workerForTest(t);
+  const [lower, upper] = withSportsPassageFloors(floors);
+  const endpoints = [];
+  for (const floor of [lower, upper]) {
+    const point = floor.sportsPassage.center;
+    const { ok, endpoint } = await worker.preview(floor, point);
+    assert.ok(ok);
+    assert.equal(endpoint.areaId, floor.sportsPassage.id);
+    assert.equal(endpoint.label, "Крытый переход");
+    assert.match(
+      endpoint.caption,
+      floor === lower ? /спорткомплекса/ : /Д, 2 этаж/,
+    );
+    assert.deepEqual(endpoint.location.point, point);
+    endpoints.push(endpoint);
+    const blocked = await worker.preview(floor, sportsGallery.first);
+    assert.equal(blocked.ok, false);
+    assert.match(blocked.message, /Сдвиньте/);
+    assert.equal(
+      (await getJSON("/data/campuses/v-78/" + floor.id + ".json"))
+        .sportsPassage,
+      undefined,
+    );
+  }
+  for (const [from, to] of [endpoints, endpoints.slice().reverse()]) {
+    const result = await worker.route(from, to);
+    assert.ok(result.ok && result.hasCheckpoints);
+    assert.deepEqual(result.start.point, from.location.point);
+    assert.deepEqual(result.end.point, to.location.point);
+    assert.deepEqual(
+      result.transitions.map((e) => e.sourceEdgeId),
+      [SPORTS_EDGE],
+    );
+    assert.ok(!result.steps.some((step) => step.kind === "turn"));
+  }
+});
+
+test("the route worker checks the endpoint and the whole connector against Unifood furniture", async (t) => {
+  const worker = await workerForTest(t);
+  const origin = { campusId: "v-78", id: entrance };
+  const floor = floors[1];
+  const counter = [counterI.x, counterI.z];
+  for (const point of [counter, ...tablesA]) {
+    const blocked = await worker.preview(floor, point);
+    assert.equal(blocked.ok, false);
+    assert.match(blocked.message, /Сдвиньте/);
+  }
+  const front = await worker.preview(floor, cafeWaypoint.position);
+  assert.ok(front.ok);
+  const moved = {
+    ...front.endpoint,
+    location: { ...front.endpoint.location, point: counter },
+  };
+  for (const [from, to] of [
+    [origin, moved],
+    [moved, origin],
+  ]) {
+    const rejected = await worker.route(from, to);
+    assert.equal(rejected.code, "location-connector-unavailable");
+  }
+  const point = [-56.720315, 52.957676];
+  const behind = await worker.preview(floor, point);
+  assert.ok(behind.ok);
+  const footprint = clearance(counterI).points;
+  assert.ok(
+    segmentCrossesSurveyInterior([-57.356829, 50.390162], point, footprint),
+  );
+  for (const [from, to] of [
+    [origin, behind.endpoint],
+    [behind.endpoint, origin],
+  ]) {
+    const result = await worker.route(from, to);
+    assert.ok(result.ok);
+    assert.deepEqual(
+      (from === origin ? result.end : result.start).point,
+      point,
+    );
+    for (const { floorId, points } of result.segments) {
+      if (floorId !== floor.id) continue;
+      for (let i = 1; i < points.length; i++)
+        assert.ok(
+          !segmentCrossesSurveyInterior(points[i - 1], points[i], footprint),
+        );
+    }
+  }
+});
 
 test("Д-203 → Г-213 groups the three straight cues to А-210, preserving both stair confirmations, doors, turns and all progress anchors", () => {
   const base = route("v-78--floor-1--6fo", "v-78--floor-1--6ds");

@@ -913,7 +913,10 @@ summary:focus-visible {
 }
 .route-floor-chips button.active {
   background: var(--green);
-  color: white;
+  color: var(--on-accent);
+}
+#route-steps:not(:empty) {
+  margin-block-start: 12px;
 }
 .route-step {
   display: flex;
@@ -923,7 +926,7 @@ summary:focus-visible {
   text-align: left;
   border: 1px solid transparent;
   border-bottom-color: var(--line);
-  padding: 12px 4px;
+  padding: 12px 10px;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -940,13 +943,17 @@ summary:focus-visible {
 }
 .route-step.active {
   color: var(--green);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
   border-radius: 12px;
-  padding: 12px;
+}
+.route-step > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .route-step.active > span:first-child {
   background: var(--green);
-  color: white;
+  color: var(--on-accent);
 }
 .route-actions {
   display: flex;
@@ -964,9 +971,40 @@ summary:focus-visible {
   color: var(--green);
 }
 .route-progress {
-  padding: 12px;
   background: var(--surface);
   border-radius: 14px;
+}
+.route-demo summary {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  border-radius: 14px;
+}
+.route-demo summary::-webkit-details-marker {
+  display: none;
+}
+.route-demo summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+.route-demo[open] {
+  padding: 0 14px 12px;
+}
+.route-demo[open] summary {
+  margin: 0 -14px 4px;
+}
+.route-demo[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 .route-progress p {
   font-size: 12px;
@@ -1804,9 +1842,6 @@ dialog::backdrop {
     margin-top: 8px;
     min-height: 40px;
   }
-  .route-progress {
-    padding: 10px;
-  }
   .route-progress p {
     font-size: 12px;
   }
@@ -1883,13 +1918,18 @@ dialog::backdrop {
   display: flex;
   gap: 8px;
 }
-.guidance-controls button {
+.guidance-controls button,
+#route-next-section {
   flex: 1;
   min-height: 44px;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   font-size: 12px;
+}
+#route-next-section {
+  width: 100%;
+  overflow-wrap: anywhere;
 }
 .route-progress .guidance-disclaimer {
   margin-top: 8px;
@@ -2858,8 +2898,10 @@ dialog::backdrop {
 #route-panel[data-complete="true"] .route-origin-actions {
   display: none;
 }
-#route-show-place {
+#route-show-place,
+#route-show-other-place {
   width: 100%;
+  min-height: 44px;
   margin-top: 8px;
 }
 

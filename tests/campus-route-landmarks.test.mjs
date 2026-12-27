@@ -18,6 +18,49 @@ const chemistry = read("routing/v-86");
 const entry = "v-86--floor-3--2ni";
 const clinic = "v-86--floor-0--hz";
 
+test("missing access identifies the correct side even when the other room uses a landmark", () => {
+  const stromynka = read("routing/s-20");
+  for (const [graph, entrance, marker, expected] of [
+    [chemistry, entry, clinic, 124],
+    [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 47],
+  ]) {
+    assert.equal(findNavigationRoute(graph, entrance, marker).partial, true);
+    const isolated = Object.keys(graph.rooms).filter(
+      (id) => findNavigationRoute(graph, entrance, id).code === "no-path",
+    );
+    assert.equal(isolated.length, expected);
+    for (const id of isolated) {
+      for (const other of [entrance, marker]) {
+        const out = findNavigationRoute(graph, id, other);
+        const back = findNavigationRoute(graph, other, id);
+        assert.deepEqual(out.unavailableEndpoints, ["from"], id);
+        assert.deepEqual(back.unavailableEndpoints, ["to"], id);
+        assert.match(out.message, /Уточните выход/);
+        assert.match(back.message, /Уточните проход/);
+        assert.equal(out.segments, undefined);
+        assert.equal(back.segments, undefined);
+      }
+    }
+  }
+});
+
+test("failure diagnostics preserve paths within a detached wing and respect blocked edges", () => {
+  const graph = read("routing/s-20");
+  const a = "s-20--floor-0--103";
+  const b = "s-20--floor-0--104";
+  const c = "s-20--floor-0--108";
+  assert.equal(findNavigationRoute(graph, a, b).ok, true);
+  const both = findNavigationRoute(graph, a, c);
+  assert.deepEqual(both.unavailableEndpoints, ["from", "to"]);
+  assert.match(both.message, /обеих точек/);
+  const blocked = findNavigationRoute(chemistry, clinic, entry, {
+    blockedEdgeIds: ["v-86:edge:5787"],
+  });
+  assert.equal(blocked.code, "no-path");
+  assert.equal(blocked.unavailableEndpoints, undefined);
+  assert.equal(findNavigationRoute(chemistry, clinic, entry).ok, true);
+});
+
 for (const [campus, expected] of [
   ["v-86", 99],
   ["s-20", 112],

@@ -285,6 +285,7 @@ export function withSportsPassageFloors(floors) {
 
 // Workers receive the unmodified JSON plans. A point on a deck can start
 // a route only if both ends of this exact passage are still present.
+const pinFloors = new WeakMap();
 export function sportsPinFloor(source, walkingFloors) {
   if (
     !source ||
@@ -296,7 +297,14 @@ export function sportsPinFloor(source, walkingFloors) {
   const peer = walkingFloors.find(
     (f) => plans.includes(f.id) && f.id !== source.id,
   );
-  return peer ? withSportsPassageFloors([source, peer])[0] : source;
+  if (!peer) return source;
+  // Keep the derived plan stable for the surface guard while a pin moves.
+  // Replacing either immutable plan must trigger the paired checks again.
+  const cached = pinFloors.get(source);
+  if (cached?.peer === peer) return cached.floor;
+  const floor = withSportsPassageFloors([source, peer])[0];
+  if (floor !== source) pinFloors.set(source, { peer, floor });
+  return floor;
 }
 
 export function sportsPinDeck(floor) {
