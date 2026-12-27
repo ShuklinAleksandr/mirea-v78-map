@@ -56,14 +56,18 @@ function corridorDoors(graph) {
           label,
         });
     }
-    const [inside, outside] = graph.rooms[a.areaId] ? [a, b] : [b, a];
+    const [inside, outside] =
+      graph.rooms[a.areaId] && !graph.rooms[a.areaId].corridorAnchor
+        ? [a, b]
+        : [b, a];
     const room = graph.rooms[inside.areaId];
     if (
       room?.kind !== "room" ||
       room.floorId !== outside.floorId ||
       !room.connected ||
       !outside.areaId ||
-      graph.rooms[outside.areaId] ||
+      (graph.rooms[outside.areaId] &&
+        !graph.rooms[outside.areaId].corridorAnchor) ||
       !/^[А-ЯЁA-Z0-9][А-ЯЁA-Z0-9. /-]{0,20}$/iu.test(room.label) ||
       !/\d/u.test(room.label)
     )

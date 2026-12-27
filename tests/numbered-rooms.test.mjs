@@ -94,7 +94,11 @@ test("Numbered choices remain distinct and only describe the matched plan record
       assert.ok(text.endsWith("около " + distance + " м от " + near));
     } else assert.ok(!text.includes("около"));
   }
-  assert.equal(Object.keys(choices).length, 305);
+  // Т-316 is one classroom. The second area is its access corridor.
+  assert.equal(Object.keys(choices).length, 303);
+  assert.equal(choices["v-86--floor-5--5c0"], undefined);
+  assert.equal(choices["v-86--floor-5--5c5"], undefined);
+  assert.deepEqual(choices["v-86--floor-5--5b8"].slice(-2), ["Т-313а", 5]);
   assert.equal(numberedChoice({ kind: "room", id: "constructor" }), "");
 });
 

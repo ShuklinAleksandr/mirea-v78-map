@@ -7,6 +7,7 @@ import {
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
 import { conferenceNote, isConference } from "./conference.js";
 import { vrObservation } from "./vr-places.js";
+import { tHall, tHallListing } from "./t-corridor.js";
 import { numberedChoice } from "./numbered-rooms.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -165,6 +166,7 @@ function confirmedHallPlace(room, floor) {
  * A connection to A does not establish that the entrance hall belongs to A.
  */
 export function presentPlaceIdentity(room, floor = null) {
+  if ((room?.roomId || room?.id) === tHall) return tHallListing(room, floor);
   const wing = pairedToiletBuilding(room, floor);
   if (wing)
     return { ...room, floorId: floor?.id || room.floorId, building: wing };
@@ -418,6 +420,8 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  if (room?.id === tHall && room.corridorAnchor)
+    return "Проход между двумя рядами дверей. На исходной схеме коридор и аудитория Т-316 подписаны одинаково. Выход к лестнице на этом плане не отмечен.";
   if (isConference(room)) return conferenceNote;
   const toilet = toiletPlan(room);
   if (toilet) return toilet.description;

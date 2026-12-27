@@ -2,6 +2,7 @@ import hallAdjacency from "./hall-adjacency.json" with { type: "json" };
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
 import { getEntranceLayout } from "../map/entrance-layout.js";
 import { getStairDisplayCutouts, getStairFootprints } from "../map/stairs.js";
+import { tHall, tHallAisle } from "./t-corridor.js";
 import { getObservedFloorView } from "../map/hall-adjacency.js";
 import { getStairPartitionView } from "../map/stair-partitions.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
@@ -68,6 +69,7 @@ function prepareFloor(sourceFloor) {
     // corridor. Visibility is symmetric on this immutable floor plan.
     const visibility = new Map();
     prepared = {
+      tCorridor: floor.tHall,
       allowedAreas,
       clear(a, b, area) {
         const reversed = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
@@ -132,6 +134,10 @@ export function simplifyWalkingSegment(
       continue;
     pairs.add(e.from + "\0" + e.to);
     pairs.add(e.to + "\0" + e.from);
+  }
+  if (route.tHall && surface.tCorridor && !forbidden.has(tHall)) {
+    const aisle = tHallAisle(segment, pairs, surface.clear);
+    if (aisle) return aisle;
   }
   const costs = [0],
     previous = [0];

@@ -381,3 +381,14 @@
 | ![Ориентир пропущен](screens/tower-through-before.png) | ![Переход без смены этажа](screens/tower-through-after.png) |
 | ![Две кнопки](screens/tower-transfer-before.png) | ![Три участка](screens/tower-transfer-after.png) |
 | ![Общее сообщение](screens/tower-gap-before.png) | ![Нет выхода на плане О6](screens/tower-gap-after.png) |
+
+## Вернадского, 86. Третий этаж Т
+
+[Контуры, исходные номера и проверка маршрутов](t-corridor.md). Цвет прохода на плане теперь соответствует возможности пройти через него, кабинету Т‑316 принадлежит собственная дверь. Мебель в соседних комнатах условна.
+
+| До | После |
+| --- | --- |
+| ![Номер на двух синих контурах](screens/t3-316-before.png) | ![Общий проход и отдельный кабинет](screens/t3-316-after.png) |
+| ![Два варианта Т‑316](screens/t3-search-before.png) | ![Раздельные названия для обеих точек](screens/t3-search-after.png) |
+| ![Проход от Т‑310 к Т‑301 недоступен](screens/t3-corridor-before.png) | ![Линия вдоль середины между двумя рядами дверей](screens/t3-corridor-after.png) |
+| ![Нет пути к Т‑306 из Т‑310](screens/t3-door-before.png) | ![Доступ через Т‑305 и правая дверь](screens/t3-door-after.png) |

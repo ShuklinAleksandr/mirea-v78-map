@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { withTCorridorAccess, tSuiteDirections } from "./t-corridor.js";
 import { withMuseumAisles, museumArrival } from "./itht-museum.js";
 import {
   withKVestibule,
@@ -115,7 +116,7 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  graph = withMuseumAisles(withKVestibule(graph));
+  graph = withTCorridorAccess(withMuseumAisles(withKVestibule(graph)));
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);
@@ -744,6 +745,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       from.doorEdgeId
         ? i === 0
         : !startDoor &&
+          !from.corridorAnchor &&
           !from.cosmosCentre &&
           a.areaId === fromId &&
           b.areaId !== fromId &&
@@ -762,7 +764,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (
       to.doorEdgeId
         ? i === edges.length - 1
-        : !to.cosmosCentre &&
+        : !to.corridorAnchor &&
+          !to.cosmosCentre &&
           b.areaId === toId &&
           a.areaId !== toId &&
           !(
@@ -912,7 +915,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       );
       segments[index] = simplifyWalkingSegment(
         segment,
-        { campusId: graph.campusId, edges },
+        { campusId: graph.campusId, edges, tHall: graph.tHall },
         floor,
         { blockedAreaIds },
       );
@@ -993,6 +996,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     lectureStepDirections(graph, segment, segmentSteps);
     wingDirections(graph, segment, segmentSteps, edges);
     kInstructions(graph, segment, segmentSteps, toId);
+    tSuiteDirections(graph, segment, segmentSteps, fromId, toId);
     if (graph.campusId === "v-86")
       towerInstructions(
         graph,

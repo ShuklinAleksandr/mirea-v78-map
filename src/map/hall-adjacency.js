@@ -2,6 +2,7 @@ import polygonClipping from "polygon-clipping";
 import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
+import { withTCorridorFloor } from "../data/t-corridor.js";
 import { withMuseumFloor } from "../data/itht-museum.js";
 import { withKVestibuleFloor } from "../data/k-vestibule.js";
 import { withCosmosFloor } from "../data/cosmos.js";
@@ -19,7 +20,7 @@ const epsilon = 1e-7;
 const cached = new WeakMap();
 export function getObservedFloorView(floor) {
   if (floor?.campusId === "v-86")
-    return withMuseumFloor(withKVestibuleFloor(floor));
+    return withTCorridorFloor(withMuseumFloor(withKVestibuleFloor(floor)));
   return withCosmosFloor(
     withGalleryFloor(
       withDigitalFloor(

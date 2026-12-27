@@ -1,3 +1,4 @@
+import { tHallListing } from "../src/data/t-corridor.js";
 import { buildPlaceLandmarks } from "../src/data/place-location.js";
 // Derive a small display index from the exported plans, never from proximity
 // alone. Run with --check after rebuilding campus data.
@@ -12,7 +13,9 @@ const read = (file) =>
       "utf8",
     ),
   );
-const all = read("search-index");
+// The legacy point in front of Т-316 is neither a namesake classroom
+// nor a numbered door. Its surrounding public corridor carries the walk.
+const all = read("search-index").filter((r) => !tHallListing(r).corridorAnchor);
 const index = [];
 const alternatives = {};
 const segmentKey = (pts, i) =>

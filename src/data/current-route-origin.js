@@ -240,7 +240,13 @@ export function attachCurrentRouteEndpoint(
     endpoint.mapPin &&
     (!["circulation", "corridor", "unclassified", "hall"].includes(area.kind) ||
       area.roomId ||
-      graph.rooms[areaId] ||
+      (graph.rooms[areaId] &&
+        !(
+          floor.tHall &&
+          graph.tHall &&
+          area.corridorAnchor &&
+          graph.rooms[areaId].corridorAnchor
+        )) ||
       (endpoint.areaId && areaId !== endpoint.areaId))
   )
     return failure(

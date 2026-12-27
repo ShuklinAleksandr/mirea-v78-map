@@ -16,6 +16,7 @@ import {
   withLibraryPassageGraph,
   withLibraryPassageFloor,
 } from "../../src/data/library-passage.js";
+import { tHallListing } from "../../src/data/t-corridor.js";
 import { withG309Search } from "../../src/data/g309.js";
 import { facilityDestinations } from "../../src/data/entrance-hints.js";
 import { getStairBlockedEdges } from "../../src/data/stair-partition-routing.js";
@@ -47,9 +48,9 @@ export function load(campus) {
   const floors = withSportsPassageFloors(
     rawFloors.map(withPirogovskayaPlan).map(getObservedFloorView),
   ).map(withLibraryPassageFloor);
-  const listings = withPirogovskayaPlaces(
-    read("public/data/search-index.json"),
-  ).filter((row) => row.campusId === campus);
+  const listings = withPirogovskayaPlaces(read("public/data/search-index.json"))
+    .filter((row) => row.campusId === campus)
+    .map((p) => tHallListing(p));
   const places = withConfirmedStairSearch(
     facilityDestinations(withG309Search(listings, floors), floors),
     floors,
