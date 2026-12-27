@@ -1,3 +1,4 @@
+import { bLobby } from "./b-foyer.js";
 import { standardLandings } from "../data/standard-landings.js";
 import { toLocal } from "../data/standard-stairs.js";
 import { localFrame } from "./interior-furniture.js";
@@ -130,6 +131,13 @@ export function standardFoyers(kit, areas, floor, tile) {
       angle = -Math.atan2(frame.axisU[1], frame.axisU[0]);
     const room = localFrame(kit, ...frame.origin, angle);
     const { box } = room;
+    if (building === "Б") {
+      bLobby(kit, room, floor, tile);
+      if (!floor.stacked)
+        for (const [i, d] of doors.entries())
+          glassLeaf(kit, d.a, d.b, i ? 1 : -1, false);
+      continue;
+    }
     // The column footprint and clearance are shared with the graph.
     box(x, 0.664, z, 2 * r + 0.02, 1.328, 2 * r + 0.02, g ? mint : 0xe9dfce);
     box(x, 0.246, z, 2 * r + 0.038, 0.492, 2 * r + 0.038, g ? mint : ochre);

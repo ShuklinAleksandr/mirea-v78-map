@@ -409,6 +409,12 @@ export function standardTransition(graph, edge, before, approach) {
     approach?.kind === "door" &&
     approach.areaId === before.areaId &&
     {
+      Б: graph.landingClearance?.includes("v-78-floor2-area-103")
+        ? {
+            "9ra": "через левую светлую дверь со стороны Б-313",
+            "9re": "через правую светлую дверь со стороны Б-312",
+          }
+        : null,
       Г: {
         "9tu": "через левую зелёную дверь",
         "9te": "через правую зелёную дверь",

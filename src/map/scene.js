@@ -7,6 +7,7 @@ import {
   LARGE_HALL,
 } from "./sports-interior.js";
 import { routeStackStages, routeStageAt } from "./stack-registration.js";
+import { bLobbyPlan } from "./b-foyer.js";
 import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
 import { dClassPlan } from "./d-class.js";
@@ -3507,7 +3508,7 @@ export class AtlasScene {
       ),
     );
     if (this.plan)
-      for (const plan of [dClassPlan, g322Plan, digitalPlan]) {
+      for (const plan of [dClassPlan, g322Plan, digitalPlan, bLobbyPlan]) {
         const rows = plan(renderFloor);
         if (rows) {
           const desks = planOutline(rows);

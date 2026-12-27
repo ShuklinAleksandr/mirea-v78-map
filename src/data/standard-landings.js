@@ -9,40 +9,66 @@ import {
 import { fitWalkingSurface } from "./walk-surface.js";
 const floorId = "v-78-floor2";
 
-// The square at the edge of the crossing corridor on each evacuation
+// The pier at the edge of the crossing corridor on each evacuation
 // plan is the notice-board column in the corresponding panorama.
 // Fractions of the distance between return walls give a placement,
 // not surveyed dimensions. Use a little more room for route centrelines.
-function foyer(building, area, key, photo, scene, doors, x, z, r) {
+function foyer(
+  building,
+  area,
+  key,
+  photo,
+  scene,
+  doors,
+  x,
+  z,
+  r,
+  depth = r,
+  controls = [],
+) {
   const shaft = standardShafts.find((s) => s.building === building),
     { frame } = shaft;
   const cell = shaft.cells[2];
   const point = ([u, v]) =>
     toPlan(frame, [u / frame.size[0], v / frame.size[1]]);
-  const column = (d) => rect(x - d, z - d, x + d, z + d).map(point);
-  const fixtures = (
-    building === "Г"
-      ? [
-          [2.4, 7.23, 4.62, 7.76],
-          [-0.43, 10.05, 0.21, 13.89],
-          [6.1, 10.08, 6.8, 13.89],
-        ]
-      : [
-          [3.02, 7.68, 5.21, 8.08],
-          [0.07, 10.2, 0.36, 12.67],
-          [6.42, 10.36, 6.86, 13.21],
-        ]
-  ).map((bounds) => rect(...bounds).map(point));
+  const column = (d) =>
+    rect(x - r - d, z - depth - d, x + r + d, z + depth + d).map(point);
+  const fixtures = // Б3, mirea 004. The timetable stands along the pipes on the
+    // eastern wall. The low rail meets the mirrored pier at the corner.
+    (
+      building === "Б"
+        ? [
+            [3.39, 17.07, 6.85, 19.04],
+            [6.22, 12.58, 6.83, 17.11],
+            [-0.23, 12.94, 0.13, 18.48],
+          ]
+        : building === "Г"
+          ? [
+              [2.4, 7.23, 4.62, 7.76],
+              [-0.43, 10.05, 0.21, 13.89],
+              [6.1, 10.08, 6.8, 13.89],
+            ]
+          : [
+              [3.02, 7.68, 5.21, 8.08],
+              [0.07, 10.2, 0.36, 12.67],
+              [6.42, 10.36, 6.86, 13.21],
+            ]
+    ).map((bounds) => rect(...bounds).map(point));
   const leaves = (
-    building === "Г"
+    building === "Б"
       ? [
-          [0.13, 6.57, 0.394, 7.28],
-          [6.62, 6.57, 6.86, 7.28],
+          [0.48, 7.14, 0.73, 7.85],
+          [7.04, 7.18, 7.35, 7.91],
         ]
-      : [
-          [0.5, 7.0, 0.805, 7.72],
-          [7.38, 7.05, 7.67, 7.78],
-        ]
+      : building === "Г"
+        ? [
+            [0.13, 6.57, 0.394, 7.28],
+            [6.62, 6.57, 6.86, 7.28],
+          ]
+        : [
+            [0.5, 7.0, 0.805, 7.72],
+            [7.38, 7.05, 7.67, 7.78],
+          ]
   ).map((bounds) => rect(...bounds).map(point));
   return {
     building,
@@ -59,9 +85,11 @@ function foyer(building, area, key, photo, scene, doors, x, z, r) {
     z,
     r,
     center: point([x, z]),
-    points: column(r),
-    walls: column(r - 0.04),
-    clearance: column(r + 0.24),
+    depth,
+    controls,
+    points: column(0),
+    walls: column(-0.04),
+    clearance: column(0.24),
     fixtures,
     leaves,
   };
@@ -95,6 +123,28 @@ export const standardLandings = [
     10.72,
     0.36,
   ),
+  // Local frame is shared with the stair. See b_lobby.py. The door
+  // group at the bend is not a reliable control on corridor depth.
+  foyer(
+    "Б",
+    103,
+    "c1cef255",
+    3217,
+    4,
+    [
+      [135, [166.9051, -2.9569], [167.3729, -2.7804]],
+      [139, [172.369, -0.8955], [172.8368, -0.719]],
+    ],
+    3.73,
+    10.32,
+    0.39,
+    0.66,
+    [
+      [103, [164.3878, 1.2153], [164.6569, 0.462]],
+      [110, [171.0673, 3.1457], [171.3269, 2.389]],
+      [421, [163.632, 7.6544], [164.475, 7.9695]],
+    ],
+  ),
 ];
 function opening(floor, [n, a, b]) {
   const d = floor.doors.find((d) => d.id === floorId + "-door-" + n);
@@ -113,7 +163,7 @@ export function withStandardLandings(floor) {
     (j) =>
       cellMatches(floor, { id: j.layoutId, fitAreaId: j.cellId }) &&
       planOutlineKey(floor.polygons.find((a) => a.id === j.areaId)) === j.key &&
-      j.doors.every((d) => opening(floor, d)),
+      [...j.doors, ...j.controls].every((d) => opening(floor, d)),
   );
   if (!active.length) return floor;
   const walls = [...floor.walls];
@@ -165,14 +215,54 @@ export function withStandardLandings(floor) {
     observedLandings: active.map((l) => l.areaId),
   };
 }
+// Portal identities are shared with the corridor on one side and the
+// existing ЛК2 graph on the other. Keep these positions fixed.
+const bControls = new Map(
+  [
+    ["door:9z8", [164.14101, 7.57775]],
+    ["door:9ra", [167.05079, -2.63474]],
+    ["door:9re", [172.51462, -0.57338]],
+    ["door:9qe", [164.7578, 0.92273]],
+    ["door:9ql", [170.96062, 2.68618]],
+    ["n8", [169.98, 0.28943], [5.24, 8.94]],
+    ["n10", [167.88, 1.12943], [2.48, 10.89]],
+    ["n11", [167.88, 1.96943], [3.41, 12.43]],
+    ["n18", [167.88, 7.42943], [5.15, 16.49]],
+    ["n19", [166.76, 8.40943], [3.03, 17.31]],
+  ].map(([key, current, bend]) => [
+    "v-78:floor-2:a26:" + key,
+    { current, bend },
+  ]),
+);
+function bLandingReady(graph, cell) {
+  let count = 0;
+  for (const n of graph.nodes) {
+    const check = bControls.get(n.id);
+    if (!check) continue;
+    if (
+      n.areaId !== cell.areaId ||
+      n.floorId !== floorId ||
+      n.kind !== (check.bend ? "waypoint" : "door") ||
+      !nearPortal(n.position, check.current)
+    )
+      return false;
+    count++;
+  }
+  return count === bControls.size;
+}
 const cache = new WeakMap();
 export function withLandingAccess(graph) {
   if (!graph?.standardStairs || graph.landingClearance) return graph;
   if (cache.has(graph)) return cache.get(graph);
   const active = standardLandings.filter(
     (j) =>
+      (j.building !== "Б" || bLandingReady(graph, j)) &&
       graph.standardStairs[
-        j.building === "Г" ? "v-78:edge:20721" : "v-78:edge:20722"
+        j.building === "Г"
+          ? "v-78:edge:20721"
+          : j.building === "Б"
+            ? "v-78:edge:20723"
+            : "v-78:edge:20722"
       ],
   );
   if (!active.length) return graph;
@@ -183,6 +273,10 @@ export function withLandingAccess(graph) {
     barriers.set(hall.areaId, [hall.clearance]);
     furniture.set(hall.areaId, hall.fixtures);
     furniture.set(hall.cellId, hall.leaves);
+    if (hall.building === "Б") {
+      for (const [id, { bend }] of bControls)
+        if (bend) positions.set(id, hall.point(bend));
+    }
     if (hall.building === "В") {
       const n = graph.nodes.find((n) => n.id === "v-78:floor-2:a3i:n4");
       if (

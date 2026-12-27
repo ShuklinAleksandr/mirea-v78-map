@@ -12,10 +12,10 @@
 | sg-22 | 14 | 6 | 6 | 2 | 0 |
 | sh-23 | 68 | 28 | 21 | 4 | 0 |
 | u-7 | 68 | 30 | 14 | 12 | 0 |
-| v-78 | 324 | 117 | 90 | 20 | 71 |
+| v-78 | 324 | 117 | 90 | 20 | 72 |
 | v-86 | 180 | 44 | 37 | 14 | 74 |
 | v-86-2 | 72 | 30 | 21 | 20 | 0 |
-| Всего | 881 | 313 | 236 | 102 | 246 |
+| Всего | 881 | 313 | 236 | 102 | 247 |
 
 Один интерьер может быть снят с нескольких позиций. Подсчёт по полю roomKey исключает повторы, холлы, коридоры, тамбуры, лестницы, общие зоны и графические сетки. Секции, которые различимы по стенам, дверям или отдельной рабочей зоне, могут иметь один номер в плане. A/B включает идентификацию по месту в здании без цифровой карты. C/D не считаются подтверждёнными адресами. Для строк с двумя турами указан полный код каждой сцены.
 
@@ -178,7 +178,7 @@
 | Фасад главного входа | А | 2 | A | [mirea-001](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a75f33d6-0bc1-47d6-ac95-e2fe5cfe1a19) |  |
 | Вход и турникеты | А | 2 | A | [mirea-002](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_24afa10f-0016-4cad-958e-456db3f329a9) |  |
 | Центральный холл | А | 2 | A | [mirea-003](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_38d58419-6831-4c3b-9fda-6d2a18090cfa) [mirea-318](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_fab65658-62f5-4551-a6b6-20df371290aa) | Меню разносит по разным корпусам, прямые двери к лабораториям не видны. |
-| Холл у стендов института РТС | Б | 3 | C | [mirea-004](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_7ebcc2de-a374-4b0c-98ed-fc91cd7872db) | Номер рядом с лестницей нечёткий даже при увеличении. Нужен ракурс двери прямо. |
+| Холл у Б-313 и ЛК2 со стендами РТС, проход в А | Б | 3 | A | [mirea-004](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_7ebcc2de-a374-4b0c-98ed-fc91cd7872db) | Привязка по паре дверей, плану Б3 и лестнице. Цифры на двери ненадёжны. Неточный угол у коридора сохранён по карте. В исходной карте отсутствовали колонна и витрина. |
 | Выставка истории радио | Б | - | C | [mirea-005](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_1248442d-243d-4865-bca6-72c2a492950b) [mirea-006](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_db141516-3f7a-4fff-accb-2fc1829de33f) [mirea-007](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_48ec2e13-20dc-48ce-b349-c7f0c0e0cee8) [mirea-008](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_8e8063ab-66ab-4e62-8183-9e5749d92494) |  |
 | Лаборатория радиоволновых процессов | - | 2 | D | [mirea-009](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_9d84d998-034b-4056-97e7-2f73321989a9) [mirea-010](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_943f1c9e-90c0-4bc3-89f6-16b465f86fa7) | По нише, характерной обшивке простенка и решёткам под окнами совпадает с серией TESLA 208. Корпус и верный номер не установлены. |
 | Лаборатория радиоволновых процессов | - | 2 | D | [mirea-011](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_c751e28e-5d95-4ef5-85ff-e497dce79ee2) [mirea-012](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_aff472d7-4d4b-46dd-a3d8-208b00f41d3a) [mirea-013](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_e515952d-7d05-4048-b667-e542656ada5d) | По щитку, вентиляции над нишей, облицовке и рядам столов совпадает с серией TESLA 207. Номера в туре противоречат друг другу. |

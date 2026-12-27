@@ -260,7 +260,7 @@ test("Г3 WC from Г-213 and back uses the corridor exit and selects the right g
     );
   }
 });
-test("mirea 073 and 132 · the two notice-board columns block pins, smoothing, GPS and straight edges", () => {
+test("mirea 004, 073 and 132 · all three notice-board columns block pins, smoothing, GPS and straight edges", () => {
   const f = floors[2];
   assert.deepEqual(
     f.observedLandings,
@@ -374,12 +374,109 @@ test("The actual open leaves, plinths, boards and timber returns are clear of th
     },
     shade() {},
     sign() {},
-    dot() {},
-    sphere() {},
+    dot(x, y, z, r, color, turn = 0, d = 0.022) {
+      this.box(x, y, z, 2 * r, 2 * r, d, color, turn);
+    },
+    sphere(x, y, z, r, color) {
+      this.box(x, y, z, 2 * r, 2 * r, 2 * r, color);
+    },
+    round(x, y, z, r, h, color) {
+      this.box(x, y, z, 2 * r, h, 2 * r, color);
+    },
+    beam([x, y, z], [X, Y, Z], w, color) {
+      this.box(
+        (x + X) / 2,
+        (y + Y) / 2,
+        (z + Z) / 2,
+        Math.hypot(X - x, Z - z) + w,
+        Math.abs(Y - y) + w,
+        w,
+        color,
+        -Math.atan2(Z - z, X - x),
+      );
+    },
   };
   standardFoyers(model, areas, f, () => {});
-  assert.ok(count >= 180);
+  assert.ok(count >= 360);
   count = 0;
   standardFoyers(model, new Map(), f, () => {});
   assert.equal(count, 0);
+});
+
+test("Б3 · the model and the railing remain on the protected side. The access path and both stair choices stay available", () => {
+  const b = standardLandings.find((h) => h.scene === 4);
+  const marker = createRouteTrackingSurfaceGuard(raw[2]);
+  const fit = read("../../docs/vr-audit/b-lobby-fit");
+  assert.equal(fit.baseLayout, b.layoutId);
+  for (const p of [
+    ...fit.baseEdges,
+    ...fit.handrailPosts,
+    ...fit.mirrorFront,
+    [5.06, 18.16],
+    [6.45, 14],
+  ]) {
+    const pos = b.point(p);
+    assert.ok(!marker(pos, pos));
+    assert.equal(pickLocationSurface(floors[2], pos), null);
+  }
+  for (const p of [
+    [2.28, 17.32],
+    [2.5, 10.77],
+    [5.3, 10.49],
+    [3.77, 16.18],
+  ]) {
+    const pos = b.point(p);
+    assert.ok(marker(pos, pos));
+    assert.ok(pickLocationSurface(floors[2], pos));
+  }
+  const main = "v-78--floor-2--9yb",
+    room = "v-78--floor-2--a1m";
+  for (const r of [walk(main, room), walk(room, main)]) {
+    assert.equal(r.transitions.length, 0);
+    for (const n of ["9qe", "9z8"])
+      assert.ok(
+        r.edges.some((e) => e.sourceId === n),
+        n,
+      );
+  }
+  for (const [id, pattern, door] of [
+    [
+      "v-78--floor-1--6ce",
+      /правую светлую дверь со стороны Б-312.+Спуститесь/,
+      "9re",
+    ],
+    [
+      "v-78--floor-3--csu",
+      /левую светлую дверь со стороны Б-313.+Поднимитесь/,
+      "9ra",
+    ],
+  ]) {
+    const forward = walk(main, id),
+      reverse = walk(id, main);
+    assert.match(forward.transitions[0].label, pattern);
+    assert.ok(forward.edges.some((e) => e.sourceId === door));
+    assert.doesNotMatch(reverse.transitions[0].label, /со стороны Б-3/);
+  }
+});
+test("Б3 · recheck the door group and each intermediate node before moving it", () => {
+  const b = standardLandings.find((h) => h.building === "Б");
+  assert.equal(
+    graph.nodes.filter((n) => n.areaId === b.areaId && n.sourcePosition).length,
+    5,
+  );
+  for (const [id] of b.controls) {
+    const changed = structuredClone(raw[2]);
+    changed.doors.find((d) => d.id === raw[2].id + "-door-" + id).b[0] += 0.3;
+    assert.ok(
+      !withStandardLandings(changed).observedLandings.includes(b.areaId),
+    );
+  }
+  const changed = structuredClone(original);
+  changed.nodes.find((n) => n.id === "v-78:floor-2:a26:n19").position[1] -= 0.4;
+  const view = withCampusAccess(changed);
+  assert.ok(!view.landingClearance.includes(b.areaId));
+  assert.equal(
+    view.nodes.filter((n) => n.areaId === b.areaId && n.sourcePosition).length,
+    0,
+  );
 });

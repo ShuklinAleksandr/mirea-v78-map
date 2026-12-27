@@ -63,6 +63,26 @@ function digital(label, center, node, description, aliases = []) {
   };
 }
 const observations = {
+  "v-78--floor-2--a1m": {
+    campusId: "v-78",
+    floorId: "v-78-floor2",
+    building: "Б",
+    level: 2,
+    physicalLevel: 3,
+    label: "Б-313",
+    center: [159.6253, 1.5829],
+    nodeId: "v-78:floor-2:a2x:anchor",
+    kind: "room",
+    aliases: [],
+    typeLabel: "Аудитория",
+    description:
+      "Из перехода со стороны А дверь Б-313 слева, перед лестницей. На панораме видны лиловые стенды и макет у окна напротив них.",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 3,
+      scene: "mirea-004",
+    },
+  },
   "v-78--floor-2--a3c": digital(
     "Г-302-1",
     [8.9061, -74.5741],

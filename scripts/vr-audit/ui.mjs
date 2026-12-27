@@ -193,7 +193,56 @@ const shell = (center, eye) => ({
   center,
   eye,
 });
+const passage = (wing, x, z, u, h, v, opt = {}) => {
+  const [a, b, c, s, to] = {
+    g: [-12.269, -33.538, 0.941267, -0.337664, "a3d"],
+    v: [99.153, -36.95, 0.931804, 0.362962, "a1v"],
+    b: [168.94926, -10.58103, 0.9383863, 0.3455881, "a1m"],
+    d: [237.807, 5.92, 0.926616, 0.376008, "a5a"],
+  }[wing];
+  return {
+    campus: "v-78",
+    floor: 2,
+    center: [a + c * x - s * z, opt.y ?? 0.72, b + s * x + c * z],
+    eye: [c * u - s * v, h, s * u + c * v],
+    ...(opt.trip
+      ? { from: "v-78--floor-2--9yb", to: "v-78--floor-2--" + to }
+      : {}),
+    ...opt,
+  };
+};
+const viaList = {
+  mobile: true,
+  full: true,
+  details: true,
+  showLast: true,
+  trip: true,
+};
 const cases = {
+  "b-foyer": passage("b", 3.42, 13.4, 6, 13, 9.3),
+  "b-board": passage("b", 3.61, 11.02, -4.1, 5.9, 8.2),
+  "b-orbit": passage("b", 5.04, 17.74, -3.3, 3.8, -5.7),
+  "b-approach": passage("b", 3.36, 13.45, -4.58, 9.17, -10.24, { trip: true }),
+  "b-passage": passage("b", 3.32, 16.3, -1.7, 7, -9.6),
+  "b-transfer": passage("b", 3.58, 13, 1, 1, 1, {
+    trip: true,
+    plan: 23,
+    to: "v-78--floor-1--6ce",
+  }),
+  "ab-list": passage("b", 0, 0, 1, 1, 1, viaList),
+  "av-windows": passage("v", 2.4, 22, 10.5, 12, 4),
+  "av-threshold": passage("v", 2.4, 18.75, -1.17, 6.74, -8.93),
+  "ag-windows": passage("g", 1.5, 22, 10.5, 12, 4),
+  "ag-threshold": passage("g", 1.5, 17.96, -1.07, 6.23, -8.87),
+  "ab-windows": passage("b", 1.8, 23, 10.5, 12, 4),
+  "ad-windows": passage("d", 2.8, 24, 10.5, 12, 4),
+  "av-list": passage("v", 0, 0, 1, 1, 1, viaList),
+  "ag-ab": passage("g", 0, 0, 1, 1, 1, {
+    ...viaList,
+    from: "v-78--floor-2--a3d",
+    to: "v-78--floor-2--a1m",
+  }),
+
   "av-street": shell([92.54, 4.4, -14.72], [-15, 2.4, -5.7]),
   "av-side": shell([92.54, 4.4, -14.72], [13, 1.4, 4.88]),
   "av-high": shell([92.54, 5.23, -14.72], [18, 19.5, 6.6]),

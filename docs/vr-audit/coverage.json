@@ -11,12 +11,12 @@
       "D": 8
     },
     "scenesByConfidence": {
-      "A": 194,
+      "A": 195,
       "B": 215,
-      "C": 440,
+      "C": 439,
       "D": 32
     },
-    "withMapObject": 246
+    "withMapObject": 247
   },
   "distinctChecksums": 881,
   "byCampus": {
@@ -127,12 +127,12 @@
         "D": 3
       },
       "scenesByConfidence": {
-        "A": 45,
+        "A": 46,
         "B": 26,
-        "C": 239,
+        "C": 238,
         "D": 14
       },
-      "withMapObject": 71
+      "withMapObject": 72
     },
     "v-86": {
       "scenes": 180,

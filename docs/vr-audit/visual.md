@@ -254,3 +254,14 @@
 | --- | --- |
 | ![Вместо перехода сплошная стена](screens/av-street-before.png) | ![Просвет под переходом и здание за ним](screens/av-street-after.png) |
 | ![Лишние два яруса окон](screens/av-high-before.png) | ![Один пролёт между корпусами](screens/av-high-after.png) |
+
+## Б3 · выбор двери ЛК2 и выход из перехода
+
+По [mirea-004](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_7ebcc2de-a374-4b0c-98ed-fc91cd7872db) и плану Б3. [Точность привязки и ограничения](b-lobby.md). В третьей паре маршрут ведёт от главного входа к двери Б‑313.
+
+| До | После |
+| --- | --- |
+| ![Холл у лестницы](screens/b-board-before.png) | ![Колонна отсекает прямую через центр](screens/b-board-after.png) |
+| ![Свободный угол](screens/b-orbit-before.png) | ![Макет у зеркала и три линии ограждения](screens/b-orbit-after.png) |
+| ![Раньше путь к Б‑313](screens/b-approach-before.png) | ![Путь между зеркалом и стендом к Б‑313](screens/b-approach-after.png) |
+| ![План входа в Б3](screens/b-transfer-before.png) | ![Пилон и витрина на плане спуска к Б‑207](screens/b-transfer-after.png) |
