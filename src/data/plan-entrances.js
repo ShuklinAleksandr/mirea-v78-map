@@ -1,11 +1,12 @@
 // The data exporter checks every parent link against both room outlines, the
 // floor-plan opening and the original graph edge. Chains run inside → outside.
+const rule = (graph, id) => graph.innerApproaches?.links[id] || graph.rooms[id];
 export function entranceChain(graph, roomId) {
   const chain = [];
   let id = roomId;
-  while (graph.rooms[id]?.entranceVia && !chain.includes(id)) {
+  while (rule(graph, id)?.entranceVia && !chain.includes(id)) {
     chain.push(id);
-    id = graph.rooms[id].entranceVia;
+    id = rule(graph, id).entranceVia;
   }
   if (chain.length) chain.push(id);
   return chain;
@@ -22,10 +23,10 @@ export function planEntranceAccess(graph, fromId, toId) {
   parents.delete(fromId);
   parents.delete(toId);
   const departing = new Set(
-    from.slice(0, -1).map((id) => graph.rooms[id].entranceEdge),
+    from.slice(0, -1).map((id) => rule(graph, id).entranceEdge),
   );
   const arriving = new Set(
-    to.slice(0, -1).map((id) => graph.rooms[id].entranceEdge),
+    to.slice(0, -1).map((id) => rule(graph, id).entranceEdge),
   );
   return {
     parents,
@@ -34,8 +35,8 @@ export function planEntranceAccess(graph, fromId, toId) {
       if (a === null) return b === to.at(-1);
       if (b === null) return a === from.at(-1);
       return (
-        (departing.has(edge.id) && graph.rooms[a]?.entranceVia === b) ||
-        (arriving.has(edge.id) && graph.rooms[b]?.entranceVia === a)
+        (departing.has(edge.id) && rule(graph, a)?.entranceVia === b) ||
+        (arriving.has(edge.id) && rule(graph, b)?.entranceVia === a)
       );
     },
   };

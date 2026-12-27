@@ -1,6 +1,8 @@
 import { pointInLocationPolygon } from "../location.js";
 import { sportsSupport } from "../data/sports-complex.js";
 import { presentPlaceIdentity } from "../data/place-location.js";
+import walks from "../data/room-walks.json" with { type: "json" };
+import { planOutlineKey } from "../data/plan-guard.js";
 import { isV78Lecture } from "../data/wayfinding-labels.js";
 
 // These numbers identify facilities in the source plans. A room code alone
@@ -306,7 +308,18 @@ export function classroomFrame(shape, nearby, angle = axis(shape.points)) {
     return pointInLocationPolygon(world(u, v), shape);
   }
   const outline = points.map(([u, v]) => [u - cu, v - cv]);
-  return { x, z, angle, width, depth, world, fits, doors, outline };
+  return {
+    x,
+    z,
+    angle,
+    width,
+    depth,
+    world,
+    fits,
+    doors,
+    outline,
+    through: nearby?.through,
+  };
 }
 
 // Facing A2 from the corridor, +u is the door side and -v is on the
@@ -532,6 +545,14 @@ function schoolDesks(frame, layout, side, teaching) {
       [edge, slim + 0.46, slim, 0.2],
       [edge * 0.68, slim + 0.46, slim, 0.2],
       [-edge * 0.68, slim + 0.46, slim, 0.2],
+      // A sloping aisle to the adjoining room can clip the end desk.
+      // Keep all three banks by moving the compact grid a few cm.
+      ...(frame.through && short
+        ? [
+            [edge * 0.88, slim + 0.46, slim, 0.26],
+            [-edge * 0.88, slim + 0.46, slim, 0.26],
+          ]
+        : []),
     ]) {
       const spacing =
         rows > 1 ? Math.max(short ? step : 1.13, pitch - back / (rows - 1)) : 0;
@@ -621,7 +642,31 @@ function smallTable(frame, span, depth, seats) {
   return null;
 }
 
+// At the entrances of nested suites, clearing the first 88 cm of each
+// doorway does not keep the aisle between the doors open. Reserve 45 cm
+// on each side of the graph path, only on the reviewed room outline.
+// These are constraints on schematic furniture, never physical walls.
+export function roomAisles(p) {
+  const walk = walks[p.roomId || p.id];
+  if (!walk || planOutlineKey(p) !== walk.outline) return [];
+  const lines = [];
+  for (let i = 0; i < walk.sides.length; i += 2)
+    lines.push({
+      a: walk.points[walk.sides[i]],
+      b: walk.points[walk.sides[i + 1]],
+      clearance: 0.45,
+    });
+  return lines;
+}
 export function classroomPlan(p, shape, obstacles, kind) {
+  const paths = roomAisles(p);
+  if (paths.length)
+    obstacles = {
+      common: () => false,
+      ...obstacles,
+      lines: [...(obstacles?.lines || []), ...paths],
+      through: true,
+    };
   const axisInfo = kind === "study" ? teachingAxis(shape, obstacles) : null;
   const frame = classroomFrame(shape, obstacles, axisInfo?.angle);
   if (kind === "lecture") {

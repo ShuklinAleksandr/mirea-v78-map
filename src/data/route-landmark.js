@@ -111,6 +111,12 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     message = atStart
       ? "Начните на нижней площадке лестницы у К-8."
       : "Идите прямо по коридору. Дверь Л-036 будет справа.";
+  } else if (graph.innerApproaches?.links[id]?.door === landmark.via) {
+    directions =
+      "Внутренний проход по плану сейчас недоступен для этого маршрута. Уточните доступ на месте.";
+    message = atStart
+      ? `Начните у входа в ${via.label}. Уточните выход из «${label}» на месте.`
+      : `Вы у входа в ${via.label}. Уточните проход к «${label}» на месте.`;
   } else if (isClinicAnnex({ ...room, id }) && via.kind === "medical") {
     directions =
       "На плане отмечен общий вход в медпункт со стороны коридора. Проход между комнатами уточните у сотрудников.";

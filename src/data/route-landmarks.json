@@ -1812,11 +1812,11 @@
       "buildingEvidence": "shared-plan-wall"
     },
     "v-78--floor-1--6le": {
-      "via": "v-78--floor-1--6l8",
-      "edge": "v-78:edge:9182",
-      "opening": "v-78-floor1-door-429",
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
       "scope": "same-floor",
-      "meters": 17.3,
+      "meters": 25.8,
       "building": "Е",
       "physicalLevel": 1,
       "buildingEvidence": "catalogue"
@@ -1852,31 +1852,31 @@
       "buildingEvidence": "catalogue"
     },
     "v-78--floor-1--6ln": {
-      "via": "v-78--floor-1--6l8",
-      "edge": "v-78:edge:9182",
-      "opening": "v-78-floor1-door-429",
+      "via": "v-78--floor-1--6l4",
+      "edge": "v-78:edge:9179",
+      "opening": "v-78-floor1-door-420",
       "scope": "same-floor",
-      "meters": 10.3,
+      "meters": 18.9,
       "building": "Е",
       "physicalLevel": 1,
       "buildingEvidence": "catalogue"
     },
     "v-78--floor-1--6lq": {
-      "via": "v-78--floor-1--6l4",
-      "edge": "v-78:edge:9179",
-      "opening": "v-78-floor1-door-420",
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9184",
+      "opening": "v-78-floor1-door-413",
       "scope": "same-floor",
-      "meters": 1.1,
+      "meters": 8.7,
       "building": "Е",
       "physicalLevel": 1,
       "buildingEvidence": "catalogue"
     },
     "v-78--floor-1--6lt": {
-      "via": "v-78--floor-1--6l4",
-      "edge": "v-78:edge:9179",
-      "opening": "v-78-floor1-door-420",
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9184",
+      "opening": "v-78-floor1-door-413",
       "scope": "same-floor",
-      "meters": 5.5,
+      "meters": 11.2,
       "building": "Е",
       "physicalLevel": 1,
       "buildingEvidence": "catalogue"
@@ -1902,11 +1902,11 @@
       "buildingEvidence": "not-assigned"
     },
     "v-78--floor-1--6ly": {
-      "via": "v-78--floor-1--6l4",
-      "edge": "v-78:edge:9179",
-      "opening": "v-78-floor1-door-420",
+      "via": "v-78--floor-1--6lb",
+      "edge": "v-78:edge:9184",
+      "opening": "v-78-floor1-door-413",
       "scope": "same-floor",
-      "meters": 7.5,
+      "meters": 12.1,
       "building": "Е",
       "physicalLevel": 1,
       "buildingEvidence": "catalogue"

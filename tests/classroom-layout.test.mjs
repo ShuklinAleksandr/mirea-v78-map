@@ -430,6 +430,11 @@ test("V-78 furniture fits the real cutaway and leaves small connecting spaces, s
     [
       "v-78--floor-1--66r",
       "v-78--floor-1--67r",
+      // Keep every mapped door-to-door aisle in the 13-door А-101-1
+      // passage and the smaller vestibules В-201 and Г-215 clear.
+      "v-78--floor-1--6ak",
+      "v-78--floor-1--6de",
+      "v-78--floor-1--6es",
       // The 1.8 × 1.6 m entry section of И-125 now has a corridor door.
       "v-78--floor-1--6h6",
       "v-78--floor-2--a6r",

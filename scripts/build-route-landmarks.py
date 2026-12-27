@@ -33,7 +33,11 @@ const graph = JSON.parse(fs.readFileSync('public/data/routing/'+campus+'.json'))
 // Doors registered from a separate diagram can be disabled when the loaded
 // floor does not match it. Retain the nearest native doorway in that case.
 // The client tries the direct route first, including its validated overlays.
-const conditional = new Set(withCampusAccess(graph).observedDoorAccess || []);
+const view = withCampusAccess(graph);
+const conditional = new Set([
+  ...(view.observedDoorAccess || []),
+  ...Object.keys(view.innerApproaches?.links || {}),
+]);
 const reached = {};
 for (const id of Object.keys(graph.rooms)) {
   if (conditional.has(id)) continue;
@@ -102,6 +106,18 @@ def public_doors(campus):
 
 def vernadsky_78():
     graph, rooms, floors, reached, outlines, footprints, doors = public_doors("v-78")
+    # Behind a verified vestibule, a closed inner door leaves the actual
+    # entrance of the suite as an orientation mark. A Euclidean nearest
+    # neighbour may belong to a different suite behind a partition.
+    preferred = {}
+    for group in read("src/data/inner-approaches.json"):
+        if (group["campus"] != "v-78" or group["geometry"] !=
+                graph["source"]["geometrySha256"].get(group["floor"])):
+            continue
+        entry = group["links"][0]
+        for room_id in group["labels"]:
+            if room_id != entry["inner"]:
+                preferred[room_id] = entry["inner"], entry["edge"]
     landmarks = {}
     for room_id, room in rooms.items():
         if room_id in reached or room_id == "v-78--floor-2--9yb":
@@ -112,7 +128,9 @@ def vernadsky_78():
         level = floors[fid]["buildingLevels"].get(building)
         footprint = next((area for area in footprints[fid] if area.covers(geom.representative_point())), None)
         def rank(candidate):
-            via_id, point, *_ = candidate
+            via_id, point, edge_id, _ = candidate
+            if (via_id, edge_id) == preferred.get(room_id):
+                return (-1, 0, False, via_id)
             via = rooms[via_id]
             if building and via["building"] == building:
                 tier = 0 if fid == via["floorId"] else 1

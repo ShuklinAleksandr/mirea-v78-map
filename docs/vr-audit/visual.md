@@ -124,3 +124,15 @@
 | ![Рама на асфальте, нет ориентира](screens/e-gate-cut-before.png) | ![Поворот перед КПП № 2](screens/e-gate-cut-after.png) |
 | ![Граф вёл через КПП № 4](screens/e-gate-closed-before.png) | ![Знак ограничения в прежней точке прохода](screens/e-gate-closed-after.png) |
 | ![Старые шаги к Е‑206.1](screens/e-mobile-before.png) | ![Повороты и предупреждение на телефоне](screens/e-mobile-after.png) |
+
+## Внутренние коридоры Е и расстановка мебели
+
+Проходы по [плану Е](e.md) и [проверка зазоров](furniture.json). Одинаковая камера, направление и цель. Из-за неверного финиша прежняя линия может обрываться за пределами кадра.
+
+| До | После |
+| --- | --- |
+| ![Е‑120‑1 → Е‑111.4, остановка у соседних кабинетов](screens/e-suites-before.png) | ![До входов в обе комнаты через Е‑116 и Е‑111](screens/e-suites-after.png) |
+| ![Обход и парты](screens/e-suites-3d-before.png) | ![Маршрут между дверями](screens/e-suites-3d-after.png) |
+| ![Ориентиры на телефоне](screens/e-steps-before.png) | ![Точные двери и внутренние шаги](screens/e-steps-after.png) |
+| ![Ряд стульев у линии в Г‑317](screens/g-316-aisle-before.png) | ![Свободный проход к Г‑316](screens/g-316-aisle-after.png) |
+| ![Столы в проходе с 13 дверями](screens/a101-aisle-before.png) | ![Путь между дверями А‑101‑1 свободен](screens/a101-aisle-after.png) |

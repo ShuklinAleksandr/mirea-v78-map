@@ -3,6 +3,7 @@ import {
   labelLandmark,
   landmarkEndpoint,
 } from "./route-landmark.js";
+import { withInnerApproaches } from "./inner-approaches.js";
 import { withObservedAccess } from "./observed-doors.js";
 import { findRoute } from "./routing.js";
 import { entranceHint } from "./entrance-hints.js";
@@ -133,7 +134,8 @@ function findDestinationNavigationRoute(graph, from, to, options) {
   const targetId = roomKey(to);
   // A blocked inner door does not authorize entering an adjacent office.
   // Leave the native public landmark as the only fallback for this suite.
-  if (entranceHint({ id: targetId })) return exact;
+  if (entranceHint({ id: targetId }) || graph.innerApproaches?.links[targetId])
+    return exact;
   const target = graph.rooms[targetId];
   const floor = options.floors?.find((item) => item.id === target?.floorId);
   for (const candidate of indexedRoomNeighbors(graph, targetId, floor)) {
@@ -194,6 +196,7 @@ function findKnownRoute(graph, from, to, options) {
   )
     return exact;
   const originId = roomKey(from);
+  if (graph.innerApproaches?.links[originId]) return exact;
   const origin = graph.rooms[originId];
   const floor = options.floors?.find((item) => item.id === origin?.floorId);
   const hint = entranceHint({ id: originId });
@@ -344,7 +347,7 @@ function missingAccess(graph, entrance, endpoint, side) {
 }
 
 export function findNavigationRoute(graph, from, to, options = {}) {
-  graph = withObservedAccess(graph);
+  graph = withInnerApproaches(withObservedAccess(graph));
   const route = routeWithLandmarks(graph, from, to, options);
   if (
     route.ok ||

@@ -42,6 +42,10 @@ import {
 import { getJSON } from "./client.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
+import {
+  withInnerApproaches,
+  innerApproachDirections,
+} from "./inner-approaches.js";
 import { entranceChain, planEntranceAccess } from "./plan-entrances.js";
 import { simplifyWalkingSegment } from "./route-simplification.js";
 import {
@@ -91,6 +95,7 @@ export function withCampusAccess(graph) {
   graph = withEntranceSteps(graph);
   graph = withIMainAccess(graph);
   graph = withEPath(graph);
+  graph = withInnerApproaches(graph);
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
 
@@ -116,7 +121,8 @@ function prepare(graph) {
   const indices = new Map(graph.nodes.map((node, index) => [node.id, index]));
   const adjacency = Array.from({ length: count }, () => []);
   const restrictedArea = graph.nodes.map(({ areaId }) =>
-    graph.rooms[areaId] && !publicRoomKinds.has(graph.rooms[areaId].kind)
+    graph.innerApproaches?.links[areaId] ||
+    (graph.rooms[areaId] && !publicRoomKinds.has(graph.rooms[areaId].kind))
       ? areaId
       : null,
   );
@@ -919,6 +925,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     }
     iUnderpassCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
+    innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
     steps.push(
       ...withEPathDirections(
         graph,

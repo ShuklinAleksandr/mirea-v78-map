@@ -1,0 +1,159 @@
+"""Compile reviewed entrance sequences through unlabelled interior vestibules.
+
+The listed thresholds were checked on the actual plan. Recheck each entire
+opening, both areas and the eligible source crossing. No connectivity search
+by number, automatic selection of a parent or new room in the catalogue.
+"""
+
+import argparse
+import json
+import subprocess
+
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
+from source import ROOT, read
+
+# First row: public side of the outer door. Subsequent rows are ordered
+# from outside to inside and scoped to the current endpoint. Columns:
+# parent (area number if unlabelled), child, source edge, source SVG opening.
+ENTRIES = {
+    ("v-78", 1): [
+        [
+            (596, "6lb", 9184, 413),  # Е-111
+            ("6lb", "6li", 9183, 409),  # cloakroom
+            ("6lb", 562, 9170, 417),
+            (562, "6lq", 9172, 414),
+            (562, "6lt", 9173, 66),
+            (562, 588, 9171, 59),
+            (588, "6lu", 9194, 411),
+            (588, "6ly", 9195, 407),
+        ],
+        [
+            (596, "6l4", 9179, 420),  # Е-116
+            ("6l4", 584, 9177, 421),
+            (584, "6kt", 9166, 64),
+            (584, "6ky", 9169, 430),
+            (584, "6m4", 9193, 422),
+            (584, "6le", 9190, 415),
+            (584, "6ln", 9192, 60),
+        ],
+    ]
+}
+
+
+def span(d):
+    return LineString([d["a"], d["b"]])
+
+
+def compile_sets():
+    groups = []
+    for (campus, level), records in ENTRIES.items():
+        floor_id = f"{campus}-floor{level}"
+        floor = read(ROOT / f"public/data/campuses/{campus}/{floor_id}.json")
+        graph = read(ROOT / f"public/data/routing/{campus}.json")
+        assert graph["units"] == floor["units"] == "meters"
+        nodes = {n["id"]: n for n in graph["nodes"] if n["floorId"] == floor_id}
+        edges = {e["id"]: e for e in graph["edges"]}
+        areas = {a["id"]: a for a in floor["polygons"]}
+        doors = {d["id"]: d for d in floor["doors"]}
+        walls = unary_union([span(w) for w in floor["walls"]])
+        rooms = graph["rooms"]
+
+        def key(value):
+            if isinstance(value, str):
+                return f"{campus}--floor-{level}--{value}"
+            return f"{floor_id}-area-{value}"
+
+        for rows in records:
+            group = dict(
+                campus=campus,
+                floor=floor_id,
+                geometry=graph["source"]["geometrySha256"][floor_id],
+                labels={},
+                links=[],
+            )
+            visited = {key(rows[0][0])}
+            for parent, child, num, opening in rows:
+                a, b = key(parent), key(child)
+                assert a in visited and b not in visited
+                visited.add(b)
+                if isinstance(child, str):
+                    room = rooms[b]
+                    assert room["floorId"] == floor_id and "entranceVia" not in room
+                    group["labels"][b] = room["label"]
+                else:
+                    assert b not in rooms and areas[b]["kind"] == "unclassified"
+                    # No other exits leave an anonymous branch. In particular
+                    # its through movement is never a campus circulation route.
+                    exits = {
+                        e["id"]
+                        for e in edges.values()
+                        if e["eligible"]
+                        and e["from"] in nodes
+                        and e["to"] in nodes
+                        and (nodes[e["from"]]["areaId"] == b)
+                        != (nodes[e["to"]]["areaId"] == b)
+                    }
+                    assert exits == {
+                        f"{campus}:edge:{q[2]}" for q in rows if child in q[:2]
+                    }
+                edge = edges[f"{campus}:edge:{num}"]
+                assert (
+                    edge["eligible"]
+                    and edge["bidirectional"]
+                    and edge["kind"] == "door"
+                )
+                by_area = {
+                    nodes[edge[t]]["areaId"]: nodes[edge[t]] for t in ("from", "to")
+                }
+                p, q = by_area[a], by_area[b]
+                line = LineString([p["position"], q["position"]])
+                aperture = span(doors[f"{floor_id}-door-{opening}"])
+                assert line.crosses(aperture) and line.disjoint(walls)
+                assert sum(line.intersects(span(d)) for d in doors.values()) == 1
+                polys = []
+                for k, n in [(a, p), (b, q)]:
+                    assert n["kind"] == "door"
+                    poly = Polygon(areas[k]["points"], areas[k]["holes"])
+                    assert poly.contains(Point(n["position"]))
+                    assert poly.boundary.buffer(0.0005).covers(aperture)
+                    polys.append(poly)
+                assert unary_union(polys).buffer(0.0005).covers(line)
+                group["links"].append(
+                    dict(
+                        outer=a,
+                        inner=b,
+                        edge=edge["id"],
+                        opening=opening,
+                        nodes=[p["id"], q["id"]],
+                        points=[p["position"], q["position"]],
+                    )
+                )
+            groups.append(group)
+    return groups
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    path = ROOT / "src/data/inner-approaches.json"
+    data = compile_sets()
+    if parser.parse_args().check:
+        assert data == read(path)
+    else:
+        path.write_bytes(
+            subprocess.check_output(
+                [ROOT / "node_modules/.bin/prettier", "--parser", "json"],
+                cwd=ROOT,
+                input=json.dumps(data, ensure_ascii=False).encode(),
+            )
+        )
+    print(
+        len(data),
+        "entrances,",
+        sum(len(g["links"]) for g in data),
+        "registered thresholds,",
+        sum(len(g["labels"]) - 1 for g in data),
+        "additional endpoints",
+    )

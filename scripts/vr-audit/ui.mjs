@@ -120,6 +120,27 @@ const cases = {
     eye: [-8, 24.9, 24],
   }),
   "e-gate-closed": eAccess({ center: [-295, 0, 20], plan: 24 }),
+  "e-suites": aStair(1, [-216.2, 0.35, 15.1], "16ln", "16lt", { plan: 45 }),
+  "e-suites-3d": aStair(1, [-210.5, 0.4, 14.4], "16ln", "16lt", {
+    eye: [14.5, 35, 26],
+  }),
+  "e-111": aStair(1, [-200.9, 0.45, 18.3], "16li", "16ly", {
+    eye: [5.55, 14.8, 11.38],
+  }),
+  "e-118": aStair(1, [-224.2, 0.56, 10.03], "16le", "16ly", {
+    eye: [-2.6, 20.1, -19.2],
+  }),
+  "e-steps": aStair(1, [-216, 0.1, 15], "16ln", "16lt", {
+    full: true,
+    mobile: true,
+    details: true,
+  }),
+  "g-316-aisle": aStair(2, [-34.968, 0.541, -39.49], "29yb", "2a47", {
+    eye: [3.8, 9.4, 6],
+  }),
+  "a101-aisle": aStair(1, [212, 0.62, 35.6], "165y", "16aw", {
+    eye: [-8.5, 26, 17.4],
+  }),
   "e-outdoor": eAccess(),
   "e-bend": eAccess({
     center: [-123, 0.3, 69],
