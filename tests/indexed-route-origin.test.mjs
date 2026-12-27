@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { findRoute } from "../src/data/routing.js";
+import { findRoute, withCampusAccess } from "../src/data/routing.js";
 import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { indexedRoomNeighbors } from "../src/data/indexed-room-neighbors.js";
@@ -115,7 +115,7 @@ test("on an unregistered sheet all Г424 indexed siblings still share the real p
 
 test("real unavailable letter indices use only existing shared-wall neighbouring doors", () => {
   const main = "v-78--floor-2--9yb";
-  for (const label of ["Г-322-б", "Г-322-г", "И-204-в"]) {
+  for (const label of ["И-204-в"]) {
     const target = id(label);
     assert.ok(target, label);
     assert.equal(findRoute(graph, main, target).ok, false);
@@ -127,6 +127,41 @@ test("real unavailable letter indices use only existing shared-wall neighbouring
       assert.equal(route.ok, true, `${from} → ${to}`);
       assert.equal((route.firstLeg || route.lastLeg).geometryAvailable, false);
       doorway(from === main ? route.nodes.at(-1) : route.nodes[0]);
+    }
+  }
+  assert.equal(fingerprint(graph), graphBefore);
+  assert.equal(fingerprint(floors), floorsBefore);
+});
+
+test("numbered and interior sections at Г-322 now end at registered doors in both directions", () => {
+  const main = "v-78--floor-2--9yb",
+    applied = withCampusAccess(graph);
+  for (const label of ["Г-322-б", "Г-322-г"]) {
+    const target = id(label);
+    const doorway = applied.edges.find(
+      (e) => e.id === "edge:observed-door:" + target,
+    );
+    assert.equal(doorway.kind, "door");
+    for (const [from, to] of [
+      [main, target],
+      [target, main],
+    ]) {
+      const path = findRoute(graph, from, to, options);
+      assert.equal(path.ok, true);
+      const route = findNavigationRoute(graph, from, to, options);
+      assert.equal(route.ok, true);
+      assert.equal(route.partial, undefined);
+      const end = from === main ? route.nodes.at(-1) : route.nodes[0];
+      assert.equal(end.kind, "door");
+      assert.deepEqual(
+        end.sourceNodeIds.toSorted(),
+        [doorway.from, doorway.to].toSorted(),
+      );
+      assert.equal(
+        findRoute(graph, from, to, { ...options, blockedEdgeIds: [doorway.id] })
+          .ok,
+        false,
+      );
     }
   }
   assert.equal(fingerprint(graph), graphBefore);

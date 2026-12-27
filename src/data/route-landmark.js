@@ -1,6 +1,7 @@
 import reference from "./route-landmarks.json" with { type: "json" };
 
 import campusPlans from "./campus-route-landmarks.json" with { type: "json" };
+import { g322Landmark } from "./g322-routing.js";
 import { v86Observation } from "./vernadsky86-places.js";
 import { lockerPosition } from "./sports-complex.js";
 import { isClinicAnnex } from "./entrance-hints.js";
@@ -43,6 +44,7 @@ export function routeLandmark(graph, id) {
   const plan =
     graph.campusId === "v-78" ? reference : campusPlans[graph.campusId];
   if (!room || !plan || graph.source?.sha256 !== plan.sourceSha256) return null;
+  if (graph.g322 && room.g322) return g322Landmark(room);
   if (plan === reference) return plan.rooms[id] || null;
   const hash = plan.geometrySha256[room.floorId];
   if (!hash || hash !== graph.source.geometrySha256?.[room.floorId])

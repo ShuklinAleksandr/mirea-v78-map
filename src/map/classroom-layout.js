@@ -22,6 +22,7 @@ export function classroomKind(p, floor) {
     p?.kind !== "room" ||
     p.sharedEntranceHall ||
     p.dClass ||
+    p.g322 ||
     !p.points?.length ||
     sportsSupport(p) ||
     reserved.has(p.roomId || p.id) ||

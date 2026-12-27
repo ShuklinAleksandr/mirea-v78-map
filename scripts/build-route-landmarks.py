@@ -34,8 +34,12 @@ const graph = JSON.parse(fs.readFileSync('public/data/routing/'+campus+'.json'))
 // floor does not match it. Retain the nearest native doorway in that case.
 // The client tries the direct route first, including its validated overlays.
 const view = withCampusAccess(graph);
+// Include fitted suites (such as Г-322) with the same door provenance.
+// A legacy sheet without the fit still needs the old source-door fallback.
 const conditional = new Set([
   ...(view.observedDoorAccess || []),
+  ...view.edges.filter(e=>e.kind==='door' && e.sourceId?.startsWith('observed-door:'))
+    .map(e=>e.sourceId.slice('observed-door:'.length)),
   ...Object.keys(view.innerApproaches?.links || {}),
 ]);
 const reached = {};

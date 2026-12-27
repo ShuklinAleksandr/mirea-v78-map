@@ -146,7 +146,83 @@ const atom = (eye, options = {}) => ({
   ...options,
 });
 const dClass = { from: "v-78--floor-2--a59", to: "v-78--floor-2--a5r" };
+const radiology = (u, v, du, dy, dv, to, opt = {}) => {
+  const X = 0.94373937,
+    Z = -0.33069019;
+  const [x, z] = [u * X - v * Z - 34.139, u * Z + v * X - 55.1926];
+  return {
+    campus: "v-78",
+    floor: 2,
+    center: [x, 0.68, z],
+    eye: [du * X - dv * Z, dy, du * Z + dv * X],
+    ...(to ? { from: "v-78--floor-2--9yb", to: "v-78--floor-2--" + to } : {}),
+    ...opt,
+  };
+};
 const cases = {
+  "g322-door": radiology(1.37, 1.65, 7.88, 3.8, 0.51, null, {
+    center: [-32.37, 1.32, -54.14],
+  }),
+  "g322-poster": radiology(3.49, -0.23, -1.23, 2.81, 7.26, null, {
+    center: [-30.86, 1.276, -56.52],
+  }),
+  "g322-search": radiology(13, -2, 3, 10, 7, null, {
+    mobile: true,
+    full: true,
+    query: "дозиметрия",
+  }),
+  "g322-card": {
+    campus: "v-78",
+    floor: 2,
+    room: "v-78--floor-2--a4d",
+    full: true,
+    mobile: true,
+    expandPlace: true,
+  },
+  "g322-directions": radiology(13, -2, 3, 10, 7, "a4d", {
+    mobile: true,
+    full: true,
+    details: true,
+    showLast: true,
+  }),
+  "g322-inner": radiology(13, -2, 3, 10, 7, "a4d", {
+    mobile: true,
+    full: true,
+    details: true,
+    focusCue: "вдоль вытяжных",
+  }),
+  "g322-areas": radiology(12.5, -2.1, 2.4, 29, 18),
+  "g322-side": radiology(12.5, -2.1, -3, 26, -18),
+  "g322-left": radiology(3.1, -2.72, -1.72, 10.48, 8.48),
+  "g322-right": radiology(13, -3.36, 2, 11, 7.96),
+  "g322-end": radiology(20.74, -2.34, 2, 11.23, 9.1),
+  "g322-corridor": radiology(8.61, 1.95, -12, 8, 2, "a50"),
+  "g322-front": radiology(10.03, 1.52, 9.3, 6.51, 3.8, "a4x"),
+  "g322-a": radiology(4.05, 1.13, 3, 13, 9.3, "a46"),
+  "g322-b": radiology(8.1, -0.67, 4, 9, 13, "a4x", { plan: 24 }),
+  "g322-v": radiology(8.56, -0.63, 3, 15, 2, "a50", { plan: 26 }),
+  "g322-g": radiology(12.5, -2.83, 6, 9, 7, "a4d", { plan: 34 }),
+  "g322-b1": radiology(10, -2.13, 6, 12, 8, "a4a", { plan: 26 }),
+  "g322-a1": radiology(4.22, -1.17, 6, 13, 8, "a3f", { plan: 20 }),
+  "g322-info": radiology(13, -2, 3, 10, 7, "a4d", {
+    mobile: true,
+    full: true,
+    details: true,
+  }),
+  "g322-list": radiology(13, -2, 3, 10, 7, null, {
+    mobile: true,
+    full: true,
+    query: "Г-322",
+  }),
+  "g322-step": radiology(12.57, -1, 3, 13, 7, "a4a", {
+    mobile: true,
+    full: true,
+    details: true,
+  }),
+  "g322-trip": radiology(13, -1, 2, 9, 5, "a4a", {
+    plan: 26,
+    from: "v-78--floor-2--a4d",
+  }),
   "d313-front": atom([-6.5, 12, 10.36]),
   "d313-glass": atom([3.18, 5.55, 7.86], { center: [218.62, 0.76, 15.46] }),
   "d313-stage": atom([-10.41, 6.83, -2.14], { center: [223.11, 0.75, 17.4] }),
@@ -823,6 +899,19 @@ async function render(browser, name, c) {
       await page.locator("#route-dock-next").click();
       await page.locator("#route-dock-details").click();
       await page.locator("#route-steps").waitFor({ state: "visible" });
+      if (c.showLast)
+        await page
+          .locator("#route-steps button")
+          .last()
+          .scrollIntoViewIfNeeded();
+      if (c.focusCue) {
+        await page
+          .locator("#route-steps button")
+          .filter({ hasText: c.focusCue })
+          .first()
+          .click({ timeout: 5000 });
+        await page.waitForTimeout(800);
+      }
     }
     await page.evaluate(async () => {
       await document.fonts.ready;

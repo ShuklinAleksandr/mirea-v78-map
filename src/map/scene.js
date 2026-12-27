@@ -7,6 +7,7 @@ import {
   LARGE_HALL,
 } from "./sports-interior.js";
 import { routeStackStages, routeStageAt } from "./stack-registration.js";
+import { g322Plan } from "./g322.js";
 import { dClassPlan } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
 import { aStairPanels } from "./a-stairs.js";
@@ -3504,14 +3505,15 @@ export class AtlasScene {
         renderFloor.id,
       ),
     );
-    if (this.plan && renderFloor.dClass) {
-      const rows = dClassPlan(renderFloor);
-      if (rows) {
-        const desks = planOutline(rows);
-        desks.material.color.setHex(0x9caec2);
-        this.model.add(desks);
+    if (this.plan)
+      for (const plan of [dClassPlan, g322Plan]) {
+        const rows = plan(renderFloor);
+        if (rows) {
+          const desks = planOutline(rows);
+          desks.material.color.setHex(0x9caec2);
+          this.model.add(desks);
+        }
       }
-    }
     const stairWindow = rightStairWindow(renderFloor, drawn.walls);
     this.addWalls(
       walkway
@@ -3794,11 +3796,16 @@ export class AtlasScene {
       : doors.filter(
           (d) =>
             isFramedDoor(d) &&
+            !d.gFrame &&
             d.a &&
             d.b &&
             Math.hypot(d.a[0] - d.b[0], d.a[1] - d.b[1]) >= 0.55,
         );
-    framed.push(...closed.filter((w) => !w.dClassGlass || this.stackDisplay));
+    framed.push(
+      ...closed.filter(
+        (w) => !(w.dClassGlass || w.gSolid) || this.stackDisplay,
+      ),
+    );
     const mesh = new THREE.InstancedMesh(
       cutawayBox(),
       new THREE.MeshStandardMaterial({
@@ -3813,9 +3820,10 @@ export class AtlasScene {
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
       if (wall.source === "cyber-vestibule-glass") return 0.075;
-      if (!this.stackDisplay && wall.dClassSolid) return 2.118;
-      if (!this.stackDisplay && wall.dClassGlass) return 0.075;
-      if (!this.stackDisplay && wall.dClassWindow) return 0.716;
+      if (!this.stackDisplay && (wall.dClassSolid || wall.gSolid)) return 2.118;
+      if (!this.stackDisplay && (wall.dClassGlass || wall.gGlass)) return 0.075;
+      if (!this.stackDisplay && (wall.dClassWindow || wall.gWindow))
+        return 0.716;
       if (wall.iScreen) return 0.19;
       if (wall === stairWindow) return 0.225;
       if (this.floor?.id === "v-78-floor4" && isIitWindow(wall)) return 0.724;

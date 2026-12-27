@@ -58,6 +58,7 @@ import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
 import { withDClassAccess } from "./d-class.js";
+import { withG322Access, g322Options, g322Directions } from "./g322-routing.js";
 import { withG309Access } from "./g309.js";
 import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
 import { hallWalkingNodes, withHallClearance } from "./v78-hall-clearance.js";
@@ -100,6 +101,7 @@ export function withCampusAccess(graph) {
   graph = withEPath(graph);
   graph = withInnerApproaches(graph);
   graph = withDClassAccess(graph);
+  graph = withG322Access(graph);
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
 
@@ -480,7 +482,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
-  options = observedDoorOptions(graph, options);
+  options = g322Options(graph, observedDoorOptions(graph, options));
   if (publicStop(fromRoom) || publicStop(toRoom))
     graph = withPublicStops(graph, options.blockedEdgeIds);
   for (const [key, endpoint] of [
@@ -932,6 +934,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     eStairCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
     innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
+    g322Directions(graph, segment, segmentSteps);
     steps.push(
       ...withEPathDirections(
         graph,

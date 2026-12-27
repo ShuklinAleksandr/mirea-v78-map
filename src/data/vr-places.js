@@ -1,7 +1,88 @@
 // Confirmed at the scale of an existing destination, not of individual
 // studio doors. Only the small set of display attributes ships in the app.
 // Survey log and the original tour URLs live in docs/vr-audit.
+function gLab(
+  label,
+  node,
+  center,
+  scene,
+  typeLabel,
+  description,
+  front = false,
+) {
+  const name = "медицинской радиологии и дозиметрии";
+  const aliases = front
+    ? [
+        "НОЦ " + name,
+        "Научно-образовательный центр " + name,
+        "Медицинская радиология",
+        "Дозиметрия",
+      ]
+    : [];
+  return {
+    campusId: "v-78",
+    floorId: "v-78-floor2",
+    building: "Г",
+    level: 2,
+    physicalLevel: 3,
+    label: "Г-322-" + label,
+    kind: "room",
+    nodeId: "v-78:floor-2:" + node + ":anchor",
+    center,
+    typeLabel,
+    aliases,
+    description,
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 3,
+      scene: "mirea-" + scene,
+    },
+  };
+}
 const observations = {
+  "v-78--floor-2--a46": gLab(
+    "а",
+    "a5h",
+    [-31.2105, -59.6296],
+    141,
+    "Компьютерный класс",
+    "Через тёмную дверь войдите в блок Г-322. Первая стеклянная дверь слева ведёт в класс с оранжевыми стульями и большим экраном.",
+    true,
+  ),
+  "v-78--floor-2--a4x": gLab(
+    "б",
+    "a68",
+    [-23.3847, -62.7676],
+    149,
+    "Учебная лаборатория",
+    "Идите вдоль окон с голубыми жалюзи. Вторая стеклянная дверь слева, рядом с изображением сердца. Справа от столов стоят голубые кушетки.",
+    true,
+  ),
+  "v-78--floor-2--a50": gLab(
+    "в",
+    "a6b",
+    [-14.5281, -62.6701],
+    144,
+    "Учебная лаборатория",
+    "Стеклянная дверь прямо в конце коридора Г-322. За ней два ряда парных белых столов, слева вытяжные шкафы.",
+    true,
+  ),
+  "v-78--floor-2--a4a": gLab(
+    "б1",
+    "a5l",
+    [-23.527, -67.8276],
+    150,
+    "Внутренняя секция",
+    "Через Г-322-б пройдите между столами и кушетками к раздвижной перегородке. За стеклом видна беговая дорожка. Номер секции указан на плане. Уточните доступ у сотрудников.",
+  ),
+  "v-78--floor-2--a4d": gLab(
+    "г",
+    "a5o",
+    [-14.25, -71.0836],
+    146,
+    "Внутренняя секция",
+    "В Г-322-в идите вдоль вытяжных шкафов до дальней стеклянной перегородки. За ней столы у окон. Номер секции указан на плане. Уточните доступ у сотрудников.",
+  ),
   "v-78--floor-2--a5r": {
     campusId: "v-78",
     floorId: "v-78-floor2",

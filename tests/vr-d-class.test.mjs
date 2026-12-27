@@ -224,7 +224,7 @@ test("Д-313 · the 24 photographed screens and the separate instructor station 
   const fit = read("docs/vr-audit/d313-fit.json"),
     boxes = [],
     model = createCampusInterior(floor);
-  assert.deepEqual(model.userData.observedRoomIds, [lab313]);
+  assert.ok(model.userData.observedRoomIds.includes(lab313));
   assert.ok(!model.userData.roomIds.includes(office));
   const kit = {
     box(...args) {

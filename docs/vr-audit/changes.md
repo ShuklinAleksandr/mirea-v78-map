@@ -715,3 +715,45 @@
 **Проверка.** 312 точек с шагом 0,5 м до Д‑311, проверка 2D и 3D в Chromium. Осталось 208 свободных точек и 104 отклонённых старта на оборудовании.
 
 **Границы проверки.** Без потолка и фото в приложении. Иконки на экранах и декоративные детали условны. Дата последней перестановки неизвестна.
+
+## G-322-ENTRY · v-78 · Г · 3 · A
+
+`v-78-floor2-area-213` · `v-78-floor2-area-243` · `v-78-floor2-door-223` · `v-78-floor2-door-216` · `v-78:edge:15552` · `v-78--floor-2--a46` · `v-78--floor-2--a4x` · `v-78--floor-2--a50`
+
+**До.** Не было дверей А и Б. Коридор разделяла поперечная стена с узкой дверью 239. Порог В находился ближе к середине корпуса, чем видимый в конце коридора проём.
+
+**Изменение.** Добавлены две двери. Уточнены положения 223 и 216, сохранены их ключи. Оставлен уступ вдоль стекла. Соединение 15552 стало участком коридора. Пересобраны восемь внутренних контуров внутри общего периметра.
+
+**Основания.** Тёмная дверь с табло, белые переплёты с метками 322А, 322Б, 322В, общие простенки между окнами и встречные виды. [Контроль положения](g322.md). [mirea-140](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_be559ad1-232a-4967-bc52-2c2de1d725ff) [mirea-141](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_1bd44b34-933c-4dd7-8d0b-f8400451dd11) [mirea-142](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_96ad2dd2-adc3-453d-8c96-070c96c866b7) [mirea-143](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_76d31bfc-727f-4cae-ad66-f46b097dda06) [mirea-144](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_16d2c55e-38c0-40e4-b9c6-9f480e2e2e84) [mirea-145](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a06453b2-a841-4c53-8da9-d9c46ff8fec6) [mirea-149](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_4776b963-a487-47c7-b595-05c037ba16b8)
+
+**Проверка.** Сохранение площади, общий порог в обоих контурах у всех шести дверей. Входы и обратные пути, раздельные блокировки, контрольные оси из десяти позиций.
+
+**Границы проверки.** Факт связи A. Координаты перегородок и откосов B. Не переносим порог за старый внешний контур.
+
+## G-322-INNER · v-78 · Г · 3 · B
+
+`v-78--floor-2--a4a` · `v-78--floor-2--a4d` · `v-78--floor-2--a3f`
+
+**До.** До Б1 и Г маршрут заканчивался у другой двери. На плане перегородки не имели входов.
+
+**Изменение.** Внутренние проёмы Б → Б1, В → Г используются только для конечных точек. Поворот после входа в В и выход к окнам показаны отдельными шагами. У белой двери А нет маршрута в А1.
+
+**Основания.** Рельсы раздвижных секций, встречный вид через зазор, совпадение приборных столов и простенков. Каждой видимой задней комнате соответствует единственный контур на плане. [mirea-144](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_16d2c55e-38c0-40e4-b9c6-9f480e2e2e84) [mirea-145](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a06453b2-a841-4c53-8da9-d9c46ff8fec6) [mirea-146](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a87d0993-e5e8-4279-be7e-b835377a34cd) [mirea-147](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_0e3633e6-83d7-449a-948d-534ef56fec3c) [mirea-148](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_7b9d7df4-6e7d-4c85-b818-f3998e439c9a) [mirea-149](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_4776b963-a487-47c7-b595-05c037ba16b8) [mirea-150](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_93d40310-9b58-416f-9546-169f189794c0) [mirea-151](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_d37f1be6-9c4b-43cc-9698-ed8586922caa) [mirea-141](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_1bd44b34-933c-4dd7-8d0b-f8400451dd11)
+
+**Проверка.** 30 упорядоченных пар. При блокировке внутреннего проёма подсказка останавливается у входа в свой класс. На пути родитель → секция показан весь проход. [Виды в приложении](visual.md).
+
+**Границы проверки.** Б1 и Г подписаны в плане. В кадре табличек за раздвижным стеклом нет. Для А1 неизвестны назначение двери и режим доступа.
+
+## G-322-LAYOUT · v-78 · Г · 3 · B
+
+`v-78--floor-2--a46` · `v-78--floor-2--a4x` · `v-78--floor-2--a50` · `v-78--floor-2--a4a` · `v-78--floor-2--a4d`
+
+**До.** Одинаковая типовая мебель, путь по исходному графу не учитывал ряды и приборы.
+
+**Изменение.** Добавлены пять интерьеров, два участка общего прохода, остекление, ориентиры на дверях и поиск по названию центра. 46 групп предметов имеют общие ограничения в плане и в объёмном виде. Снято с использования 47 старых рёбер, добавлены 179 свободных отрезков.
+
+**Основания.** Сверка направлений по передней и противоположной стене и общим стойкам. [Результаты и оговорки](g322.md). [mirea-140](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_be559ad1-232a-4967-bc52-2c2de1d725ff) [mirea-141](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_1bd44b34-933c-4dd7-8d0b-f8400451dd11) [mirea-142](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_96ad2dd2-adc3-453d-8c96-070c96c866b7) [mirea-143](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_76d31bfc-727f-4cae-ad66-f46b097dda06) [mirea-145](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a06453b2-a841-4c53-8da9-d9c46ff8fec6) [mirea-146](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a87d0993-e5e8-4279-be7e-b835377a34cd) [mirea-149](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_4776b963-a487-47c7-b595-05c037ba16b8) [mirea-150](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_93d40310-9b58-416f-9546-169f189794c0) [mirea-151](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_d37f1be6-9c4b-43cc-9698-ed8586922caa)
+
+**Проверка.** 1 396 ручных стартов, 800 путей без пересечений. Все 105 узлов блока со стороны подтверждённого входа связаны. Проверены габариты 1 099 частей мебели.
+
+**Границы проверки.** Расстановка ориентировочная на дату съёмки. Не проверены состав приборов, режим работы и доступность.

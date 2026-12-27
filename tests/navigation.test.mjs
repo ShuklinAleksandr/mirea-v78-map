@@ -14,6 +14,7 @@ import {
 import { entryForPart } from "../src/data/numbered-rooms.js";
 import { withEPathFloor } from "../src/data/e-path.js";
 import { withObservedDoors } from "../src/data/observed-doors.js";
+import { withG322Floor } from "../src/data/g322.js";
 import { withDClassFloor } from "../src/data/d-class.js";
 import { withStandardLandings } from "../src/data/standard-landings.js";
 import { withG309Room, withG309Search } from "../src/data/g309.js";
@@ -356,6 +357,7 @@ function harness({
     withFirstFloorPassages,
     withStandardLandings,
     withDClassFloor,
+    withG322Floor,
     withObservedDoors,
     withEPathFloor,
     withG309Search,

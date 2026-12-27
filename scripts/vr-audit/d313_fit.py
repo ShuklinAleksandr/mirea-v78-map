@@ -24,6 +24,7 @@ from source import ROOT, REPORT, read
 # D-313. Lower-case pixel y is from the top of the selected square view.
 import numpy as np
 from scipy.optimize import least_squares
+from rotation import rotation
 
 # CORRIDOR wall door (T U), wall corners (A B C), diagonal (H G R),
 # side panels (P to H, R to J), opening edge beam (L Q M).
@@ -99,18 +100,6 @@ def image_ray(uv, frame):
             np.sin(t) - b * np.cos(t), np.hypot(x, z)
         )
     return np.array([np.cos(yaw) * np.cos(el), np.sin(yaw) * np.cos(el), np.sin(el)])
-
-
-def rotation(angles):
-    y, p, r = np.deg2rad(angles)
-    c, s = np.cos(y), np.sin(y)
-    cp, sp = np.cos(p), np.sin(p)
-    cr, sr = np.cos(r), np.sin(r)
-    return (
-        np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-        @ np.array([[cp, 0, -sp], [0, 1, 0], [sp, 0, cp]])
-        @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
-    )
 
 
 def model(v):
