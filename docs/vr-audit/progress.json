@@ -1,0 +1,54 @@
+{
+  "visual": 881,
+  "total": 881,
+  "tours": [
+    {
+      "tour": "mirea",
+      "states": 327,
+      "visual": 327,
+      "nextNumber": null
+    },
+    {
+      "tour": "itht",
+      "states": 214,
+      "visual": 214,
+      "nextNumber": null
+    },
+    {
+      "tour": "strominka",
+      "states": 94,
+      "visual": 94,
+      "nextNumber": null
+    },
+    {
+      "tour": "college",
+      "states": 69,
+      "visual": 69,
+      "nextNumber": null
+    },
+    {
+      "tour": "military",
+      "states": 82,
+      "visual": 82,
+      "nextNumber": null
+    },
+    {
+      "tour": "altair",
+      "states": 72,
+      "visual": 72,
+      "nextNumber": null
+    },
+    {
+      "tour": "museum",
+      "states": 11,
+      "visual": 11,
+      "nextNumber": null
+    },
+    {
+      "tour": "museum-itht",
+      "states": 12,
+      "visual": 12,
+      "nextNumber": null
+    }
+  ]
+}

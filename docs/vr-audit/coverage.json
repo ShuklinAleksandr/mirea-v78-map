@@ -1,0 +1,170 @@
+{
+  "total": {
+    "scenes": 881,
+    "locations": 313,
+    "distinctRooms": 236,
+    "roomsAB": 100,
+    "roomConfidence": {
+      "A": 52,
+      "B": 48,
+      "C": 129,
+      "D": 7
+    },
+    "scenesByConfidence": {
+      "A": 198,
+      "B": 206,
+      "C": 446,
+      "D": 31
+    },
+    "withMapObject": 241
+  },
+  "distinctChecksums": 881,
+  "byCampus": {
+    "?": {
+      "scenes": 2,
+      "locations": 1,
+      "distinctRooms": 0,
+      "roomsAB": 0,
+      "roomConfidence": {},
+      "scenesByConfidence": {
+        "D": 2
+      },
+      "withMapObject": 0
+    },
+    "mp-1": {
+      "scenes": 60,
+      "locations": 18,
+      "distinctRooms": 14,
+      "roomsAB": 12,
+      "roomConfidence": {
+        "A": 9,
+        "B": 3,
+        "C": 1,
+        "D": 1
+      },
+      "scenesByConfidence": {
+        "A": 32,
+        "B": 17,
+        "C": 1,
+        "D": 10
+      },
+      "withMapObject": 49
+    },
+    "s-20": {
+      "scenes": 93,
+      "locations": 39,
+      "distinctRooms": 33,
+      "roomsAB": 18,
+      "roomConfidence": {
+        "A": 17,
+        "B": 1,
+        "C": 11,
+        "D": 4
+      },
+      "scenesByConfidence": {
+        "A": 49,
+        "B": 3,
+        "C": 35,
+        "D": 6
+      },
+      "withMapObject": 52
+    },
+    "sg-22": {
+      "scenes": 14,
+      "locations": 6,
+      "distinctRooms": 6,
+      "roomsAB": 2,
+      "roomConfidence": {
+        "B": 2,
+        "C": 4
+      },
+      "scenesByConfidence": {
+        "B": 6,
+        "C": 8
+      },
+      "withMapObject": 0
+    },
+    "sh-23": {
+      "scenes": 68,
+      "locations": 28,
+      "distinctRooms": 21,
+      "roomsAB": 4,
+      "roomConfidence": {
+        "B": 4,
+        "C": 17
+      },
+      "scenesByConfidence": {
+        "B": 24,
+        "C": 44
+      },
+      "withMapObject": 0
+    },
+    "u-7": {
+      "scenes": 68,
+      "locations": 30,
+      "distinctRooms": 14,
+      "roomsAB": 12,
+      "roomConfidence": {
+        "B": 12,
+        "C": 2
+      },
+      "scenesByConfidence": {
+        "A": 2,
+        "B": 63,
+        "C": 3
+      },
+      "withMapObject": 0
+    },
+    "v-78": {
+      "scenes": 324,
+      "locations": 117,
+      "distinctRooms": 90,
+      "roomsAB": 18,
+      "roomConfidence": {
+        "A": 13,
+        "B": 5,
+        "C": 70,
+        "D": 2
+      },
+      "scenesByConfidence": {
+        "A": 49,
+        "B": 17,
+        "C": 245,
+        "D": 13
+      },
+      "withMapObject": 66
+    },
+    "v-86": {
+      "scenes": 180,
+      "locations": 44,
+      "distinctRooms": 37,
+      "roomsAB": 14,
+      "roomConfidence": {
+        "A": 13,
+        "B": 1,
+        "C": 23
+      },
+      "scenesByConfidence": {
+        "A": 66,
+        "B": 8,
+        "C": 106
+      },
+      "withMapObject": 74
+    },
+    "v-86-2": {
+      "scenes": 72,
+      "locations": 30,
+      "distinctRooms": 21,
+      "roomsAB": 20,
+      "roomConfidence": {
+        "B": 20,
+        "C": 1
+      },
+      "scenesByConfidence": {
+        "B": 68,
+        "C": 4
+      },
+      "withMapObject": 0
+    }
+  }
+}

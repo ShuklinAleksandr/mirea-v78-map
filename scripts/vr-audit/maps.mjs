@@ -1,0 +1,94 @@
+// Snapshot the geometry that is actually displayed and routed. Never edit public/data here.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { withCampusAccess } from "../../src/data/routing.js";
+import {
+  withPirogovskayaPlan,
+  withPirogovskayaPlaces,
+} from "../../src/data/pirogovskaya-navigation.js";
+import { getObservedFloorView } from "../../src/map/hall-adjacency.js";
+import { withSportsPassageFloors } from "../../src/data/sports-passage.js";
+import { withSportsComplexGraph } from "../../src/data/sports-complex.js";
+import {
+  withLibraryPassageGraph,
+  withLibraryPassageFloor,
+} from "../../src/data/library-passage.js";
+import { withG309Search } from "../../src/data/g309.js";
+import { facilityDestinations } from "../../src/data/entrance-hints.js";
+import { getStairBlockedEdges } from "../../src/data/stair-partition-routing.js";
+import { getSurveyBlockedEdges } from "../../src/data/survey-routing.js";
+import {
+  getStairDisplayCutouts,
+  mappedStairLayouts,
+  withConfirmedStairSearch,
+} from "../../src/map/stairs.js";
+export const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+export const cache = path.join(root, ".native-build", "vr-audit");
+export const read = (filename) =>
+  JSON.parse(fs.readFileSync(path.resolve(root, filename), "utf8"));
+export const campuses = read("public/data/manifest.json").campuses.map(
+  (c) => c.id,
+);
+
+export function load(campus) {
+  const source = read("public/data/routing/" + campus + ".json");
+  const rawFloors = Object.keys(source.floors).map((id) =>
+    read("public/data/campuses/" + campus + "/" + id + ".json"),
+  );
+  const graph = withSportsComplexGraph(
+    withLibraryPassageGraph(withCampusAccess(source)),
+  );
+  const floors = withSportsPassageFloors(
+    rawFloors.map(withPirogovskayaPlan).map(getObservedFloorView),
+  ).map(withLibraryPassageFloor);
+  const listings = withPirogovskayaPlaces(
+    read("public/data/search-index.json"),
+  ).filter((row) => row.campusId === campus);
+  const places = withConfirmedStairSearch(
+    facilityDestinations(withG309Search(listings, floors), floors),
+    floors,
+  );
+  const blocked = new Set([
+    ...getStairBlockedEdges(graph),
+    ...getSurveyBlockedEdges(graph),
+  ]);
+  return { source, rawFloors, graph, floors, places, blocked };
+}
+
+function snapshot(campus, directory) {
+  const { graph, floors, places, blocked } = load(campus);
+  const maps = floors.map((floor) => ({
+    ...floor,
+    cutouts: getStairDisplayCutouts(floor),
+    displays: mappedStairLayouts(floor).filter(
+      ({ marker }) => marker.kind === "stairs",
+    ),
+  }));
+  const edges = graph.edges.filter((e) => e.eligible && !blocked.has(e.id));
+  const vertical = edges.filter((e) => e.kind === "stairs");
+  const landings = maps.flatMap((f) => f.displays);
+  console.log(
+    campus,
+    graph.nodes.length,
+    edges.length,
+    vertical.length,
+    landings.length,
+    "symbols,",
+    landings.filter((r) => r.layout).length,
+    "layouts",
+  );
+  fs.writeFileSync(
+    path.join(directory, campus + ".json"),
+    JSON.stringify({ graph, maps, places, blocked: [...blocked] }),
+  );
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const directory = path.join(cache, "effective");
+  fs.mkdirSync(directory, { recursive: true });
+  for (const campus of campuses) snapshot(campus, directory);
+}
