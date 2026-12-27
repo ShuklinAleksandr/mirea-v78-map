@@ -1,9 +1,48 @@
+import { entranceBays, entranceColumn } from "../data/entrance-steps.js";
+import { toPlan } from "../data/standard-stairs.js";
 import { localFrame, ink, iron, porcelain } from "./interior-furniture.js";
 
 const upholstery = 0x8c939a,
   edge = 0x59646e,
   metal = 0xc4ced3,
   stone = 0xded7c7;
+
+// Full-height glazing beyond the right stair, cut to the same drawing
+// height as nearby landmarks. The span is surveyed, subdivisions are not.
+export function rightStairDetails(kit) {
+  const bay = entranceBays[1],
+    [a, b] = bay.wall;
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const yaw = Math.atan2(a[1] - b[1], b[0] - a[0]);
+  const win = localFrame(kit, ...a, yaw);
+  const pitch = length / 7;
+  for (let i = 0; i < 7; i++)
+    win.box(
+      (i + 0.5) * pitch,
+      0.925,
+      0,
+      pitch - 0.045,
+      1.43,
+      0.032,
+      0xace0ee,
+      0,
+      "glass",
+    );
+  for (let i = 0; i <= 7; i++) {
+    const u = i * pitch;
+    win.box(u, 0.938, 0, 0.057, 1.442, 0.085, 0x697b83);
+    if (i === 3) win.box(u, 0.843, 0, 0.411, 1.686, 0.202, 0xd4d3cf);
+  }
+  for (const height of [0.25, 1.12, 1.662])
+    win.box(length / 2, height, 0, length, 0.054, 0.096, 0x72828c);
+  const [x, z] = toPlan(bay.upper.frame, entranceColumn.center);
+  const near = localFrame(kit, x, z, yaw);
+  const w = entranceColumn.width;
+  near.shade(0, 0, w + 0.18, w + 0.18);
+  near.box(0, 1.041, 0, w, 2.082, w, 0xe6e1d9);
+  near.box(0, 0.067, 0, w + 0.02, 0.134, w + 0.02, 0xcac9c6);
+  near.box(0, 2.114, 0, w + 0.008, 0.064, w + 0.008, 0x69757d);
+}
 
 // Display positions along the cloakroom counter. The gaps leave the mapped
 // diagonals to the counter, staircases and the main doors unobstructed.

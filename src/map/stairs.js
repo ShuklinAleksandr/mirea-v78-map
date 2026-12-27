@@ -11,7 +11,10 @@ import { sideStair } from "./return-stairs.js";
 import { standardStair } from "./standard-stairs.js";
 import { iitStairLayout } from "./iit-stair.js";
 import { getFloorMarkers } from "../data/utils.js";
-import { libraryStairLayoutsForFloor } from "./library-stair.js";
+import {
+  entranceSection,
+  libraryStairLayoutsForFloor,
+} from "./library-stair.js";
 import { photoCounterpartStairLayoutsForFloor } from "./stair-counterparts.js";
 import { iMainStairLayoutsForFloor } from "./i-main-stair.js";
 import {
@@ -618,13 +621,14 @@ export function getStairRoutePaths(
   route,
   floor,
   floorRise = 3.6,
-  { stack = false } = {},
+  { stack = false, registered } = {},
 ) {
   const layouts = displayLayoutsForFloor(floor).filter(
     (layout) =>
       !isSchematic(layout) ||
       layout.standardProfile ||
       layout.aProfile ||
+      layout.entranceReturn ||
       layout.partialDeparture ||
       layout.geometrySource === "sports-gallery" ||
       layout.geometrySource === "sports-hall-flight",
@@ -645,12 +649,15 @@ export function getStairRoutePaths(
       });
     if (
       !layout ||
+      (layout.entranceReturn &&
+        transition.geometryStatus !== "schematic-entrance-return") ||
       (layout.geometrySource === "sports-gallery" &&
         transition.geometryStatus !== "schematic-gallery") ||
       (layout.geometrySource === "sports-hall-flight" &&
         transition.geometryStatus !== "sports-hall-flight")
     )
       continue;
+    if (stack) layout = entranceSection(layout, registered);
     const middleFloor = Boolean(layout.incomingDisplay);
     if (layout.incomingDisplay?.sourceEdgeIds.includes(transition.sourceEdgeId))
       layout = layout.incomingDisplay;
@@ -700,6 +707,8 @@ export function getStairRoutePaths(
         layout.frame.axisV[1] * v * layout.frame.size[1],
     ];
     const points = [];
+    if (layout.landingStart)
+      points.push(world(layout.landingStart, flights[0].baseFraction));
     const branchPath = layout.branchPaths?.[transition.sourceEdgeId];
     if (branchPath)
       points.push(world(branchPath.start, flights[0].baseFraction));
@@ -746,6 +755,8 @@ export function getStairRoutePaths(
       points.push(world(branchPath.end, flights.at(-1).topFraction));
     if (flights.at(-1).exit)
       points.push(world(flights.at(-1).exit, flights.at(-1).topFraction));
+    if (layout.landingEnd)
+      points.push(world(layout.landingEnd, flights.at(-1).topFraction));
     if (layout.routeEnd)
       points.push(world(layout.routeEnd, flights.at(-1).topFraction));
     if (
@@ -759,8 +770,10 @@ export function getStairRoutePaths(
       points,
       layoutId: layout.id,
       partialArrival: layout.partialArrival,
-      status:
-        layout.partialDeparture || layout.partialArrival
+      sectionAtLanding: layout.sectionAtLanding,
+      status: layout.entranceReturn
+        ? "schematic-entrance-return"
+        : layout.partialDeparture || layout.partialArrival
           ? "conditional-partial-flight"
           : layout.shapeReviewStatus === "vr-plan-observed"
             ? layout.geometryStatus
@@ -1207,7 +1220,9 @@ export function createStaircase(
   const incoming = !renderOptions.stack
     ? registeredLayout?.incomingDisplay
     : null;
-  let layout = registeredLayout;
+  let layout = renderOptions.stack
+    ? entranceSection(registeredLayout, renderOptions.registered)
+    : registeredLayout;
   if (renderOptions.stack && layout?.incomingDisplay?.partialArrival) {
     // The lower level only contains a conditional departure. Its top
     // counterpart is attached to this slab, also in a stacked view.
@@ -1380,7 +1395,9 @@ export function createStaircase(
       ...(layout.landings.some((l) => l.overPassage)
         ? { overhead: "#9bc9e4" }
         : {}),
-      ...(layout.enclosureWalls?.length ? { enclosure: "#c4cbd2" } : {}),
+      ...(layout.enclosureWalls?.length
+        ? { enclosure: layout.colors?.enclosure || "#c4cbd2" }
+        : {}),
     }).map(([key, color]) => [
       key,
       new THREE.MeshStandardMaterial({
@@ -1398,6 +1415,9 @@ export function createStaircase(
               depthWrite: false,
               roughness: 0.18,
             }
+          : {}),
+        ...(layout.entranceReturn && renderOptions.stack && key === "enclosure"
+          ? { transparent: true, opacity: 0.34, depthWrite: false }
           : {}),
         ...layout.finishes?.[key],
       }),
@@ -1567,6 +1587,7 @@ export function createStaircase(
         if (
           layout.standardProfile ||
           layout.profileCutout ||
+          layout.entranceReturn ||
           flight.baseFraction === layout.flights[0].baseFraction
         )
           rod([from[0], y0, from[2]], from);
@@ -1578,6 +1599,7 @@ export function createStaircase(
         if (
           layout.standardProfile ||
           layout.profileCutout ||
+          layout.entranceReturn ||
           flight.topFraction === layout.flights.at(-1).topFraction
         )
           rod([to[0], y1, to[2]], to);
@@ -1662,6 +1684,45 @@ export function createStaircase(
       const a = ring[i - 1],
         dx = p[0] - a[0],
         dz = p[1] - a[1];
+      if (layout.entranceReturn) {
+        const length = Math.hypot(dx, dz),
+          count = Math.ceil(length / 1.26),
+          angle = Math.atan2(dz, dx),
+          at = (t) => [a[0] + dx * t, a[1] + dz * t];
+        for (let j = 1; j < count; j++)
+          box(2 * r, h, 2 * r, at(j / count), y + h / 2, angle, "railing");
+        // Give the vertical posts a solid edge even over a ghost floor.
+        box(length, 0.065, 0.09, at(0.5), y - 0.006, angle, "railing");
+        // MIREA 317. Suggest the openwork metal panels in the rail
+        // batch. The motifs and number of repeats are approximate.
+        if (guard.screen) {
+          const pitch = length / count;
+          for (let j = 0; j < count; j++) {
+            const strip = (u, v, w, d) =>
+              box(
+                w * pitch,
+                d * h,
+                0.028,
+                at((j + u) / count),
+                y + h * v,
+                angle,
+                "railing",
+              );
+            for (const v of [0.17, 0.84]) strip(0.5, v, 1, 0.038);
+            for (const sign of [-1, 1]) {
+              const trace = (u, v, w, d) =>
+                strip(0.5 + sign * u, 0.505 + sign * v, w, d);
+              trace(0.422, 0, 0.03, 0.64);
+              trace(0.28, 0.155, 0.265, 0.032);
+              trace(0.145, 0.235, 0.03, 0.173);
+              trace(0.005, 0.04, 0.5, 0.035);
+              trace(0.245, -0.03, 0.032, 0.141);
+              trace(0.328, -0.102, 0.184, 0.034);
+              trace(0.015, 0.194, 0.032, 0.274);
+            }
+          }
+        }
+      }
       box(
         Math.hypot(dx, dz) + 2 * r,
         2 * r,

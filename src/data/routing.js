@@ -1,3 +1,9 @@
+import {
+  withEntranceSteps,
+  entranceStepTransition,
+  entranceTurn,
+  entranceWalk,
+} from "./entrance-steps.js";
 import { withAStairAccess } from "./a-stairs.js";
 import {
   withObservedAccess,
@@ -72,6 +78,7 @@ export function withCampusAccess(graph) {
   graph = withLandingAccess(graph);
   graph = withSideAccess(graph);
   graph = withAStairAccess(graph);
+  graph = withEntranceSteps(graph);
   return withObservedAccess(graph);
 }
 
@@ -311,7 +318,8 @@ function doorwayPoint(a, b, room) {
   };
 }
 
-function turnsForSegment(segment, schematic) {
+function turnsForSegment(segment, graph) {
+  const schematic = graph.status === "schematic";
   // A reviewed schematic records each bend explicitly. A doorway projection
   // immediately before a corner is not a turn, and a short dogleg has two.
   const windowSize = schematic ? 0 : 2;
@@ -364,7 +372,12 @@ function turnsForSegment(segment, schematic) {
     turns.push({
       kind: "turn",
       direction: angle > 0 ? "right" : "left",
-      text: angle > 0 ? "Поверните направо" : "Поверните налево",
+      text: entranceTurn(
+        graph,
+        segment,
+        i,
+        angle > 0 ? "Поверните направо" : "Поверните налево",
+      ),
       floorId: segment.floorId,
       position: b,
     });
@@ -783,6 +796,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...entranceStepTransition(graph, transitionEdge, previousNode),
           ...sideTransition(graph, transitionEdge, previousNode),
           ...standardTransition(
             graph,
@@ -861,6 +875,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         kind: "walk",
         text:
           segment.nodes[0].passageWalk ||
+          entranceWalk(graph, segment) ||
           (upperLanding ? "Из зала пройдите к лестнице" : null) ||
           (segment.nodes[0].areaId === "v-78-floor0-sports-gallery"
             ? "Идите по крытому переходу"
@@ -875,10 +890,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         floorId: segment.floorId,
         position: segment.points[0],
       });
-    if (!upperLanding)
-      segmentSteps.push(
-        ...turnsForSegment(segment, graph.status === "schematic"),
-      );
+    if (!upperLanding) segmentSteps.push(...turnsForSegment(segment, graph));
     for (const node of segment.nodes) {
       if (!node.passageInstruction) continue;
       segmentSteps.push({

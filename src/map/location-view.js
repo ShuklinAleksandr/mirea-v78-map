@@ -169,10 +169,12 @@ export function presentLocationOnMap(
         : location.floorEvidence !== "unknown"),
   );
   const stacked = mode.endsWith("-overview");
-  const matchingStage = knownFloor
-    ? stages.find((stage) => stage.floorId === location.floorId)
-    : null;
-  const visibleStage = stages.find((stage) => stage.floorId === floor?.id);
+  const stageAt = (id) =>
+    stages.find(
+      (stage) => stage.floorId === id && !stage.exclude?.(location.point),
+    );
+  const matchingStage = knownFloor ? stageAt(location.floorId) : null;
+  const visibleStage = stageAt(floor?.id);
   const sameFloor = knownFloor && location.floorId === floor?.id;
   const sourceFloor = floors.find((item) => item.id === location.floorId);
   const physicalLevel =

@@ -41,10 +41,19 @@ test("library descent preserves its source start, heads toward the entrance wall
   assert.equal(layouts.length, 2);
   const layout = layouts[0];
   assert.equal(layout.flights.length, 2);
-  const [outward, returning] = layout.flights;
-  assert.ok(near(world(layout, outward.from), [30.523, 33.1784]));
+  // Profiles run from bottom to top on both floors. A descent visits
+  // the upper threshold before reversing the order of the flights.
+  const [outward, returning] = layout.flights.toReversed().map((f) => ({
+    ...f,
+    from: f.to,
+    to: f.from,
+    baseFraction: f.topFraction,
+    topFraction: f.baseFraction,
+  }));
+  assert.ok(near(world(layout, outward.exit), [30.523, 33.1784]));
+  assert.ok(outward.from[1] > outward.exit[1]);
   assert.deepEqual(
-    layout.flights.map(({ baseFraction, topFraction }) => [
+    [outward, returning].map(({ baseFraction, topFraction }) => [
       baseFraction,
       topFraction,
     ]),
@@ -86,11 +95,11 @@ test("library descent preserves its source start, heads toward the entrance wall
   assert.equal(layout.shapeReviewStatus, "user-confirmed-schematic");
   assert.equal(layout.existenceStatus, "user-confirmed-existence");
   assert.equal(layout.levelRole, "upper-arrival");
-  assert.equal(layout.pairedLayoutId, undefined);
+  assert.equal(layout.pairedLayoutId, "v-78-floor1-user-stair-library");
   assert.deepEqual(layout.sourcePhotoIds, []);
   assert.deepEqual(layout.shapeSourcePhotoIds, []);
-  assert.equal(layout.routingStatus, "display-only-no-source-flight-path");
-  assert.match(layout.note, /Нижний вид показан отдельно/);
+  assert.equal(layout.routingStatus, "source-link-with-schematic-return");
+  assert.match(layout.note, /Размеры приблизительные/);
   assert.match(layout.note, /совмещение.*не установлено/);
   assert.deepEqual(floor, original);
 });
@@ -117,7 +126,7 @@ test("the entire library schematic and its local shaft opening stay within the k
   );
   assert.ok(layout.frame.size[0] <= 3.6 && layout.frame.size[1] <= 5.5);
   assert.ok(
-    !near(world(layout, layout.flights[1].to), [40.407, 22.8264]),
+    !near(world(layout, layout.flights[0].approach), [40.407, 22.8264]),
     "the model does not stretch toward the lower graph portal",
   );
   assert.equal(libraryStairLayoutsForFloor(readFloor(1)).length, 2);
@@ -145,7 +154,7 @@ test("library shaft has four below-floor walls, a receiving platform and a bound
     (item) => item.role === "arrival-display-only",
   );
   assert.equal(landing.elevationFraction, -1);
-  const end = layout.flights[1].to;
+  const end = layout.flights[0].from;
   assert.ok(landing.points.some((p) => p[1] === end[1]));
   const bottom = layout.landings.find(
     (item) => item.role === "shaft-bottom-display-only",
@@ -311,7 +320,7 @@ test("library schematic refuses changed source identity, geometry and graph endp
   );
 });
 
-test("all four entrance stair views retain exact original portal targets without geometric pairing", () => {
+test("all four paired entrance views retain exact source targets independently of the visible approach", () => {
   const floors = [readFloor(1), readFloor(2)];
   const before = JSON.stringify(floors);
   for (const reference of entranceStairPortals) {
@@ -321,8 +330,10 @@ test("all four entrance stair views retain exact original portal targets without
     );
     assert.ok(marker, reference.layoutId);
     const layout = stairLayoutFor(marker, floor);
-    assert.equal(layout.pairedLayoutId, undefined);
-    assert.deepEqual(marker.center, reference.position);
+    assert.deepEqual(layout.sourcePortals[0].position, reference.position);
+    assert.deepEqual(marker.graphAnchors[0].center, reference.position);
+    assert.deepEqual(marker.center, layout.center);
+    if (floor.level === 2) assert.deepEqual(marker.center, reference.position);
     assert.deepEqual(marker.sourceIds, [reference.sourceEdgeId]);
     assert.equal(marker.targets.length, 1);
     const raw = getFloorMarkers(floor).find((item) =>
@@ -339,7 +350,8 @@ test("all four entrance stair views retain exact original portal targets without
     );
     const resolved = resolveStairTarget(marker, floor, targetFloor, target);
     assert.equal(resolved.layoutId, other.layoutId);
-    assert.deepEqual(resolved.center, target.center);
+    assert.equal(layout.pairedLayoutId, other.layoutId);
+    assert.deepEqual(resolved.graphAnchors[0].center, target.center);
     assert.deepEqual(resolved.targets[0].center, reference.position);
   }
   assert.equal(JSON.stringify(floors), before);
@@ -366,8 +378,10 @@ test("new local stair footprints fit known source areas without changing toilets
           [],
           layout.id,
         );
-      assert.ok(near(world(layout, layout.flights[0].from), layout.center));
-      assert.equal(layout.routingStatus, "display-only-no-source-flight-path");
+      const point =
+        level === 1 ? layout.flights[0].approach : layout.flights[1].exit;
+      assert.ok(near(world(layout, point), layout.center));
+      assert.equal(layout.routingStatus, "source-link-with-schematic-return");
       if (level === 1) {
         assert.equal(
           layout.physicalFloor,
@@ -389,8 +403,8 @@ test("new local stair footprints fit known source areas without changing toilets
           ],
         );
         assert.ok(
-          layout.frame.axisV[1] < 0,
-          "lower model extends into its retained source corridor",
+          layout.frame.axisV[1] > 0,
+          "the lower ascent heads to the same exterior wall as the upper descent",
         );
       }
     }
@@ -401,7 +415,7 @@ test("new local stair footprints fit known source areas without changing toilets
   );
   assert.deepEqual(right.frame.size, [3.6, 4.9]);
   assert.ok(right.frame.axisU[0] < 0 && right.frame.axisV[1] > 0);
-  assert.match(right.note, /Длина модели уменьшена/);
+  assert.match(right.note, /столиков/);
 });
 
 test("lower views keep the flights and landings with an open left side and the original right enclosure", () => {

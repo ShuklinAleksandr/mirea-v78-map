@@ -76,7 +76,79 @@ const aStair = (floor, center, from, to, options = {}) => ({
   to: to && "v-78--floor-" + to[0] + "--" + to.slice(1),
   ...options,
 });
+const approach = (level, right, opts = {}) => ({
+  campus: "v-78",
+  floor: level,
+  from: "v-78--floor-2--9yb",
+  to: right ? "v-78--floor-1--6je" : "v-78--floor-1--6h2",
+  center:
+    level === 2
+      ? right
+        ? [68.56, -0.52, 38.73]
+        : [31.93, -0.62, 34.63]
+      : right
+        ? [60.64, 0.8, 20.2]
+        : [38.5, 0.65, 20.31],
+  eye:
+    level === 2
+      ? right
+        ? [5, 14, -7.3]
+        : [-2.2, 15, -5.4]
+      : right
+        ? [7.2, 14.4, -11]
+        : [-9.26, 13.3, -8.7],
+  ...opts,
+});
 const cases = {
+  "entrance-left": approach(2, false),
+  "entrance-left-plan": approach(2, false, { plan: 16.5 }),
+  "entrance-right": approach(2, true),
+  "entrance-317": approach(2, true, {
+    from: null,
+    to: null,
+    center: [68.9, 0.55, 38.94],
+    eye: [4, 3.8, -11.4],
+  }),
+  "stack-to-i": approach(1, false, {
+    stack: true,
+    to: "v-78--floor-2--a7o",
+    choice: "Через библиотеку",
+    center: [38.53, 2.4, 23.12],
+    eye: [12.85, 23.5, -13.1],
+  }),
+  "stack-from-i": approach(2, false, {
+    stack: true,
+    from: "v-78--floor-3--cxr",
+    to: "v-78--floor-2--9yb",
+    center: [39, 2, 21.5],
+    eye: [-9.05, 14.6, -8.45],
+  }),
+  "entrance-right-wide": approach(2, true, {
+    center: [69, 0.25, 35],
+    eye: [-2.9, 17.4, -21],
+  }),
+  "entrance-right-plan": approach(2, true, { plan: 19.2 }),
+  "lower-left": approach(1, false),
+  "lower-left-plan": approach(1, false, { plan: 15.9 }),
+  "lower-right": approach(1, true),
+  "lower-right-plan": approach(1, true, { plan: 16.5 }),
+  "stack-left": approach(1, false, {
+    stack: true,
+    center: [39, 2, 21.5],
+    eye: [-9.05, 14.6, -8.45],
+  }),
+  "stack-right": approach(1, true, {
+    stack: true,
+    center: [60, 2, 21.5],
+    eye: [10.5, 15.4, -7.65],
+  }),
+  "entrance-128-phone": approach(2, true, { mobile: true, full: true }),
+  "entrance-128-details": approach(2, true, {
+    mobile: true,
+    full: true,
+    details: true,
+  }),
+  "entrance-library-full": approach(2, false, { full: true }),
   "a4-exit2": aStair(4, [-140.64, 0.52, 48.69], null, null, {
     eye: [-2.7, 5.9, -8.6],
   }),
@@ -330,6 +402,11 @@ async function render(browser, name, c) {
   const start = performance.now();
   try {
     await page.goto(url + "#" + hash.toString());
+    if (c.choice)
+      await page
+        .locator("#route-choice-dialog button")
+        .filter({ hasText: c.choice })
+        .click();
     await page.waitForFunction(() => window.__atlas?.state.floorData.length);
     const load = Math.round(performance.now() - start);
     const stats = await page.evaluate((c) => {
@@ -401,6 +478,11 @@ async function render(browser, name, c) {
         ).length,
       };
     }, c);
+    if (c.details) {
+      await page.locator("#route-dock-next").click();
+      await page.locator("#route-dock-details").click();
+      await page.locator("#route-steps").waitFor({ state: "visible" });
+    }
     await page.evaluate(async () => {
       await document.fonts.ready;
       for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
@@ -427,6 +509,18 @@ async function render(browser, name, c) {
       JSON.stringify({ ...stats, load, result, failures }, null, 2) + "\n",
     );
     if (failures.length) throw Error(failures.join("\n"));
+  } catch (error) {
+    if (failures.length) console.error(name, failures);
+    console.error(
+      name,
+      page.url(),
+      await page
+        .locator("body")
+        .innerText({ timeout: 1500 })
+        .then((t) => t.slice(0, 660))
+        .catch(() => "<no view>"),
+    );
+    throw error;
   } finally {
     await page.close();
   }

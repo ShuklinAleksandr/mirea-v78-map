@@ -1,6 +1,11 @@
 import { standardFoyers } from "./standard-landings.js";
 import { iitInterior } from "./iit-interior.js";
-import { hallEntrance, seatingHall, wardrobe } from "./v78-foyer.js";
+import {
+  hallEntrance,
+  rightStairDetails,
+  seatingHall,
+  wardrobe,
+} from "./v78-foyer.js";
 import {
   cafeId,
   cafeteriaFront,
@@ -327,6 +332,7 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     seatingHall(kit);
     hallEntrance(kit, floor.entranceLayout);
     cafeteriaFront(kit);
+    if (floor.stairWindow) rightStairDetails(kit);
     if (floor.userConfirmedDisplayAdjacency?.applied) cashMachines(kit);
   }
   if (areas.has(cafeId)) cafeteriaIsland(kit);

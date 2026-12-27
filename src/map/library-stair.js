@@ -1,21 +1,10 @@
 import polygonClipping from "polygon-clipping";
-import { entranceStairPortals } from "../data/entrance-stair-portals.js";
+import { entranceBays, entranceColumn } from "../data/entrance-steps.js";
+import { knownWingPlan, toPlan } from "../data/standard-stairs.js";
 import hallAdjacency from "../data/hall-adjacency.json" with { type: "json" };
 
-const FLOOR_ID = "v-78-floor2";
 const HALL_ID = "v-78-floor2-area-6";
-const leftReference = entranceStairPortals.find(
-  (portal) => portal.layoutId === "v-78-floor2-user-stair-library",
-);
-const EDGE_ID = leftReference.sourceEdgeId;
-const SOURCE_POINT = leftReference.position;
-const SOURCE_TARGET = entranceStairPortals.find(
-  (portal) => portal.layoutId === "v-78-floor1-user-stair-library",
-).position;
-const FRONT_WALL = [
-  [29.075, 40.5804],
-  [36.786, 39.0154],
-];
+const FRONT_WALL = entranceBays[0].wall;
 const EXPECTED_PLACES = {
   "v-78--floor-2--9yc": {
     kind: "cloakroom",
@@ -127,182 +116,6 @@ function matchingHall(floor) {
     : null;
 }
 
-function matchingTransition(collection) {
-  if (!Array.isArray(collection)) return false;
-  const found = collection.filter((marker) => marker.id === EDGE_ID);
-  if (found.length !== 1) return false;
-  const marker = found[0];
-  return (
-    marker.kind === "stairs" &&
-    marker.sourceId === "tr-MXJSer576" &&
-    marker.source === "source-navigation-graph" &&
-    marker.confidence === "source-graph" &&
-    samePoint(marker.position, SOURCE_POINT) &&
-    marker.targetFloorId === "v-78-floor1" &&
-    samePoint(marker.targetPosition, SOURCE_TARGET)
-  );
-}
-
-/**
- * Display only the upper library descent confirmed beside the wardrobe.
- * The graph supplies two portals, not the staircase's intervening trajectory.
- * The user's direction and 180-degree turn determine this local schematic;
- * its lower endpoint is never shifted to the unrelated lower graph position.
- */
-function upperLibraryStairLayoutsForFloor(floor) {
-  if (
-    floor?.campusId !== "v-78" ||
-    floor.id !== FLOOR_ID ||
-    floor.level !== 2 ||
-    floor.units !== "meters" ||
-    !Array.isArray(floor.polygons) ||
-    !matchingTransition(floor.markers) ||
-    !matchingTransition(floor.transitions)
-  )
-    return [];
-  const hall = matchingHall(floor);
-  if (
-    !hall ||
-    !Object.entries(EXPECTED_PLACES).every(([id, expected]) =>
-      matchingPlace(floor, id, expected),
-    )
-  )
-    return [];
-
-  const wallDelta = [
-    FRONT_WALL[1][0] - FRONT_WALL[0][0],
-    FRONT_WALL[1][1] - FRONT_WALL[0][1],
-  ];
-  const wallLength = Math.hypot(...wallDelta);
-  const axisU = wallDelta.map((value) => value / wallLength);
-  // The +V normal points toward the outside wall on the main entrance side.
-  const axisV = [-axisU[1], axisU[0]];
-  const size = [3.6, 5.5];
-  const firstFrom = [0.25, 0.1];
-  const origin = SOURCE_POINT.map(
-    (value, i) =>
-      value -
-      axisU[i] * firstFrom[0] * size[0] -
-      axisV[i] * firstFrom[1] * size[1],
-  );
-  const world = ([u, v]) =>
-    origin.map(
-      (value, i) => value + axisU[i] * u * size[0] + axisV[i] * v * size[1],
-    );
-  const footprint = rectangle(0.04, 0.04, 0.96, 0.98);
-  // An exact polygon check also protects against crossing a concave boundary
-  // between sampled vertices. Do not clip or expand the source hall to fit.
-  const outside = polygonClipping.difference(
-    [footprint.map(world)],
-    [hall.points, ...hall.holes],
-  );
-  if (outside.length) return [];
-  const note =
-    "Вниз к стене главного входа, площадка и разворот на 180°. Показаны стенки и нижняя площадка. Схема по вашему описанию; размеры и высота приблизительные. Нижний вид показан отдельно у существующей точки перехода. Точное совмещение верхнего и нижнего планов не установлено.";
-  const flight = (from, to, baseFraction, topFraction) => ({
-    from,
-    to,
-    baseFraction,
-    topFraction,
-    widthFraction: 0.4,
-    treadCount: null,
-    treadCountStatus: "model-tessellation-not-measured",
-    sourceTransitionId: null,
-  });
-  return [
-    {
-      id: "v-78-floor2-user-stair-library",
-      campusId: "v-78",
-      floorId: FLOOR_ID,
-      building: null,
-      physicalFloor: 2,
-      label: "Спуск к библиотеке · корпус И",
-      center: [...SOURCE_POINT],
-      geometryCenter: world([0.5, 0.5]),
-      focusDirectionLocal: [0.12, 3, -0.2],
-      frame: { origin, axisU, axisV, size },
-      sourcePolygonIds: [HALL_ID],
-      fitAreaId: HALL_ID,
-      sourceMarkerIds: [EDGE_ID],
-      strictSourceMarkerMatch: true,
-      sourcePhotoIds: [],
-      sourcePhotos: [],
-      shapeSourcePhotoIds: [],
-      shapeSourcePhotos: [],
-      shape: "user-confirmed-library-return-stair",
-      layoutMode: "u-return",
-      shapeStatus: "user-confirmed-topology-schematic-dimensions",
-      shapeReviewStatus: "user-confirmed-schematic",
-      geometryStatus: "user-confirmed-schematic",
-      geometrySource: "user-description",
-      geometryEvidence: "user-description",
-      existenceStatus: "user-confirmed-existence",
-      dimensionsStatus: "model-assumptions-not-measured",
-      placementStatus: "schematic-within-known-hall-approximate",
-      verticalStatus: "approximate",
-      ascentDirectionStatus: "user-confirmed-descent-toward-entrance-wall",
-      levelRole: "upper-arrival",
-      levelRoleSource: "user-confirmed-downward-flight",
-      pairedLayoutId: undefined,
-      footprint,
-      displayCutout: true,
-      // The narrow full-height strip between the two former U cuts hid the
-      // returning flight. Open one bounded local shaft; its departure platform
-      // is recreated below and source polygons remain untouched.
-      displayCutoutFootprints: [footprint.map((point) => [...point])],
-      enclosureStatus: "user-confirmed-walls-approximate-interior",
-      interiorDisplayStatus: "local-stairwell-cutaway-not-a-lower-floor-plan",
-      enclosureWalls: footprint.map((point, i) => ({
-        from: [...point],
-        to: [...footprint[(i + 1) % footprint.length]],
-        bottomFraction: -1,
-        topFraction: 0,
-        thickness: 0.14,
-      })),
-      flights: [
-        flight(firstFrom, [0.25, 0.78], 0, -0.5),
-        flight([0.75, 0.78], [0.75, 0.1], -0.5, -1),
-      ],
-      landings: [
-        {
-          role: "intermediate",
-          points: rectangle(0.04, 0.78, 0.96, 0.98),
-          elevationFraction: -0.5,
-          railEdges: [1, 2, 3],
-        },
-        {
-          role: "departure",
-          points: rectangle(0.04, 0.04, 0.46, 0.1),
-          elevationFraction: 0,
-          railEdges: [],
-        },
-        {
-          role: "arrival-display-only",
-          points: rectangle(0.54, 0.04, 0.96, 0.1),
-          elevationFraction: -1,
-          railEdges: [],
-        },
-        {
-          role: "shaft-bottom-display-only",
-          points: footprint.map((point) => [...point]),
-          elevationFraction: -1.05,
-          railEdges: [],
-        },
-      ],
-      destinationLabel: "Библиотечный коридор · этаж уточняется",
-      destinationStatus: "physical-level-and-lower-placement-unconfirmed",
-      routingStatus: "display-only-no-source-flight-path",
-      evidence: {
-        type: "user-confirmed-topology",
-        confirmedAt: "2026-10-25",
-        description:
-          "Первый спуск в сторону стены главного входа с улицы, затем площадка и разворот на 180°.",
-      },
-      note,
-    },
-  ];
-}
-
 const LOWER_AREAS = {
   "v-78-floor1-area-475": {
     kind: "unclassified",
@@ -345,68 +158,74 @@ const LOWER_AREAS = {
     holes: [],
   },
 };
-function portalPair(layoutId) {
-  const upper = entranceStairPortals.find(
-    (portal) => portal.layoutId === layoutId,
-  );
-  const lower = entranceStairPortals.find(
-    (portal) =>
-      portal.sourceEdgeId === upper.sourceEdgeId &&
-      portal.floorId === "v-78-floor1",
-  );
-  return {
-    edgeId: upper.sourceEdgeId,
-    sourceId: upper.sourceTransitionId,
-    upper: upper.position,
-    lower: lower.position,
-  };
-}
-const rightPortal = portalPair("v-78-floor2-user-stair-entrance-right");
-const leftPortal = portalPair("v-78-floor2-user-stair-library");
-
-function matchesPortal(floor, portal, lower) {
+function matchPortal(floor, side, opposite) {
   return [floor.markers, floor.transitions].every((collection) => {
-    if (!Array.isArray(collection)) return false;
-    const found = collection.filter((marker) => marker.id === portal.edgeId);
-    if (found.length !== 1) return false;
-    const marker = found[0];
+    const found =
+      Array.isArray(collection) &&
+      collection.filter((p) => p.id === side.sourceEdgeId);
+    if (!found || found.length !== 1) return false;
+    const m = found[0];
     return (
-      marker.kind === "stairs" &&
-      marker.sourceId === portal.sourceId &&
-      marker.source === "source-navigation-graph" &&
-      marker.confidence === "source-graph" &&
-      samePoint(marker.position, lower ? portal.lower : portal.upper) &&
-      marker.targetFloorId === (lower ? FLOOR_ID : "v-78-floor1") &&
-      samePoint(marker.targetPosition, lower ? portal.upper : portal.lower)
+      m.kind === "stairs" &&
+      m.sourceId === side.sourceTransitionId &&
+      m.source === "source-navigation-graph" &&
+      m.confidence === "source-graph" &&
+      samePoint(m.position, side.position) &&
+      m.targetFloorId === opposite.floorId &&
+      samePoint(m.targetPosition, opposite.position)
     );
   });
 }
 
-function localCompanion(
-  floor,
-  { id, label, portal, area, wall, right, lower },
-) {
-  if (!area || !matchesPortal(floor, portal, lower)) return null;
-  const direction = wall[1].map((value, i) => value - wall[0][i]);
-  const length = Math.hypot(...direction);
-  const axisU = direction.map((value) => (value / length) * (right ? -1 : 1));
-  let axisV = [-axisU[1], axisU[0]];
-  // These are independent local diagrams. Lower portals belong to a narrower
-  // source plan: put their ascending flights inside its existing corridor,
-  // rather than moving the portal or pretending the two plan frames coincide.
-  if (axisV[1] < 0 !== lower) axisV = axisV.map((value) => -value);
-  const size = [3.6, right && !lower ? 4.9 : 5.5];
-  const openLeftLanding = lower && !right;
-  const center = lower ? portal.lower : portal.upper;
-  const anchor = lower ? [0.75, 0.1] : [0.25, 0.1];
-  const origin = center.map(
-    (value, i) =>
-      value - axisU[i] * anchor[0] * size[0] - axisV[i] * anchor[1] * size[1],
-  );
-  const world = ([u, v]) =>
-    origin.map(
-      (value, i) => value + axisU[i] * u * size[0] + axisV[i] * v * size[1],
-    );
+function entrancePlace(floor, side, lower, right) {
+  if (lower) return matchingPlace(floor, side.area, LOWER_AREAS[side.area]);
+  const hall = matchingHall(floor);
+  if (
+    !hall ||
+    !Object.entries(EXPECTED_PLACES).every(
+      ([id, spec]) =>
+        (right && spec.kind === "cloakroom") || matchingPlace(floor, id, spec),
+    )
+  )
+    return;
+  if (right) {
+    const chain = [
+      [60.303, 33.3444],
+      [63.232, 33.9174],
+      ...entranceBays[1].wall,
+      [83.248, 11.0044],
+    ];
+    if (
+      !chain.slice(1).every((b, i) =>
+        hall.points.some((a, j) => {
+          const q = hall.points[(j + 1) % hall.points.length];
+          return (
+            (samePoint(a, chain[i]) && samePoint(q, b)) ||
+            (samePoint(a, b) && samePoint(q, chain[i]))
+          );
+        }),
+      )
+    )
+      return;
+  }
+  return hall;
+}
+
+// Keep separate floor coordinates and the original source keys. Only the
+// relative flight profile, size and entrance wall direction are shared.
+function view(floor, bay, lower) {
+  const { right } = bay;
+  const side = lower ? bay.lower : bay.upper;
+  const opposite = lower ? bay.upper : bay.lower;
+  const area = entrancePlace(floor, side, lower, right);
+  if (!area || !matchPortal(floor, side.ref, opposite.ref)) return null;
+  const frame = {
+    size: [...side.frame.size],
+    origin: [...side.frame.origin],
+    axisU: [...side.frame.axisU],
+    axisV: [...side.frame.axisV],
+  };
+  const world = (p) => toPlan(frame, p);
   const footprint = rectangle(0.04, 0.04, 0.96, 0.98);
   if (
     polygonClipping.difference(
@@ -415,39 +234,63 @@ function localCompanion(
     ).length
   )
     return null;
-  const flight = (from, to, baseFraction, topFraction) => ({
-    from,
-    to,
-    baseFraction,
-    topFraction,
+  const base = lower ? 0 : -1,
+    nose = 0.2,
+    turn = 0.78;
+  const opening = rectangle(0.04, nose, 0.96, 0.98);
+  const flight = (u, a, b, start, end) => ({
+    from: [u, a],
+    to: [u, b],
+    baseFraction: base + start,
+    topFraction: base + end,
     widthFraction: 0.4,
     treadCount: null,
     treadCountStatus: "model-tessellation-not-measured",
-    sourceTransitionId: null,
+    sourceTransitionId: bay.edgeId,
   });
+  const flights = [
+    { ...flight(0.75, nose, turn, 0, 0.5), approach: [...bay.lower.anchor] },
+    { ...flight(0.25, turn, nose, 0.5, 1), exit: [...bay.upper.anchor] },
+  ];
+  const open = lower && !right;
+  const [colX, colZ] = entranceColumn.center;
+  const [w, d] = frame.size.map((n) => entranceColumn.width / (2 * n));
+  const pier = rectangle(colX - w, colZ - d, colX + w, colZ + d);
+  const label = lower
+    ? "Лестница к главному входу · " + (right ? "справа" : "слева")
+    : right
+      ? "Спуск справа от главного входа"
+      : "Спуск к библиотеке · корпус И";
   const note = lower
-    ? "Лестница у главного входа: два марша и площадка с разворотом на 180°. Нижний вид показан у существующей точки перехода внутри исходного коридора, рядом с туалетами. Верхний и нижний планы не совмещены точно; размеры, высота и направление локальной схемы приблизительные."
-    : "Правый спуск у главного входа: два марша и площадка с разворотом на 180°, аналогично левому. Схема по вашему описанию; размеры и высота приблизительные. Длина модели уменьшена до границ исходного холла; точное совмещение с нижним планом не установлено.";
+    ? "Выход у санузлов. Поднимитесь к наружной стене и развернитесь на площадке. Положение нижнего марша и размеры приблизительные."
+    : (right ? "Спуск у столиков." : "Спуск рядом с гардеробом.") +
+      " Спускайтесь к стене главного входа. На площадке развернитесь на 180°. Размеры приблизительные. Точное совмещение планов не установлено.";
   return {
-    id,
+    id: side.ref.layoutId,
     campusId: "v-78",
     floorId: floor.id,
     building: null,
     ...(!lower ? { physicalFloor: 2 } : {}),
     label,
-    center: [...center],
+    center: [...side.center],
     geometryCenter: world([0.5, 0.5]),
     focusDirectionLocal: [0.12, 3, -0.2],
-    frame: { origin, axisU, axisV, size },
+    frame,
     sourcePolygonIds: [area.id],
     fitAreaId: area.id,
-    sourceMarkerIds: [portal.edgeId],
+    sourceMarkerIds: [bay.edgeId],
+    sourcePortals: [
+      { sourceEdgeId: bay.edgeId, position: [...side.ref.position] },
+    ],
     strictSourceMarkerMatch: true,
     sourcePhotoIds: [],
     sourcePhotos: [],
     shapeSourcePhotoIds: [],
     shapeSourcePhotos: [],
-    shape: "user-confirmed-entrance-return-stair",
+    shape:
+      lower || right
+        ? "user-confirmed-entrance-return-stair"
+        : "user-confirmed-library-return-stair",
     layoutMode: "u-return",
     shapeStatus: "user-confirmed-topology-schematic-dimensions",
     shapeReviewStatus: "user-confirmed-schematic",
@@ -456,173 +299,172 @@ function localCompanion(
     geometryEvidence: "user-description",
     existenceStatus: "user-confirmed-existence",
     dimensionsStatus: "model-assumptions-not-measured",
-    placementStatus: "independent-source-portal-local-schematic",
+    placementStatus: "schematic-within-known-hall-approximate",
     verticalStatus: "approximate",
-    ascentDirectionStatus: lower
-      ? "local-corridor-fit-not-measured"
-      : "user-confirmed-descent-toward-entrance-wall",
+    ascentDirectionStatus: "user-confirmed-descent-toward-entrance-wall",
     levelRole: lower ? "lower-departure" : "upper-arrival",
     levelRoleSource: "user-confirmed-entrance-stair-counterpart",
+    pairedLayoutId: opposite.ref.layoutId,
+    entranceReturn: true,
+    colors: {
+      structure: "#c4bcb5",
+      landing: "#d7d0cc",
+      nosing: "#958d85",
+      railing: "#74828a",
+      enclosure: "#d6d5d4",
+    },
+    // Keep an open approach to the upper flight. The guard crosses the
+    // opening above the return, not the walking strip by the wardrobe.
+    rimGuards: [
+      {
+        points: [
+          [0.04, nose],
+          [0.04, 0.98],
+          [0.96, 0.98],
+          [0.96, nose],
+          [0.46, nose],
+        ],
+        elevationFraction: base + 1,
+        screen: right,
+      },
+    ],
+    registrationStatus: "entrance-wall-local-fit",
     footprint,
-    displayCutout: !lower,
-    ...(!lower
-      ? { displayCutoutFootprints: [footprint.map((point) => [...point])] }
+    planFootprints: [footprint],
+    ...(!lower && right
+      ? { planPiers: [pier], interiorReference: "mirea-317" }
       : {}),
-    enclosureStatus: openLeftLanding
+    displayCutout: !lower,
+    ...(!lower ? { displayCutoutFootprints: [opening] } : {}),
+    walkingBarriers: side.barriers.map((r) => r.map((p) => [...p])),
+    enclosureStatus: open
       ? "user-confirmed-open-landing"
       : "user-confirmed-walls-approximate-interior",
-    interiorDisplayStatus: "local-stairwell-inside-existing-source-plan",
-    // At the left landing the stair stands in the hall. The flights and
-    // intermediate landing already have their own open railings.
-    enclosureWalls: openLeftLanding
+    interiorDisplayStatus:
+      !lower && !right
+        ? "local-stairwell-cutaway-not-a-lower-floor-plan"
+        : "local-stairwell-inside-existing-source-plan",
+    enclosureWalls: open
       ? []
-      : footprint.map((point, i) => ({
-          from: [...point],
-          to:
-            lower && i === 0
-              ? [0.46, 0.04]
-              : [...footprint[(i + 1) % footprint.length]],
-          bottomFraction: lower ? 0 : -1,
-          topFraction: lower ? 1 : 0,
+      : footprint.map((from, i) => ({
+          from,
+          to: lower && i === 0 ? [0.46, 0.04] : footprint[(i + 1) % 4],
+          bottomFraction: base,
+          topFraction: base + 1,
           thickness: 0.14,
         })),
-    flights: lower
-      ? [
-          flight([0.75, 0.1], [0.75, 0.78], 0, 0.5),
-          flight([0.25, 0.78], [0.25, 0.1], 0.5, 1),
-        ]
-      : [
-          flight([0.25, 0.1], [0.25, 0.78], 0, -0.5),
-          flight([0.75, 0.78], [0.75, 0.1], -0.5, -1),
-        ],
+    flights,
+    routeLanding: [
+      [0.75, 0.88],
+      [0.25, 0.88],
+    ],
+    joinedRails: true,
+    handrailJoints: [
+      [0.45, 0.55].map((u) => ({ point: [u, turn], fraction: base + 0.5 })),
+    ],
     landings: [
       {
         role: "intermediate",
-        points: rectangle(0.04, 0.78, 0.96, 0.98),
-        elevationFraction: lower ? 0.5 : -0.5,
+        points: rectangle(0.04, turn, 0.96, 0.98),
+        elevationFraction: base + 0.5,
         railEdges: [1, 2, 3],
       },
       {
         role: lower ? "arrival-display-only" : "departure",
-        points: rectangle(0.04, 0.04, 0.46, 0.1),
-        elevationFraction: lower ? 1 : 0,
+        points: rectangle(0.04, 0.04, 0.46, nose),
+        elevationFraction: base + 1,
         railEdges: [],
       },
       {
         role: lower ? "departure" : "arrival-display-only",
-        points: rectangle(0.54, 0.04, 0.96, 0.1),
-        elevationFraction: lower ? 0 : -1,
+        points: rectangle(0.54, 0.04, 0.96, nose),
+        elevationFraction: base,
         railEdges: [],
       },
       {
         role: "shaft-bottom-display-only",
-        points: footprint.map((point) => [...point]),
-        elevationFraction: lower ? -0.05 : -1.05,
+        points: footprint.map((p) => [...p]),
+        elevationFraction: base - 0.05,
         railEdges: [],
       },
     ],
-    destinationLabel: lower ? "Главный вход · 2 этаж" : "Коридор этажом ниже",
-    destinationStatus: "existing-source-portal-independent-plan-placement",
-    routingStatus: "display-only-no-source-flight-path",
+    destinationLabel: lower
+      ? "Главный вход · 2 этаж"
+      : right
+        ? "Коридор этажом ниже"
+        : "Библиотечный коридор · этаж уточняется",
+    destinationStatus: "physical-level-and-lower-placement-unconfirmed",
+    routingStatus: "source-link-with-schematic-return",
     evidence: {
       type: "user-confirmed-topology",
-      confirmedAt: "2026-11-12",
+      confirmedAt: !lower && !right ? "2026-10-25" : "2026-11-12",
       description:
-        "Слева и справа от главного входа есть одинаковые лестницы с нижними выходами рядом с туалетами и коридором; размеры не обмерены.",
+        "Лестницы у главного входа, промежуточная площадка и разворот на 180°. Размеры не обмерены.",
     },
     note,
   };
 }
 
-/** Four local views of the two existing entrance transitions. Their graph
- * portals stay unchanged; no geometric pairing or missing corridor is invented.
- */
 export function libraryStairLayoutsForFloor(floor) {
   if (
-    floor?.campusId !== "v-78" ||
-    floor.units !== "meters" ||
+    !knownWingPlan(floor) ||
+    ![1, 2].includes(floor.level) ||
     !Array.isArray(floor.polygons)
   )
     return [];
-  if (floor.id === FLOOR_ID && floor.level === 2) {
-    const left = upperLibraryStairLayoutsForFloor(floor);
-    const hall = matchingHall(floor);
-    const rightBoundary = [
-      [60.303, 33.3444],
-      [63.232, 33.9174],
-      [61.54, 40.2034],
-      [71.465, 43.0334],
-      [83.248, 11.0044],
-    ];
-    const boundaryMatches =
-      hall &&
-      rightBoundary
-        .slice(1)
-        .every((b, i) =>
-          hall.points.some(
-            (a, j) =>
-              (samePoint(a, rightBoundary[i]) &&
-                samePoint(hall.points[(j + 1) % hall.points.length], b)) ||
-              (samePoint(a, b) &&
-                samePoint(
-                  hall.points[(j + 1) % hall.points.length],
-                  rightBoundary[i],
-                )),
-          ),
-        );
-    const right =
-      boundaryMatches &&
-      matchingPlace(
-        floor,
-        "v-78--floor-2--9yb",
-        EXPECTED_PLACES["v-78--floor-2--9yb"],
-      )
-        ? localCompanion(floor, {
-            id: "v-78-floor2-user-stair-entrance-right",
-            label: "Спуск справа от главного входа",
-            portal: rightPortal,
-            area: hall,
-            wall: [
-              [61.54, 40.2034],
-              [71.465, 43.0334],
-            ],
-            right: true,
-            lower: false,
-          })
-        : null;
-    return [...left, ...(right ? [right] : [])];
-  }
-  if (floor.id !== "v-78-floor1" || floor.level !== 1) return [];
-  return [
-    {
-      id: "v-78-floor1-user-stair-library",
-      label: "Лестница к главному входу · слева",
-      portal: leftPortal,
-      areaId: "v-78-floor1-area-475",
-      wall: [
-        [38.236, 25.9444],
-        [42.898, 25.0024],
-      ],
-      right: false,
-    },
-    {
-      id: "v-78-floor1-user-stair-entrance-right",
-      label: "Лестница к главному входу · справа",
-      portal: rightPortal,
-      areaId: "v-78-floor1-area-480",
-      wall: [
-        [56.969, 24.9704],
-        [60.085, 25.5214],
-      ],
-      right: true,
-    },
-  ]
-    .map((spec) =>
-      localCompanion(floor, {
-        ...spec,
-        lower: true,
-        area: matchingPlace(floor, spec.areaId, LOWER_AREAS[spec.areaId]),
-      }),
-    )
+  return entranceBays
+    .map((bay) => view(floor, bay, floor.level === 1))
     .filter(Boolean);
+}
+
+// Match the exact exterior segment and the confirmed hall portal together.
+// Neither the floor footprint nor the walking graph gets a new exit.
+export function rightStairWindow(floor, walls) {
+  if (
+    !knownWingPlan(floor) ||
+    floor.level !== 2 ||
+    !Array.isArray(floor.polygons) ||
+    !Array.isArray(walls)
+  )
+    return;
+  const bay = entranceBays[1];
+  const [a, b] = bay.wall;
+  const found = walls.filter(
+    (w) =>
+      (samePoint(w.a, a) && samePoint(w.b, b)) ||
+      (samePoint(w.a, b) && samePoint(w.b, a)),
+  );
+  if (found.length === 1 && view(floor, bay, false)) return found[0];
+}
+
+// In an overview of two unregistered plans, cut both *actual* endpoints
+// at the landing. No duplicate floor-height shaft through a neighbour's
+// room. The only possible schematic join now runs between the landings.
+export function entranceSection(layout, registered) {
+  if (
+    !layout?.entranceReturn ||
+    !registered ||
+    registered.has(layout.sourceMarkerIds[0])
+  )
+    return layout;
+  const upper = layout.levelRole === "upper-arrival";
+  const y = upper ? -0.5 : 0.5;
+  const [a, b] = layout.routeLanding;
+  const mid = [0.5, a[1]];
+  return {
+    ...layout,
+    sectionAtLanding: true,
+    handrailJoints: [],
+    flights: upper
+      ? [{ ...layout.flights[1], approach: b }]
+      : [{ ...layout.flights[0], exit: a }],
+    ...(upper ? { landingStart: mid } : { landingEnd: mid }),
+    landings: layout.landings.filter(
+      (l) => Math.abs(l.elevationFraction) <= 0.5,
+    ),
+    rimGuards: upper ? layout.rimGuards : [],
+    enclosureWalls: layout.enclosureWalls.map((w) =>
+      upper ? { ...w, bottomFraction: y } : { ...w, topFraction: y },
+    ),
+  };
 }

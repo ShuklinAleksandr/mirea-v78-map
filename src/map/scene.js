@@ -5,7 +5,7 @@ import {
   courtCamera,
   LARGE_HALL,
 } from "./sports-interior.js";
-import { routeStackOffsets } from "./stack-registration.js";
+import { routeStackStages, routeStageAt } from "./stack-registration.js";
 import { aStairPanels } from "./a-stairs.js";
 import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
 import {
@@ -41,6 +41,7 @@ import {
 import { publicStop, publicStops } from "../data/hall-stops.js";
 import { vendingFocus } from "./vending-machine.js";
 import { isGalleryRail } from "./pirogovskaya-interior.js";
+import { rightStairWindow } from "./library-stair.js";
 import { isCafeCounter } from "./v78-cafeteria.js";
 import { createPirogovskayaExterior } from "./pirogovskaya.js";
 import {
@@ -2207,11 +2208,9 @@ export class AtlasScene {
     );
     if (!this.route || !this.floor || !this.scene) return;
     const routeFloor = getObservedFloorView(this.floor);
-    const exclude = sportsRouteExclusion(
-      this.floor,
-      this.sportsCompanion,
-      this.route,
-    );
+    const exclude =
+      this.stackExclude ||
+      sportsRouteExclusion(this.floor, this.sportsCompanion, this.route);
     this.routeLayer = createRouteLayer(this.route, this.floor.id, {
       exclude,
       dark: this.theme === "dark",
@@ -2244,10 +2243,12 @@ export class AtlasScene {
         ? []
         : getStairRoutePaths(this.route, this.floor, this.floorHeight, {
             stack: Boolean(this.stackDisplay),
+            registered: this.registeredStairs,
           }).filter(
             (path) =>
               !this.stackDisplay ||
               path.partialArrival ||
+              path.sectionAtLanding ||
               !path.points.some((point) => point[1] < 0),
           ),
     });
@@ -2382,14 +2383,21 @@ export class AtlasScene {
       labels = [],
       pickables = [],
       layers = [];
-    const offsets = routeStackOffsets(visited, route);
-    const floorBounds = visited.map((floor) => {
+    const {
+      views,
+      offsets,
+      registered: registeredStairs,
+    } = routeStackStages(visited, route);
+    const floorBounds = views.map(({ floor, exclude }) => {
       if (building) return this.boundsForBuilding(building, floor);
-      const routeBox = routeBounds(route, floor.id, 10);
+      const routeBox = routeBounds(route, floor.id, 10, exclude);
       const buildings = [
         ...new Set(
           route.segments
-            .filter((segment) => segment.floorId === floor.id)
+            .filter(
+              (segment) =>
+                segment.floorId === floor.id && !exclude?.(segment.points[0]),
+            )
             .flatMap((segment) =>
               (segment.nodes || [])
                 .map((node) => node.building)
@@ -2410,7 +2418,7 @@ export class AtlasScene {
         Math.max(...boxes.map((b) => b[3])),
       ];
     });
-    for (const [index, floor] of visited.entries()) {
+    for (const [index, { floor, key, exclude }] of views.entries()) {
       // Reuse the regular floor builder in an isolated view object. Each stage
       // owns its geometry once; no clone shares disposable GPU resources.
       const view = Object.create(this);
@@ -2433,12 +2441,14 @@ export class AtlasScene {
         neighborsOn: true,
         stackDisplay: true,
         stackActive: active,
+        stackExclude: exclude,
+        registeredStairs,
         invalidate() {},
       });
       view.setFloor(floor, building, { fit: false });
       const stage = new THREE.Group();
-      stage.name = `Stacked level ${floor.id}`;
-      const [dx, dz] = offsets.get(floor.id) || [0, 0];
+      stage.name = `Stacked level ${key}`;
+      const [dx, dz] = offsets.get(key) || [0, 0];
       stage.position.set(
         dx,
         (floor.level - visited[0].level) * this.floorHeight,
@@ -2509,7 +2519,9 @@ export class AtlasScene {
           continue;
         labels.push(label);
       }
-      const segment = route?.segments.find((item) => item.floorId === floor.id);
+      const segment = route?.segments.find(
+        (item) => item.floorId === floor.id && !exclude?.(item.points[0]),
+      );
       const physicalNodes = (segment?.nodes || []).filter(
         (node) => node.physicalLevel != null,
       );
@@ -2542,7 +2554,7 @@ export class AtlasScene {
           bounds[3] - 1,
         ),
         kind: "route",
-        id: `level-${floor.id}`,
+        id: `level-${key}`,
         activeFloor: active,
       });
       pickables.push(...view.pickables);
@@ -2551,7 +2563,8 @@ export class AtlasScene {
         floorId: floor.id,
         bounds,
         y: stage.position.y,
-        offset: offsets.get(floor.id),
+        offset: offsets.get(key),
+        exclude,
         view,
       });
     }
@@ -2571,30 +2584,40 @@ export class AtlasScene {
     this.building = building;
     this.ground.position.y = -this.floorHeight - 0.5;
     for (const transition of route?.transitions || []) {
-      const from = stages.find(
-        (stage) => stage.floorId === transition.fromFloorId,
+      const from = routeStageAt(
+        stages,
+        transition.fromFloorId,
+        transition.point,
       );
-      const to = stages.find((stage) => stage.floorId === transition.toFloorId);
+      const to = routeStageAt(
+        stages,
+        transition.toFloorId,
+        transition.targetPoint,
+      );
       if (!from || !to) continue;
       const fromPath = getStairRoutePaths(
         route,
         from.view.floor,
         this.floorHeight,
-        { stack: true },
+        { stack: true, registered: registeredStairs },
       ).find(
         (path) =>
           path.sourceEdgeId === transition.sourceEdgeId &&
-          (path.partialArrival || !path.points.some((point) => point[1] < 0)),
+          (path.partialArrival ||
+            path.sectionAtLanding ||
+            !path.points.some((point) => point[1] < 0)),
       );
       const toPath = getStairRoutePaths(
         route,
         to.view.floor,
         this.floorHeight,
-        { stack: true },
+        { stack: true, registered: registeredStairs },
       ).find(
         (path) =>
           path.sourceEdgeId === transition.sourceEdgeId &&
-          (path.partialArrival || !path.points.some((point) => point[1] < 0)),
+          (path.partialArrival ||
+            path.sectionAtLanding ||
+            !path.points.some((point) => point[1] < 0)),
       );
       const a = fromPath
         ? [...fromPath.points.at(-1)]
@@ -3459,6 +3482,7 @@ export class AtlasScene {
       peers ? [...display.doors, ...peers.doors] : display.doors,
       renderFloor.id,
     );
+    const stairWindow = rightStairWindow(renderFloor, drawn.walls);
     this.addWalls(
       walkway
         ? drawn.walls.filter(
@@ -3469,6 +3493,7 @@ export class AtlasScene {
           )
         : drawn.walls,
       drawn.doors,
+      stairWindow,
     );
     if (!building && !this.stackDisplay) {
       const centers = peers ? [...peers.centers] : planWings(floor);
@@ -3592,6 +3617,7 @@ export class AtlasScene {
           floorRise: this.floorHeight,
           stairBuffets: this.hallDetails.userData.buffets,
           entranceLayout: display.entrance,
+          stairWindow,
           polygons: peers
             ? [...renderFloor.polygons, ...peers.polygons]
             : renderFloor.polygons,
@@ -3676,7 +3702,7 @@ export class AtlasScene {
       }
     }
   }
-  addWalls(walls, doors = []) {
+  addWalls(walls, doors = [], stairWindow) {
     const wallHeight = Math.min(this.wallHeight, 1.2);
     const valid = aStairPanels(this.floor, walls).filter(
       (w) => w.a && w.b && Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 0.03,
@@ -3730,6 +3756,7 @@ export class AtlasScene {
     mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
+      if (wall === stairWindow) return 0.225;
       if (this.floor?.id === "v-78-floor4" && isIitWindow(wall)) return 0.724;
       if (this.floor?.id === "mp-1-floor2" && isGalleryRail(wall)) return 0.184;
       if (this.floor?.id === "v-78-floor2" && isCafeCounter(wall))
@@ -3823,6 +3850,8 @@ export class AtlasScene {
       if (
         this.stackDisplay &&
         marker.shapeReviewStatus !== "requires-correction" &&
+        (!stairLayout?.entranceReturn ||
+          this.registeredStairs?.has(stairLayout.sourceMarkerIds[0])) &&
         stairLayout?.levelRole === "upper-arrival" &&
         (stairLayout.pairedLayoutId ||
           (stairLayout.sourceMarkerIds?.length &&
@@ -3846,6 +3875,7 @@ export class AtlasScene {
           : createStaircase(marker, floor, this.assumptions, {
               layout: stairLayout,
               stack: this.stackDisplay,
+              registered: this.registeredStairs,
             }));
       const center =
         stair?.userData.geometryCenter ||
@@ -3969,6 +3999,15 @@ export class AtlasScene {
             batch.geometries.push(icon);
             for (let i = 0; i < icon.attributes.position.count / 3; i++)
               batch.rooms.push(marker);
+          }
+          for (const ring of stairLayout.planPiers || []) {
+            const q = ring.map(world);
+            for (const [i, p] of q.entries()) {
+              const edge = (end) =>
+                treads.push(p[0], 0.235, p[1], end[0], 0.235, end[1]);
+              edge(q[(i + 1) % q.length]);
+              if (i < 2) edge(q[i + 2]);
+            }
           }
           // On the lower plan the bridge is overhead. A dashed outline
           // leaves the centre aisle visible and selectable.

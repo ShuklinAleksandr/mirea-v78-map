@@ -115,7 +115,7 @@ function ringLocation(point, ring) {
   return inside ? 1 : -1;
 }
 
-function containsPoint(polygon, point) {
+export function containsPoint(polygon, point) {
   const location = ringLocation(point, polygon?.points);
   if (location < 0) return false;
   // Both outside and courtyard boundaries belong to the source outline.

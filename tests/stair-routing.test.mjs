@@ -44,7 +44,11 @@ function assertOriginalEdges(route, source = graph) {
     if (
       edge.kind === "corridor" &&
       [a, b].some((n) =>
-        ["side-stair-runs", "a-stair-landing"].includes(n?.walkingAdjustment),
+        [
+          "side-stair-runs",
+          "a-stair-landing",
+          "entrance-return-landing",
+        ].includes(n?.walkingAdjustment),
       )
     ) {
       assert.ok([a, b].some((n) => n.sourcePosition));
@@ -288,7 +292,15 @@ test("both entrance stairs and their lower landings bind only to the four retain
     const route = findNavigationRoute(graph, marker, roomId("Г-424-4"));
     assertOriginalEdges(route);
     assert.equal(route.lastLeg, undefined);
-    assert.deepEqual(route.start.point, sourceNode.position);
+    assert.deepEqual(
+      route.graphNodes[0].sourcePosition || route.graphNodes[0].position,
+      sourceNode.position,
+    );
+    assert.deepEqual(route.start.point, route.graphNodes[0].position);
+    assert.ok(
+      Math.hypot(...marker.center.map((v, i) => v - route.start.point[i])) <
+        0.001,
+    );
     assert.equal(route.end.roomId, roomId("Г-424-4"));
     const partial = findNavigationRoute(graph, marker, roomId("Г-424.5"));
     assert.equal(partial.lastLeg.kind, "inside-parent");
