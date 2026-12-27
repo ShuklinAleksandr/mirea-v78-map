@@ -1,5 +1,6 @@
 import { cyberZone } from "./cyber-zone.js";
 import { iHall } from "./i-hall.js";
+import { wingGallery, linkFrame } from "./wing-gallery.js";
 import { standardFoyers } from "./standard-landings.js";
 import { iitInterior } from "./iit-interior.js";
 import {
@@ -62,12 +63,14 @@ function corridorBench(kit, { x, z, turn, width }) {
 
 // Fixed glass side sections of a doorway, with a waist rail and kick plate.
 // Both faces are visible from the corridor. No leaf, lintel or threshold.
-function sidelight(kit, { x, z, turn, width, depth }) {
+function sidelight(kit, item) {
+  const { x, z, turn, width, depth, wing } = item;
   const { box, beam } = localFrame(kit, x, z, turn);
   const height = 1.48,
     jamb = 0.062,
     pane = width - 2 * jamb;
-  const frame = 0x455b6b,
+  const frame =
+      wing === "Г" ? 0x1e674e : ["Б", "В"].includes(wing) ? 0xe8e8da : 0x455b6b,
     silver = 0xa2b4c1;
   for (const side of [-1, 1]) {
     box((side * (width - jamb)) / 2, height / 2, 0, jamb, height, depth, frame);
@@ -89,6 +92,7 @@ function sidelight(kit, { x, z, turn, width, depth }) {
   box(0, height - 0.036, 0, pane, 0.072, depth, frame);
   box(0, height + 0.005, 0, width, 0.012, depth, silver);
   box(0, 0.783, 0, pane, 1.25, 0.032, 0x92d6ec, 0, "glass");
+  linkFrame(kit, item);
 }
 
 function sakura({ round, blossom, shade, beam }) {
@@ -255,6 +259,7 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
   }
   if (floor.id !== "v-78-floor2") return;
   standardFoyers(kit, areas, floor, tile);
+  wingGallery(kit, areas, floor, tile);
   for (const item of corridorFixtures(floor)) {
     if (!areas.has(item.areaId)) continue;
     if (item.kind === "bench") corridorBench(kit, item);

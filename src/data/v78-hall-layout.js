@@ -1,3 +1,5 @@
+import { galleryWalls, wingOnPlan } from "./wing-passages.js";
+
 // Wall runs on the main A2 gallery, in the order of the plan vertices.
 // Each run stops before a link, doorway or the open space by the main stair.
 // Short returns bound each recess. They are never themselves seats.
@@ -31,7 +33,8 @@ export function corridorFixtures(floor) {
     return [];
   if (layouts.has(floor)) return layouts.get(floor);
   const result = [];
-  for (const { id, points } of floor.polygons) {
+  for (const polygon of floor.polygons) {
+    const { id, points } = polygon;
     if (!id.startsWith(prefix)) continue;
     const key = Number(id.slice(prefix.length));
     const runs = rows.get(key);
@@ -60,6 +63,8 @@ export function corridorFixtures(floor) {
       for (const [first, last] of runs)
         for (let i = first; i <= last; i++) along(i, 0.5, 2.55);
     } else if (points.length === 4) {
+      const wing = wingOnPlan(polygon)?.wing;
+      if (!wing) continue;
       // Edge 2 runs back to A, on the left when walking out of A.
       // Leave extra turning room at the A end of the В link.
       if (key === 41) {
@@ -81,6 +86,8 @@ export function corridorFixtures(floor) {
       for (const offset of [edge, span - edge]) {
         result.push({
           kind: "sidelight",
+          wing,
+          side: offset === edge ? 1 : -1,
           areaId: id,
           width,
           depth: 0.104,
@@ -147,8 +154,48 @@ export function interiorClearances(floor) {
         clearance({ x, z, turn: -0.1, width: 1.94, depth: 1.94 }),
       ),
     ];
+  if (floor.galleryClearances) return floor.fixedObstacles;
   return [
     ...corridorFixtures(floor).map(clearance),
     ...(floor.fixedObstacles || []),
   ];
+}
+
+// Treat the gallery like the adjoining foyers. Picking, tracking, route
+// rounding and the off-thread connector must all see the same exclusions.
+export function withGalleryFloor(floor) {
+  if (floor?.galleryClearances || !floor?.polygons) return floor;
+  const items = corridorFixtures(floor);
+  if (!items.length) return floor;
+  const walls = galleryWalls(floor),
+    pipes = [];
+  for (const w of walls || []) {
+    if (!w.wingWindow?.pipes) continue;
+    const dx = w.b[0] - w.a[0],
+      dz = w.b[1] - w.a[1],
+      length = Math.hypot(dx, dz);
+    const inside = (p, t) => [
+      p[0] + (t * dx + 0.257 * dz) / length,
+      p[1] + (t * dz - 0.257 * dx) / length,
+    ];
+    pipes.push({
+      source: "gallery-pipes",
+      areaId: w.wingWindow.areaId,
+      points: [w.a, w.b, inside(w.b, 0), inside(w.a, 0)],
+    });
+  }
+  return {
+    ...floor,
+    galleryClearances: true,
+    walls,
+    fixedObstacles: [
+      ...(floor.fixedObstacles || []),
+      ...pipes,
+      ...items.map((item) => ({
+        ...clearance(item),
+        source: "gallery-" + item.kind,
+        areaId: item.areaId,
+      })),
+    ],
+  };
 }

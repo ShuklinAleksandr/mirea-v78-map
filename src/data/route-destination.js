@@ -1,3 +1,4 @@
+import { wingOnPlan } from "./wing-passages.js";
 import { attachCurrentRouteEndpoint } from "./current-route-origin.js";
 import { isRouteTrackingConnectorClear } from "./route-tracking-surface.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
@@ -140,40 +141,53 @@ export function previewDestination(source, floor, pick, walkingFloors = []) {
     record.physicalLevel ??
     floor.buildingLevels?.[building] ??
     identity?.placeEvidence?.physicalLevel;
-  endpoint.building = building;
-  endpoint.physicalLevel = level;
-  const where = [
-    building && buildingLabel(building, "inline"),
-    Number.isFinite(level)
-      ? physicalLabel(level)
-      : gallery
-        ? "со стороны спорткомплекса"
-        : planLabel(floor, true),
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const passage = wingOnPlan(area);
+  endpoint.building = passage ? null : building;
+  endpoint.physicalLevel = passage ? null : level;
+  const where = passage
+    ? "А, 2 этаж ↔ " + passage.wing + ", 3 этаж"
+    : [
+        building && buildingLabel(building, "inline"),
+        Number.isFinite(level)
+          ? physicalLabel(level)
+          : gallery
+            ? "со стороны спорткомплекса"
+            : planLabel(floor, true),
+      ]
+        .filter(Boolean)
+        .join(", ");
   endpoint.caption =
     "Точка на карте · " +
-    (building && building !== "Основной"
+    (!passage && building && building !== "Основной"
       ? where.replace(/^корпус /u, "")
       : where);
-  endpoint.label = gallery
-    ? "Крытый переход"
-    : hall
-      ? identity.label
-      : room
-        ? "У " +
-          (isV78Lecture({ ...room, roomId: door.roomId }) ? "лектория " : "") +
-          room.label
-        : stairs
-          ? "У лестницы"
-          : "Точка в коридоре";
+  endpoint.label = passage
+    ? "Переход А–" + passage.wing
+    : gallery
+      ? "Крытый переход"
+      : hall
+        ? identity.label
+        : room
+          ? "У " +
+            (isV78Lecture({ ...room, roomId: door.roomId })
+              ? "лектория "
+              : "") +
+            room.label
+          : stairs
+            ? "У лестницы"
+            : "Точка в коридоре";
   return {
     ok: true,
     endpoint,
     adjusted,
     detail:
-      (adjusted ? "Метка на проходе" : hall ? "Холл" : "Коридор") +
+      (adjusted
+        ? "Метка на проходе"
+        : passage
+          ? "Переход"
+          : hall
+            ? "Холл"
+            : "Коридор") +
       " · " +
       where,
   };

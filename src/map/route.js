@@ -577,6 +577,11 @@ export function createRouteLayer(
         arrivalCheckpoints.get(transition),
       );
   }
+  for (const step of route?.steps || []) {
+    const link = step.wingPassage;
+    if (link && step.floorId === floorId && !exclude?.(link.point))
+      labels.push({ point: link.point, text: link.label, type: "passage" });
+  }
   if (
     route?.passage?.floorId === floorId &&
     route?.passage &&

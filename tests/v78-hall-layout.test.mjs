@@ -78,14 +78,23 @@ test("A gallery recesses have backless benches, with two more on the left of eac
 test("Seats are low, and only the wing side of the open links gets fixed glazing", () => {
   const boxes = [];
   const noop = () => {};
-  const kit = { box: (...args) => boxes.push(args), shade: noop, beam: noop };
+  const kit = {
+    box: (...args) => boxes.push(args),
+    shade: noop,
+    beam: noop,
+    dot: noop,
+    sign: noop,
+  };
   vernadsky78Interior(kit, new Set([24, 29, 56].map(areaId)), floor, noop);
   assert.ok(boxes.length >= 55);
   assert.ok(boxes.every(([, y, , , height]) => y + height / 2 < 0.5));
   boxes.length = 0;
   vernadsky78Interior(kit, new Set([27, 35, 41, 63].map(areaId)), floor, noop);
   const panes = boxes.filter((args) => args[8] === "glass");
-  assert.equal(panes.length, 8);
+  // Four pairs of short sidelights, plus eight longitudinal ribbons.
+  assert.equal(panes.filter((args) => args[3] < 0.75).length, 8);
+  assert.equal(panes.filter((args) => args[3] > 8).length, 8);
+  assert.equal(panes.length, 16);
 });
 
 const obstacles = interiorClearances(floor).map(({ points }) => ({

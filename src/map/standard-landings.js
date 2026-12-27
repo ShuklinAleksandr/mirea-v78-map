@@ -118,6 +118,61 @@ function glassLeaf(kit, a, b, sign, g) {
   }
 }
 
+// Two glazed cases and a single plant between the side door and the
+// window in 132. Keep both out of the doorway and off the walking line.
+function cornerG(kit, hall, room, angle) {
+  const edge = localFrame(
+    kit,
+    ...hall.point([6.56, 16.186]),
+    angle - Math.PI / 2 + 0.011,
+  );
+  for (const y of [0.123, 0.235, 0.347])
+    edge.beam([-1.202, y, 0], [1.382, y, 0], 0.07, 0xacc5aa);
+  for (const a of [-0.657, 0.674]) {
+    edge.box(a, 0.832, 0.01, 1.263, 0.622, 0.094, oak);
+    edge.box(a, 0.832, 0.059, 1.189, 0.561, 0.025, teal);
+    for (const dy of [-0.122, 0.12])
+      for (let i = -2; i < 3; i++)
+        edge.box(
+          a + i * 0.214,
+          0.832 + dy,
+          0.079,
+          0.173,
+          0.205,
+          0.018,
+          0xe4ebe2,
+        );
+    edge.box(a, 0.832, 0.092, 1.185, 0.553, 0.012, 0xc0e2d9, 0, "glass");
+  }
+  const x = 5.62,
+    z = 17.11;
+  room.shade(x, z, 0.51, 0.51);
+  room.round(x, 0.145, z, 0.15, 0.289, 0x9c5e40);
+  room.round(x, 0.285, z, 0.174, 0.046, 0xbb7449);
+  room.round(x, 0.309, z, 0.155, 0.012, 0x674837);
+  for (let i = 0; i < 4; i++) {
+    const u = 0.25 * Math.sin(i * 2.35),
+      v = 0.19 * Math.cos(i * 2.35),
+      h = 1.44 - i * 0.155;
+    room.beam([x, 0.312, z], [x + u, h, z + v], 0.019, 0x626137);
+    for (let n = 0; n < 6; n++) {
+      const t = 1 - n * 0.092;
+      room.box(
+        x + u * t + 0.063 * Math.sin(n * 2),
+        0.34 + t * (h - 0.29),
+        z + v * t,
+        0.149,
+        0.032,
+        0.069,
+        n % 2 ? 0x75914c : 0x719f63,
+        n * 1.72 + i,
+        "stone",
+        0.56,
+      );
+    }
+  }
+}
+
 export function standardFoyers(kit, areas, floor, tile) {
   for (const hall of standardLandings) {
     const { building, areaId, x, z, r, frame } = hall;
@@ -198,6 +253,7 @@ export function standardFoyers(kit, areas, floor, tile) {
       g ? null : label("ИПТИП   СТУДЕНЧЕСКИЙ СОЮЗ"),
     );
     if (g) {
+      cornerG(kit, hall, room, angle);
       // Light strips in the mottled floor run parallel to the return walls.
       for (const a of [0.75, 2.38, 4.23, 5.94])
         box(a, 0.003, 12.41, 0.054, 0.009, 9.92, 0xe3cec0);

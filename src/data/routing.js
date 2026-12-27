@@ -71,6 +71,7 @@ import {
 import { withG322Access, g322Options, g322Directions } from "./g322-routing.js";
 import { withG309Access } from "./g309.js";
 import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
+import { wingDirections } from "./wing-passages.js";
 import { hallWalkingNodes, withHallClearance } from "./v78-hall-clearance.js";
 import { withLectureAccess } from "./lecture-entrances.js";
 import { v86Observation } from "./vernadsky86-places.js";
@@ -952,6 +953,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     g322Directions(graph, segment, segmentSteps);
     digitalDirections(graph, segment, segmentSteps);
     lectureStepDirections(graph, segment, segmentSteps);
+    wingDirections(graph, segment, segmentSteps, edges);
     steps.push(
       ...withEPathDirections(
         graph,

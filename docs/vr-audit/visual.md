@@ -265,3 +265,17 @@
 | ![Свободный угол](screens/b-orbit-before.png) | ![Макет у зеркала и три линии ограждения](screens/b-orbit-after.png) |
 | ![Раньше путь к Б‑313](screens/b-approach-before.png) | ![Путь между зеркалом и стендом к Б‑313](screens/b-approach-after.png) |
 | ![План входа в Б3](screens/b-transfer-before.png) | ![Пилон и витрина на плане спуска к Б‑207](screens/b-transfer-after.png) |
+
+## Вернадского, 78 · четыре перехода из А2
+
+[Привязки, различия и ограничения](a2-links.md). Сохранилась свободная середина. Сравнение на одном и том же участке с одинаковых направлений. Последняя пара снята с прокруткой к концу списка шагов, у новых указаний больше строк.
+
+| До | После |
+| --- | --- |
+| ![Пустой переход А–В на плане](screens/av-path-before.png) | ![Указатель, скамьи и боковые стёкла](screens/av-path-after.png) |
+| ![А–В, глухие стороны](screens/av-windows-before.png) | ![Окна и тактильная полоса из В3](screens/av-windows-after.png) |
+| ![Вход В‑316, вид через холл](screens/av-glass-before.png) | ![Матовые полосы на перегородке и прежний вход](screens/av-glass-after.png) |
+| ![Г3 у выхода в переход](screens/ag-plant-before.png) | ![Стенды, растение, трубы и зелёные рамы](screens/ag-plant-after.png) |
+| ![Выход к Б3](screens/ab-threshold-before.png) | ![Часы и указание местного этажа](screens/ab-threshold-after.png) |
+| ![А–Д до изменений](screens/ad-windows-before.png) | ![Оконная лента у Д3](screens/ad-windows-after.png) |
+| ![Одинаковые шаги из Г в Б](screens/ag-ab-before.png) | ![Два перехода и пять ориентиров по пути](screens/ag-ab-after.png) |

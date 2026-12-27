@@ -13,6 +13,7 @@ import { getStairWalkingBarriers } from "../map/stairs.js";
 import { getObservedFloorView } from "../map/hall-adjacency.js";
 import { getEntranceLayout } from "../map/entrance-layout.js";
 import { interiorClearances } from "./v78-hall-layout.js";
+import { hallWalkingNodes } from "./v78-hall-clearance.js";
 import { withLibraryPassageFloor } from "./library-passage.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import {
@@ -309,8 +310,15 @@ export function attachCurrentRouteEndpoint(
   };
   if (onGallery)
     graph = withSportsPinGraph(withSportsComplexGraph(graph), floor);
+  // Project the pin onto the same segment it will walk. Otherwise the
+  // two halves of a split edge use the old diagonal behind the seats
+  // and a different endpoint after the route is straightened.
+  const walkingNodes =
+    location.floorId === "v-78-floor2"
+      ? hallWalkingNodes(graph, graph.nodes)
+      : graph.nodes;
   const sourceNodes = new Map(
-    graph.nodes.map((node) => [node.id, node.galleryLanding ?? node]),
+    walkingNodes.map((node) => [node.id, node.galleryLanding ?? node]),
   );
   const blocked = new Set([
     ...blockedEdgeIds,

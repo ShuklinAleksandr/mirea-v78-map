@@ -2,16 +2,32 @@ import { withRouteCheckpoints } from "../map/route-guidance.js";
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
+import { knownWingPlan, knownWingGeometry } from "./standard-stairs.js";
 import { isV78Lecture } from "./wayfinding-labels.js";
 
 const indexes = new WeakMap();
 const guards = new WeakMap();
+const gallerySigns = new WeakMap();
+const central = "v-78-floor2-area-24";
+const gallery = new Set([
+  central,
+  "v-78-floor2-area-29",
+  "v-78-floor2-area-56",
+]);
+// Doorways on the public side, retained as landmarks even when the
+// rendering shows an open counter area rather than the old partition.
+const openings = new Map([
+  ["v-78--floor-2--9z2", "буфет у лестницы со стороны Г"],
+  ["v-78--floor-2--a05", "буфет у лестницы со стороны В"],
+  ["v-78-floor2-area-6", "проход в главный холл"],
+]);
 
 // Only a public-side door from the same source corridor can identify a
 // checkpoint. A nearby centre can be behind a wall or on another level.
 function corridorDoors(graph) {
   if (indexes.has(graph)) return indexes.get(graph);
-  const index = new Map();
+  const index = new Map(),
+    signs = [];
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const blocked = new Set([
     ...getSurveyBlockedEdges(graph),
@@ -29,6 +45,17 @@ function corridorDoors(graph) {
       b = nodes.get(edge.to);
     if (a?.kind !== "door" || b?.kind !== "door" || a.floorId !== b.floorId)
       continue;
+    if (a.areaId === central || b.areaId === central) {
+      const [hall, other] = a.areaId === central ? [a, b] : [b, a];
+      const label = openings.get(other.areaId);
+      if (label)
+        signs.push({
+          position: hall.position,
+          areaId: central,
+          id: other.areaId,
+          label,
+        });
+    }
     const [inside, outside] = graph.rooms[a.areaId] ? [a, b] : [b, a];
     const room = graph.rooms[inside.areaId];
     if (
@@ -49,6 +76,7 @@ function corridorDoors(graph) {
       label: room.label,
     });
   }
+  if (signs.length) gallerySigns.set(graph, signs);
   indexes.set(graph, index);
   return index;
 }
@@ -77,6 +105,50 @@ export function adjacentDoor(graph, floor, route, step, maxDistance = 4.75) {
       continue;
     nearest = d;
     best = door;
+  }
+  return best;
+}
+
+// The wide A gallery is up to several metres across. Directions from
+// farther away are orientation cues only. Do not instruct the user to
+// walk to them, or combine them into a destination for a straight leg.
+function galleryMark(graph, floor, route, step) {
+  if (
+    floor?.id !== "v-78-floor2" ||
+    !knownWingPlan(floor) ||
+    !knownWingGeometry(graph, 2) ||
+    !route.steps.some((s) => s.wingPassage)
+  )
+    return;
+  const guard = guards.get(floor);
+  if (!guard) return;
+  const door = adjacentDoor(graph, floor, route, step, 8.35);
+  let nearest = 8.35,
+    best;
+  if (door && gallery.has(door.areaId)) {
+    nearest = Math.hypot(
+      step.position[0] - door.position[0],
+      step.position[1] - door.position[1],
+    );
+    const room = graph.rooms[door.roomId];
+    best = {
+      id: door.roomId,
+      label:
+        (isV78Lecture({ ...room, roomId: door.roomId })
+          ? "лекторий "
+          : "дверь ") + door.label,
+    };
+  }
+  for (const sign of gallerySigns.get(graph) || []) {
+    if ([route.start?.roomId, route.end?.roomId].includes(sign.id)) continue;
+    const d = Math.hypot(
+      step.position[0] - sign.position[0],
+      step.position[1] - sign.position[1],
+    );
+    if (d >= nearest || !guard(step.position, sign.position, sign.areaId))
+      continue;
+    nearest = d;
+    best = sign;
   }
   return best;
 }
@@ -189,6 +261,13 @@ export function withCheckpointCues(result, graph, floors) {
     const door = floor && adjacentDoor(graph, floor, route, step);
     const walk =
       gap > 0 ? `Пройдите ещё около ${gap} м` : "Продолжайте по линии маршрута";
+    const mark = !door && galleryMark(graph, floor, route, step);
+    if (mark)
+      return {
+        ...step,
+        text: walk + ". Ориентир — " + mark.label,
+        galleryLandmarkId: mark.id,
+      };
     return door
       ? {
           ...step,

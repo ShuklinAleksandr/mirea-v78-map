@@ -182,7 +182,13 @@ test("Д-203 → Г-213 uses the open hall aisle and groups straight cues up to 
   const base = route("v-78--floor-1--6fo", "v-78--floor-1--6ds");
   const steps = withRouteCheckpoints(base).steps;
   const result = withCheckpointCues(base, graph, floors);
-  assert.equal(steps.length, 19);
+  assert.equal(steps.length, 20);
+  assert.match(steps[5].text, /2-й этаж корпуса А/);
+  assert.match(steps[14].text, /3-й этаж корпуса Г/);
+  assert.deepEqual(
+    steps.filter((s) => s.wingPassage).map((s) => s.wingPassage.to),
+    ["А", "Г"],
+  );
   assert.ok(
     base.horizontalDistanceMeters < 380,
     "no detour to the side of the main stair",
@@ -206,12 +212,12 @@ test("Д-203 → Г-213 uses the open hall aisle and groups straight cues up to 
     Array(2).fill("checkpoint"),
   );
   for (const [i, s] of result.steps.entries()) {
-    if (i < 6 || i > 7) {
+    if (i < 7 || i > 8) {
       assert.equal(s.walkGroup, undefined);
       continue;
     }
-    assert.equal(s.walkGroup.first, 6);
-    assert.equal(s.walkGroup.last, 7);
+    assert.equal(s.walkGroup.first, 7);
+    assert.equal(s.walkGroup.last, 8);
     assert.match(s.text, /около 31 м/);
     const opts = {
       route: result,
@@ -253,7 +259,13 @@ test("meeting pins at А-6, in the main hall and slightly off the walking line r
   ];
   const a = preview([-34, 6.8]),
     b = preview([49, 15]),
-    c = preview([-32, 4]);
+    c = preview([-31, 4]),
+    d = preview([-32, 4]);
+  // The old projection on 30042 followed a diagonal through a bench.
+  // The closest valid edge at this point is 1.70 m away. Do not move
+  // a meeting point more than the allowed 1.5 m.
+  assert.equal(d.adjusted, false);
+  assert.deepEqual(d.endpoint.location.point, [-32, 4]);
   assert.equal(a.endpoint.label, "У лектория А-6");
   assert.equal(a.endpoint.caption, "Точка на карте · А, 2 этаж");
   assert.equal(b.endpoint.label, "Главный холл");
@@ -261,11 +273,11 @@ test("meeting pins at А-6, in the main hall and slightly off the walking line r
   assert.equal(c.endpoint.areaId, a.endpoint.areaId);
   assert.ok(
     Math.hypot(
-      c.endpoint.location.point[0] + 32,
+      c.endpoint.location.point[0] + 31,
       c.endpoint.location.point[1] - 4,
     ) <= 1.5,
   );
-  for (const { endpoint } of [a, b, c]) {
+  for (const { endpoint } of [a, b, c, d]) {
     const result = route(entrance, endpoint);
     assert.equal(result.ok, true);
     assert.equal(result.end.roomId, null);
