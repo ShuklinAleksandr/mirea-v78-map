@@ -113,3 +113,14 @@
 | ![Вход с тёмным покрытием](screens/i1-vestibule-before.png) | ![Витрина, боковая дверь, стекло и экран](screens/i1-vestibule-after.png) |
 | ![Компьютерные столы вдоль всей стены](screens/i1-room-before.png) | ![Проход у диванов, дерево, секции VR и игровая зона](screens/i1-room-after.png) |
 | ![Карточка до уточнения](screens/i1-card-before.png) | ![Расположение в И и ссылка на описание](screens/i1-card-after.png) |
+
+## КПП № 2 и корпус Е
+
+[Схема от 7 февраля 2026 года](https://t.me/s/rtumirea_official/20518) направляет к Е через центральный КПП по внутренней территории. [Сверка с планом](e.md) показывает, как выбраны ориентиры. Знак запрета относится к проходу к Е через КПП № 4.
+
+| До | После |
+| --- | --- |
+| ![Обход через КПП № 4](screens/e-outdoor-before.png) | ![Путь от центральной проходной](screens/e-outdoor-after.png) |
+| ![Рама на асфальте, нет ориентира](screens/e-gate-cut-before.png) | ![Поворот перед КПП № 2](screens/e-gate-cut-after.png) |
+| ![Граф вёл через КПП № 4](screens/e-gate-closed-before.png) | ![Знак ограничения в прежней точке прохода](screens/e-gate-closed-after.png) |
+| ![Старые шаги к Е‑206.1](screens/e-mobile-before.png) | ![Повороты и предупреждение на телефоне](screens/e-mobile-after.png) |

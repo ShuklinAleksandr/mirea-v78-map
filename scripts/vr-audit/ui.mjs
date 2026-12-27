@@ -107,7 +107,36 @@ const iStair = (floor, from = "16h2", to = "3cy7", options = {}) =>
     to,
     { eye: [6.05, 19.5, 19.6], ...options },
   );
+const eAccess = (options = {}) =>
+  aStair(2, [-125, 0.1, 59], "29yb", "2a9q", {
+    eye: [-8, 255, 139],
+    plan: 446,
+    ...options,
+  });
 const cases = {
+  "e-gate-cut": eAccess({
+    center: [47.9, 0.4, 97],
+    plan: null,
+    eye: [-8, 24.9, 24],
+  }),
+  "e-gate-closed": eAccess({ center: [-295, 0, 20], plan: 24 }),
+  "e-outdoor": eAccess(),
+  "e-bend": eAccess({
+    center: [-123, 0.3, 69],
+    plan: null,
+    eye: [-56, 92, 55],
+  }),
+  "e-gate": eAccess({ center: [40, 0, 94.5], plan: 51 }),
+  "e-wing": eAccess({ center: [-163, 0, 40], plan: 75 }),
+  "e-full": eAccess({ full: true }),
+  "e-mobile": eAccess({ full: true, mobile: true, details: true }),
+  "e-return": eAccess({
+    full: true,
+    mobile: true,
+    details: true,
+    from: "v-78--floor-1--6lb",
+    to: "v-78--floor-2--9yb",
+  }),
   "i1-entry": iStair(1, null, null, {
     center: [-48.406, 0.8, 58.4],
     eye: [7.4, 8.85, -3.3],

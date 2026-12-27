@@ -117,6 +117,7 @@ import {
   presentUserHeading,
   USER_HEADING_MAX_AGE_MS,
 } from "./location-view.js";
+import { createCheckpointMarks, isOutsideJoin, eApproach } from "./e-path.js";
 import { getObservedFloorView } from "./hall-adjacency.js";
 import { withLibraryPassageFloor } from "../data/library-passage.js";
 import {
@@ -3066,6 +3067,8 @@ export class AtlasScene {
         this.exteriorRoads = [];
       }
     }
+    const approachToE = eApproach(this.floors.find((f) => f.ePath));
+    if (approachToE) roadShapes = [...roadShapes, approachToE];
     this.addNearbyRoads(withOutdoorPassageRoads(roadShapes, passageFloor));
     if (!this.plan && this.campus.id === "v-78" && this.campusGrounds) {
       const grounds = createCampusGrounds(this.campusGrounds, {
@@ -3473,6 +3476,9 @@ export class AtlasScene {
     }
     this.locationFloor = { ...renderFloor, walls: stairPartitions.walls };
     this.stairPartitions = stairPartitions.partitions;
+    const floorDoors = peers
+      ? [...display.doors, ...peers.doors]
+      : display.doors;
     const drawn = iStairScreen(
       renderFloor,
       indoorOpenings(
@@ -3482,7 +3488,9 @@ export class AtlasScene {
               renderFloor,
               pirogovskayaPassages(renderFloor, stairPartitions.walls),
             ),
-        peers ? [...display.doors, ...peers.doors] : display.doors,
+        renderFloor.ePath
+          ? floorDoors.filter((d) => !isOutsideJoin(renderFloor, d))
+          : floorDoors,
         renderFloor.id,
       ),
     );
@@ -3637,6 +3645,32 @@ export class AtlasScene {
     }
     // Source doors plus explicit user-confirmed open corridor corrections.
     const doorGeoms = [];
+    const marks = createCheckpointMarks(renderFloor, this.plan);
+    if (marks) {
+      this.model.add(marks.group);
+      if (!this.stackDisplay) {
+        this.addLabel(
+          "КПП № 2",
+          marks.gate,
+          2.4,
+          "room",
+          null,
+          "e-gate",
+          null,
+          { interactive: false },
+        );
+        this.addLabel(
+          "КПП № 4 · к Е прохода нет",
+          marks.closed,
+          0.45,
+          "room",
+          null,
+          "e-closed-gate",
+          null,
+          { interactive: false },
+        );
+      }
+    }
     for (const d of drawn.doors) {
       if (!d.a || !d.b) continue;
       const dx = d.b[0] - d.a[0],

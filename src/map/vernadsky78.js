@@ -6,8 +6,7 @@ import { landmarkKit } from "./landmark-kit.js";
 
 // The registered outline includes vertices at the door bays. Use the actual
 // street-facing span and local coordinates so the pavilion follows the path.
-function pavilion(kit, gate, detail) {
-  const ring = gate.points;
+export function pavilionFrame(ring) {
   const half =
     (Math.min(...ring.map((p) => p[1])) + Math.max(...ring.map((p) => p[1]))) /
     2;
@@ -24,6 +23,12 @@ function pavilion(kit, gate, detail) {
   const depth = Math.max(...ring.map((p) => (cx - p[0]) * s + (cz - p[1]) * c));
   if (length < 3 || depth < 1) return;
   const at = (u, v) => [cx + u * c + v * s, cz - u * s + v * c];
+  return { length, depth, cx, cz, yaw, at };
+}
+function pavilion(kit, gate, detail) {
+  const frame = pavilionFrame(gate.points);
+  if (!frame) return;
+  const { length, depth, cx, cz, yaw, at } = frame;
   const part = (u, y, v, w, h, d, color, style = "stone") => {
     const [x, z] = at(u, v);
     kit.box(x, y, z, w, h, d, color, yaw, style);

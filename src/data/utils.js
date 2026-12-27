@@ -167,7 +167,13 @@ export function geometryEvidence(room, campus = null) {
   if (!hasPolygon)
     return { kind: "point", label: "Точка из источника · контур не задан" };
   if (room?.kind === "outdoor")
-    return { kind: "outdoor", label: "Открытая область из плана" };
+    return {
+      kind: "outdoor",
+      label:
+        room.confidence === "schematic"
+          ? "Уличный проход по схеме университета"
+          : "Открытая область из плана",
+    };
   if (
     room?.confidence === "schematic" ||
     campus?.layoutStatus === "schematic" ||

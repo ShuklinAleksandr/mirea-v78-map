@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { findRoute } from "../src/data/routing.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
+import { E_PATH, E_CLOSED_GATE } from "../src/data/e-path.js";
 import { AI_OUTDOOR_PASSAGE } from "../src/data/outdoor-passage.js";
 import { LIBRARY_PASSAGE_EDGE_ID } from "../src/data/library-passage.js";
 
@@ -87,7 +88,9 @@ test("other destinations keep one path and an Е landmark retains two distinct a
     assert.equal(route.firstLeg.kind, "area-landmark");
     assert.equal(route.requestedOrigin.roomId, e[0]);
     assert.equal(route.end.roomId, id("И-205-а"));
-    assert.ok(route.graphNodes.some((n) => n.areaId === "v-78--floor-2--9y1"));
+    assert.ok(route.graphNodes.some((n) => n.areaId === E_PATH));
+    assert.ok(!route.edges.some((e) => e.id === E_CLOSED_GATE));
+    assert.ok(!route.graphNodes.some((n) => n.areaId === "v-78--floor-2--9y1"));
     assert.equal(
       route.edges.some((x) => x.id === LIBRARY_PASSAGE_EDGE_ID),
       option === "library",

@@ -17,6 +17,7 @@ import {
   withPirogovskayaPlan,
   withPirogovskayaPlaces,
 } from "./data/pirogovskaya-navigation.js";
+import { withEPathFloor } from "./data/e-path.js";
 import { withObservedDoors } from "./data/observed-doors.js";
 import { withStandardLandings } from "./data/standard-landings.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
@@ -1045,7 +1046,8 @@ async function loadCampus(
         .map(withG309Room)
         .map(withFirstFloorPassages)
         .map(withStandardLandings)
-        .map(withObservedDoors),
+        .map(withObservedDoors)
+        .map(withEPathFloor),
     );
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;

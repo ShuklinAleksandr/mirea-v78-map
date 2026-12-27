@@ -48,6 +48,7 @@ import {
   getStairOpeningBlockedEdges,
   getStairPartitionBlockedEdges,
 } from "./stair-partition-routing.js";
+import { E_PATH, withEPath, withEPathDirections } from "./e-path.js";
 import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
@@ -89,6 +90,7 @@ export function withCampusAccess(graph) {
   graph = withAStairAccess(graph);
   graph = withEntranceSteps(graph);
   graph = withIMainAccess(graph);
+  graph = withEPath(graph);
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
 
@@ -917,7 +919,13 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     }
     iUnderpassCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
-    steps.push(...withAIOutdoorInstructions(graph, segment, segmentSteps));
+    steps.push(
+      ...withEPathDirections(
+        graph,
+        segment,
+        withAIOutdoorInstructions(graph, segment, segmentSteps),
+      ),
+    );
     const transition = transitions.find(
       (t) =>
         t.fromFloorId === segment.floorId &&
@@ -1007,6 +1015,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       stairOpeningBlockedEdgeIds,
     },
   };
+  if (graph.ePath?.registered && graphNodes.some((n) => n.areaId === E_PATH)) {
+    result.outdoorApproach = graph.ePath;
+    result.durationModel =
+      "Проход к Е показан примерно по схеме РТУ МИРЭА от 07.02.2026. Сверяйтесь с указателями. Время указано без ожидания на КПП.";
+    if (!transitions.length) result.distanceStatus = "registered-schematic";
+  }
   return graph.status === "schematic"
     ? schematicDirections(result, from, to)
     : from.endpointKind === "hall-landmark" ||
