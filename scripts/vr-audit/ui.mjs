@@ -114,6 +114,19 @@ const eAccess = (options = {}) =>
     ...options,
   });
 const cases = {
+  "e1-stair": aStair(1, [-218.348, 0.6, 26.52], "16l8", "2a8g", {
+    eye: [3.7, 12, 9.5],
+  }),
+  "e1-plan": aStair(1, [-218.348, 0.6, 26.52], "16l8", "2a8g", { plan: 17 }),
+  "e2-stair": aStair(2, [-220.34, -0.22, 21.05], "16l8", "2a8g", {
+    eye: [-4.6, 12.5, -6.5],
+  }),
+  "e2-plan": aStair(2, [-220.34, -0.22, 21.05], "16l8", "2a8g", { plan: 17 }),
+  "e2-mobile": aStair(2, [-220.34, -0.22, 21.05], "2a8g", "16l8", {
+    full: true,
+    mobile: true,
+    details: true,
+  }),
   "e-gate-cut": eAccess({
     center: [47.9, 0.4, 97],
     plan: null,

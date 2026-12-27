@@ -1,4 +1,5 @@
 import polygonClipping from "polygon-clipping";
+import { eStairFragment } from "./e-stair.js";
 import { firstFloorStairSchematics } from "../data/first-floor-stair-schematics.js";
 import { remainingStairSchematics } from "../data/remaining-stair-schematics.js";
 import { sportsStairLayout } from "../data/sports-passage.js";
@@ -17,12 +18,14 @@ const rectangle = (x, y, X, Y) => [
 /** Conditional depictions explicitly authorized by the user. A contour proves
  * containment, not the generic flight shape, orientation or actual stair height. */
 export function firstFloorSchematicLayoutsForFloor(floor) {
-  return conditionalStairLayoutsForFloor(floor, firstFloorStairSchematics);
+  return conditionalStairLayoutsForFloor(floor, firstFloorStairSchematics).map(
+    (layout) => eStairFragment(layout, floor),
+  );
 }
 
 export function remainingStairSchematicLayoutsForFloor(floor) {
   return conditionalStairLayoutsForFloor(floor, remainingStairSchematics).map(
-    (layout) => sportsStairLayout(layout, floor),
+    (layout) => eStairFragment(sportsStairLayout(layout, floor), floor),
   );
 }
 

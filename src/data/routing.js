@@ -52,6 +52,7 @@ import {
   getStairOpeningBlockedEdges,
   getStairPartitionBlockedEdges,
 } from "./stair-partition-routing.js";
+import { withEStairAccess, eStairTransition, eStairCue } from "./e-stair.js";
 import { E_PATH, withEPath, withEPathDirections } from "./e-path.js";
 import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
@@ -94,6 +95,7 @@ export function withCampusAccess(graph) {
   graph = withAStairAccess(graph);
   graph = withEntranceSteps(graph);
   graph = withIMainAccess(graph);
+  graph = withEStairAccess(graph);
   graph = withEPath(graph);
   graph = withInnerApproaches(graph);
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
@@ -814,6 +816,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           sourceEdgeId: transitionEdge?.id,
           ...entranceStepTransition(graph, transitionEdge, previousNode),
           ...iMainTransition(graph, transitionEdge, routeNodes, i),
+          ...eStairTransition(graph, transitionEdge, previousNode),
           ...sideTransition(graph, transitionEdge, previousNode),
           ...standardTransition(
             graph,
@@ -924,6 +927,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       );
     }
     iUnderpassCue(graph, segment, segmentSteps);
+    eStairCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
     innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
     steps.push(
