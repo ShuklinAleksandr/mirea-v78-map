@@ -205,10 +205,10 @@
         "meters": 3.4
       },
       "v-86--floor-3--2um": {
-        "via": "v-86--floor-3--2us",
-        "edge": "v-86:edge:2748",
-        "opening": "v-86-floor1-door-212",
-        "meters": 1.4
+        "via": "v-86--floor-3--2v0",
+        "edge": "v-86:edge:2752",
+        "opening": "v-86-floor1-door-198",
+        "meters": 2.5
       },
       "v-86--floor-3--2uo": {
         "via": "v-86--floor-3--2ud",
@@ -334,7 +334,7 @@
         "via": "v-86--floor-3--2vb",
         "edge": "v-86:edge:2757",
         "opening": "v-86-floor1-door-216",
-        "meters": 1.4
+        "meters": 1.3
       },
       "v-86--floor-3--2wt": {
         "via": "v-86--floor-3--2wk",

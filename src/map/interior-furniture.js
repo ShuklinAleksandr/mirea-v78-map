@@ -107,6 +107,19 @@ function parquetValue(x, z) {
   );
 }
 
+// Narrow straight boards in the administrative gallery. Offsetting the
+// joins avoids a square grid across the long walk. No image assets.
+function plankValue(x, z) {
+  const row = z >> 3;
+  const u = (x + 17 * row) % 64;
+  if (u === 0 || !(z % 8)) return 193;
+  return (
+    226 +
+    ((row * 7 + (u < x ? 3 : 0)) % 14) +
+    Math.round(4 * Math.sin(z * 1.94 + Math.sin(x * 0.248) * 0.4))
+  );
+}
+
 export function tileFinish(
   shapes,
   flatGeometry,
@@ -115,13 +128,14 @@ export function tileFinish(
     dark = 0x8996a9,
     repeat = 2.4,
     parquet = false,
+    planks = false,
     rotation = 0,
     terrazzo = false,
   } = {},
 ) {
   if (!shapes.length || !flatGeometry) return null;
   const group = new THREE.Group();
-  group.name = parquet ? "Паркет" : "Напольная плитка";
+  group.name = parquet ? "Паркет" : planks ? "Ламинат" : "Напольная плитка";
   const n = 128;
   const texels = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) {
@@ -129,15 +143,17 @@ export function tileFinish(
       z = Math.floor(i / n);
     const grout = x % 32 === 0 || z % 32 === 0;
     const fleck = ((x * 39 + z * 79 + x * z * 37) % 29) - 14;
-    const sample = terrazzo
-      ? 230 + Math.floor(fleck * 1.6)
-      : parquet
-        ? parquetValue(x, z)
-        : grout
-          ? 195
-          : 237 +
-            Math.floor(fleck * 0.58) +
-            ((Math.floor(z / 32) * 7 + Math.floor(x / 32) * 3) % 9);
+    const sample = planks
+      ? plankValue(x, z)
+      : terrazzo
+        ? 230 + Math.floor(fleck * 1.6)
+        : parquet
+          ? parquetValue(x, z)
+          : grout
+            ? 195
+            : 237 +
+              Math.floor(fleck * 0.58) +
+              ((Math.floor(z / 32) * 7 + Math.floor(x / 32) * 3) % 9);
     texels.set([sample, sample, sample, 255], i * 4);
   }
   const map = new THREE.DataTexture(texels, n, n, THREE.RGBAFormat);

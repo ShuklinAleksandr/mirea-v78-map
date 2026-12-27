@@ -27,6 +27,11 @@ export function classroomKind(p, floor) {
     p.cosmos ||
     p.ithtMuseum ||
     p.t310 ||
+    // Office and service signs in ИТХТ 80 and 83. The tour never goes
+    // inside these suites, so keep the interiors of their parts unfilled.
+    (floor?.rGallery &&
+      p.building === "Р" &&
+      /^Р-1(05|16|17)$/u.test(p.label)) ||
     !p.points?.length ||
     sportsSupport(p) ||
     reserved.has(p.roomId || p.id) ||

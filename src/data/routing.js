@@ -4,6 +4,12 @@ import {
   towerEndpoint,
 } from "./itht-towers.js";
 import { approachDirections } from "./k-approaches.js";
+import {
+  withRGalleryAccess,
+  rArrival,
+  rDirections,
+  rStart,
+} from "./r-gallery.js";
 import { withT310Access } from "./t310.js";
 import { withTCorridorAccess, tSuiteDirections } from "./t-corridor.js";
 import { withMuseumAisles, museumArrival } from "./itht-museum.js";
@@ -121,6 +127,7 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
+  graph = withRGalleryAccess(graph);
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);
@@ -947,7 +954,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         from.label === "Главный вход"
           ? "Начните у главного входа"
           : startDoor
-            ? `${startLabel}. Начните у двери`
+            ? (rStart(graph, fromId) ?? `${startLabel}. Начните у двери`)
             : `Начало пути · ${startLabel}`,
       floorId: routeNodes[0].floorId,
       position: routeNodes[0].position,
@@ -1009,6 +1016,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     kInstructions(graph, segment, segmentSteps, toId);
     approachDirections(graph, segment, segmentSteps);
     tSuiteDirections(graph, segment, segmentSteps, fromId, toId);
+    rDirections(graph, segment, segmentSteps);
     if (graph.campusId === "v-86")
       towerInstructions(
         graph,
@@ -1045,6 +1053,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         ? `Конец пути · ${endLabel}`
         : (stairEnd ??
           museumArrival(graph, toId, endDoor) ??
+          rArrival(graph, toId, endDoor) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
             ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."

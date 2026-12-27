@@ -37,6 +37,7 @@ function prepareFloor(sourceFloor) {
       ),
       ...(entrance?.furnitureFootprints || []).map((points) => ({ points })),
       ...interiorClearances(floor),
+      ...(floor.walkClearances || []),
       ...(floor.uncertaintyRegions || []),
     ];
     for (const marker of floor.transitions || []) {

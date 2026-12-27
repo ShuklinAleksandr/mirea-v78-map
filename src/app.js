@@ -20,6 +20,7 @@ import {
 import { withEPathFloor } from "./data/e-path.js";
 import { withObservedDoors } from "./data/observed-doors.js";
 import { withGalleryFloor } from "./data/v78-hall-layout.js";
+import { withRGalleryFloor } from "./data/r-gallery.js";
 import { withT310Floor } from "./data/t310.js";
 import { withTCorridorFloor } from "./data/t-corridor.js";
 import { withMuseumFloor } from "./data/itht-museum.js";
@@ -1088,6 +1089,7 @@ async function loadCampus(
         .map(withMuseumFloor)
         .map(withTCorridorFloor)
         .map(withT310Floor)
+        .map(withRGalleryFloor)
         .map(withObservedDoors)
         .map(withEPathFloor),
     );
@@ -1474,19 +1476,23 @@ function selectRoom(room, focus = true) {
       ? "Выберите этаж, чтобы посмотреть продолжение пути."
       : "Переход на другой этаж пока не указан.");
   const evidence =
-    room.placeEvidence?.type === "virtual-tour-and-campus-photo"
-      ? "Вход и ориентиры сверены с панорамами и фотографиями. Размеры в модели приблизительные."
-      : room.placeEvidence?.type === "campus-photo"
-        ? "Ориентиры сверены с фотографиями кампуса"
-        : room.shapeReviewStatus === "requires-correction" ||
-            room.shapeReviewStatus === "bti-plan" ||
-            room.shapeReviewStatus === "user-confirmed-schematic" ||
-            room.shapeReviewStatus === "user-authorized-schematic" ||
-            room.displayEvidence?.type === "user-confirmed-room-adjacency"
-          ? geometryEvidence(room, state.campus).label
-          : room.existenceStatus === "user-confirmed-existence"
-            ? "Спуск подтверждён командой · форма приблизительная"
-            : "Местоположение по плану";
+    room.placeEvidence?.type === "plan-conflict"
+      ? "План и панорама расходятся."
+      : room.placeEvidence?.type === "virtual-tour-and-plan"
+        ? "Ориентиры сверены с панорамами и планом. Размеры в модели приблизительные."
+        : room.placeEvidence?.type === "virtual-tour-and-campus-photo"
+          ? "Вход и ориентиры сверены с панорамами и фотографиями. Размеры в модели приблизительные."
+          : room.placeEvidence?.type === "campus-photo"
+            ? "Ориентиры сверены с фотографиями кампуса"
+            : room.shapeReviewStatus === "requires-correction" ||
+                room.shapeReviewStatus === "bti-plan" ||
+                room.shapeReviewStatus === "user-confirmed-schematic" ||
+                room.shapeReviewStatus === "user-authorized-schematic" ||
+                room.displayEvidence?.type === "user-confirmed-room-adjacency"
+              ? geometryEvidence(room, state.campus).label
+              : room.existenceStatus === "user-confirmed-existence"
+                ? "Спуск подтверждён командой · форма приблизительная"
+                : "Местоположение по плану";
   const placeInfo = placeLocation(room, state.floor, placeLandmarks.hints);
   const sharedLanding =
     room.towerLanding || room.localCluster || room.localLanding;

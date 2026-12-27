@@ -6,7 +6,7 @@ import re
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import nearest_points, unary_union
 from lib.plan_entrances import plan_building
 
@@ -58,7 +58,18 @@ for (const edge of graph.edges) {
     if (route.ok && route.nodes.at(-1).sourceNodeIds?.every(n=>n===edge.from || n===edge.to)) doors.push([id,edge.id]);
   }
 }
-console.log(JSON.stringify({reached, doors}));
+// Compare distances in the active plan after checking the archived
+// threshold. Keep both source IDs, including for old saved endpoints.
+const adjusted = {};
+if (campus === 'v-86' && view.rGallery) {
+  const { r105, r116 } = await import('./src/data/r-gallery.js');
+  const indices = new Map(view.nodes.map(n => [n.id,n]));
+  for (const {edge,id,ends} of [r105,r116]) {
+    const [a,b] = ends.map(([key])=>indices.get(key).position);
+    adjusted[edge] = [id,a.map((v,i)=>(v+b[i])/2)];
+  }
+}
+console.log(JSON.stringify({reached, doors, adjusted}));
 """
 
 
@@ -103,6 +114,10 @@ def public_doors(campus):
         matches = [d for d in floor["doors"] if LineString([d["a"], d["b"]]).distance(point) <= 0.03]
         if len(matches) != 1 or outlines[room_id].boundary.distance(point) > 0.035:
             continue
+        fitted = probe["adjusted"].get(edge["id"])
+        if fitted and fitted[0] == matches[0]["id"]:
+            point = Point(fitted[1])
+            assert outlines[room_id].boundary.distance(point) < 0.001
         doors.append((room_id, point, edge["id"], matches[0]["id"]))
 
     return graph, rooms, floors, reached, outlines, footprints, doors
@@ -204,7 +219,13 @@ def adjacent_doors(campus):
                    if k != key and k != via):
                 continue
             ambiguity = 2 if counts[(fid, other["label"])] > 1 else 0
-            yield (not same_clinic, round(distance + ambiguity, 3), via, edge, opening, distance)
+            # The gallery is a solid wall behind the portraits. Its Р-105
+            # polygon belongs to the same group as the double door in 80.
+            # Do not refer a visitor to the unrelated office Р-106 instead.
+            same_office = (key == "v-86--floor-3--2um" and via == "v-86--floor-3--2v0"
+                           and room["label"] == other["label"] == "Р-105"
+                           and opening == "v-86-floor1-door-198")
+            yield (not (same_clinic or same_office), round(distance + ambiguity, 3), via, edge, opening, distance)
 
     landmarks = {}
     for key, room in rooms.items():

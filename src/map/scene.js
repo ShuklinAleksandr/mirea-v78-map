@@ -10,6 +10,7 @@ import { routeStackStages, routeStageAt } from "./stack-registration.js";
 import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
+import { rGalleryPlan } from "./r-gallery.js";
 import { t310Plan } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
@@ -3563,6 +3564,7 @@ export class AtlasScene {
         cosmosPlan,
         museumPlan,
         t310Plan,
+        rGalleryPlan,
         bLobbyPlan,
         galleryPlan,
         conferencePlan,
@@ -3752,7 +3754,7 @@ export class AtlasScene {
       }
     }
     for (const d of drawn.doors) {
-      if (!d.a || !d.b) continue;
+      if (!d.a || !d.b || d.openSeam) continue;
       const dx = d.b[0] - d.a[0],
         dz = d.b[1] - d.a[1],
         len = Math.hypot(dx, dz);

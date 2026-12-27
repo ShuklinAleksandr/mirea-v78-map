@@ -437,3 +437,18 @@
 | ![Неопределённое прибытие с уровня 1](screens/an-upper-before.png) | ![Вход с лестницы со стороны 108](screens/an-upper-after.png) |
 | ![Подсказки по номерам листов](screens/an-200-before.png) | ![Поворот, выбор лестницы, два разных действия направо](screens/an-200-after.png) |
 | ![Обратный путь со слиянием этажей](screens/an-200-rev-before.png) | ![Обе части первого этажа доступны отдельно](screens/an-200-rev-after.png) |
+
+## Вернадского, 86. Галерея у Р-105 и Р-116
+
+[Шесть панорам, привязка и границы точности](r-gallery.md). Стык коридоров открыт на всю ширину. Ряды портретов показаны условно, за пределы закрытых кабинетов панорамы не ведут.
+
+| До | После |
+| --- | --- |
+| ![Дверь 199 между участками коридора](screens/r-open-before.png) | ![Открытый проход и точка Р-116](screens/r-open-after.png) |
+| ![Стена со стороны Р-105](screens/r-gallery-before.png) | ![Ректоры МИТХТ, подсветка и девять кашпо](screens/r-gallery-after.png) |
+| ![Обратный вид](screens/r-portraits-before.png) | ![Два яруса рамок у двери Р-116](screens/r-portraits-after.png) |
+| ![Угол у дверного проёма](screens/r-board-before.png) | ![Р-116 и дуга стенда «Вехи истории»](screens/r-board-after.png) |
+| ![Подход из коридора](screens/r-entry-before.png) | ![Двойной проём Р-105 и таблички](screens/r-entry-after.png) |
+| ![Вид вдоль галереи](screens/r-inside-before.png) | ![Слева от красной надписи проход продолжается к Р-107](screens/r-inside-after.png) |
+| ![Путь к Р-107](screens/r-107-before.png) | ![Поворот в галерею и указание у надписи](screens/r-107-after.png) |
+| ![Окончание у Р-103](screens/r-103-before.png) | ![Предупреждение о расхождении у Р-104](screens/r-103-after.png) |

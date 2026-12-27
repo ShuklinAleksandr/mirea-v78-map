@@ -149,6 +149,17 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     message = atStart
       ? "Начните на нижней площадке лестницы у К-8."
       : "Дальше по памятке идите прямо по коридору. Дверь Л-036 справа. На плане участок не отмечен.";
+  } else if (
+    graph.rGallery &&
+    ["v-86--floor-3--2um", "v-86--floor-3--2ws"].includes(id) &&
+    via.label === room.label
+  ) {
+    const door = id.endsWith("--2um")
+      ? "двойной двери Р-105"
+      : "двери Р-116 рядом со стендом «Вехи истории»";
+    directions =
+      "Вход в эту часть помещения не показан. Уточните проход у сотрудников.";
+    message = (atStart ? "Начните у " : "Вы у ") + door + ". " + directions;
   } else if (graph.innerApproaches?.links[id]?.door === landmark.via) {
     directions =
       "Внутренний проход по плану сейчас недоступен для этого маршрута. Уточните доступ на месте.";

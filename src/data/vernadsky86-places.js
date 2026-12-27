@@ -1,6 +1,65 @@
 // Display annotations only. Coordinates, source labels and route node IDs
 // are retained so existing shared links and route calculations stay valid.
 const observations = {
+  "v-86--floor-3--2v0": {
+    kind: "room",
+    building: "Р",
+    sourceLabel: "Р-105",
+    aliases: ["Дирекция ИТХТ", "Дирекция МИТХТ", "двойная дверь Р-105"],
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-080",
+    },
+    entrance: "Двойная деревянная дверь напротив Р-117",
+    description:
+      "В коридоре к галерее портретов перед золотистыми табличками. Слева от двойной двери несколько табличек одна под другой. Маршрут ведёт к двери, доступ в кабинеты уточните на месте.",
+  },
+  "v-86--floor-3--2vb": {
+    kind: "room",
+    building: "Р",
+    sourceLabel: "Р-116",
+    aliases: ["Вехи истории", "Стенд Вехи истории"],
+    entrance: "Дверь рядом с изогнутым стендом «Вехи истории»",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-083",
+    },
+    description:
+      "В расширении коридора, у стенда «Вехи истории». Если смотреть на дверь, слева продолжается ряд небольших портретов в два яруса. Напротив — витрина с золотистыми табличками.",
+  },
+  "v-86--floor-3--2w9": {
+    kind: "room",
+    building: "Р",
+    sourceLabel: "Р-117",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-080",
+    },
+    entrance: "Тёмная дверь напротив Р-105",
+    description:
+      "Со стороны галереи это тёмная дверь слева, напротив двойной деревянной двери Р-105.",
+  },
+  "v-86--floor-3--2wu": {
+    kind: "room",
+    building: "Р",
+    sourceLabel: "Р-103",
+    evidence: { type: "plan-conflict", physicalLevel: 1, scene: "itht-080" },
+    entrance: "Положение входа требует проверки",
+    description:
+      "На плане вход в торце коридора возле Р-104. На панораме на этом месте видна стена. Уточните вход на месте.",
+  },
+  "v-86--floor-3--2us": {
+    kind: "room",
+    building: "Р",
+    sourceLabel: "Р-106",
+    evidence: { type: "plan-conflict", physicalLevel: 1, scene: "itht-085" },
+    entrance: "Проверьте номер боковой двери перед Р-107",
+    description:
+      "Боковая дверь за подсвеченными портретами. На панораме она ближе к торцу, чем на плане. Номер на снимке не читается.",
+  },
   "v-86--floor-5--5bi": {
     kind: "room",
     building: "Т",
@@ -129,7 +188,11 @@ export function v86DisplayPlace(room, item) {
     searchAliases: [
       ...new Set([...(room.searchAliases || []), ...(item.aliases || [])]),
     ],
-    ...(!item.evidence ? { photoHint: item.description } : {}),
+    ...(!item.evidence ||
+    ["virtual-tour-and-plan", "plan-conflict"].includes(item.evidence.type)
+      ? { photoHint: item.description }
+      : {}),
+    ...(item.entrance ? { entranceLandmark: item.entrance } : {}),
     placeEvidence: item.evidence || {
       type: "campus-photo",
       date: "2026-12-19",

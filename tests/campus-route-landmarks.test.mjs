@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import plans from "../src/data/campus-route-landmarks.json" with { type: "json" };
-import { findRoute } from "../src/data/routing.js";
+import { findRoute, withCampusAccess } from "../src/data/routing.js";
+import { getObservedFloorView } from "../src/map/hall-adjacency.js";
 import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { routeLandmark } from "../src/data/route-landmark.js";
 import { rankGraphPlaces } from "../src/data/nearby-places.js";
@@ -81,6 +82,9 @@ for (const [campus, expected] of [
       );
       const edges = new Map(graph.edges.map((e) => [e.id, e]));
       const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+      const active = new Map(
+        withCampusAccess(graph).nodes.map((n) => [n.id, n]),
+      );
       const markers = Object.entries(plans[campus].rooms);
       assert.equal(markers.length, expected);
       for (const [id, marker] of markers) {
@@ -107,6 +111,23 @@ for (const [campus, expected] of [
           dist(opening.a, middle) + dist(middle, opening.b) <=
             dist(opening.a, opening.b) + 0.06,
         );
+        // Keep the source-plan check above. The active entrance may
+        // move along that same boundary in a registered interior.
+        const [u, v] = [
+          active.get(edge.from).position,
+          active.get(edge.to).position,
+        ];
+        const destination = u.map((x, i) => (x + v[i]) / 2);
+        const shown = getObservedFloorView(
+          floors.get(target.floorId),
+        ).doors.find((d) => d.id === marker.opening);
+        const shift = dist(middle, destination);
+        if (shift > 1e-6) {
+          assert.equal(shown.source, "registered-plan-opening");
+          assert.deepEqual(shown.sourceEndpoints, [opening.a, opening.b]);
+        }
+        const shownMid = shown.a.map((x, i) => (x + shown.b[i]) / 2);
+        assert.ok(dist(shownMid, destination) < 0.001);
         for (const reverse of [true, false]) {
           const route = reverse
             ? findNavigationRoute(graph, id, main)
@@ -122,7 +143,7 @@ for (const [campus, expected] of [
           );
           const anchor = reverse ? route.start : route.end;
           assert.equal(anchor.roomId, marker.via);
-          assert.deepEqual(anchor.point, middle);
+          assert.deepEqual(anchor.point, destination);
           assert.ok(!route.nodes.some((node) => node.areaId === id));
         }
       }
