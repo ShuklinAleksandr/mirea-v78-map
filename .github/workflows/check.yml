@@ -16,6 +16,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,11 +28,21 @@ jobs:
           cache: npm
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: "3.13"
       - run: npm ci
+      - run: python -m pip install -r scripts/requirements-data.txt
+      - run: npm run check:maps
       - run: npm run check
+        env:
+          BUILD_BASE: /mirea-v78-map/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: dist/
+          retention-days: 1
 
   responsive-ui:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -46,7 +58,64 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.check.outputs.artifact }}
+          path: ${{ runner.temp }}/pages
+      - run: mkdir dist && tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C dist
       - run: npx playwright-core install --with-deps ${{ matrix.browser }}
       - run: xvfb-run -a npm run test:ui -- ${{ matrix.browser }}
         env:
+          UI_TEST_DIR: dist
           LIBGL_ALWAYS_SOFTWARE: "1"
+      - run: xvfb-run -a npm run test:project -- webkit
+        if: matrix.browser == 'webkit'
+        env:
+          UI_TEST_DIR: dist
+          LIBGL_ALWAYS_SOFTWARE: "1"
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+      - run: npm ci
+      - run: npm run mobile:doctor
+      - run: npm run mobile:build:android
+      - run: npm run mobile:check
+      - run: node scripts/verify-native-artifacts.mjs
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+        working-directory: android
+
+  deploy:
+    needs: [check, responsive-ui, android]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Refuse to deploy an outdated run
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.check.outputs.artifact }}
