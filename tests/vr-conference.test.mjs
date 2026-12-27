@@ -216,3 +216,43 @@ test("Directions for a locker, a clinic on Stromynka or the conference hall must
     /Л-036|К-8/,
   );
 });
+
+test("The sole unmapped leg is not a successful walk between aliases of the same portal", () => {
+  const right = "photo-stair:v-78-floor1-user-stair-entrance-right";
+  const via = routeLandmark(graph, auditorium).landing;
+  for (const from of [right, via]) {
+    for (const [a, b, pattern] of [
+      [from, auditorium, /до зала «Черепаха»/],
+      [auditorium, from, /От зала «Черепаха»/],
+    ]) {
+      const r = route(a, b);
+      assert.equal(r.ok, false);
+      assert.equal(r.code, "no-path");
+      assert.equal(r.reason, "only-unmapped-leg");
+      assert.match(r.message, pattern);
+      assert.equal(r.segments, undefined);
+      assert.equal(r.distanceMeters, undefined);
+    }
+  }
+  assert.equal(route(right, right).code, "same-place");
+  assert.notEqual(route(main, auditorium).reason, "only-unmapped-leg");
+});
+
+test("The short link to Л-036 is uncharted only when it is the entire walk. No fabricated arrival or opening", () => {
+  const { graph: g, rawFloors: plans } = load("v-86");
+  const hz = "v-86--floor-0--hz";
+  const { landing } = routeLandmark(g, hz);
+  const trip = (a, b) =>
+    findNavigationRoute(g, a, b, { floors: plans, walkingFloors: plans });
+  const direct = trip(landing, hz),
+    reverse = trip(hz, landing);
+  for (const result of [direct, reverse]) {
+    assert.equal(result.code, "no-path");
+    assert.equal(result.reason, "only-unmapped-leg");
+    assert.equal(result.segments, undefined);
+    assert.match(result.message, /Л-036/);
+  }
+  assert.match(direct.message, /справа/);
+  assert.doesNotMatch(reverse.message, /справа/);
+  assert.equal(trip("v-86--floor-3--2ni", hz).partial, true);
+});

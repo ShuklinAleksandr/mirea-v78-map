@@ -346,3 +346,12 @@
 | ![Один постамент](screens/k-bust-before.png) | ![Арочная ниша с полукруглым цветником и дверями](screens/k-bust-after.png) |
 | ![До К-101 без указания подъёма](screens/k-entry-before.png) | ![Подняться к бюсту, зал слева](screens/k-entry-after.png) |
 | ![Из гардероба без разворота](screens/k-return-before.png) | ![Разворот к широкой лестнице при выходе в галерею](screens/k-return-after.png) |
+
+## Вернадского, 78. Зал и ближайшая площадка
+
+Когда до [«Черепахи»](conference.md) остался только неподтверждённый участок, маршрут к чужой двери не нужен. Ответ сохраняет возможность показать обе точки по отдельности. Мобильное окно Chromium.
+
+| До | После |
+| --- | --- |
+| ![Маршрут вверх к А-128](screens/conference-gap-before.png) | ![Объяснение на нижней площадке](screens/conference-gap-after.png) |
+| ![Начать у А-128](screens/conference-gap-reverse-before.png) | ![Отдельная подсказка о выходе из зала](screens/conference-gap-reverse-after.png) |

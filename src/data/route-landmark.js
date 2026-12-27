@@ -80,6 +80,23 @@ export function landmarkEndpoint(marker) {
   );
 }
 
+// The only known landmark may coincide with the other selected point.
+// That leaves no mapped part of the trip. Keep a no-path response with
+// a precise description rather than announcing a zero-distance arrival.
+export function landingGap(failure, id, atStart) {
+  let message;
+  if (id === auditorium)
+    message = atStart
+      ? "От зала «Черепаха» до нижней площадки лестницы у столиков проход на плане не подтверждён. Уточните выход у организаторов."
+      : "Выбрана нижняя площадка лестницы у столиков. От неё до зала «Черепаха» проход на плане не подтверждён. Уточните вход у организаторов.";
+  else if (id === "v-86--floor-0--hz")
+    message = atStart
+      ? "От медпункта Л-036 до нижней площадки лестницы у К-8 путь на плане не отмечен. Уточните выход у сотрудников."
+      : "Выбрана нижняя площадка лестницы у К-8. По памятке идите прямо по коридору и ищите дверь Л-036 справа. Этот участок на плане не отмечен.";
+  else return null;
+  return { ...failure, reason: "only-unmapped-leg", message };
+}
+
 // Keep the actual graph endpoints and all visible geometry. The uncharted
 // distance is a plan-space separation, never part of walking time or length.
 export function labelLandmark(route, graph, id, landmark, atStart) {

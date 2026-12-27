@@ -271,7 +271,45 @@ const kMobile = (from, to, options = {}) => ({
   details: true,
   ...options,
 });
+const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
+const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "clinic-gap": {
+    campus: "v-86",
+    floor: 0,
+    from: atClinic,
+    to: "v-86--floor-0--hz",
+    gap: "Л-036 справа",
+    mobile: true,
+    full: true,
+  },
+  "clinic-gap-reverse": {
+    campus: "v-86",
+    floor: 0,
+    from: "v-86--floor-0--hz",
+    to: atClinic,
+    gap: "От медпункта Л-036",
+    mobile: true,
+    full: true,
+  },
+  "conference-gap": {
+    campus: "v-78",
+    floor: 1,
+    from: rightStair,
+    to: "v-78--floor-1--6kc",
+    gap: "до зала «Черепаха»",
+    mobile: true,
+    full: true,
+  },
+  "conference-gap-reverse": {
+    campus: "v-78",
+    floor: 1,
+    from: "v-78--floor-1--6kc",
+    to: rightStair,
+    gap: "От зала «Черепаха»",
+    mobile: true,
+    full: true,
+  },
   "k-hall": kGo([1.76, 0.12, 59.8], [5.3, 9.7, 12.7]),
   "k-bust": kGo([1.67, 0.85, 53.73], [-0.17, 2.77, 6.43]),
   "k-coats": kGo([1.72, -0.44, 60.3], [-1.42, 12.71, 12.89], {
@@ -1216,7 +1254,8 @@ async function render(browser, name, c) {
       const { scene, state, routes, chooseFloor, getStats } = window.__atlas;
       const floorId = c.campus + "-floor" + c.floor;
       const route = routes.getRoute();
-      if (c.from && !route?.ok && !c.dialog)
+
+      if (c.from && !route?.ok && !c.dialog && !c.gap)
         throw new Error("Cannot build " + c.from + " → " + c.to);
       if (!c.full) {
         if (c.exterior) {
@@ -1289,6 +1328,14 @@ async function render(browser, name, c) {
         ).length,
       };
     }, c);
+    if (c.gap && after) {
+      await page.waitForFunction(
+        (gap) =>
+          document.querySelector("#route-status")?.textContent?.includes(gap),
+        c.gap,
+        { timeout: 5000 },
+      );
+    }
     if (c.query) {
       await page.keyboard.press("/");
       await page.locator("#search").fill(c.query, { timeout: 5000 });

@@ -2,6 +2,7 @@ import {
   routeLandmark,
   labelLandmark,
   landmarkEndpoint,
+  landingGap,
 } from "./route-landmark.js";
 import { withCosmosAccess } from "./cosmos.js";
 import { withDigitalAccess } from "./g302.js";
@@ -321,6 +322,13 @@ function routeWithLandmarks(graph, from, to, options) {
     let result = findKnownRoute(graph, origin, destination, options);
     if (
       result.code === "same-place" &&
+      ((!a && b?.landing) || (!b && a?.landing))
+    ) {
+      const gap = landingGap(known, a ? fromId : toId, !!a);
+      if (gap) return gap;
+    }
+    if (
+      result.code === "same-place" &&
       !a?.landing &&
       !b?.landing &&
       roomKey(origin) === roomKey(destination)
@@ -370,6 +378,7 @@ export function findNavigationRoute(graph, from, to, options = {}) {
   const route = routeWithLandmarks(graph, from, to, options);
   if (
     route.ok ||
+    route.reason === "only-unmapped-leg" ||
     (route.code !== "no-path" && route.code !== "endpoint-unavailable") ||
     (graph.campusId !== "s-20" && graph.campusId !== "v-86") ||
     options.blockedEdgeIds
