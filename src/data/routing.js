@@ -1,3 +1,4 @@
+import { withIitAccess, iitTransition, iitWalkingNodes } from "./iit-stair.js";
 import { hallStairTransition, inSportsWing } from "./sports-stair.js";
 import { sportsHallTitle, withSportsComplexGraph } from "./sports-complex.js";
 import { schematicDirections } from "./schematic-directions.js";
@@ -45,8 +46,10 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  return withHallClearance(
-    withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+  return withIitAccess(
+    withHallClearance(
+      withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+    ),
   );
 }
 
@@ -305,6 +308,7 @@ function turnsForSegment(segment, schematic) {
       segment.nodes.some((n) => n.passageInstruction && n.approachToHall)
     )
       continue;
+    if (segment.nodes[i]?.iitPart) continue;
     if (cumulative[i] - lastTurnDistance < minInterval) continue;
     let before = i - 1,
       after = i + 1;
@@ -677,7 +681,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       };
     }
   }
-  routeNodes = hallWalkingNodes(graph, routeNodes);
+  routeNodes = iitWalkingNodes(graph, hallWalkingNodes(graph, routeNodes));
   routeNodes = sportsWalkingNodes(
     graph,
     routeNodes,
@@ -743,6 +747,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...(graph.iitStair
+            ? iitTransition(transitionEdge, previousNode, node)
+            : {}),
           ...(previousNode.sportsPassage && node.sportsPassage
             ? sportsTransition(previousNode)
             : previousNode.sportsHallStair && node.sportsHallStair

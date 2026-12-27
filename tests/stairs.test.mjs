@@ -716,7 +716,13 @@ test("the accepted A2 to A3 branches and the distinct A3 to A4 ascent retain the
       (item) => item.layoutId === id,
     );
     const displayed = stairLayoutFor(marker, floor);
-    assert.deepEqual(displayed, native, id);
+    if (id.endsWith("small-straight")) {
+      assert.equal(native.shape, "straight-singleflight");
+      assert.equal(displayed.shape, "return-with-side-branches");
+      assert.deepEqual(displayed.sourceMarkerIds, native.sourceMarkerIds);
+      assert.deepEqual(displayed.center, native.center);
+      assert.equal(displayed.levelRole, "lower-departure");
+    } else assert.deepEqual(displayed, native, id);
   }
 });
 
@@ -963,14 +969,23 @@ test("all photographed stairs produce finite batched geometry and unknown points
       const layout = stairLayoutFor(marker, floor);
       assert.equal(
         group.userData.geometryStatus,
-        ["user-confirmed-schematic", "user-authorized-schematic"].includes(
-          marker.shapeReviewStatus,
-        )
-          ? marker.shapeReviewStatus
-          : "photo-plan-layout-approximate-vertical",
+        marker.shapeReviewStatus === "vr-plan-observed"
+          ? "vr-plan-approximate-height"
+          : ["user-confirmed-schematic", "user-authorized-schematic"].includes(
+                marker.shapeReviewStatus,
+              )
+            ? marker.shapeReviewStatus
+            : "photo-plan-layout-approximate-vertical",
       );
       assert.ok(
-        group.children.length <= (layout.enclosureWalls?.length ? 5 : 4),
+        group.children.length <=
+          (layout.geometrySource === "iit-glass-stair"
+            ? layout.levelRole === "upper-arrival"
+              ? 5
+              : 6
+            : layout.enclosureWalls?.length
+              ? 5
+              : 4),
         "one merged batch per material, including the explicit rear-wall material",
       );
       if (group.userData.scanVisual) {

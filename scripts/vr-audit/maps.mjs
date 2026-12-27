@@ -87,7 +87,10 @@ function snapshot(campus, directory) {
   );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   const directory = path.join(cache, "effective");
   fs.mkdirSync(directory, { recursive: true });
   for (const campus of campuses) snapshot(campus, directory);

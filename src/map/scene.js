@@ -61,6 +61,7 @@ import {
 } from "./campus-labels.js";
 import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
+import { isIitWindow } from "./iit-interior.js";
 import { icon } from "../ui/icons.js";
 import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
@@ -2205,6 +2206,7 @@ export class AtlasScene {
       overlay: Boolean(this.stackDisplay),
       overlayEndpoints: !this.plan,
       showUnderpass: !this.plan,
+      floorRise: this.plan ? 0 : this.floorHeight,
       floor: routeFloor,
       protectedRegions: [
         ...mappedStairLayouts(this.floor).flatMap(({ layout }) => {
@@ -3543,6 +3545,7 @@ export class AtlasScene {
           ...renderFloor,
           walls: drawn.walls,
           doors: drawn.doors,
+          floorRise: this.floorHeight,
           stairBuffets: this.hallDetails.userData.buffets,
           entranceLayout: display.entrance,
           polygons: peers
@@ -3669,6 +3672,7 @@ export class AtlasScene {
     mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
+      if (this.floor?.id === "v-78-floor4" && isIitWindow(wall)) return 0.724;
       if (this.floor?.id === "mp-1-floor2" && isGalleryRail(wall)) return 0.184;
       if (this.floor?.id === "v-78-floor2" && isCafeCounter(wall))
         return Math.min(wallHeight, 0.83);
@@ -3881,6 +3885,7 @@ export class AtlasScene {
         const batch = batches.get("plan");
         const [x, z] = p;
         if (
+          stairLayout?.planFootprints ||
           stairLayout?.geometrySource === "sports-gallery" ||
           stairLayout?.geometrySource === "sports-hall-flight"
         ) {
@@ -3923,10 +3928,12 @@ export class AtlasScene {
             const dx = b[0] - a[0],
               dz = b[1] - a[1],
               r = Math.hypot(dx, dz);
-            const half = flight.widthFraction * size[0] * 0.45;
-            for (let j = 1; j <= 9; j++) {
-              const u = a[0] + (dx * j) / 10,
-                v = a[1] + (dz * j) / 10;
+            const half =
+              (flight.width ?? flight.widthFraction * size[0]) * 0.45;
+            const divisions = Math.min(20, flight.treadCount ?? 10);
+            for (let j = 1; j < divisions; j++) {
+              const u = a[0] + (dx * j) / divisions,
+                v = a[1] + (dz * j) / divisions;
               treads.push(
                 u + (dz / r) * half,
                 0.23,

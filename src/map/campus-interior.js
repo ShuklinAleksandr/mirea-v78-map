@@ -1,3 +1,4 @@
+import { furnishIitRoom } from "./iit-interior.js";
 import { landmarkKit } from "./landmark-kit.js";
 import {
   classroomKind,
@@ -142,6 +143,10 @@ export function createCampusInterior(
     const kind = classroomKind(p, floor);
     const shape = shapes[index];
     if (!kind || !shape?.points?.length) continue;
+    if (furnishIitRoom(kit, p, floor)) {
+      rooms.push(p.id);
+      continue;
+    }
     const plan = classroomPlan(p, shape, obstacles(shape.points), kind);
     if (!plan) continue;
     furnish(kit, details, p, plan);

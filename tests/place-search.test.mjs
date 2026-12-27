@@ -116,7 +116,7 @@ test("stair discovery keeps source landings, real targets and unlinked schematic
   const manifest = JSON.parse(
     readFileSync(new URL("../public/data/manifest.json", import.meta.url)),
   );
-  const expected = { "v-78": 31, "v-86": 62, "s-20": 16, "mp-1": 70 };
+  const expected = { "v-78": 32, "v-86": 62, "s-20": 16, "mp-1": 70 };
   assert.equal(stairQuery("лестничная клетка 7"), false);
   for (const campus of manifest.campuses) {
     const campusId = campus.id;
@@ -138,6 +138,28 @@ test("stair discovery keeps source landings, real targets and unlinked schematic
     );
     const original = JSON.stringify(index);
     const results = stairSearchRecords(index, floors, campusId);
+    if (campusId === "v-78") {
+      for (const query of [
+        "стеклянная лестница",
+        "лестница ИИТ",
+        "ИИТ лестница",
+        "малая лестница холла",
+      ]) {
+        const landings = findPlaces(results, { query });
+        assert.deepEqual(landings.map((item) => item.floorId).sort(), [
+          "v-78-floor3",
+          "v-78-floor4",
+        ]);
+        for (const m of landings) {
+          assert.deepEqual(m.sourceIds, ["v-78:edge:20756"]);
+          assert.equal(m.targets.length, 1);
+          assert.equal(
+            m.targets[0].floorId,
+            m.floorId === "v-78-floor3" ? "v-78-floor4" : "v-78-floor3",
+          );
+        }
+      }
+    }
     assert.equal(JSON.stringify(index), original);
     assert.equal(
       new Set(results.map((r) => r.id)).size,

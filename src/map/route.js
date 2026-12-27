@@ -205,6 +205,7 @@ export function createRouteLayer(
     overlay = false,
     overlayEndpoints = false,
     showUnderpass = false,
+    floorRise = 0,
     floor = null,
     protectedAreaIds = [],
     protectedRegions = [],
@@ -221,7 +222,7 @@ export function createRouteLayer(
   // Guidance and tracking use straightened points directly. Applying a
   // second fillet here would move the displayed route away from both.
   const paths = segments.map((segment) =>
-    segment.straightened
+    segment.straightened || segment.nodes?.some((n) => n.stairFraction != null)
       ? { ...segment, roundedCorners: 0 }
       : roundWalkingRoute(
           segment,
@@ -251,9 +252,52 @@ export function createRouteLayer(
     depthWrite: false,
   };
 
+  // A local run of steps can belong to a single plan. Keep progress in
+  // planar distances but lift the line, its moving split and its arrows.
+  const slopes = [];
+  if (floorRise)
+    for (const { nodes, points } of paths) {
+      if (nodes?.length !== points.length) continue;
+      for (let i = 1; i < points.length; i++) {
+        const a = nodes[i - 1],
+          b = nodes[i];
+        if (!a.stairFraction && !b.stairFraction) continue;
+        const [x, z] = points[i - 1],
+          dx = points[i][0] - x,
+          dz = points[i][1] - z;
+        const length2 = dx * dx + dz * dz;
+        if (length2 < 1e-10) continue;
+        slopes.push({
+          x,
+          z,
+          dx,
+          dz,
+          length2,
+          from: a.stairFraction || 0,
+          to: b.stairFraction || 0,
+        });
+      }
+    }
+  function offsetAt([x, z]) {
+    for (const s of slopes) {
+      const t = ((x - s.x) * s.dx + (z - s.z) * s.dz) / s.length2;
+      if (
+        t < -0.00001 ||
+        t > 1.00001 ||
+        Math.hypot(s.x + t * s.dx - x, s.z + t * s.dz - z) > 0.0001
+      )
+        continue;
+      return THREE.MathUtils.lerp(s.from, s.to, t) * floorRise + 0.1;
+    }
+    return 0;
+  }
   function lineGeometry(points, elevation) {
     return new LineGeometry().setPositions(
-      points.flatMap(([x, z]) => [x, elevation, z]),
+      points.flatMap((point) => [
+        point[0],
+        elevation + offsetAt(point),
+        point[1],
+      ]),
     );
   }
   function line(points, color, linewidth, elevation, order, covered = false) {
@@ -396,6 +440,7 @@ export function createRouteLayer(
     object.add(ring, dot);
     object.userData.routeMarker = type;
     object.userData.routePoint = point;
+    object.userData.routeOffset = offsetAt(point);
     group.add(object);
     markers.push(object);
     if (label) labels.push({ point, text: label, type });
@@ -526,6 +571,8 @@ export function createRouteLayer(
       type: "passage",
     });
   for (const leg of legs.values()) arrows.push(...leg.arrows);
+  if (slopes.length)
+    for (const arrow of arrows) arrow.offsetY = offsetAt(arrow.point);
   const candidates = [
     ...checkpoints,
     ...arrows.filter((arrow) => arrow.stepIndex != null),
@@ -741,7 +788,11 @@ export function updateRouteCues(layers, camera, width, height) {
       const [x, z] = marker.userData.routePoint;
       const turn = marker.userData.routeMarker === "turn";
       const next = marker.userData.routeProgress === "next";
-      position.set(x, ROUTE_WAYPOINT_HEIGHT, z);
+      position.set(
+        x,
+        ROUTE_WAYPOINT_HEIGHT + (marker.userData.routeOffset || 0),
+        z,
+      );
       worldPosition.copy(position).applyMatrix4(layer.group.matrixWorld);
       const radius = (turn ? 6 : 10) * (next ? 1.2 : 1);
       marker.quaternion.copy(facingCamera);
@@ -783,7 +834,11 @@ export function updateRouteCues(layers, camera, width, height) {
     for (const arrow of arrows) {
       if ((arrow.progress === "next") !== active || (!active && arrow.passed))
         continue;
-      position.set(arrow.point[0], ROUTE_ARROW_HEIGHT, arrow.point[1]);
+      position.set(
+        arrow.point[0],
+        ROUTE_ARROW_HEIGHT + (arrow.offsetY || 0),
+        arrow.point[1],
+      );
       worldPosition.copy(position).applyMatrix4(group.matrixWorld);
       project(worldPosition);
       if (!inViewport(active ? 0 : size / 2)) continue;

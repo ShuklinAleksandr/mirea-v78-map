@@ -1,0 +1,179 @@
+// Compare identical cameras in the app on two checkouts. No production flags.
+import fs from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+import { cache, root } from "./maps.mjs";
+
+const iit = {
+  campus: "v-78",
+  floor: 3,
+  center: [48.69, 1.9, -8.7],
+  eye: [-3.9, 12.4, -10.9],
+};
+const cases = {
+  "iit-3d": iit,
+  "iit-rooms": {
+    ...iit,
+    floor: 4,
+    center: [47.55, 0.14, -8.7],
+    eye: [-2.9, 30, -15],
+  },
+  "iit-422": { ...iit, floor: 4, center: [39.6, 0.68, -8.55], eye: [-6, 9, 7] },
+  "iit-423": { ...iit, floor: 4, center: [56, 0.68, -8.52], eye: [3.8, 11, 7] },
+  "iit-head": { ...iit, center: [48.69, 2.4, -9.6], eye: [1.2, 6.1, 10.6] },
+  "iit-upper": {
+    ...iit,
+    floor: 4,
+    center: [48.69, -1, -9],
+    eye: [1.9, 14, -4.7],
+  },
+  "iit-plan": { ...iit, plan: 13 },
+  "iit-full": {
+    ...iit,
+    full: true,
+    room: "photo-stair:v-78-floor3-photo-stair-small-straight",
+  },
+  "iit-route": {
+    ...iit,
+    from: "v-78--floor-3--cqy",
+    to: "v-78--floor-4--dfg",
+    eye: [-4.3, 14, -9],
+  },
+  "iit-side": {
+    ...iit,
+    from: "v-78--floor-3--cqy",
+    to: "v-78--floor-3--crj",
+    eye: [-4.3, 14, -9],
+  },
+};
+const argv = process.argv.slice(2);
+const names = argv.filter((arg) => !arg.startsWith("--"));
+const after = !argv.includes("--before");
+const version = after ? "after" : "before";
+const repo = after ? root : path.join(cache, "base");
+const dir = path.join(cache, "shots", version);
+await fs.mkdir(dir, { recursive: true });
+const server = await createServer({
+  root: repo,
+  cacheDir: path.join(cache, "vite-" + version),
+  logLevel: "error",
+  server: { host: "127.0.0.1", port: 0, strictPort: false, hmr: false },
+});
+await server.listen();
+const url = server.resolvedUrls.local[0];
+
+async function render(browser, name, c) {
+  const viewport = c.mobile
+    ? { width: 390, height: 844 }
+    : { width: 1440, height: 940 };
+  const page = await browser.newPage({
+    viewport,
+    locale: "ru-RU",
+    reducedMotion: "reduce",
+    deviceScaleFactor: 1,
+    serviceWorkers: "block",
+  });
+  const failures = [];
+  page.on("pageerror", (error) => failures.push(String(error)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") failures.push(msg.text());
+  });
+  const hash = new URLSearchParams({
+    campus: c.campus,
+    floor: c.campus + "-floor" + c.floor,
+  });
+  for (const key of ["from", "to", "room"]) if (c[key]) hash.set(key, c[key]);
+  const start = performance.now();
+  try {
+    await page.goto(url + "#" + hash.toString());
+    await page.waitForFunction(() => window.__atlas?.state.floorData.length);
+    const load = Math.round(performance.now() - start);
+    const stats = await page.evaluate((c) => {
+      const { scene, state, routes, chooseFloor, getStats } = window.__atlas;
+      const floorId = c.campus + "-floor" + c.floor;
+      const route = routes.getRoute();
+      if (c.from && !route?.ok)
+        throw new Error("Cannot build " + c.from + " → " + c.to);
+      if (!c.full) {
+        if (c.from) routes.showFloor(floorId, false);
+        else chooseFloor(floorId, { fit: false });
+        scene.setProjection(Boolean(c.plan), { fit: false });
+        scene.setCleanMap(true);
+        scene.transition = null;
+        const { camera, controls } = scene;
+        const target = controls.target.clone().set(...c.center);
+        const eye = target.clone().set(...c.eye);
+        const aspect = scene.perspectiveCamera.aspect;
+        if (c.plan) {
+          camera.up.set(0, 0, -1);
+          eye.set(0, (camera.near + camera.far) / 2, 0);
+          camera.top = c.plan / 2;
+          camera.bottom = -camera.top;
+          camera.left = -camera.top * aspect;
+          camera.right = -camera.left;
+          camera.zoom = 1;
+        } else camera.up.set(0, 1, 0);
+        const host = scene.host.getBoundingClientRect();
+        const right = camera.up.clone().cross(eye).normalize();
+        const half = c.plan
+          ? c.plan / 2
+          : eye.length() * scene.cameraHalfFovTangent();
+        const offset = ((host.left + host.width / 2 - 890) * 2) / host.height;
+        target.addScaledVector(right, offset * half);
+        camera.position.copy(target).add(eye);
+        controls.target.copy(target);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        controls.update();
+        scene.invalidate();
+      }
+      return {
+        id: state.floor?.id,
+        plan: scene.plan,
+        stats: getStats(),
+        route: route?.steps?.map((s) => s.text),
+        selected: state.selected?.id,
+      };
+    }, c);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    });
+    const result = await page.evaluate(() => window.__atlas.getStats());
+    if (!result.drawCalls) throw Error("Empty frame " + name);
+    const options = c.full
+      ? {}
+      : { clip: { x: 470, y: 140, width: 840, height: 660 } };
+    await page.screenshot({
+      ...options,
+      path: path.join(dir, name + ".png"),
+      animations: "disabled",
+    });
+    console.log(
+      name,
+      stats.id,
+      stats.plan ? "2D" : "3D",
+      load + "ms",
+      JSON.stringify(result).slice(0, 200),
+    );
+    await fs.writeFile(
+      path.join(dir, name + ".json"),
+      JSON.stringify({ ...stats, load, result, failures }, null, 2) + "\n",
+    );
+    if (failures.length) throw Error(failures.join("\n"));
+  } finally {
+    await page.close();
+  }
+}
+let browser;
+try {
+  browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  for (const name of names.length ? names : Object.keys(cases)) {
+    if (!cases[name]) throw new Error("Unknown view " + name);
+    await render(browser, name, cases[name]);
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}

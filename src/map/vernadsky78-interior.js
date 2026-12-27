@@ -1,3 +1,4 @@
+import { iitInterior } from "./iit-interior.js";
 import { hallEntrance, seatingHall, wardrobe } from "./v78-foyer.js";
 import {
   cafeId,
@@ -236,6 +237,7 @@ function gallery(kit) {
 }
 
 export function vernadsky78Interior(kit, areas, floor, tile) {
+  iitInterior(kit, areas, floor, tile);
   if (floor.id === "v-78-floor1") {
     if (areas.has("v-78--floor-1--66f")) {
       // The entrance is at the far end of this long room. Reserve the

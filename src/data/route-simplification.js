@@ -122,7 +122,13 @@ export function simplifyWalkingSegment(
   const forbidden = new Set(blockedAreaIds);
   const pairs = new Set();
   for (const e of route.edges) {
-    if (e.kind !== "corridor" || !e.eligible || !e.bidirectional || e.ephemeral)
+    if (
+      e.kind !== "corridor" ||
+      !e.eligible ||
+      !e.bidirectional ||
+      e.ephemeral ||
+      e.preserveShape
+    )
       continue;
     pairs.add(e.from + "\0" + e.to);
     pairs.add(e.to + "\0" + e.from);

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { iitStairLayout } from "./iit-stair.js";
 import { getFloorMarkers } from "../data/utils.js";
 import { libraryStairLayoutsForFloor } from "./library-stair.js";
 import { photoCounterpartStairLayoutsForFloor } from "./stair-counterparts.js";
@@ -358,28 +359,30 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       })),
     };
   });
-  return (cache.layouts = immutableSnapshot([
-    ...displayed.map((layout) => {
-      const incomingDisplay = middleStairArrival(layout, floor, registry, {
-        markers,
-      });
-      return incomingDisplay
-        ? {
-            ...layout,
-            incomingDisplay,
-            ...(layout.shape === "wide-well-U"
-              ? { focusDirectionLocal: [0.05, 1.5, 1] }
-              : {}),
-          }
-        : layout;
-    }),
-    ...libraryStairLayoutsForFloor(floor),
-    ...photoCounterpartStairLayoutsForFloor(floor),
-    ...iMainStairLayoutsForFloor(floor),
-    ...firstFloorSchematicLayoutsForFloor(floor),
-    ...remainingStairSchematicLayoutsForFloor(floor),
-    ...scanBackedStairLayoutsForFloor(floor),
-  ]));
+  return (cache.layouts = immutableSnapshot(
+    [
+      ...displayed.map((layout) => {
+        const incomingDisplay = middleStairArrival(layout, floor, registry, {
+          markers,
+        });
+        return incomingDisplay
+          ? {
+              ...layout,
+              incomingDisplay,
+              ...(layout.shape === "wide-well-U"
+                ? { focusDirectionLocal: [0.05, 1.5, 1] }
+                : {}),
+            }
+          : layout;
+      }),
+      ...libraryStairLayoutsForFloor(floor),
+      ...photoCounterpartStairLayoutsForFloor(floor),
+      ...iMainStairLayoutsForFloor(floor),
+      ...firstFloorSchematicLayoutsForFloor(floor),
+      ...remainingStairSchematicLayoutsForFloor(floor),
+      ...scanBackedStairLayoutsForFloor(floor),
+    ].map((layout) => iitStairLayout(layout, floor)),
+  ));
 }
 
 /** Full footprints of the registered models, including ascending flights. */
@@ -584,8 +587,9 @@ export function getStairRoutePaths(
     if (transition.fromFloorId === transition.toFloorId) continue;
     let flights = layout.flights.filter(
       (flight) =>
-        !flight.sourceTransitionId ||
-        flight.sourceTransitionId === transition.sourceEdgeId,
+        flight.branch !== "side" &&
+        (!flight.sourceTransitionId ||
+          flight.sourceTransitionId === transition.sourceEdgeId),
     );
     if (middleFloor && !stack)
       flights = flights.filter(
@@ -604,14 +608,21 @@ export function getStairRoutePaths(
         layout.frame.axisV[1] * v * layout.frame.size[1],
     ];
     const points = [];
-    for (const flight of flights) {
+    if (layout.routeStart) {
+      if (transition.iitPartial) {
+        flights = flights.slice(1);
+        for (const p of layout.routeLanding.slice(1))
+          points.push(world(p, flights[0].baseFraction));
+      } else points.push(world(layout.routeStart, flights[0].baseFraction));
+    }
+    for (const [index, flight] of flights.entries()) {
       const a = world(flight.from, flight.baseFraction),
         b = world(flight.to, flight.topFraction);
       const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
       const n =
         flight.treadCount ??
         Math.max(4, Math.min(28, Math.round(run / defaults.visualTreadLength)));
-      if (points.length && layout.routeLanding)
+      if (index > 0 && layout.routeLanding)
         for (const p of layout.routeLanding)
           points.push(world(p, flight.baseFraction));
       points.push(a);
@@ -629,6 +640,8 @@ export function getStairRoutePaths(
         ]);
       }
     }
+    if (layout.routeEnd)
+      points.push(world(layout.routeEnd, flights.at(-1).topFraction));
     if (
       (departing && layout.levelRole === "upper-arrival") ||
       arrivingAtLowerLevel
@@ -640,11 +653,13 @@ export function getStairRoutePaths(
       points,
       layoutId: layout.id,
       status:
-        layout.geometrySource === "sports-gallery"
-          ? "schematic-gallery"
-          : layout.geometrySource === "sports-hall-flight"
-            ? "sports-hall-flight"
-            : "photo-shape-approximate-height",
+        layout.shapeReviewStatus === "vr-plan-observed"
+          ? layout.geometryStatus
+          : layout.geometrySource === "sports-gallery"
+            ? "schematic-gallery"
+            : layout.geometrySource === "sports-hall-flight"
+              ? "sports-hall-flight"
+              : "photo-shape-approximate-height",
       sourcePoint: departing ? transition.point : transition.targetPoint,
       anchorAtEnd: !departing,
       descending: layout.levelRole === "upper-arrival" && departing,
@@ -672,17 +687,21 @@ export function getPhotoStairMarkers(
     floorId: layout.floorId,
     hasPolygon: false,
     source:
-      layout.existenceStatus === "source-graph-existence"
-        ? "source-navigation-graph"
-        : layout.existenceStatus === "user-confirmed-existence"
-          ? "user-confirmed-location"
-          : "photo-fire-plan",
+      layout.shapeReviewStatus === "vr-plan-observed"
+        ? "official-vr-and-plan"
+        : layout.existenceStatus === "source-graph-existence"
+          ? "source-navigation-graph"
+          : layout.existenceStatus === "user-confirmed-existence"
+            ? "user-confirmed-location"
+            : "photo-fire-plan",
     confidence:
-      layout.existenceStatus === "source-graph-existence"
-        ? "source-graph"
-        : layout.existenceStatus === "user-confirmed-existence"
-          ? "user-confirmed-existence"
-          : "photo-plan",
+      layout.shapeReviewStatus === "vr-plan-observed"
+        ? "vr-plan"
+        : layout.existenceStatus === "source-graph-existence"
+          ? "source-graph"
+          : layout.existenceStatus === "user-confirmed-existence"
+            ? "user-confirmed-existence"
+            : "photo-plan",
     existenceStatus: layout.existenceStatus,
     destinationLabel:
       layout.id === "v-78-floor1-user-stair-basement"
@@ -690,15 +709,18 @@ export function getPhotoStairMarkers(
         : layout.destinationLabel,
     destinationStatus: layout.destinationStatus,
     routingStatus: layout.routingStatus,
-    note: layout.incomingDisplay
-      ? "На этом этаже показаны ближайшие марши вверх и вниз в разрезе. Высоты и размеры приблизительные."
-      : isSchematic(layout)
+    note:
+      layout.shapeReviewStatus === "vr-plan-observed"
         ? layout.note
-        : layout.id === a146Stair.layoutId
-          ? a146Stair.note
-          : layout.displayOnlyArrival
-            ? "На последнем доступном плане корпуса показан приходящий снизу марш. Продолжение выше не подтверждено; высота и направление внутри клетки приблизительны."
-            : layout.note,
+        : layout.incomingDisplay
+          ? "На этом этаже показаны ближайшие марши вверх и вниз в разрезе. Высоты и размеры приблизительные."
+          : isSchematic(layout)
+            ? layout.note
+            : layout.id === a146Stair.layoutId
+              ? a146Stair.note
+              : layout.displayOnlyArrival
+                ? "На последнем доступном плане корпуса показан приходящий снизу марш. Продолжение выше не подтверждено; высота и направление внутри клетки приблизительны."
+                : layout.note,
     shapeReviewStatus: layout.shapeReviewStatus,
     geometryStatus: layout.geometryStatus,
     geometrySource: layout.geometrySource,
@@ -886,14 +908,27 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       // The lobby is the destination of a straight walk. Its staircase
       // is a different endpoint even though both share one floor polygon.
       const hallStair = marker.geometrySource === "sports-hall-flight";
+      const iit = marker.geometrySource === "iit-glass-stair";
       if (
         mainStair ||
         hallStair ||
+        iit ||
         (isSchematic(marker) &&
           !index.some((place) => place.id === marker.fitAreaId))
       )
         entries.push({
           ...marker,
+          ...(iit
+            ? {
+                searchAliases: [
+                  "стеклянная лестница",
+                  "малая лестница холла",
+                  "малая прямая лестница",
+                  "лестница ИИТ",
+                  "ИИТ лестница",
+                ],
+              }
+            : {}),
           ...(hallStair
             ? {
                 searchAliases:
@@ -1108,11 +1143,14 @@ export function createStaircase(
   group.position.set(anchor[0], 0, anchor[1]);
   const userConfirmed = layout.existenceStatus === "user-confirmed-existence";
   const schematic = isSchematic(layout);
-  const geometryStatus = schematic
-    ? layout.shapeReviewStatus
-    : userConfirmed
-      ? "user-confirmed-stair-approximate-geometry"
-      : "photo-plan-layout-approximate-vertical";
+  const geometryStatus =
+    layout.shapeReviewStatus === "vr-plan-observed"
+      ? layout.geometryStatus
+      : schematic
+        ? layout.shapeReviewStatus
+        : userConfirmed
+          ? "user-confirmed-stair-approximate-geometry"
+          : "photo-plan-layout-approximate-vertical";
   group.name =
     layout.shapeReviewStatus === "user-authorized-schematic"
       ? `${layout.label} · условная модель, форма уточняется`
@@ -1152,11 +1190,14 @@ export function createStaircase(
     floorRise: rise,
     assumptionsUrl: "/data/stair-assumptions.json",
     layoutsUrl: "/data/stair-layouts.json",
-    note: layout.displayOnlyArrival
-      ? "Приходящий снизу марш на последнем доступном плане корпуса; выше переход не подтверждён. Форма по местному фотоплану, вертикальные размеры приблизительны."
-      : schematic || userConfirmed
+    note:
+      layout.shapeReviewStatus === "vr-plan-observed"
         ? layout.note
-        : "Марши и площадки — по пожарному плану; высота, число ступеней и поручни приблизительны.",
+        : layout.displayOnlyArrival
+          ? "Приходящий снизу марш на последнем доступном плане корпуса; выше переход не подтверждён. Форма по местному фотоплану, вертикальные размеры приблизительны."
+          : schematic || userConfirmed
+            ? layout.note
+            : "Марши и площадки — по пожарному плану; высота, число ступеней и поручни приблизительны.",
   };
   const scanned =
     renderOptions.observedRenderer &&
@@ -1194,6 +1235,8 @@ export function createStaircase(
   const materials = Object.fromEntries(
     Object.entries({
       ...options.colors,
+      ...layout.colors,
+      ...(layout.glass ? { glass: "#90c3d3" } : {}),
       ...(["sports-gallery", "sports-hall-flight"].includes(
         layout.geometrySource,
       )
@@ -1217,6 +1260,16 @@ export function createStaircase(
           : {}),
         roughness: key === "railing" ? 0.65 : 0.92,
         metalness: key === "railing" ? 0.15 : 0,
+        ...(key === "glass"
+          ? {
+              transparent: true,
+              side: THREE.DoubleSide,
+              opacity: 0.32,
+              depthWrite: false,
+              roughness: 0.18,
+            }
+          : {}),
+        ...layout.finishes?.[key],
       }),
     ]),
   );
@@ -1263,6 +1316,42 @@ export function createStaircase(
     geometry.applyMatrix4(matrix);
     add(geometry, "railing");
   }
+  // A sloped pane has vertical ends even when the handrail is inclined.
+  function pane(a, b, y0, y1) {
+    const low = 0.1,
+      high = options.railingHeight - 0.035;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(
+        [
+          a[0],
+          y0 + low,
+          a[1],
+          b[0],
+          y1 + low,
+          b[1],
+          b[0],
+          y1 + high,
+          b[1],
+          a[0],
+          y0 + high,
+          a[1],
+        ],
+        3,
+      ),
+    );
+    g.setIndex([0, 1, 2, 2, 3, 0]);
+    g.computeVertexNormals();
+    add(g, "glass");
+  }
+  function guard(a, b, height) {
+    const h = height + options.railingHeight;
+    rod([a[0], height, a[1]], [a[0], h, a[1]]);
+    rod([b[0], height, b[1]], [b[0], h, b[1]]);
+    rod([a[0], h, a[1]], [b[0], h, b[1]]);
+    if (layout.glass) pane(a, b, height, height);
+  }
   const displayedSteps = [];
   for (const flight of layout.flights) {
     // Build every solid from its lower end. A descending sawtooth extruded
@@ -1304,7 +1393,7 @@ export function createStaircase(
     });
     geometry.rotateY(-angle);
     geometry.translate(a[0], 0, a[1]);
-    add(geometry, "structure");
+    add(geometry, flight.finish || "structure");
     for (let i = 0; i < n; i++) {
       const d = (i + 0.04) * step,
         p = [a[0] + (dx * d) / run, a[1] + (dz * d) / run];
@@ -1315,12 +1404,26 @@ export function createStaircase(
         p,
         y0 + (i + 1) * dy + 0.012,
         angle,
-        "nosing",
+        flight.finish ? "railing" : "nosing",
       );
     }
+    if (flight.rails === false) continue;
     for (const sign of [-1, 1]) {
       const offset = sign * (width / 2 - options.railRadius * 2),
         postCount = Math.max(2, Math.ceil(run / 1.2) + 1);
+      if (layout.glass)
+        pane(
+          [
+            a[0] + (dx * 0.35) / n + side[0] * offset,
+            a[1] + (dz * 0.35) / n + side[1] * offset,
+          ],
+          [
+            b[0] - (dx * 0.65) / n + side[0] * offset,
+            b[1] - (dz * 0.65) / n + side[1] * offset,
+          ],
+          y0 + dy,
+          y1,
+        );
       for (let i = 0; i < postCount; i++) {
         const t = i / (postCount - 1),
           index = Math.min(n - 1, Math.floor(t * n)),
@@ -1357,18 +1460,29 @@ export function createStaircase(
     });
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, height - slab, 0);
-    add(geometry, landing.overPassage ? "overhead" : "landing");
+    add(
+      geometry,
+      landing.finish || (landing.overPassage ? "overhead" : "landing"),
+    );
     // Rails only on explicitly listed free edges; open flight connections stay open.
     for (const edge of landing.railEdges || []) {
       const a = points[edge],
         b = points[(edge + 1) % points.length];
-      rod([a[0], height, a[1]], [a[0], height + options.railingHeight, a[1]]);
-      rod([b[0], height, b[1]], [b[0], height + options.railingHeight, b[1]]);
-      rod(
-        [a[0], height + options.railingHeight, a[1]],
-        [b[0], height + options.railingHeight, b[1]],
-      );
+      guard(a, b, height);
     }
+  }
+  for (const segment of layout.railSegments || [])
+    guard(
+      world(segment.a),
+      world(segment.b),
+      base + rise * segment.elevationFraction,
+    );
+  for (const [a, b] of layout.handrailJoints || []) {
+    const place = ({ point, fraction }) => {
+      const [x, z] = world(point);
+      return [x, base + rise * fraction + options.railingHeight, z];
+    };
+    rod(place(a), place(b));
   }
   for (const wall of layout.enclosureWalls || []) {
     const a = world(wall.from),
@@ -1389,7 +1503,7 @@ export function createStaircase(
     const geometry = mergeGeometries(geometries);
     geometries.forEach((item) => item.dispose());
     const mesh = new THREE.Mesh(geometry, materials[key]);
-    mesh.castShadow = true;
+    mesh.castShadow = key !== "glass";
     mesh.receiveShadow = true;
     mesh.name = `${layout.label} · ${key}`;
     mesh.userData = {

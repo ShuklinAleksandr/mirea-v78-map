@@ -35,7 +35,9 @@ const ring = (x, y, X, Y) => [
   [x, Y],
 ];
 
-test("eight final source endpoints have short conditional depictions and unknown physical levels remain unknown", () => {
+const fromIit = (ref) => ref.layoutId === "v78-source-floor4-schematic-20756";
+
+test("seven conditional profiles and the observed IIT arrival preserve the eight original endpoints", () => {
   assert.equal(refs.length, 8);
   for (const ref of refs) {
     const f = floorOf(ref),
@@ -43,10 +45,19 @@ test("eight final source endpoints have short conditional depictions and unknown
       m = markerOf(ref),
       l = stairLayoutFor(m, f);
     assert.ok(l, ref.layoutId);
-    assert.equal(l.geometryStatus, "user-authorized-schematic");
-    assert.equal(m.source, "source-navigation-graph");
-    assert.equal(m.confidence, "source-graph");
-    assert.deepEqual(l.frame.size, [1.4, 2.4]);
+    if (fromIit(ref)) {
+      assert.equal(l.geometryStatus, "vr-plan-approximate-height");
+      assert.equal(m.source, "official-vr-and-plan");
+      assert.equal(m.confidence, "vr-plan");
+      assert.equal(l.levelRole, "upper-arrival");
+      assert.equal(l.flights.length, 2);
+      assert.deepEqual(l.frame.size, [5, 5.45]);
+    } else {
+      assert.equal(l.geometryStatus, "user-authorized-schematic");
+      assert.equal(m.source, "source-navigation-graph");
+      assert.equal(m.confidence, "source-graph");
+      assert.deepEqual(l.frame.size, [1.4, 2.4]);
+    }
     assert.equal(placeLocation(m, f).physicalLevel, ref.physicalFloor);
     assert.deepEqual(m.position, ref.portals[0].position);
     assert.deepEqual(m.sourceIds, [ref.portals[0].sourceEdgeId]);
@@ -54,7 +65,7 @@ test("eight final source endpoints have short conditional depictions and unknown
       m.targets.map((t) => [t.floorId, t.center]),
       ref.portals.map((p) => [p.targetFloorId, p.targetPosition]),
     );
-    assert.match(l.note, /условн/);
+    assert.match(l.note, fromIit(ref) ? /ИИТ/ : /условн/);
     assert.equal(JSON.stringify(f), before);
   }
   const samePlan = refs.find(
@@ -68,8 +79,8 @@ test("eight final source endpoints have short conditional depictions and unknown
     .filter((m) => m.shapeReviewStatus === "user-authorized-schematic");
   assert.equal(
     conditional.length,
-    20,
-    "12 first-floor models plus these 8, separately from user-confirmed I topology",
+    19,
+    "12 first-floor models plus 7 conditional profiles. The IIT landing has visual evidence.",
   );
 });
 
@@ -83,8 +94,16 @@ test("all actual mesh vertices stay in local source cells and upper fragments de
     try {
       const box = new THREE.Box3().setFromObject(g);
       assert.ok(box.max.y - box.min.y > 1, "real volume");
-      assert.equal(g.userData.geometryStatus, "user-authorized-schematic");
-      assert.match(g.userData.note, /условн/);
+      assert.equal(
+        g.userData.geometryStatus,
+        fromIit(ref)
+          ? "vr-plan-approximate-height"
+          : "user-authorized-schematic",
+      );
+      assert.match(
+        g.userData.note,
+        fromIit(ref) ? /площадка под экраном ИИТ/ : /условн/,
+      );
       if (ref.levelRole === "upper-arrival") {
         assert.ok(box.min.y < -1);
         assert.ok(box.max.y < 1.1, "upper floor has no extra ascent");
@@ -147,8 +166,12 @@ test("five downward depictions have only bounded local display openings in the o
       );
       const xs = c.points.map((p) => p[0]),
         zs = c.points.map((p) => p[1]);
-      assert.ok(Math.max(...xs) - Math.min(...xs) < 3);
-      assert.ok(Math.max(...zs) - Math.min(...zs) < 3);
+      if (fromIit(ref))
+        assert.deepEqual(c.points, ring(46.28, -10.77, 51.16, -7.19));
+      else {
+        assert.ok(Math.max(...xs) - Math.min(...xs) < 3);
+        assert.ok(Math.max(...zs) - Math.min(...zs) < 3);
+      }
     }
     assert.equal(JSON.stringify(f), before);
   }
