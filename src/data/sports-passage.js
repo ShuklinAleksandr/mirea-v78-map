@@ -20,6 +20,8 @@ const near = (a, b) =>
   a?.length === 2 &&
   b?.length === 2 &&
   Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.0001;
+const originalPoint = (n) =>
+  n.walkingAdjustment === "sports-landing" ? n.sourcePosition : n.position;
 const mouth = (floorId, sha, nodeId) => {
   const ref = remainingStairSchematics.find(
     (r) => r.floorId === floorId && r.portals[0]?.sourceEdgeId === SPORTS_EDGE,
@@ -325,7 +327,7 @@ export function withSportsPinGraph(graph, floor) {
     portal?.kind !== "stairs" ||
     portal.areaId !== end.ref.sourceArea.id ||
     portal.floorId !== end.floorId ||
-    !near(portal.position, end.ref.portals[0].position) ||
+    !near(originalPoint(portal), end.ref.portals[0].position) ||
     !crossing?.eligible ||
     crossing.kind !== "stairs" ||
     crossing.sourceId !== upper.ref.portals[0].sourceTransitionId ||
@@ -405,7 +407,7 @@ export function sportsStairLayout(layout, floor) {
   if (!floor.sportsPassage || layout.id !== end.ref.layoutId)
     return sportsHallStair(layout, floor);
   const note =
-    "Пройдите между Д-225 и Д-201, затем по коридору с окнами. После спуска идите прямо до поворота направо. Форма лестницы и положение площадки условны.";
+    "Пройдите между Д-225 и Д-201 по коридору с окнами. Спуститесь по лестнице и продолжайте по крытому переходу до холла спорткомплекса. Поворот и положение площадки показаны условно.";
   const base = upperSide ? -1 : 0;
   const flight = (from, to, n) => ({
     ...layout.flights[0],
@@ -491,7 +493,7 @@ export function sportsWalkingNodes(graph, nodes, edges, floors) {
         (node.floorId !== end.floorId ||
           node.kind !== "stairs" ||
           node.areaId !== end.ref.sourceArea.id ||
-          !near(node.position, end.ref.portals[0].position)))
+          !near(originalPoint(node), end.ref.portals[0].position)))
     )
       return nodes;
   }
@@ -521,7 +523,7 @@ export function sportsWalkingNodes(graph, nodes, edges, floors) {
     const landing = {
       ...node,
       position: down ? topLanding : bottomLanding,
-      sourcePosition: node.position,
+      sourcePosition: originalPoint(node),
       areaId: node.floorId + "-sports-gallery",
       sportsPassage: true,
       passageWalk: down
@@ -556,7 +558,7 @@ export function sportsWalkingNodes(graph, nodes, edges, floors) {
     leg.push(landing);
     return towardStair ? leg : leg.reverse();
   });
-  return graph.sportsJunction
+  return graph.sportsLandings
     ? sportsHallWalkingNodes(galleryNodes, edges)
     : galleryNodes;
 }
@@ -565,8 +567,8 @@ export function sportsTransition(node) {
   const down = node.floorId === D_PLAN;
   return {
     label: down
-      ? "Спуститесь по лестнице с поворотом налево к спорткомплексу"
-      : "Поднимитесь по лестнице с поворотом направо к корпусу Д",
+      ? "Спуститесь по лестнице в переходе к спорткомплексу"
+      : "Поднимитесь по лестнице в переходе к корпусу Д",
     destinationLabel: down ? "К спорткомплексу" : "К корпусу Д",
     mapLabel: down ? "↓ К спорткомплексу" : "↑ К корпусу Д",
     arrivalLabel: down ? "Из корпуса Д" : "Из спорткомплекса",

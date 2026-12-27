@@ -1,4 +1,9 @@
-import { SPORTS_HALLS, sportsLobby, sportsSupport } from "./sports-complex.js";
+import {
+  SPORTS_HALLS,
+  sportsLobby,
+  sportsSupport,
+  lockerPosition,
+} from "./sports-complex.js";
 // User confirmed the whole G-424 group is inside G-424 on 2026-11-08.
 // These are catalogue IDs, not interchangeable native graph-area suffixes.
 const g424Rooms = new Set([
@@ -69,8 +74,10 @@ export function facilityDestinations(records, floors = []) {
         return room;
       const name = room.label === "Душевая" ? "душ" : "раздевалка";
       const plural = room.label === "Душевая" ? "душевые" : "раздевалки";
+      const locker = lockerPosition(room);
       return {
         ...room,
+        ...(locker ? { lockerOrder: locker.order } : {}),
         searchAliases: [
           ...(room.searchAliases || []),
           plural,

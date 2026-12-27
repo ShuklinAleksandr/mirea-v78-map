@@ -282,6 +282,7 @@ export function findPlaces(
       String(a.label).localeCompare(String(b.label), "ru", {
         numeric: true,
       }) ||
-      Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)),
+      Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)) ||
+      (a.lockerOrder || 0) - (b.lockerOrder || 0),
   );
 }

@@ -577,14 +577,18 @@ test("the sports wing has no stair models from other buildings on the same sourc
       .sort();
   for (const f of [d2, d3]) {
     const { wing } = pairedSportsLevel(f, floors, "Д");
-    assert.deepEqual(geometry(wing), ["sports-hall-flight"]);
+    assert.deepEqual(geometry(wing), ["sports-hall-flight", "sports-stair-a"]);
   }
   const upper = focusedSportsLevel(withUpperSportsView(d2), floors);
   const entrance = focusedSportsLevel(withLowerSportsView(lower), floors);
-  assert.deepEqual(geometry(upper.main), ["sports-hall-flight"]);
+  assert.deepEqual(geometry(upper.main), [
+    "sports-hall-flight",
+    "sports-stair-a",
+  ]);
   assert.deepEqual(geometry(entrance.main), [
     "sports-gallery",
     "sports-hall-flight",
+    "sports-stair-a",
   ]);
 });
 test("entering the hall, going down and returning never replaces Д3/Д2 with Д2/Д1", () => {

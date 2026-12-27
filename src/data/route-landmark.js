@@ -2,6 +2,7 @@ import reference from "./route-landmarks.json" with { type: "json" };
 
 import campusPlans from "./campus-route-landmarks.json" with { type: "json" };
 import { v86Observation } from "./vernadsky86-places.js";
+import { lockerPosition } from "./sports-complex.js";
 import { isClinicAnnex } from "./entrance-hints.js";
 
 // Student Union freshman guides, 2022 p. 83 and 2023 p. 81. After К-8
@@ -103,6 +104,7 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
   const label =
     v86Observation({ ...room, id, campusId: graph.campusId })?.label ||
     room.label;
+  const locker = lockerPosition({ ...room, id });
   let directions, message;
   if (landmark.landing) {
     directions = atStart
@@ -117,6 +119,11 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     message = atStart
       ? `Начните у входа в ${via.label}. Уточните выход из «${label}» на месте.`
       : `Вы у входа в ${via.label}. Уточните проход к «${label}» на месте.`;
+  } else if (landmark.via === "v-78--floor-0--24d" && locker?.uncertain) {
+    directions = locker.description;
+    message = atStart
+      ? "Начните у двери физкультурного зала. Выход из раздевалки не проверен."
+      : "Вы у двери физкультурного зала. Уточните у сотрудников, как пройти к раздевалке.";
   } else if (isClinicAnnex({ ...room, id }) && via.kind === "medical") {
     directions =
       "На плане отмечен общий вход в медпункт со стороны коридора. Проход между комнатами уточните у сотрудников.";

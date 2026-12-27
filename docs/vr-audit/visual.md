@@ -147,3 +147,22 @@
 | ![Горизонтальный маршрут над проёмом](screens/e2-stair-before.png) | ![Свободный выход к двери 351](screens/e2-stair-after.png) |
 | ![Символ по осям экрана](screens/e2-plan-before.png) | ![Локальная ориентация по короткой стороне](screens/e2-plan-after.png) |
 | ![Повороты и номер плана](screens/e2-mobile-before.png) | ![Указание двери и физического этажа Е](screens/e2-mobile-after.png) |
+
+## В‑78 · переход из Д, спорткомплекс, большой зал
+
+[Схемы, фотографии зала и ограничения](sports.md). Клетка А подтверждается двумя поэтажными планами. Навигация из перехода в зал идёт по лестнице Б. На телефоне при выборе раздевалки указывается её положение среди соседних раздевалок.
+
+| До | После |
+| --- | --- |
+| ![Вторая клетка пустая](screens/sport-both-before.png) | ![Обе клетки и линия маршрута через Б](screens/sport-both-after.png) |
+| ![Стена у двери из пустой области](screens/sport-other-before.png) | ![Лестница А, вырез и ограждения](screens/sport-other-after.png) |
+| ![Шире марши и меньше площадка](screens/sport-rise-before.png) | ![Привязка поворота к новой площадке Б](screens/sport-rise-after.png) |
+| ![Путь в раздевалки под высоким маршем](screens/sport-through-before.png) | ![Центральная часть прохода свободна между маршами](screens/sport-through-after.png) |
+| ![Узкая верхняя площадка Б](screens/sport-above-before.png) | ![Площадка перед единственной привязанной дверью](screens/sport-above-after.png) |
+| ![Старое деление площадки на плане](screens/sport-rise-plan-before.png) | ![Середина прохода под площадкой в 2D](screens/sport-rise-plan-after.png) |
+| ![Подсказка с поворотом в галерее](screens/sport-mobile-before.png) | ![Уточнённая команда спуска в крытом переходе](screens/sport-mobile-after.png) |
+| ![Ниша с глухой стеной](screens/court-high-before.png) | ![Оконная ниша, красный переплёт и решётка](screens/court-high-after.png) |
+| ![Пустая торцевая стена](screens/court-bars-before.png) | ![Деревянные стенки и синие панели](screens/court-bars-after.png) |
+| ![Обзор большого зала](screens/sport-room-before.png) | ![Зал с отделкой и двумя лестницами](screens/sport-room-after.png) |
+| ![Раздевалки с одинаковыми подписями](screens/locker-list-before.png) | ![Расположение в коридоре в списке](screens/locker-list-after.png) |
+| ![Прежняя карточка](screens/locker-far-before.png) | ![Как дойти до дальней группы](screens/locker-far-after.png) |

@@ -1,4 +1,9 @@
-import { SPORTS_LOBBY, sportsLobby, sportsSupport } from "./sports-complex.js";
+import {
+  SPORTS_LOBBY,
+  sportsLobby,
+  sportsSupport,
+  lockerPosition,
+} from "./sports-complex.js";
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
 import { vrObservation } from "./vr-places.js";
 import { numberedChoice } from "./numbered-rooms.js";
@@ -266,6 +271,17 @@ export function placeLocation(room, floor, landmarks = null) {
       landmark:
         "Со 2 этажа между Д-225 и Д-201, затем вниз по крытому переходу.",
     };
+  if (room?.geometrySource === "sports-stair-a")
+    return {
+      building: null,
+      physicalLevel: null,
+      sourceLabel: "Спорткомплекс",
+      summary:
+        (room.floorId || floor?.id) === "v-78-floor1"
+          ? "Спорткомплекс · у большого зала"
+          : "Спорткомплекс · у нижнего зала",
+      landmark: "Доступ по лестнице А не проверен",
+    };
   if (room?.geometrySource === "sports-hall-flight")
     return {
       building: null,
@@ -283,7 +299,7 @@ export function placeLocation(room, floor, landmarks = null) {
       physicalLevel: null,
       sourceLabel: "Спорткомплекс",
       summary: "Спорткомплекс · нижний этаж",
-      landmark: null,
+      landmark: lockerPosition(room)?.landmark || null,
     };
   const hall = sportsHallLevel(room);
   if (hall || room?.geometrySource === "sports-gallery") {

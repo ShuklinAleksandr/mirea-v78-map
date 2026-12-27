@@ -29,6 +29,10 @@ import {
   scanBackedStairLayoutsForFloor,
   stairScanReference,
 } from "./stair-model-bindings.js";
+import {
+  sportALayoutsForFloor,
+  isSportsStairModel,
+} from "../data/sports-stair.js";
 import defaults from "../../public/data/stair-assumptions.json" with { type: "json" };
 import registry from "../../public/data/stair-layouts.json" with { type: "json" };
 
@@ -59,6 +63,19 @@ function stairCacheFor(floor) {
     floor.markers,
     floor.transitions,
     floor.userConfirmedDisplayAdjacency,
+    floor.source?.svgSha256,
+    Boolean(floor.sportsPassage),
+    floor.campusId === "v-78" && floor.level <= 2
+      ? floor.doors?.filter((d) =>
+          [
+            "v-78-floor0-door-148",
+            "v-78-floor0-door-140",
+            "v-78-floor1-door-406",
+            "v-78-floor1-door-405",
+            "v-78-floor2-door-351",
+          ].includes(d.id),
+        )
+      : null,
   ]);
   const previous = floorStairCache.get(floor);
   if (previous?.signature === signature) return previous;
@@ -416,6 +433,7 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...iMainStairLayoutsForFloor(floor),
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
+      ...sportALayoutsForFloor(floor),
       ...scanBackedStairLayoutsForFloor(floor),
     ].map((layout) =>
       boundWalkingBarriers(
@@ -818,21 +836,25 @@ export function getPhotoStairMarkers(
     floorId: layout.floorId,
     hasPolygon: false,
     source:
-      layout.shapeReviewStatus === "vr-plan-observed"
-        ? "official-vr-and-plan"
-        : layout.existenceStatus === "source-graph-existence"
-          ? "source-navigation-graph"
-          : layout.existenceStatus === "user-confirmed-existence"
-            ? "user-confirmed-location"
-            : "photo-fire-plan",
+      layout.shapeReviewStatus === "bti-plan"
+        ? "building-5-pm-7"
+        : layout.shapeReviewStatus === "vr-plan-observed"
+          ? "official-vr-and-plan"
+          : layout.existenceStatus === "source-graph-existence"
+            ? "source-navigation-graph"
+            : layout.existenceStatus === "user-confirmed-existence"
+              ? "user-confirmed-location"
+              : "photo-fire-plan",
     confidence:
-      layout.shapeReviewStatus === "vr-plan-observed"
-        ? "vr-plan"
-        : layout.existenceStatus === "source-graph-existence"
-          ? "source-graph"
-          : layout.existenceStatus === "user-confirmed-existence"
-            ? "user-confirmed-existence"
-            : "photo-plan",
+      layout.shapeReviewStatus === "bti-plan"
+        ? "source-plan"
+        : layout.shapeReviewStatus === "vr-plan-observed"
+          ? "vr-plan"
+          : layout.existenceStatus === "source-graph-existence"
+            ? "source-graph"
+            : layout.existenceStatus === "user-confirmed-existence"
+              ? "user-confirmed-existence"
+              : "photo-plan",
     existenceStatus: layout.existenceStatus,
     destinationLabel:
       layout.id === "v-78-floor1-user-stair-basement"
@@ -841,7 +863,7 @@ export function getPhotoStairMarkers(
     destinationStatus: layout.destinationStatus,
     routingStatus: layout.routingStatus,
     note:
-      layout.shapeReviewStatus === "vr-plan-observed" ||
+      ["bti-plan", "vr-plan-observed"].includes(layout.shapeReviewStatus) ||
       layout.geometrySource === "grand-upper-profile" ||
       layout.aProfile ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
@@ -1087,6 +1109,21 @@ export function withConfirmedStairSearch(index = [], floors = []) {
  * not move. Other polygons labelled A146 are separate places and stay intact.
  */
 export function presentStairIdentity(place, floor = null) {
+  if (
+    floor?.sportsPassage &&
+    ["v-78-floor0-area-271", "v-78-floor1-area-545"].includes(place?.id)
+  ) {
+    const marker = getMapStairMarkers(floor).find(
+      (m) => m.geometrySource === "sports-stair-a" && m.fitAreaId === place.id,
+    );
+    if (marker)
+      return {
+        ...place,
+        ...marker,
+        sourcePlaceId: place.id,
+        sourceKind: place.kind,
+      };
+  }
   if (place && floor && namedFirstFloorCells.has(place.id)) {
     const named = firstFloorSchematicLayoutsForFloor(floor).find(
       (layout) =>
@@ -1296,20 +1333,23 @@ export function createStaircase(
   group.position.set(anchor[0], 0, anchor[1]);
   const userConfirmed = layout.existenceStatus === "user-confirmed-existence";
   const schematic = isSchematic(layout);
-  const geometryStatus =
-    layout.shapeReviewStatus === "vr-plan-observed"
-      ? layout.geometryStatus
-      : schematic
-        ? layout.shapeReviewStatus
-        : userConfirmed
-          ? "user-confirmed-stair-approximate-geometry"
-          : "photo-plan-layout-approximate-vertical";
-  group.name =
-    layout.shapeReviewStatus === "user-authorized-schematic"
-      ? `${layout.label} · условная модель, форма уточняется`
+  const geometryStatus = ["bti-plan", "vr-plan-observed"].includes(
+    layout.shapeReviewStatus,
+  )
+    ? layout.geometryStatus
+    : schematic
+      ? layout.shapeReviewStatus
       : userConfirmed
-        ? `${layout.label} · схема по описанию, размеры приблизительные`
-        : `${layout.label} · план ${layout.sourcePhotoIds.join(", ")}`;
+        ? "user-confirmed-stair-approximate-geometry"
+        : "photo-plan-layout-approximate-vertical";
+  group.name =
+    layout.shapeReviewStatus === "bti-plan"
+      ? layout.label + " · по поэтажному плану"
+      : layout.shapeReviewStatus === "user-authorized-schematic"
+        ? `${layout.label} · условная модель, форма уточняется`
+        : userConfirmed
+          ? `${layout.label} · схема по описанию, размеры приблизительные`
+          : `${layout.label} · план ${layout.sourcePhotoIds.join(", ")}`;
   group.userData = {
     room: marker,
     approximate: true,
@@ -1344,7 +1384,7 @@ export function createStaircase(
     assumptionsUrl: "/data/stair-assumptions.json",
     layoutsUrl: "/data/stair-layouts.json",
     note:
-      layout.shapeReviewStatus === "vr-plan-observed" ||
+      ["bti-plan", "vr-plan-observed"].includes(layout.shapeReviewStatus) ||
       layout.geometrySource === "grand-upper-profile" ||
       layout.aProfile ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
@@ -1393,9 +1433,7 @@ export function createStaircase(
       ...options.colors,
       ...layout.colors,
       ...(layout.glass ? { glass: "#90c3d3" } : {}),
-      ...(["sports-gallery", "sports-hall-flight"].includes(
-        layout.geometrySource,
-      )
+      ...(isSportsStairModel(layout)
         ? {
             structure: "#d6e0e9",
             landing: "#d3dee9",

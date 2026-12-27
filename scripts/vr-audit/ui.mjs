@@ -113,7 +113,91 @@ const eAccess = (options = {}) =>
     plan: 446,
     ...options,
   });
+const sport = (top, opt = {}) =>
+  aStair(top ? 1 : 0, [267, top ? -0.7 : 1.04, -68.86], "16fv", "16kk", {
+    eye: top ? [4.1, 13.2, -6.8] : [-5.5, 12, 10.6],
+    upper: top,
+    ...opt,
+  });
 const cases = {
+  "locker-list": {
+    campus: "v-78",
+    floor: 0,
+    query: "раздевалки спорткомплекса",
+    full: true,
+    mobile: true,
+  },
+  "locker-near": {
+    campus: "v-78",
+    floor: 0,
+    room: "v-78--floor-0--23l",
+    full: true,
+    mobile: true,
+    expandPlace: true,
+  },
+  "locker-far": {
+    campus: "v-78",
+    floor: 0,
+    room: "v-78--floor-0--22p",
+    full: true,
+    mobile: true,
+    expandPlace: true,
+  },
+  "locker-uncertain": {
+    campus: "v-78",
+    floor: 0,
+    room: "v-78--floor-0--23v",
+    full: true,
+    mobile: true,
+    expandPlace: true,
+  },
+  "sport-rise": sport(false),
+  "sport-through": sport(false, { to: "v-78--floor-0--231" }),
+  "sport-rise-plan": sport(false, { plan: 20 }),
+  "sport-above": sport(true, {
+    eye: [6.05, 17.1, -9.6],
+    center: [267.1, -0.45, -69.15],
+  }),
+  "sport-above-plan": sport(true, { plan: 20 }),
+  "sport-other": sport(true, {
+    center: [239.99, -0.65, -79.64],
+    eye: [6.8, 18, -10.9],
+  }),
+  "sport-other-base": sport(false, { center: [239.99, 0.87, -79.64] }),
+  "sport-both": sport(true, {
+    center: [253.3, 1, -78.5],
+    eye: [-20.4, 43.8, 51.6],
+  }),
+  "sport-room": sport(true, {
+    center: [262.52, 0.95, -95],
+    eye: [-34.6, 86.9, 88.12],
+  }),
+  "court-high": sport(true, {
+    center: [283.25, 1.42, -101.35],
+    eye: [-4.9, 8.5, 17.6],
+  }),
+  "court-bars": sport(true, {
+    center: [231.41, 1.31, -105.53],
+    eye: [18.5, 8.1, 11.3],
+  }),
+  "court-in": sport(true, {
+    center: [268.61, 1.36, -75.1],
+    eye: [11, 10.3, -17.7],
+  }),
+  "court-front": sport(true, {
+    center: [260.1, 1.56, -91.7],
+    eye: [-19.5, 17.8, 48.5],
+  }),
+  "sport-window": sport(false, {
+    center: [268.74, 2, -44.3],
+    eye: [-34.4, 32.8, 3.8],
+  }),
+  "sport-door": sport(false, {
+    center: [266.88, 1.3, -67.23],
+    eye: [-5.22, 5.08, 11.44],
+    to: "v-78--floor-0--231",
+  }),
+  "sport-mobile": sport(false, { full: true, mobile: true, details: true }),
   "e1-stair": aStair(1, [-218.348, 0.6, 26.52], "16l8", "2a8g", {
     eye: [3.7, 12, 9.5],
   }),
@@ -564,8 +648,13 @@ async function render(browser, name, c) {
       if (c.from && !route?.ok)
         throw new Error("Cannot build " + c.from + " → " + c.to);
       if (!c.full) {
-        if (c.from) routes.showFloor(floorId, false);
-        else chooseFloor(floorId, { fit: false });
+        if (c.from) routes.showFloor(floorId, false, { sportsUpper: c.upper });
+        else
+          chooseFloor(floorId, {
+            fit: false,
+            sportsFocus: c.lower,
+            sportsUpper: c.upper,
+          });
         scene.setProjection(Boolean(c.plan), { fit: false });
         scene.setCleanMap(true);
         if (c.stack) scene.setRouteOverview(true, { focusFloorId: floorId });
@@ -626,6 +715,14 @@ async function render(browser, name, c) {
         ).length,
       };
     }, c);
+    if (c.query) {
+      await page.keyboard.press("/");
+      await page.locator("#search").fill(c.query, { timeout: 5000 });
+      await page
+        .locator("#results button.place-result")
+        .first()
+        .waitFor({ state: "visible", timeout: 6000 });
+    }
     if (c.expandPlace && after)
       await page.locator("#room-card .place-details summary").click();
     if (c.details) {

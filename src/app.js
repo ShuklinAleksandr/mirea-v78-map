@@ -686,6 +686,7 @@ function renderFloors() {
       SPORTS_HALLS[state.selected?.id] ||
       sportsSupport(state.selected) ||
       state.selected?.geometrySource === "sports-hall-flight" ||
+      state.selected?.geometrySource === "sports-stair-a" ||
       (state.selected?.geometrySource === "sports-gallery" &&
         state.floor.id === "v-78-floor0"));
   const sportsName = sportsFocus
@@ -1409,7 +1410,8 @@ function selectRoom(room, focus = true) {
     (room.id === SPORTS_LOBBY ||
       SPORTS_HALLS[room.id] ||
       sportsSupport(room) ||
-      room.geometrySource === "sports-hall-flight")
+      room.geometrySource === "sports-hall-flight" ||
+      room.geometrySource === "sports-stair-a")
   ) {
     state.floorContext = null;
     state.sportsFocus = true;
@@ -1435,6 +1437,7 @@ function selectRoom(room, focus = true) {
       : room.placeEvidence?.type === "campus-photo"
         ? "Ориентиры сверены с фотографиями кампуса"
         : room.shapeReviewStatus === "requires-correction" ||
+            room.shapeReviewStatus === "bti-plan" ||
             room.shapeReviewStatus === "user-confirmed-schematic" ||
             room.shapeReviewStatus === "user-authorized-schematic" ||
             room.displayEvidence?.type === "user-confirmed-room-adjacency"

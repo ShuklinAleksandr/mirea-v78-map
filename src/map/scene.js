@@ -1,5 +1,6 @@
 import {
   courtFloor,
+  courtWalls,
   isMainCourt,
   sportsEquipment,
   courtCamera,
@@ -90,7 +91,11 @@ import { createCampusExterior } from "./campus-exterior.js";
 import { createWinterExterior } from "./winter-exterior.js";
 import { sportsScopeFloor } from "../data/sports-passage.js";
 import { SPORTS_LOBBY } from "../data/sports-complex.js";
-import { LOWER_HALL_STAIR, HALL_STAIR_EDGE } from "../data/sports-stair.js";
+import {
+  LOWER_HALL_STAIR,
+  HALL_STAIR_EDGE,
+  isSportsStairModel,
+} from "../data/sports-stair.js";
 import { sportsGalleryExterior } from "./sports-gallery.js";
 import { ENTRANCE_WALK } from "./entrance-walk.js";
 import { nearbyRoadPolygons } from "./nearby-roads.js";
@@ -3472,7 +3477,11 @@ export class AtlasScene {
     if (court) {
       this.model.add(court);
       this.pickables.push(court);
-      if (!this.plan && !this.stackDisplay) this.model.add(sportsEquipment());
+      if (!this.plan && !this.stackDisplay) {
+        this.model.add(sportsEquipment());
+        const walls = courtWalls(court.userData.faceRooms[0]);
+        if (walls) this.model.add(walls);
+      }
     }
     this.locationFloor = { ...renderFloor, walls: stairPartitions.walls };
     this.stairPartitions = stairPartitions.partitions;
@@ -3940,9 +3949,7 @@ export class AtlasScene {
         continue;
       }
       placed.push({ center, layoutId });
-      const sportsStair = ["sports-hall-flight", "sports-gallery"].includes(
-        stairLayout?.geometrySource,
-      );
+      const sportsStair = isSportsStairModel(stairLayout);
       // Keep the label on the same landing as the selection ring at every
       // zoom. Offsetting a point by metres can push it outside a phone view.
       const labelHeight =
@@ -4872,10 +4879,7 @@ export class AtlasScene {
       if (!this.plan && stop) ring.scale.setScalar(0.52);
       ring.position.set(
         room.center[0],
-        !this.plan &&
-          ["sports-hall-flight", "sports-gallery"].includes(
-            selectedStairLayout?.geometrySource,
-          )
+        !this.plan && isSportsStairModel(selectedStairLayout)
           ? (selectedStairLayout.levelRole === "lower-departure" ? 1.8 : -1.8) +
               0.32
           : !this.plan && selectedStairLayout?.levelRole === "lower-departure"
@@ -4909,7 +4913,10 @@ export class AtlasScene {
             layout.frame.axisV[1] * v * layout.frame.size[1],
         ]);
         const margin =
-          layout?.geometrySource === "sports-hall-flight" ? 1.1 : 2.5;
+          isSportsStairModel(layout) &&
+          layout.geometrySource !== "sports-gallery"
+            ? 1.1
+            : 2.5;
         const bounds = stairPoints?.length
           ? [
               Math.min(...stairPoints.map((p) => p[0])) - margin,
@@ -4938,13 +4945,7 @@ export class AtlasScene {
             ? this.camera.position.clone().sub(this.controls.target).toArray()
             : null;
         const fit = direction ? { direction } : null;
-        if (
-          fit &&
-          stairPoints?.length &&
-          ["sports-hall-flight", "sports-gallery"].includes(
-            layout.geometrySource,
-          )
-        ) {
+        if (fit && stairPoints?.length && isSportsStairModel(layout)) {
           // A tall room card leaves only part of the phone for the stair.
           // Fit this stair's actual corners instead of every campus elevation.
           const low = this.plan

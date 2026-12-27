@@ -141,6 +141,8 @@ export function resolveRoom(floor, query) {
 
 /** A point marker has no measured room boundary, even in a metric campus. */
 export function geometryEvidence(room, campus = null) {
+  if (room?.shapeReviewStatus === "bti-plan")
+    return { kind: "bti-plan", label: "По поэтажным планам · высота ≈" };
   if (room?.shapeReviewStatus === "user-authorized-schematic")
     return {
       kind: "provisional-schematic",

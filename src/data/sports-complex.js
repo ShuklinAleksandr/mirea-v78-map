@@ -1,3 +1,4 @@
+import { fitSportsLandings } from "./sports-stair.js";
 import { libraryPassageSegmentCovered as covered } from "./library-passage.js";
 // В78, строение 5. The public BTI plan (see docs/WEB_D_SPORTS.md,
 // p. 82, stair Б, corridor 5) shows a continuous T junction here.
@@ -226,8 +227,9 @@ export function withSportsComplexGraph(graph) {
     },
     edges: [...graph.edges, ...links],
   };
-  byGraph.set(graph, result);
-  return result;
+  const fitted = fitSportsLandings(result);
+  byGraph.set(graph, fitted);
+  return fitted;
 }
 
 // Numeric labels such as "17" in this wing denote plan rooms, not verified
@@ -240,7 +242,76 @@ const supportRooms = new Set(
 export function sportsSupport(room) {
   return supportRooms.has(room?.roomId || room?.id);
 }
+// Identical native names, no numbers on the plan or confirmed door signs.
+// Order describes just the named locker rooms, as approached from the
+// sports lobby. Do not convert a position in this list to a room number.
+const lockerPositions = new Map();
+const lockerOrdinal = [
+  "первая",
+  "вторая",
+  "третья",
+  "четвёртая",
+  "пятая",
+  "шестая",
+  "седьмая",
+];
+for (const [ids, far] of [
+  [["231", "23l", "252", "23d", "23h", "23x", "24e"], false],
+  [["233", "22p", "238", "23b"], true],
+]) {
+  const approach = far
+    ? "От холла поверните направо, обойдите ряд комнат и вернитесь по параллельному коридору."
+    : "От холла поверните налево в первый поперечный коридор.";
+  for (const [i, id] of ids.entries()) {
+    const order = i + 1 + "-я из " + ids.length;
+    lockerPositions.set("v-78--floor-0--" + id, {
+      order: lockerPositions.size + 1,
+      landmark: (far ? "Дальний коридор" : "Ближний коридор") + " · " + order,
+      description:
+        approach +
+        " На плане это " +
+        lockerOrdinal[i] +
+        " раздевалка справа. Другие двери в ряду пропускайте.",
+    });
+  }
+}
+lockerPositions.set("v-78--floor-0--250", {
+  order: 12,
+  landmark: "У лестницы А, напротив нижнего зала",
+  description:
+    "В первом поперечном коридоре поверните налево. В конце нижнего зала снова поверните налево к лестнице А. Дверь справа, до лестницы.",
+});
+for (const [id, location, description] of [
+  [
+    "22k",
+    "У физкультурного зала",
+    "На схемах расходится положение входа. Уточните у сотрудников, с какой стороны войти.",
+  ],
+  [
+    "23t",
+    "За залом, у душевой",
+    "На старом плане здесь коридор. Назначение помещения и вход требуют проверки.",
+  ],
+  [
+    "23v",
+    "За залом, малая комната",
+    "На старом плане здесь кладовая. Назначение помещения и вход требуют проверки.",
+  ],
+]) {
+  lockerPositions.set("v-78--floor-0--" + id, {
+    order: lockerPositions.size + 1,
+    landmark: location + " · вход не проверен",
+    description,
+    uncertain: true,
+  });
+}
+export function lockerPosition(room) {
+  if (room?.label !== "Раздевалка") return null;
+  return lockerPositions.get(room.roomId || room.id) || null;
+}
 export function sportsDescription(room) {
+  const locker = lockerPosition(room);
+  if (locker) return locker.description;
   switch (room.roomId || room.id) {
     case SPORTS_LOBBY:
       return "К раздевалкам идите прямо между маршами под площадкой. Чтобы попасть в большой зал, поверните к левому маршу и поднимитесь в сторону перехода. На площадке дважды поверните налево.";
