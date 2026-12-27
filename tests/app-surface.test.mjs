@@ -2,9 +2,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 import { layout } from "../src/ui/layout.js";
-import { WEB_VERSION } from "../src/version.js";
+import {
+  APP_VERSION,
+  PUBLIC_APK_VERSION,
+  WEB_VERSION,
+} from "../src/version.js";
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
+
+test("native version follows Gradle while download links track the published APK", async () => {
+  const gradle = await read("android/app/build.gradle");
+  assert.equal(gradle.match(/versionName\s+"([^"]+)"/)?.[1], APP_VERSION);
+  for (const file of [
+    "README.md",
+    "docs/README.md",
+    "docs/MOBILE.md",
+    "project/index.html",
+  ]) {
+    const text = await read(file);
+    const link = text.match(/releases\/download\/v([\d.]+)\/MIREA-V78\.apk/);
+    assert.equal(link?.[1], PUBLIC_APK_VERSION, file);
+  }
+});
 
 test("the web settings show the published browser version", () => {
   assert.ok(

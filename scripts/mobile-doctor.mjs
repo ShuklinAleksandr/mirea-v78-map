@@ -1,33 +1,144 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export function isSupportedJava(result) {
-  if (result.status !== 0 || result.error) return false;
+function javaMajor(result) {
+  if (result.status !== 0 || result.error) return null;
   const output = `${result.stdout || ""}\n${result.stderr || ""}`;
   const version = output.match(
-    /\b(?:java|openjdk)\s+(?:version\s+)?["']?(\d+)(?:\.(\d+))?/i,
+    /^\s*(?:java|openjdk)\s+(?:version\s+)?["']?(\d+)(?:\.(\d+))?/im,
   );
-  if (!version) return false;
+  if (!version) return null;
   // Java 8 reports 1.8.x; current JDKs use their major directly (21.x).
-  const major =
-    Number(version[1]) === 1 ? Number(version[2]) : Number(version[1]);
-  return major >= 21;
+  return Number(version[1]) === 1 ? Number(version[2]) : Number(version[1]);
 }
 
-export function androidJavaCommand(
+export function isSupportedJava(result) {
+  // Capacitor needs 21. The project's Gradle 8.14 wrapper supports up to 24.
+  // https://docs.gradle.org/current/userguide/compatibility.html#java_runtime
+  const major = javaMajor(result);
+  return major >= 21 && major <= 24;
+}
+
+const probeOptions = { encoding: "utf8", timeout: 10000 };
+
+function* javaCandidates(env, platform, runCommand, list) {
+  for (const key of [
+    "JAVA_HOME",
+    "JAVA_HOME_21",
+    "JDK21_HOME",
+    "JAVA_HOME_21_X64",
+    "JAVA_HOME_21_ARM64",
+  ])
+    if (env[key]) yield { home: env[key], source: key };
+  yield { source: "PATH" };
+  if (platform === "darwin") {
+    const result = runCommand(
+      "/usr/libexec/java_home",
+      ["-F", "-v", "21"],
+      probeOptions,
+    );
+    if (result.status === 0 && result.stdout?.trim())
+      yield { home: result.stdout.trim(), source: "java_home" };
+    for (const prefix of ["/opt/homebrew", "/usr/local"])
+      yield {
+        home: prefix + "/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home",
+        source: "Homebrew",
+      };
+    yield {
+      home: "/Applications/Android Studio.app/Contents/jbr/Contents/Home",
+      source: "Android Studio",
+    };
+    return;
+  }
+  const windows = platform === "win32";
+  const programs = env.ProgramFiles || "C:\\Program Files";
+  const roots = windows
+    ? ["Java", "Microsoft", "Eclipse Adoptium", "Amazon Corretto"].map(
+        (vendor) => path.win32.join(programs, vendor),
+      )
+    : ["/usr/lib/jvm"];
+  const paths = windows ? path.win32 : path.posix;
+  for (const root of roots) {
+    let names;
+    try {
+      names = list(root);
+    } catch {
+      continue;
+    }
+    for (const name of names.sort())
+      if (/(?:jdk|java)[-_.]?21(?:\D|$)/i.test(name))
+        yield { home: paths.join(root, name), source: root };
+  }
+  yield {
+    home: windows
+      ? paths.join(programs, "Android/Android Studio/jbr")
+      : "/opt/android-studio/jbr",
+    source: "Android Studio",
+  };
+}
+
+/** Reuse an explicit compatible JDK, otherwise prefer a full local JDK 21. */
+export function selectAndroidJava({
   env = process.env,
   platform = process.platform,
-) {
-  return env.JAVA_HOME
-    ? path.join(
-        env.JAVA_HOME,
-        "bin",
-        platform === "win32" ? "java.exe" : "java",
-      )
-    : "java";
+  runCommand = spawnSync,
+  list = readdirSync,
+  exists = existsSync,
+} = {}) {
+  const windows = platform === "win32";
+  const paths = windows ? path.win32 : path.posix;
+  const tool = (home, name) =>
+    paths.join(home, "bin", name + (windows ? ".exe" : ""));
+  const rejected = [];
+  let fallback;
+  for (const { home, source } of javaCandidates(
+    env,
+    platform,
+    runCommand,
+    list,
+  )) {
+    const command = home ? tool(home, "java") : "java";
+    if (home && !exists(command)) {
+      if (env[source]) rejected.push(`${source}: нет ${command}`);
+      continue;
+    }
+    const result = runCommand(
+      command,
+      ["-XshowSettings:properties", "-version"],
+      probeOptions,
+    );
+    const major = javaMajor(result);
+    if (!isSupportedJava(result)) {
+      rejected.push(
+        `${source}: ${major ? "Java " + major : "Java недоступна"}`,
+      );
+      continue;
+    }
+    const output = `${result.stdout || ""}\n${result.stderr || ""}`;
+    const javaHome =
+      home || output.match(/^\s*java\.home\s*=\s*(.+)$/m)?.[1].trim();
+    if (
+      !javaHome ||
+      !["javac", "jlink", "jmod"].every((name) => exists(tool(javaHome, name)))
+    ) {
+      rejected.push(`${source}: нужен полный JDK с javac, jlink и jmod`);
+      continue;
+    }
+    const selected = { ok: true, home: javaHome, source, major, rejected };
+    if (source === "JAVA_HOME" || major === 21) return selected;
+    fallback ??= selected;
+  }
+  return fallback || { ok: false, rejected };
+}
+
+export function describeAndroidJava(java) {
+  const details = java.rejected.length ? ` (${java.rejected.join(", ")})` : "";
+  return java.ok
+    ? `Android JDK ${java.major} через ${java.source}: ${java.home}${details}`
+    : `Для Android нужен JDK 21–24. Установите JDK 21 и задайте JAVA_HOME.${details}`;
 }
 
 export function androidSdkCandidates(
@@ -199,29 +310,22 @@ function reportSdk(label, result) {
     console.log(`  ${check.ok ? "✓" : "!"} ${check.label}: ${check.detail}`);
 }
 
-function inspect(label, command, args, supported = () => true) {
-  const result = spawnSync(command, args, { encoding: "utf8", timeout: 20000 });
-  const ok = result.status === 0 && supported(result);
-  const output = [result.stdout, result.stderr]
-    .filter(Boolean)
-    .join("\n")
-    .trim();
-  console.log(
-    `${ok ? "✓" : "!"} ${label}: ${result.error?.message || output || "not available"}`,
-  );
-  return ok;
-}
-
 function run() {
-  inspect("Node (requires 22.12+)", process.execPath, ["--version"]);
-  const java = androidJavaCommand();
-  inspect("Java (requires 21+)", java, ["-version"], isSupportedJava);
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  const nodeOk = major > 22 || (major === 22 && minor >= 12);
+  console.log(
+    `${nodeOk ? "✓" : "!"} Node (requires 22.12+): ${process.version}`,
+  );
+  const java = selectAndroidJava();
+  console.log(`${java.ok ? "✓" : "!"} ${describeAndroidJava(java)}`);
+  if (!nodeOk || !java.ok) process.exitCode = 1;
   const project = path.resolve(import.meta.dirname, "..");
   let requirements;
   try {
     requirements = readAndroidRequirements(project);
   } catch (error) {
     console.log(`! Android SDK: ${error.message}`);
+    process.exitCode = 1;
     return;
   }
   console.log(
@@ -231,9 +335,11 @@ function run() {
     inspectAndroidSdk(sdk, requirements),
   );
   if (selected.ok) reportSdk(`Android SDK (${selected.source})`, selected);
-  else
+  else {
+    process.exitCode = 1;
     for (const rejected of selected.rejected)
       reportSdk(`Android SDK (${rejected.source})`, rejected);
+  }
   console.log(
     "Для явного выбора SDK задайте ANDROID_HOME. Конфигурация сборки не изменялась.",
   );

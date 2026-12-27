@@ -13,6 +13,7 @@ analysis/routing-runtime-qa.json
 .native-build/
 .native-tools/
 android/local.properties
+android/.kotlin/
 
 # User-exported GPS control points remain local.
 MIREA-V78-GPS-*.json

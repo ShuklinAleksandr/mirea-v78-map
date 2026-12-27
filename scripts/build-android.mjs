@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  androidJavaCommand,
   androidSdkCandidates,
+  describeAndroidJava,
   inspectAndroidSdk,
-  isSupportedJava,
   readAndroidRequirements,
+  selectAndroidJava,
   selectAndroidSdk,
 } from "./mobile-doctor.mjs";
 
@@ -50,17 +50,9 @@ export function sdkLocalProperties(existing, sdk) {
 function run() {
   const project = path.resolve(import.meta.dirname, "..");
   const requirements = readAndroidRequirements(project);
-  const java = spawnSync(androidJavaCommand(), ["-version"], {
-    encoding: "utf8",
-    timeout: 20000,
-  });
-  if (!isSupportedJava(java)) {
-    const details =
-      java.error?.message || java.stderr || java.stdout || "Java не найдена";
-    throw new Error(
-      `Для Android требуется JDK 21+. Задайте JAVA_HOME на JDK 21 или новее. ${details.trim()}`,
-    );
-  }
+  const java = selectAndroidJava();
+  if (!java.ok) throw new Error(describeAndroidJava(java));
+  console.log(describeAndroidJava(java));
   const selected = selectAndroidSdk(androidSdkCandidates(project), (sdk) =>
     inspectAndroidSdk(sdk, requirements),
   );
@@ -109,6 +101,7 @@ function run() {
       cwd: path.join(project, "android"),
       env: {
         ...process.env,
+        JAVA_HOME: java.home,
         ANDROID_HOME: selected.sdk,
         ANDROID_SDK_ROOT: selected.sdk,
       },

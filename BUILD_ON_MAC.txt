@@ -4,7 +4,7 @@
 
 Сборка Android и веб-версии на Mac описана в docs/MOBILE.md.
 Для сайта установите Node.js 24 и выполните npm ci и npm run build.
-Для Android дополнительно установите JDK 21+, SDK API 36,
+Для Android дополнительно установите JDK 21, SDK API 36,
 Build Tools 35.0.0 и platform-tools. Выполните npm run mobile:doctor,
 npm run mobile:build:android и npm run mobile:check.
 Веб-сборка находится в dist/, APK — в android/app/build/outputs/apk/debug/.

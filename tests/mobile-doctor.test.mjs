@@ -9,6 +9,7 @@ import {
   inspectAndroidSdk,
   readAndroidRequirements,
   androidSdkCandidates,
+  selectAndroidJava,
   selectAndroidSdk,
 } from "../scripts/mobile-doctor.mjs";
 
@@ -21,11 +22,11 @@ test("mobile doctor rejects successful Java 8 and Java 17 commands", () => {
   }
 });
 
-test("mobile doctor accepts JDK 21 and newer from either output stream", () => {
+test("mobile doctor accepts the JDK versions shared by Capacitor and Gradle 8.14", () => {
   for (const version of [
     'openjdk version "21.0.12" 2026-07-21 LTS',
     'java version "21.0.9" 2025-10-21 LTS',
-    "openjdk 25 2025-09-16\nOpenJDK Runtime Environment",
+    "openjdk 24 2025-03-18\nOpenJDK Runtime Environment",
   ]) {
     for (const stream of ["stdout", "stderr"]) {
       assert.equal(isSupportedJava({ status: 0, [stream]: version }), true);
@@ -35,6 +36,8 @@ test("mobile doctor accepts JDK 21 and newer from either output stream", () => {
 
 test("mobile doctor rejects missing, failed and unrecognized Java runtimes", () => {
   for (const result of [
+    { status: 0, stdout: "openjdk 25 2025-09-16" },
+    { status: 0, stderr: 'openjdk version "27.0.1.1"' },
     { status: 1, stderr: 'openjdk version "21.0.12"' },
     { status: null, error: new Error("spawn java ENOENT") },
     { status: 0, stdout: "not a Java version" },
@@ -42,6 +45,86 @@ test("mobile doctor rejects missing, failed and unrecognized Java runtimes", () 
   ]) {
     assert.equal(isSupportedJava(result), false);
   }
+});
+
+function javaProbe(major, home) {
+  return {
+    status: 0,
+    stderr: `Property settings:
+    java.home = ${home}
+    java.vm.name = OpenJDK 64-Bit Server VM
+openjdk version "${major}.0.1"`,
+  };
+}
+
+test("an unsupported macOS default automatically selects a full JDK 21", () => {
+  const home = "/Library/Java/JavaVirtualMachines/jdk 21/Contents/Home";
+  const selected = selectAndroidJava({
+    env: {},
+    platform: "darwin",
+    exists: (file) => file.startsWith(home + "/bin/"),
+    runCommand(command, args) {
+      if (command === "java") return javaProbe(27, "/jdk27");
+      if (command === "/usr/libexec/java_home") {
+        assert.deepEqual(args, ["-F", "-v", "21"]);
+        return { status: 0, stdout: home + "\n" };
+      }
+      assert.equal(command, home + "/bin/java");
+      return javaProbe(21, home);
+    },
+  });
+  assert.equal(selected.home, home);
+  assert.equal(selected.source, "java_home");
+  assert.equal(selected.major, 21);
+  assert.deepEqual(selected.rejected, ["PATH: Java 27"]);
+});
+
+test("Linux and Windows discover installed JDKs even with stale JAVA_HOME", () => {
+  for (const platform of ["linux", "win32"]) {
+    const windows = platform === "win32";
+    const root = windows ? "C:\\Program Files\\Microsoft" : "/usr/lib/jvm";
+    const directory = windows ? "jdk-21.0.7" : "java-21-openjdk-amd64";
+    const home = (windows ? path.win32 : path.posix).join(root, directory);
+    const env = { JAVA_HOME: "missing" };
+    const selected = selectAndroidJava({
+      env,
+      platform,
+      list: (dir) => (dir === root ? [directory] : []),
+      exists: (file) => file.startsWith(home),
+      runCommand(command) {
+        if (command === "java") return javaProbe(17, "old");
+        assert.equal(
+          command,
+          home + (windows ? "\\bin\\java.exe" : "/bin/java"),
+        );
+        return javaProbe(21, home);
+      },
+    });
+    assert.equal(selected.home, home);
+    assert.equal(selected.ok, true);
+    assert.equal(env.JAVA_HOME, "missing");
+  }
+});
+
+test("Java selection respects explicit compatible homes and rejects an incomplete runtime", () => {
+  const probe = {
+    platform: "linux",
+    list: () => [],
+    exists: (file) => file.startsWith("/jdk/"),
+    runCommand: () => javaProbe(23, "/jdk"),
+  };
+  assert.equal(
+    selectAndroidJava({ ...probe, env: { JAVA_HOME: "/jdk" } }).source,
+    "JAVA_HOME",
+  );
+  assert.equal(selectAndroidJava({ ...probe, env: {} }).home, "/jdk");
+  const incomplete = selectAndroidJava({
+    ...probe,
+    env: {},
+    exists: (file) => probe.exists(file) && !file.endsWith("/jlink"),
+  });
+  assert.equal(incomplete.ok, false);
+  assert.match(incomplete.rejected[0], /jlink/);
 });
 
 const sdkRequirements = { compileSdk: 36, buildTools: "35.0.0", agp: "8.13.0" };

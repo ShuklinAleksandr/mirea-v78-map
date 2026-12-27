@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { APP_VERSION } from "../../src/version.js";
+import { PUBLIC_APK_VERSION } from "../../src/version.js";
 
 const screens = [
   [440, 956],
@@ -116,11 +116,15 @@ export async function checkProjectPage(
       await page.goto(entry);
       const apk = await page.locator('a[href$=".apk"]').getAttribute("href");
       assert.ok(
-        apk.includes("/releases/download/v" + APP_VERSION + "/MIREA-V78.apk"),
+        apk.includes(
+          "/releases/download/v" + PUBLIC_APK_VERSION + "/MIREA-V78.apk",
+        ),
       );
       const release = page.locator('.guide-links a[href*="/releases/tag/"]');
       assert.ok(
-        (await release.getAttribute("href")).endsWith("/v" + APP_VERSION),
+        (await release.getAttribute("href")).endsWith(
+          "/v" + PUBLIC_APK_VERSION,
+        ),
       );
       const theme = page.locator("#theme");
       for (const mode of ["light", "dark"]) {
