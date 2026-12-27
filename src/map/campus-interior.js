@@ -1,3 +1,4 @@
+import { digitalInterior } from "./g302.js";
 import { g322Interior } from "./g322.js";
 import { dClassInterior } from "./d-class.js";
 import { furnishIitRoom } from "./iit-interior.js";
@@ -140,7 +141,10 @@ export function createCampusInterior(
   const rooms = [],
     lectures = [];
   const lab = dClassInterior(kit, floor, tile);
-  const labs = g322Interior(kit, floor, tile);
+  const labs = [
+    ...g322Interior(kit, floor, tile),
+    ...digitalInterior(kit, floor, tile),
+  ];
   const obstacles = classroomObstacles(floor);
   const details = classroomDetails(kit);
   for (const [index, p] of floor.polygons.entries()) {

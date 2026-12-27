@@ -3,6 +3,7 @@ import {
   labelLandmark,
   landmarkEndpoint,
 } from "./route-landmark.js";
+import { withDigitalAccess } from "./g302.js";
 import { withG322Access } from "./g322-routing.js";
 import { withInnerApproaches } from "./inner-approaches.js";
 import { withObservedAccess } from "./observed-doors.js";
@@ -137,6 +138,7 @@ function findDestinationNavigationRoute(graph, from, to, options) {
   // Leave the native public landmark as the only fallback for this suite.
   if (
     graph.rooms[targetId]?.g322 ||
+    graph.rooms[targetId]?.g302 ||
     entranceHint({ id: targetId }) ||
     graph.innerApproaches?.links[targetId]
   )
@@ -201,7 +203,11 @@ function findKnownRoute(graph, from, to, options) {
   )
     return exact;
   const originId = roomKey(from);
-  if (graph.rooms[originId]?.g322 || graph.innerApproaches?.links[originId])
+  if (
+    graph.rooms[originId]?.g322 ||
+    graph.rooms[originId]?.g302 ||
+    graph.innerApproaches?.links[originId]
+  )
     return exact;
   const origin = graph.rooms[originId];
   const floor = options.floors?.find((item) => item.id === origin?.floorId);
@@ -353,7 +359,9 @@ function missingAccess(graph, entrance, endpoint, side) {
 }
 
 export function findNavigationRoute(graph, from, to, options = {}) {
-  graph = withG322Access(withInnerApproaches(withObservedAccess(graph)));
+  graph = withDigitalAccess(
+    withG322Access(withInnerApproaches(withObservedAccess(graph))),
+  );
   const route = routeWithLandmarks(graph, from, to, options);
   if (
     route.ok ||

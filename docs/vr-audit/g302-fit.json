@@ -1,0 +1,161 @@
+{
+  "floor": "v-78-floor2",
+  "status": "approximate-plan-registration-not-surveyed",
+  "lab": {
+    "scenes": {
+      "mirea-289": {
+        "controls": 21,
+        "medianDegrees": 0.9,
+        "maxDegrees": 2.37,
+        "pose": [
+          1.033,
+          -0.938,
+          1.608,
+          162.062,
+          -1.923,
+          -0.671
+        ]
+      },
+      "mirea-290": {
+        "controls": 24,
+        "medianDegrees": 0.71,
+        "maxDegrees": 1.09,
+        "pose": [
+          3.848,
+          -3.75,
+          1.657,
+          28.63,
+          -0.536,
+          -1.32
+        ]
+      },
+      "mirea-291": {
+        "controls": 20,
+        "medianDegrees": 0.47,
+        "maxDegrees": 1.03,
+        "pose": [
+          4.527,
+          -8.544,
+          1.599,
+          -16.038,
+          -1.58,
+          -1.174
+        ]
+      },
+      "mirea-292": {
+        "controls": 22,
+        "medianDegrees": 0.5,
+        "maxDegrees": 2.42,
+        "pose": [
+          1.525,
+          -7.542,
+          1.657,
+          116.575,
+          -1.661,
+          -1.202
+        ]
+      }
+    },
+    "controls": 87,
+    "medianDegrees": 0.64,
+    "maxDegrees": 2.42,
+    "estimate": {
+      "width": 5.549,
+      "depth": 11.444,
+      "height": 2.866,
+      "top": 2.182,
+      "d": 0.583,
+      "w": 0.919,
+      "plane": 0.081,
+      "pitch": 1.06,
+      "first": 2.108,
+      "bottom": 0.704,
+      "gl": 7.155,
+      "gw": 0.957,
+      "front": 0.787,
+      "bay": 4.213,
+      "col": 0.482,
+      "off": -1.403,
+      "roof": 2.896,
+      "frame": 0.28,
+      "power": 0.145,
+      "inset": 0.126
+    }
+  },
+  "ratios": {
+    "aspect": 2.062,
+    "jambCenterPerWidth": 0.105
+  },
+  "candidates": [
+    {
+      "area": "a3c",
+      "door": "v-78-floor2-door-257",
+      "aspect": 1.945,
+      "jambCenterPerWidth": 0.106,
+      "width": 5.706,
+      "depth": 11.101,
+      "doorCenter": 0.602
+    },
+    {
+      "area": "a3z+a3c",
+      "door": "v-78-floor2-door-253",
+      "aspect": 2.43,
+      "jambCenterPerWidth": 0.238,
+      "width": 5.715,
+      "depth": 13.885,
+      "doorCenter": 1.36
+    }
+  ],
+  "leaveOneViewOut": [
+    {
+      "omit": "mirea-289",
+      "aspect": 2.04,
+      "jambCenterPerWidth": 0.118
+    },
+    {
+      "omit": "mirea-290",
+      "aspect": 2.073,
+      "jambCenterPerWidth": 0.105
+    },
+    {
+      "omit": "mirea-291",
+      "aspect": 2.08,
+      "jambCenterPerWidth": 0.104
+    },
+    {
+      "omit": "mirea-292",
+      "aspect": 2.059,
+      "jambCenterPerWidth": 0.106
+    }
+  ],
+  "technicalRoomIndependent": {
+    "scenes": {
+      "mirea-293": {
+        "controls": 13,
+        "medianDegrees": 0.42,
+        "maxDegrees": 4.05,
+        "pose": [
+          0.539,
+          -2.23,
+          1.644,
+          207.288,
+          -0.675,
+          -1.505
+        ]
+      }
+    },
+    "controls": 13,
+    "medianDegrees": 0.42,
+    "maxDegrees": 4.05,
+    "estimate": {
+      "depth": 4.379,
+      "top": 2.214,
+      "width": 2.082,
+      "height": 2.766,
+      "dark": 0.964,
+      "glass": 1.0,
+      "step": 0.203,
+      "jamb": 0.063
+    }
+  }
+}

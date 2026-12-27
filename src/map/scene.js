@@ -7,6 +7,7 @@ import {
   LARGE_HALL,
 } from "./sports-interior.js";
 import { routeStackStages, routeStageAt } from "./stack-registration.js";
+import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
 import { dClassPlan } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
@@ -3506,7 +3507,7 @@ export class AtlasScene {
       ),
     );
     if (this.plan)
-      for (const plan of [dClassPlan, g322Plan]) {
+      for (const plan of [dClassPlan, g322Plan, digitalPlan]) {
         const rows = plan(renderFloor);
         if (rows) {
           const desks = planOutline(rows);
@@ -3820,6 +3821,8 @@ export class AtlasScene {
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
       if (wall.source === "cyber-vestibule-glass") return 0.075;
+      if (!this.stackDisplay && wall.digitalSide)
+        return wall.digitalSide === "window" ? 0.744 : 2.118;
       if (!this.stackDisplay && (wall.dClassSolid || wall.gSolid)) return 2.118;
       if (!this.stackDisplay && (wall.dClassGlass || wall.gGlass)) return 0.075;
       if (!this.stackDisplay && (wall.dClassWindow || wall.gWindow))

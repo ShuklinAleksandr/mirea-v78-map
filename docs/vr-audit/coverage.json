@@ -5,16 +5,16 @@
     "distinctRooms": 236,
     "roomsAB": 102,
     "roomConfidence": {
-      "A": 52,
-      "B": 50,
-      "C": 127,
-      "D": 7
+      "A": 51,
+      "B": 51,
+      "C": 126,
+      "D": 8
     },
     "scenesByConfidence": {
-      "A": 198,
-      "B": 211,
-      "C": 441,
-      "D": 31
+      "A": 194,
+      "B": 215,
+      "C": 440,
+      "D": 32
     },
     "withMapObject": 246
   },
@@ -121,16 +121,16 @@
       "distinctRooms": 90,
       "roomsAB": 20,
       "roomConfidence": {
-        "A": 13,
-        "B": 7,
-        "C": 68,
-        "D": 2
+        "A": 12,
+        "B": 8,
+        "C": 67,
+        "D": 3
       },
       "scenesByConfidence": {
-        "A": 49,
-        "B": 22,
-        "C": 240,
-        "D": 13
+        "A": 45,
+        "B": 26,
+        "C": 239,
+        "D": 14
       },
       "withMapObject": 71
     },

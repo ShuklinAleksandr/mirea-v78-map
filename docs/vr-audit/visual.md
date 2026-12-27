@@ -220,3 +220,16 @@
 | ![Г‑322Г, подход к другой двери](screens/g322-g-before.png) | ![Г‑322Г через В, в обход шкафов и двух рядов столов](screens/g322-g-after.png) |
 
 [Между двумя задними секциями](screens/g322-trip-after.png) · [Место поворота у шкафов](screens/g322-inner-after.png) · [Пять последних шагов](screens/g322-directions-after.png) · [Номер по плану и предупреждение о доступе](screens/g322-card-after.png)
+
+## Вернадского, 78 · Г‑302 и зал Диджитал-центра
+
+[Как отличить две соседние двери](g302.md). На первом сравнении камеру не перемещали. Между комнатами видна стена с рисунком. Вход в зал находится дальше от ЛК1. Перед матовой перегородкой четыре флага и панель на колёсах. Точные места стульев и рисунок условны.
+
+| До | После |
+| --- | --- |
+| ![Старт и финиш совпадали в ложном проёме](screens/digital-route-before.png) | ![Путь между соседними входами через коридор](screens/digital-route-after.png) |
+| ![Старое поперечное соединение комнат](screens/digital-plan-before.png) | ![Раздельные входы и контуры столов](screens/digital-plan-after.png) |
+| ![Обычные парты вдоль длинной стены](screens/digital-angle-before.png) | ![Зал с настенным экраном на опорах и тремя рабочими группами](screens/digital-angle-after.png) |
+| ![Парты и открытый проём](screens/digital-entry-before.png) | ![Панно на сплошной стене у первой группы](screens/digital-entry-after.png) |
+| ![Парты на месте перегородки](screens/digital-flags-before.png) | ![Флаги и экран у матовой двери](screens/digital-flags-after.png) |
+| ![Поворот после лестницы без номера двери](screens/digital-step-before.png) | ![Уточнение до второй двери справа](screens/digital-step-after.png) |

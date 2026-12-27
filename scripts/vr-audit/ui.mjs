@@ -159,7 +159,50 @@ const radiology = (u, v, du, dy, dv, to, opt = {}) => {
     ...opt,
   };
 };
+const digital = (x, z, u, y, v, opt = {}) => {
+  const [c, s] = [0.95065535, 0.31024894];
+  return {
+    campus: "v-78",
+    floor: 2,
+    center: [7.929 + x * c + z * s, 0.713, -68.3426 + z * c - x * s],
+    eye: [u * c + v * s, y, v * c - u * s],
+    ...opt,
+  };
+};
+const digRoute = { from: "v-78--floor-2--a3z", to: "v-78--floor-2--a3c" };
 const cases = {
+  "digital-room": digital(2.764, -5.51, 13.4, 12.72, -0.83),
+  "digital-angle": digital(2.74, -5.49, 10.57, 10.06, -6.12),
+  "digital-stair": digital(0.83, 1.08, -0.17, 11.06, 5.86, {
+    from: "v-78--floor-1--6ey",
+    to: digRoute.to,
+  }),
+  "digital-step": digital(1, -2, 3, 13, 7, {
+    mobile: true,
+    full: true,
+    details: true,
+    showLast: true,
+    from: "v-78--floor-1--6ey",
+    to: digRoute.to,
+  }),
+  "digital-card": digital(1, -2, 3, 13, 7, {
+    mobile: true,
+    full: true,
+    room: digRoute.to,
+    expandPlace: true,
+  }),
+  "digital-entry": digital(2.04, -0.82, 1.1, 2.1, -5.24),
+  "digital-front": digital(2.93, -5.5, 0.4, 10.96, -8.44),
+  "digital-blue": digital(2.79, -6.91, -8.32, 4.52, 4.7),
+  "digital-side": digital(2.71, -5.63, 9.26, 9.22, -0.84),
+  "digital-flags": digital(1.543, -8.54, 4.25, 2.42, 3.456),
+  "digital-route": digital(1.168, 0.4, 0.7, 7.63, 4.5, digRoute),
+  "digital-plan": digital(1.47, -3.714, 3, 11, 7, { ...digRoute, plan: 20 }),
+  "digital-hall": digital(2.04, -5.2, 0.09, 7.84, 8.52),
+  "digital-query": digital(1, -2, 3, 13, 7, {
+    full: true,
+    query: "Диджитал центр",
+  }),
   "g322-door": radiology(1.37, 1.65, 7.88, 3.8, 0.51, null, {
     center: [-32.37, 1.32, -54.14],
   }),

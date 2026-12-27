@@ -19,6 +19,7 @@ import {
 } from "./data/pirogovskaya-navigation.js";
 import { withEPathFloor } from "./data/e-path.js";
 import { withObservedDoors } from "./data/observed-doors.js";
+import { withDigitalFloor } from "./data/g302.js";
 import { withG322Floor } from "./data/g322.js";
 import { withDClassFloor } from "./data/d-class.js";
 import { withStandardLandings } from "./data/standard-landings.js";
@@ -1051,6 +1052,7 @@ async function loadCampus(
         .map(withStandardLandings)
         .map(withDClassFloor)
         .map(withG322Floor)
+        .map(withDigitalFloor)
         .map(withObservedDoors)
         .map(withEPathFloor),
     );

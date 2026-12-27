@@ -46,6 +46,12 @@ export function landmarkKit(name, baseY = 0) {
   function round(x, y, z, r, h, color, style = "stone") {
     add("round", x, y, z, r, h, r, color, 0, 0, style);
   }
+  // One 60° triangular section of a hexagonal table. All colours and
+  // orientations share a single draw call. The two radial sides meet
+  // the next section, leaving only the outer edge visible.
+  function hexSection(x, y, z, r, h, color, angle) {
+    add("section", x, y, z, r, h, r, color, angle);
+  }
   function cone(x, y, z, r, h, color, angle = 0) {
     add("cone", x, y, z, r, h, r, color, angle);
   }
@@ -158,9 +164,20 @@ export function landmarkKit(name, baseY = 0) {
           ? new THREE.BoxGeometry()
           : shape === "round"
             ? new THREE.CylinderGeometry(1, 1, 1, 12)
-            : shape === "cone"
-              ? new THREE.ConeGeometry(1, 1, 9)
-              : new THREE.IcosahedronGeometry(1, shape === "blossom" ? 0 : 1);
+            : shape === "section"
+              ? new THREE.CylinderGeometry(
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  false,
+                  -Math.PI / 6,
+                  Math.PI / 3,
+                )
+              : shape === "cone"
+                ? new THREE.ConeGeometry(1, 1, 9)
+                : new THREE.IcosahedronGeometry(1, shape === "blossom" ? 0 : 1);
       const [color, darkColor, winterLight, winterDark] = materials[style];
       const material =
         style === "light" || style === "blue"
@@ -190,5 +207,17 @@ export function landmarkKit(name, baseY = 0) {
     }
     return group;
   }
-  return { box, round, cone, sphere, oval, blossom, beam, sign, dot, finish };
+  return {
+    box,
+    round,
+    hexSection,
+    cone,
+    sphere,
+    oval,
+    blossom,
+    beam,
+    sign,
+    dot,
+    finish,
+  };
 }
