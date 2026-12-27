@@ -334,6 +334,7 @@ export function attachCurrentRouteEndpoint(
         !(onGallery && edge.source === "sports-gallery-walk")) ||
       edge.kind !== "corridor" ||
       blocked.has(edge.id) ||
+      (edge.originalSourceEdgeId && blocked.has(edge.originalSourceEdgeId)) ||
       !Number.isFinite(edge.cost) ||
       edge.cost < 0
     )

@@ -222,6 +222,30 @@ const argv = process.argv.slice(2);
 const names = argv.filter((arg) => !arg.startsWith("--"));
 const after = !argv.includes("--before");
 const cases = {
+  "b326-frame": {
+    campus: "v-78",
+    floor: 2,
+    center: [179.48, 0.65, -38.55],
+    eye: [-1.6, 4.7, 3.54],
+  },
+  "d401-frame": {
+    campus: "v-78",
+    floor: 3,
+    center: [261.02, 0.52, -0.96],
+    eye: [4.75, 4.4, 1.43],
+  },
+  "d294-frame": {
+    campus: "v-78",
+    floor: 2,
+    center: [254.21, 0.56, 17.74],
+    eye: [-4.45, 4.75, -1.62],
+  },
+  "k-frames": {
+    campus: "v-86",
+    floor: 2,
+    center: [-18.92, 0.59, 0.9],
+    eye: [0.43, 5.1, -3.6],
+  },
   "b-foyer": passage("b", 3.42, 13.4, 6, 13, 9.3),
   "b-board": passage("b", 3.61, 11.02, -4.1, 5.9, 8.2),
   "b-orbit": passage("b", 5.04, 17.74, -3.3, 3.8, -5.7),

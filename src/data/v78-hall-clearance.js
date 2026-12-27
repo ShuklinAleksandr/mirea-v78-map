@@ -85,6 +85,63 @@ export function withHallClearance(graph) {
     );
     return { ...e, distanceMeters: d, cost: d + (e.cost - e.distanceMeters) };
   });
+  // After shifting the approach to the В gallery, the single 52 m
+  // chord from the far door of area 71 cut 0.97 m off the corner west
+  // of the eastern buffet. Split that chord in the same hall. Keeping
+  // the bend in the graph makes pins on either half follow it too.
+  if (graph.source?.geometrySha256?.["v-78-floor2"] === source) {
+    const index = edges.findIndex((e) => e.id === "v-78:edge:29571");
+    const chord = edges[index];
+    const start = byId.get("v-78:floor-2:9zz:door:9oz");
+    const end = byId.get("v-78:floor-2:9zz:door:9ov");
+    const inPlace = (n, x, z) =>
+      n?.areaId === "v-78-floor2-area-24" &&
+      n.kind === "door" &&
+      Math.hypot(n.position[0] - x, n.position[1] - z) < 0.0001;
+    if (
+      chord?.eligible &&
+      chord.bidirectional &&
+      chord.kind === "corridor" &&
+      inPlace(start, 90.59225, -10.33501) &&
+      inPlace(end, 38.52155, -10.16212) &&
+      chord.from === start.id &&
+      chord.to === end.id
+    ) {
+      const bend = {
+        id: "v-78:floor-2:9zz:buffet-corner",
+        floorId: start.floorId,
+        position: [64.416, -11.35],
+        areaId: start.areaId,
+        roomId: null,
+        kind: "waypoint",
+        building: "А",
+        physicalLevel: 2,
+        sourceLevel: 2,
+        walkingAdjustment: "buffet-corner",
+      };
+      nodes.push(bend);
+      edges[index] = { ...chord, eligible: false };
+      for (const [a, b, side] of [
+        [start, bend, "east"],
+        [bend, end, "west"],
+      ]) {
+        const d = Math.hypot(
+          b.position[0] - a.position[0],
+          b.position[1] - a.position[1],
+        );
+        edges.push({
+          ...chord,
+          id: chord.id + ":" + side,
+          from: a.id,
+          to: b.id,
+          originalSourceEdgeId: chord.id,
+          distanceMeters: d,
+          cost: d,
+          preserveShape: true,
+        });
+      }
+    }
+  }
   const view = { ...graph, nodes, edges, hallClearance: true };
   cache.set(graph, view);
   return view;

@@ -72,6 +72,7 @@ import {
 import { withG322Access, g322Options, g322Directions } from "./g322-routing.js";
 import { withG309Access } from "./g309.js";
 import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
+import { sharedDoorClosures } from "./shared-openings.js";
 import { wingDirections } from "./wing-passages.js";
 import { hallWalkingNodes, withHallClearance } from "./v78-hall-clearance.js";
 import { withLectureAccess } from "./lecture-entrances.js";
@@ -583,7 +584,10 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       "endpoint-unavailable",
       "На карте не отмечен проход к этой точке. Выберите ближайшую аудиторию.",
     );
-  const blockedEdgeIds = new Set(options.blockedEdgeIds || []);
+  const blockedEdgeIds = sharedDoorClosures(
+    index,
+    new Set(options.blockedEdgeIds || []),
+  );
   const hasClosures = blockedEdgeIds.size > 0;
   const preferStairs = options.preferStaircase !== false;
   if (index.generation === 0xffffffff) {

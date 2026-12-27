@@ -6,9 +6,48 @@ import {
   sportsHallTitle,
   sportsSupport,
 } from "../../src/data/sports-complex.js";
+import {
+  hallDimensions,
+  sportB,
+  bayObstacles,
+} from "../../src/data/sports-bays.js";
+import { toLocal } from "../../src/data/standard-stairs.js";
+import { segmentCrossesSurveyInterior as crosses } from "../../src/data/survey-routing.js";
 import { HALL_STAIR_EDGE } from "../../src/data/sports-stair.js";
 import { SPORTS_EDGE, SPORTS_PLAN } from "../../src/data/sports-passage.js";
 import { hasRouteEndpoint } from "../../src/data/route-endpoint-availability.js";
+
+// Verify two cross sections on the actual walking polyline. A name such
+// as ":aisle" does not prove that the line passes below the landing
+// or that it clears both stair flights in the correct direction.
+const obstacles = bayObstacles(sportB, false);
+export function throughSportsAisle(segment, entering) {
+  if (
+    segment.floorId !== SPORTS_PLAN ||
+    !segment.nodes.some((n) => n.sportsPassage && n.areaId === SPORTS_LOBBY)
+  )
+    return false;
+  const { width, turn, lip } = hallDimensions;
+  const gates = entering ? [turn, lip] : [lip, turn],
+    step = entering ? 1 : -1;
+  for (let i = 1; i < segment.points.length; i++) {
+    const a = segment.points[i - 1],
+      b = segment.points[i];
+    if (obstacles.some((o) => crosses(a, b, o))) return false;
+    const [x0, z0] = toLocal(sportB.frame, a),
+      [x1, z1] = toLocal(sportB.frame, b);
+    // One long segment can cross both lines. Count a point on a
+    // threshold once, when its outgoing edge continues through it.
+    while (gates.length) {
+      const z = gates[0];
+      if ((z - z0) * step < 0 || (z1 - z) * step <= 0) break;
+      const u = x0 + ((x1 - x0) * (z - z0)) / (z1 - z0);
+      if (u <= width || u >= 1 - width) break;
+      gates.shift();
+    }
+  }
+  return !gates.length;
+}
 
 const csv = (value) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
 const table = (rows) =>
@@ -140,16 +179,7 @@ export function auditSportsRoutes(
     const under =
       transitions.filter((t) => t.sourceEdgeId === SPORTS_EDGE).length === 1 &&
       !transitions.some((t) => t.sourceEdgeId === HALL_STAIR_EDGE) &&
-      r.segments.some(
-        (s) =>
-          s.floorId === SPORTS_PLAN &&
-          s.nodes.some(
-            (n) =>
-              n.sportsPassage &&
-              n.areaId === SPORTS_LOBBY &&
-              n.id.endsWith(":aisle"),
-          ),
-      );
+      r.segments.some((s) => throughSportsAisle(s, entering));
     const hint = r?.steps?.find((s) => s.text.includes("под площадкой"))?.text;
     if (under && hint && (code === "exact" || code === "partial")) {
       lobbyCounts[entering ? "to" : "from"][code]++;

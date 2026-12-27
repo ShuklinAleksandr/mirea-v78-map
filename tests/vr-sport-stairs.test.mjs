@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import { throughSportsAisle } from "../scripts/lib/audit-sports-routes.mjs";
 import { load } from "../scripts/vr-audit/maps.mjs";
 import {
   sportA,
@@ -460,5 +461,63 @@ test("Спорткомплекс · the gallery and the paired turns at Б have 
       down ? /дважды поверните налево/ : /дважды поверните направо/,
     );
     assert.ok(r.steps.some((s) => s.text.includes(gallery.label)));
+  }
+});
+
+test("mass route audit checks the geometry under the landing in each direction and rejects a fake label in a flight", () => {
+  for (const entering of [true, false]) {
+    const r = findRoute(
+      graph,
+      entering ? d : locker,
+      entering ? locker : d,
+      options,
+    );
+    const s = r.segments.find((t) =>
+      t.nodes.some(
+        (n) => n.sportsPassage && n.areaId === "v-78-floor0-area-40",
+      ),
+    );
+    assert.ok(s && throughSportsAisle(s, entering));
+    assert.equal(throughSportsAisle(s, !entering), false);
+    const renamed = {
+      ...s,
+      nodes: s.nodes.map((n) => ({ ...n, id: "legacy:aisle" })),
+    };
+    const cuts = (xs) => xs.map((p) => toPlan(sportB.frame, p));
+    for (const points of [
+      [
+        [0.2, 0.1],
+        [0.2, 0.85],
+      ],
+      [
+        [0.5, 0.1],
+        [0.5, 0.58],
+      ],
+      [
+        [0.5, 0.4],
+        [0.5, 0.97],
+      ],
+      [
+        [0.5, 0.15],
+        [0.18, 0.55],
+        [0.5, 0.93],
+      ],
+    ]) {
+      const path = cuts(entering ? points : points.toReversed());
+      assert.equal(
+        throughSportsAisle({ ...renamed, points: path }, entering),
+        false,
+      );
+    }
+    const good = cuts([
+      [0.51, 0.19],
+      [0.51, 0.86],
+    ]);
+    assert.ok(
+      throughSportsAisle(
+        { ...renamed, points: entering ? good : good.toReversed() },
+        entering,
+      ),
+    );
   }
 });

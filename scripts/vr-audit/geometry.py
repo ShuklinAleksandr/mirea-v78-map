@@ -23,7 +23,7 @@ def trim(segment, distance=0.003):
     )
 
 
-def floor_audit(floor, edges):
+def floor_audit(floor, edges, walk, open_fronts):
     identifier = floor["id"]
     data = floor["polygons"]
     polygons = [Polygon(p["points"], p.get("holes", [])) for p in data]
@@ -86,8 +86,13 @@ def floor_audit(floor, edges):
                 continue
             if core.intersection(doors[j].buffer(0.005)).length > 0.05:
                 flags["doorOverlap"].append([slug, floor["doors"][j]["id"]])
+    adjusted = []
+    open_sides = []
     for edge, a, b in edges:
-        p = LineString([a["position"], b["position"]])
+        old = LineString([a["position"], b["position"]])
+        p = LineString([walk.get(n["id"], n["position"]) for n in (a, b)])
+        if not p.equals_exact(old, 1e-6):
+            adjusted.append(edge["id"])
         if p.length < 0.0001:
             continue
         core = trim(p)
@@ -96,7 +101,11 @@ def floor_audit(floor, edges):
         if edge["kind"] == "door" and not len(
             door_tree.query(p.buffer(0.004), predicate="intersects")
         ):
-            flags["missingOpening"].append(edge["id"])
+            passage = open_fronts.get(edge.get("sourceId"))
+            if passage and p.crosses(LineString(passage)):
+                open_sides.append(edge["id"])
+            else:
+                flags["missingOpening"].append(edge["id"])
         for j in guard_tree.query(core, predicate="intersects"):
             distance = core.intersection(obstacles[j]).length
             if distance > 0.01:
@@ -116,6 +125,8 @@ def floor_audit(floor, edges):
         doors=len(doors),
         units=floor["units"],
         horizontal=len(edges),
+        adjusted=sorted(adjusted),
+        openSides=sorted(open_sides),
         flags={k: sorted(v) for k, v in sorted(flags.items())},
     )
 
@@ -139,7 +150,12 @@ def run(snapshot, output):
             assert a["floorId"] == b["floorId"], edge
             edges[a["floorId"]].append((edge, a, b))
         for floor in data["maps"]:
-            row = floor_audit(floor, edges[floor["id"]])
+            row = floor_audit(
+                floor,
+                edges[floor["id"]],
+                data.get("walk", {}),
+                data.get("openFronts", {}),
+            )
             counts = {k: len(v) for k, v in row["flags"].items()}
             print(row["id"], row["horizontal"], counts, flush=True)
             totals.update(counts)

@@ -6,6 +6,7 @@ import {
   corridorFixtures,
   interiorClearances,
 } from "../src/data/v78-hall-layout.js";
+import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
 import { hallWalkingNodes } from "../src/data/v78-hall-clearance.js";
 import { segmentCrossesSurveyInterior as crosses } from "../src/data/survey-routing.js";
 import { withCampusAccess } from "../src/data/routing.js";
@@ -152,6 +153,79 @@ test("The final simplified walks through Г, В, Б and Д stay clear in both di
       assert.ok(walk.nodes.some((n) => n.hallInset));
       for (let i = 1; i < walk.points.length; i++)
         clear(walk.points[i - 1], walk.points[i]);
+    }
+  }
+});
+
+test("The long А2 diagonal clears the buffet corner for pins on the path and behind the opposite door", () => {
+  const id = "v-78:edge:29571",
+    bend = "v-78:floor-2:9zz:buffet-corner",
+    room = "v-78--floor-2--a1v";
+  const old = original.edges.find((e) => e.id === id);
+  assert.ok(old.eligible);
+  assert.equal(graph.edges.find((e) => e.id === id).eligible, false);
+  assert.equal(
+    graph.edges.filter((e) => e.originalSourceEdgeId === id && e.eligible)
+      .length,
+    2,
+  );
+  const vertex = graph.nodes.find((n) => n.id === bend);
+  assert.ok(inside(vertex.position, areas.get(areaId(24))));
+  for (const point of [
+    [37.5, -8.2],
+    [55, -10.07],
+    [63, -11.28],
+  ]) {
+    const { endpoint } = makeCurrentRouteEndpoint(
+      {
+        source: "manual",
+        campusId: "v-78",
+        floorId: floor.id,
+        floorEvidence: "manual",
+        point,
+        timestamp: 123,
+      },
+      { now: 123 },
+    );
+    for (const [a, b] of [
+      [endpoint, room],
+      [room, endpoint],
+    ]) {
+      const checked = findNavigationRoute(graph, a, b, {
+        floors,
+        walkingFloors: floors,
+      });
+      assert.ok(checked.ok && !checked.partial);
+      assert.ok(checked.nodes.some((n) => n.id === bend));
+      for (const s of checked.segments) {
+        for (const [i, p] of s.points.entries()) {
+          if (!i) continue;
+          const q = s.points[i - 1];
+          clear(p, q);
+          if (
+            s.nodes[i - 1].areaId === areaId(24) &&
+            s.nodes[i].areaId === areaId(24)
+          )
+            for (let j = 0; j <= 300; j++)
+              assert.ok(
+                inside(
+                  q.map((v, k) => v + ((p[k] - v) * j) / 300),
+                  areas.get(areaId(24)),
+                ),
+              );
+        }
+      }
+      const closed = findNavigationRoute(graph, a, b, {
+        floors,
+        walkingFloors: floors,
+        blockedEdgeIds: [id],
+      });
+      assert.ok(closed.ok);
+      assert.ok(
+        !closed.nodes.some(
+          (n) => n.id === bend || n.sourceEdgeId?.startsWith(id + ":"),
+        ),
+      );
     }
   }
 });

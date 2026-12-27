@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { sharedDoorFrames } from "../data/shared-openings.js";
 
 // These are cutaway presentation dimensions, never accessibility measurements.
 // Door strokes in the survey SVG are symbols as short as 0.20 m. Expand them
@@ -37,6 +38,7 @@ export function isFramedDoor(door) {
 
 export function indoorOpenings(walls, doors, floorId) {
   if (!doors.length || !walls.length) return { walls, doors };
+  if (floorId) doors = sharedDoorFrames(walls, doors);
   const joints = new Map();
   for (let i = 0; i < walls.length; i++) {
     const wall = walls[i];
@@ -52,7 +54,8 @@ export function indoorOpenings(walls, doors, floorId) {
     for (const end of ends) if (door[end]) doorEnds.add(pointKey(door[end]));
   const cuts = new Map();
   const adjusted = doors.map((door) => {
-    if (!isFramedDoor(door) || !door.a || !door.b) return door;
+    if (!isFramedDoor(door) || door.sharedOpeningIds || !door.a || !door.b)
+      return door;
     const length = span(door.a, door.b);
     const opening =
       floorId === "v-86-floor1" && kLanding(door) !== null ? 2.16 : jambOpening;

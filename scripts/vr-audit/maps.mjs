@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { hallWalkingNodes } from "../../src/data/v78-hall-clearance.js";
+import { cafeFront } from "../../src/data/v78-first-floor.js";
 import { withCampusAccess } from "../../src/data/routing.js";
 import {
   withPirogovskayaPlan,
@@ -81,9 +83,28 @@ function snapshot(campus, directory) {
     landings.filter((r) => r.layout).length,
     "layouts",
   );
+  // Preserve the graph and independently audit its adjusted, walkable
+  // centreline as drawn before the optional route simplification.
+  const walk = Object.fromEntries(
+    hallWalkingNodes(graph, graph.nodes)
+      .filter((node, i) => node !== graph.nodes[i])
+      .map((n) => [n.id, n.position]),
+  );
+  const openFronts = maps.find(
+    (f) => f.id === "v-78-floor1" && f.firstFloorPassages,
+  )
+    ? { "unifood-a-front": cafeFront }
+    : {};
   fs.writeFileSync(
     path.join(directory, campus + ".json"),
-    JSON.stringify({ graph, maps, places, blocked: [...blocked] }),
+    JSON.stringify({
+      graph,
+      maps,
+      places,
+      walk,
+      openFronts,
+      blocked: [...blocked],
+    }),
   );
 }
 
