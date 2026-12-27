@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 // Batch by primitive and material, not by object. The scene owns all buffers
 // and textures. These meshes are landmarks only, never pick or route surfaces.
-export function landmarkKit(name, baseY = 0) {
+export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
   const group = new THREE.Group();
   group.name = name;
   group.position.y = baseY;
@@ -182,7 +182,10 @@ export function landmarkKit(name, baseY = 0) {
                 )
               : shape === "cone"
                 ? new THREE.ConeGeometry(1, 1, 9)
-                : new THREE.IcosahedronGeometry(1, shape === "blossom" ? 0 : 1);
+                : new THREE.IcosahedronGeometry(
+                    1,
+                    shape === "blossom" ? 0 : sphereDetail,
+                  );
       const [color, darkColor, winterLight, winterDark] = materials[style];
       const material =
         style === "light" || style === "blue"

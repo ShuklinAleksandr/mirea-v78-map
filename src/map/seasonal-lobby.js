@@ -65,7 +65,10 @@ function garland({ box, beam, sphere }, start, end) {
 }
 
 export function seasonalLobby(trees, rails = []) {
-  const kit = landmarkKit("Новогоднее оформление холла");
+  // The small ornaments are only a few pixels wide in the cutaway.
+  const kit = landmarkKit("Новогоднее оформление холла", 0, {
+    sphereDetail: 0,
+  });
   for (const [x, z, size] of trees) fir(kit, x, z, size);
   for (const [start, end] of rails) garland(kit, start, end);
   const group = kit.finish();

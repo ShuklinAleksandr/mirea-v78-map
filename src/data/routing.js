@@ -1,3 +1,4 @@
+import { withMuseumAisles, museumArrival } from "./itht-museum.js";
 import {
   withKVestibule,
   kWalkNodes,
@@ -109,7 +110,7 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  graph = withKVestibule(graph);
+  graph = withMuseumAisles(withKVestibule(graph));
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);
@@ -1009,7 +1010,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     text:
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
-        : (cosmosArrival(graph, toId) ??
+        : (museumArrival(graph, toId, endDoor) ??
+          cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
             ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."
             : backStairLabel(graph, toId) && endDoor

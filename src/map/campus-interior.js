@@ -10,6 +10,8 @@ import {
   classroomObstacles,
   classroomPlan,
 } from "./classroom-layout.js";
+import { museumInterior } from "./itht-museum.js";
+import { withMuseumFloor } from "../data/itht-museum.js";
 import { classroomDetails } from "./classroom-detail.js";
 import { furnishedLectureHall } from "./lecture-hall.js";
 export { studySpace } from "./classroom-layout.js";
@@ -117,6 +119,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
+  floor = withMuseumFloor(floor);
   const id = floor.id?.split("-floor")[0];
   if (!["s-20", "mp-1", "v-78", "v-86"].includes(id)) return null;
   const kit = withContactShadows(
@@ -143,7 +146,10 @@ export function createCampusInterior(
   const rooms = [],
     lectures = [];
   const lab = dClassInterior(kit, floor, tile);
+  const museum = museumInterior(kit, floor, tile);
+  if (museum.glass) finishes.push(museum.glass);
   const labs = [
+    ...museum.ids,
     ...g322Interior(kit, floor, tile),
     ...digitalInterior(kit, floor, tile),
     ...cosmosInterior(kit, floor, tile),

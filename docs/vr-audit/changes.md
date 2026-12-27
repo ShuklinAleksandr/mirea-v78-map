@@ -1147,3 +1147,31 @@
 **Проверка.** vr-conference, clinic-gap, clinic-gap-reverse
 
 **Границы проверки.** Нужен снимок от лестницы к Л-036.
+
+## K-MUSEUM-01 · v-86 · К · 1 · A
+
+`v-86--floor-3--2n8` · `v-86--floor-3--2nd` · `v-86:edge:2594` · `v-86:edge:2599`
+
+**До.** Два одинаковых учебных класса вместо музея. Центр К‑124 среди стульев. Маршрут вдоль постамента перекрыт зимним декором.
+
+**Изменение.** Раздельные интерьеры, опоры к дверным табличкам и часам, препятствия, 15 точек в проходах, перенос цели с сидений. Зимнее украшение отодвинуто от линии.
+
+**Основания.** Номера на двери и план. 207 угловых наблюдений. Входы слева и справа от бюста. [itht-002](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_be2f5b03-0ddb-425a-b75b-26fc2703bf42) [museum-itht-003](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14078) [museum-itht-004](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13512) [museum-itht-005](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13528) [museum-itht-006](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14164) [museum-itht-007](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14182) [museum-itht-008](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13638) [museum-itht-009](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13934) [museum-itht-010](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13548) [museum-itht-011](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14094) [museum-itht-012](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14118)
+
+**Проверка.** Движение в обе стороны, 2 048 стартовых точек, проверка проекций низкой мебели, закрытие обоих входов по отдельности.
+
+**Границы проверки.** Посадочные места по времени панорамы. Размеры и изображения предметов условны.
+
+## K-WINDOW-01 · v-86 · К · 1 · B
+
+`v-86--floor-3--2nd` · `v-86-floor1-door-44`
+
+**До.** В 2D и 3D нарисован выход напротив стены с экраном отопления и витринами.
+
+**Изменение.** Показано остекление за экспозицией с сохранением исходной разметки в архиве.
+
+**Основания.** Створка на месте 44 не видна. Нет соответствующего ребра. За флагами с другой стороны остекление до пола. [museum-itht-009](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13934) [museum-itht-010](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_13548) [museum-itht-011](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14094) [museum-itht-012](https://virtual-excursions.mirea.ru/museum-itht/31-10-2026/index.html#state_14118)
+
+**Проверка.** Проверка контура, обеих стен и координат дверей, отсутствие выхода.
+
+**Границы проверки.** D для возможной створки за флагами. Доступ извне не подтверждён.

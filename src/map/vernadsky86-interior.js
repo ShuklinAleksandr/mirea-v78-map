@@ -633,8 +633,8 @@ export function createV86Interior(floor, flatGeometry, sharedKit = null) {
       createV86Court(),
       seasonalLobby(
         [
-          [0.38, 54.026, 0.71],
-          [2.99, 54.026, 0.71],
+          [0.49, 53.776, 0.48],
+          [2.916, 53.812, 0.48],
         ],
         [
           [
@@ -771,8 +771,8 @@ function lomonosov({ box, round, oval, sphere, beam, shade, sign }) {
     [4.27, "К-124", "Зал сменных экспозиций"],
   ]) {
     const face = X < 0 ? 53.51 : 53.577;
-    box(X, 1.74, face, 1.134, 0.445, 0.069, 0xf2eee3);
-    sign(X, 1.745, face + 0.046, 1.043, 0.335, [number, title], {
+    box(X, 1.978, face, 1.124, 0.322, 0.069, 0xf2eee3);
+    sign(X, 1.978, face + 0.046, 1.043, 0.273, [number, title], {
       color: "#6b4631",
     });
     const dir = X < 0 ? 1 : -1;

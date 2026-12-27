@@ -10,6 +10,7 @@ import { routeStackStages, routeStageAt } from "./stack-registration.js";
 import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
+import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
 import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
@@ -3552,6 +3553,7 @@ export class AtlasScene {
         g322Plan,
         digitalPlan,
         cosmosPlan,
+        museumPlan,
         bLobbyPlan,
         galleryPlan,
         conferencePlan,

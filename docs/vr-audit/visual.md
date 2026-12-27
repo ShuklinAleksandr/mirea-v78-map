@@ -355,3 +355,15 @@
 | --- | --- |
 | ![Маршрут вверх к А-128](screens/conference-gap-before.png) | ![Объяснение на нижней площадке](screens/conference-gap-after.png) |
 | ![Начать у А-128](screens/conference-gap-reverse-before.png) | ![Отдельная подсказка о выходе из зала](screens/conference-gap-reverse-after.png) |
+
+## Вернадского, 86. Музей ИТХТ
+
+По [четырём видам сменной экспозиции и шести исторического зала](museum-itht.md). Витрины, тумбы и ряды стульев участвуют в проверке точек старта. Рисунки на стекле и силуэт скульптуры условные.
+
+| До | После |
+| --- | --- |
+| ![На дальней стене К‑124 виден знак выхода](screens/k-pair-before.png) | ![Витрины и места для гостей, две отдельные двери из галереи](screens/k-pair-after.png) |
+| ![Маршрут вдоль постамента сквозь зимнее оформление](screens/k-museums-before.png) | ![Свободный проход с учётом цветника и сезонных елей](screens/k-museums-after.png) |
+| ![К‑101 с учебными столами](screens/k-history-before.png) | ![Исторический зал с тремя группами витрин и книгой](screens/k-history-after.png) |
+| ![Место для учащихся у глухой стены](screens/k-cabinets-before.png) | ![Пюпитр перед скульптурой и отдельные витрины для медалей](screens/k-cabinets-after.png) |
+| ![К‑124 с доской и проходом во двор](screens/k-chairs-before.png) | ![Зал с экраном, трибуной и тремя рядами посадочных мест](screens/k-chairs-after.png) |
