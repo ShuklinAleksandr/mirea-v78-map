@@ -1813,9 +1813,25 @@ export function bindRoutes({
       if (state.campus.id !== a.campusId && !(await loadCampus(a.campusId)))
         throw Error("Не удалось открыть площадку");
       const campusRevision = state.loading;
-      const startDoor = entryForPart(a, state.search);
-      const endDoor = entryForPart(b, state.search);
-      let result = await calculate(startDoor || a, endDoor || b, id);
+      let startDoor, endDoor;
+      let result = await calculate(a, b, id);
+      // Preserve direct routes and reviewed landmark alternatives (e.g.
+      // Г-125 → И-211). A shared door is a fallback for an unreachable part.
+      if (
+        id === revision &&
+        state.loading === campusRevision &&
+        state.campus.id === a.campusId &&
+        !result.ok &&
+        ["no-path", "endpoint-unavailable"].includes(result.code)
+      ) {
+        const sides = result.unavailableEndpoints || ["from", "to"];
+        if (sides.includes("from")) startDoor = entryForPart(a, state.search);
+        if (sides.includes("to")) endDoor = entryForPart(b, state.search);
+        if (startDoor || endDoor) {
+          const fallback = await calculate(startDoor || a, endDoor || b, id);
+          if (fallback.ok) result = fallback;
+        }
+      }
       if (id !== revision) return;
       if (state.loading !== campusRevision || state.campus.id !== a.campusId) {
         status("Карта изменилась во время расчёта. Постройте маршрут ещё раз.");

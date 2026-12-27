@@ -3310,6 +3310,12 @@ test("a saved part of 207 and a manual start use its verified door without renam
       h.setEndpoint("to", byId(entrance));
     }
     const pending = start ? h.build() : h.restore(saved);
+    const first = h.workerMessages.at(-1);
+    assert.equal((start ? first.from : first.to).id, part);
+    const direct = findNavigationRoute(graph, first.from, first.to);
+    assert.equal(direct.code, "no-path");
+    h.reply(direct);
+    await Promise.resolve();
     const message = h.workerMessages.at(-1);
     assert.equal((start ? message.from : message.to).id, door);
     const route = withCheckpointCues(
