@@ -99,7 +99,87 @@ const approach = (level, right, opts = {}) => ({
         : [-9.26, 13.3, -8.7],
   ...opts,
 });
+const iStair = (floor, from = "16h2", to = "3cy7", options = {}) =>
+  aStair(
+    floor,
+    [-51.36, floor === 1 ? 1.39 : floor === 2 ? 0.2 : -0.98, 54.25],
+    from,
+    to,
+    { eye: [6.05, 19.5, 19.6], ...options },
+  );
 const cases = {
+  "i1-entry": iStair(1, null, null, {
+    center: [-48.406, 0.8, 58.4],
+    eye: [7.4, 8.85, -3.3],
+  }),
+  "i1-vestibule": iStair(1, "16hv", "16h2", {
+    center: [-49.66, 0.81, 57.85],
+    eye: [1.6, 10.7, 7.6],
+  }),
+  "i1-door": iStair(1, "16hv", "16h2", {
+    center: [-49.66, 0.26, 57.85],
+    plan: 11.2,
+  }),
+  "i1-expanded": iStair(1, null, null, {
+    room: "v-78--floor-1--6h2",
+    full: true,
+    expandPlace: true,
+  }),
+  "i1-room": iStair(1, null, null, {
+    center: [-26.4, 0.42, 58.74],
+    eye: [-2.461, 34.4, 43.74],
+  }),
+  "i1-card": iStair(1, null, null, {
+    room: "v-78--floor-1--6h2",
+    full: true,
+    mobile: true,
+  }),
+  "i1-hall": iStair(1, "29yb", "16h2", {
+    center: [-51.2, 0.78, 48.2],
+    eye: [-16.4, 9.3, 1.3],
+  }),
+  "i1-street": iStair(1, "29yb", "16h2", {
+    choice: "По улице",
+    full: true,
+    mobile: true,
+    details: true,
+  }),
+  "i2-glass": iStair(2, null, null, {
+    center: [-49.3, 1.0, 56.75],
+    eye: [-1.6, 7.5, 17.1],
+  }),
+  "i1-under": iStair(1, "29yb", "16h2", { eye: [-5.8, 13.2, -18.5] }),
+  "i1-right": iStair(1, "16h2", "2a6y"),
+  "i1-211": iStair(1, "16h2", "2a6r"),
+  "i2-211": iStair(2, "16h2", "2a6r"),
+  "i3-338": iStair(3, "3cyf", "16h2"),
+  "i-stack-211": iStair(2, "16h2", "2a6r", {
+    stack: true,
+    center: [-51.8, 2, 54.05],
+    eye: [-2.7, 14, 24.3],
+  }),
+  "i1-plan": iStair(1, "29yb", "16h2", { plan: 21.5 }),
+  "i2-arrival": iStair(2, "16h2", "2a6x"),
+  "i2-through": iStair(2),
+  "i2-plan": iStair(2, "16h2", "3cy7", { plan: 20.8 }),
+  "i3-top": iStair(3, "3cxv", "16h2"),
+  "i3-plan": iStair(3, "3cy7", "16h2", { plan: 19.2 }),
+  "i-stacked": iStair(2, "16h2", "3cy7", {
+    stack: true,
+    center: [-51.8, 3.8, 54.05],
+    eye: [-1.6, 13.9, 24.3],
+  }),
+  "i-library": iStair(2, "29yb", "3cxv", {
+    stack: true,
+    choice: "Через библиотеку",
+    center: [-51.36, 3.6, 54.25],
+    eye: [9.6, 17.4, 21.2],
+  }),
+  "i-phone": iStair(2, "16h2", "3cy7", {
+    full: true,
+    mobile: true,
+    details: true,
+  }),
   "entrance-left": approach(2, false),
   "entrance-left-plan": approach(2, false, { plan: 16.5 }),
   "entrance-right": approach(2, true),
@@ -402,10 +482,15 @@ async function render(browser, name, c) {
   const start = performance.now();
   try {
     await page.goto(url + "#" + hash.toString());
-    if (c.choice)
+    const choice =
+      c.choice ||
+      (after && c.to === "v-78--floor-1--6h2" && c.from === "v-78--floor-2--9yb"
+        ? "Через библиотеку"
+        : null);
+    if (choice)
       await page
         .locator("#route-choice-dialog button")
-        .filter({ hasText: c.choice })
+        .filter({ hasText: choice })
         .click();
     await page.waitForFunction(() => window.__atlas?.state.floorData.length);
     const load = Math.round(performance.now() - start);
@@ -478,6 +563,8 @@ async function render(browser, name, c) {
         ).length,
       };
     }, c);
+    if (c.expandPlace && after)
+      await page.locator("#room-card .place-details summary").click();
     if (c.details) {
       await page.locator("#route-dock-next").click();
       await page.locator("#route-dock-details").click();

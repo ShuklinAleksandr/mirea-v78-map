@@ -1428,16 +1428,18 @@ function selectRoom(room, focus = true) {
       ? "Выберите этаж, чтобы посмотреть продолжение пути."
       : "Переход на другой этаж пока не указан.");
   const evidence =
-    room.placeEvidence?.type === "campus-photo"
-      ? "Ориентиры сверены с фотографиями кампуса"
-      : room.shapeReviewStatus === "requires-correction" ||
-          room.shapeReviewStatus === "user-confirmed-schematic" ||
-          room.shapeReviewStatus === "user-authorized-schematic" ||
-          room.displayEvidence?.type === "user-confirmed-room-adjacency"
-        ? geometryEvidence(room, state.campus).label
-        : room.existenceStatus === "user-confirmed-existence"
-          ? "Спуск подтверждён командой · форма приблизительная"
-          : "Местоположение по плану";
+    room.placeEvidence?.type === "virtual-tour-and-campus-photo"
+      ? "Вход и ориентиры сверены с панорамами и фотографиями. Размеры в модели приблизительные."
+      : room.placeEvidence?.type === "campus-photo"
+        ? "Ориентиры сверены с фотографиями кампуса"
+        : room.shapeReviewStatus === "requires-correction" ||
+            room.shapeReviewStatus === "user-confirmed-schematic" ||
+            room.shapeReviewStatus === "user-authorized-schematic" ||
+            room.displayEvidence?.type === "user-confirmed-room-adjacency"
+          ? geometryEvidence(room, state.campus).label
+          : room.existenceStatus === "user-confirmed-existence"
+            ? "Спуск подтверждён командой · форма приблизительная"
+            : "Местоположение по плану";
   const placeInfo = placeLocation(room, state.floor, placeLandmarks.hints);
   const nearbyStairs =
     room.kind === "stairs" && room.layoutId && room.center
@@ -1463,7 +1465,7 @@ function selectRoom(room, focus = true) {
     ? "Спорткомплекс"
     : sportsSupport(room) && room.kind === "room"
       ? "Помещение"
-      : kindNames[room.kind] || "Место на карте";
+      : room.placeType || kindNames[room.kind] || "Место на карте";
   const description =
     sportsDescription(room) ||
     (room.kind === "stairs"

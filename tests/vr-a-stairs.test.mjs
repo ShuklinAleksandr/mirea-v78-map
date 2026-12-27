@@ -304,7 +304,14 @@ test("A3 + A4 · four doors shown on the plans remain barriers without public ev
     egress = 0;
   for (const f of floors) {
     const view = aStairPanels(f, f.walls);
-    const panels = view.filter((w) => w.source === "plan-door-no-public-link");
+    const alreadyClosed = f.walls.filter(
+      (w) => w.source === "plan-door-no-public-link",
+    );
+    assert.ok(alreadyClosed.every((w) => view.includes(w)));
+    const panels = view.filter(
+      (w) =>
+        w.source === "plan-door-no-public-link" && !alreadyClosed.includes(w),
+    );
     assert.equal(panels.length, f.level >= 3 ? 2 : 0);
     assert.equal(view.length, f.walls.length + panels.length * 2);
     assert.equal(aStairPanels(f, view), view);

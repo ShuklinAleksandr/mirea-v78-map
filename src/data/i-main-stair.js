@@ -1,3 +1,12 @@
+import {
+  knownWingGeometry,
+  nearPortal,
+  rect,
+  toPlan,
+  toLocal,
+} from "./standard-stairs.js";
+import { fitWalkingSurface } from "./walk-surface.js";
+
 // Existing source cells/portals for the one large staircase in building И.
 // The user confirmed mirrored return branches on every existing floor, 2026-11-12.
 // Dimensions and vertical heights remain model assumptions. This creates no graph edge.
@@ -163,4 +172,223 @@ export function iStairUnderpass({ floorId, nodes, points }) {
   return points.findIndex(
     (p, i) => at(p, nodes[start]) && at(points[i + 1], nodes[start + 1]),
   );
+}
+
+// Inscribe a common 15.50 × 4.75 m profile in the three independently
+// traced rectangles. The pair of openings at И3 spans u=.37… .60.
+// A 4.65 m wide uninterrupted centre deck leaves all six doors clear.
+export const iMainDeck = {
+  limits: [0.35, 0.65],
+  departure: [0.5, 0.25],
+  arrival: [0.5, 0.75],
+};
+export const iMainCells = iMainStairReferences.map((ref) => {
+  const size = [15.5, 4.75];
+  const frame = {
+    ...ref.frame,
+    size,
+    origin: toPlan(
+      ref.frame,
+      size.map((s, i) => (1 - s / ref.frame.size[i]) / 2),
+    ),
+  };
+  const [l, r] = iMainDeck.limits;
+  const barriers = [
+    rect(0.005, 0.005, l, 0.995),
+    rect(r, 0.005, 0.995, 0.995),
+  ].map((ring) => ring.map((p) => toPlan(frame, p)));
+  return { ref, frame, barriers };
+});
+const iCache = new WeakMap();
+export function withIMainAccess(graph) {
+  if (
+    graph?.campusId !== "v-78" ||
+    graph.iMainStair ||
+    graph.units !== "meters" ||
+    !graph.nodes ||
+    !graph.edges ||
+    !iMainCells.every(({ ref }) => knownWingGeometry(graph, ref.physicalFloor))
+  )
+    return graph;
+  if (iCache.has(graph)) return iCache.get(graph);
+  const links = new Set(
+    iMainCells.flatMap(({ ref }) => ref.portals.map((p) => p.sourceEdgeId)),
+  );
+  const relevant = graph.edges.filter((e) => links.has(e.id));
+  const ids = new Set(relevant.flatMap((e) => [e.from, e.to]));
+  const ends = graph.nodes.filter((n) => ids.has(n.id));
+  if (relevant.length !== 2 || ids.size !== 4 || ends.length !== 4)
+    return graph;
+  const positions = new Map(),
+    barriers = new Map();
+  for (const { ref, frame, barriers: outside } of iMainCells) {
+    for (const p of ref.portals) {
+      const edge = relevant.find((e) => e.id === p.sourceEdgeId);
+      if (
+        !edge?.eligible ||
+        edge.kind !== "stairs" ||
+        !edge.bidirectional ||
+        edge.sourceId !== p.sourceTransitionId
+      )
+        return graph;
+      const n = ends.find(
+        (n) =>
+          n.floorId === ref.floorId && (edge.from === n.id || edge.to === n.id),
+      );
+      if (
+        !n ||
+        n.kind !== "stairs" ||
+        n.roomId ||
+        n.sourceLevel !== ref.physicalFloor ||
+        n.areaId !== ref.sourceArea.id ||
+        !nearPortal(n.position, p.position)
+      )
+        return graph;
+      positions.set(
+        n.id,
+        toPlan(
+          frame,
+          n.id === edge.from ? iMainDeck.departure : iMainDeck.arrival,
+        ),
+      );
+    }
+    barriers.set(ref.sourceArea.id, outside);
+  }
+  // The archived direction is lower → upper. A stale direction would put
+  // a departure in the centre of the adjacent arrival platform.
+  if (
+    positions.size !== 4 ||
+    !relevant.every(
+      (e) =>
+        ends.find((n) => n.id === e.to).sourceLevel ===
+        ends.find((n) => n.id === e.from).sourceLevel + 1,
+    )
+  )
+    return graph;
+  const fitted = fitWalkingSurface(graph, {
+    positions,
+    barriers,
+    reason: "i-main-stair-deck",
+  });
+  // Include the two sides of the actual doorway, so a route starting at
+  // its midpoint reports the same physical floor in either direction.
+  fitted.nodes = fitted.nodes.map((n) => {
+    if (positions.has(n.id))
+      return {
+        ...n,
+        physicalLevel: n.sourceLevel,
+        building: "И",
+        iMainPortal: true,
+      };
+    if (
+      !n.building &&
+      (barriers.has(n.areaId) ||
+        (n.areaId === "v-78-floor1-area-466" && n.sourceLevel === 1))
+    )
+      return { ...n, physicalLevel: n.sourceLevel, building: "И" };
+    return n;
+  });
+  fitted.iMainStair = true;
+  iCache.set(graph, fitted);
+  return fitted;
+}
+
+// Both mirrored flights belong to the same vertical edge. Draw one
+// continuous route next to the door on the highest visited landing. Use
+// the same arm in reverse and across the intermediate storey, without
+// inferring any one-way rule or a new turn from an arrow in a VR tour.
+export function iMainTransition(graph, edge, nodes, i) {
+  const from = nodes[i - 1],
+    to = nodes[i];
+  if (
+    !graph.iMainStair ||
+    !from.iMainPortal ||
+    !to.iMainPortal ||
+    edge?.kind !== "stairs"
+  )
+    return {};
+  const up = to.sourceLevel > from.sourceLevel;
+  const step = up ? 1 : -1;
+  let j = up ? i : i - 1;
+  while (nodes[j + step]?.iMainPortal) j += step;
+  const door = nodes[j + step];
+  const cell = iMainCells.find((c) => c.ref.sourceArea.id === door?.areaId);
+  const branch =
+    cell && door.kind === "door" && toLocal(cell.frame, door.position)[0] > 0.5
+      ? "right"
+      : "left";
+  return {
+    label:
+      (up ? "Поднимитесь" : "Спуститесь") +
+      " по главной лестнице корпуса И на " +
+      to.sourceLevel +
+      " этаж. На боковой площадке развернитесь",
+    mapLabel: (up ? "↑" : "↓") + " И · " + to.sourceLevel + " этаж",
+    arrivalLabel:
+      "И · " +
+      (from.sourceLevel === 2 ? "со 2-го" : "с " + from.sourceLevel + "-го") +
+      " этажа",
+    geometryStatus: "schematic-i-main",
+    iBranch: branch,
+  };
+}
+export function iMainWalk(graph, segment) {
+  if (!graph.iMainStair) return;
+  const n = segment.nodes;
+  if (n[0]?.iMainPortal && n.at(-1)?.iMainPortal)
+    return "Перейдите по центральной площадке к следующему маршу";
+  if (n[0]?.iMainPortal && n[1]?.id === "v-78:floor-1:6jc:door:64x")
+    return "Пройдите под площадкой к входу в Киберзону";
+  if (n[0]?.iMainPortal && n[0].sourceLevel !== 1)
+    return "Выйдите с центральной площадки в коридор корпуса И";
+  if (n.at(-1)?.iMainPortal && n[0]?.building === "И")
+    return "Идите к главной лестнице корпуса И";
+}
+
+// A route from the library goes *through* the two existing doors at
+// ground level. Put the cue at the opening, not at a distant stair.
+export function iUnderpassCue(graph, segment, steps) {
+  if (!graph.iMainStair) return;
+  const i = iStairUnderpass(segment);
+  if (i < 0) return;
+  const hall = segment.nodes[i].id.endsWith(":64v");
+  const point = segment.nodes[i].position;
+  const nearStart =
+    i === 1 &&
+    Math.hypot(
+      point[0] - segment.points[0][0],
+      point[1] - segment.points[0][1],
+    ) < 0.5;
+  steps.push({
+    kind: "walk",
+    environment: "indoor",
+    floorId: segment.floorId,
+    position: nearStart ? segment.points[0] : point,
+    text: hall
+      ? "Пройдите под лестничной площадкой к входу в Киберзону"
+      : "Пройдите под лестничной площадкой в холл корпуса И",
+  });
+  steps.sort(
+    (a, b) =>
+      segment.points.indexOf(a.position) - segment.points.indexOf(b.position),
+  );
+}
+
+export function iLandingTurn(graph, segment, i, turn) {
+  if (!graph.iMainStair || segment.nodes[i].id !== "v-78:floor-1:6jm:n1")
+    return;
+  const previous = segment.nodes[i - 1],
+    next = segment.nodes[i + 1];
+  if (next?.source === "user-confirmed-library-passage")
+    return turn + " в коридор библиотеки";
+  if (
+    previous?.source === "user-confirmed-library-passage" &&
+    next?.id === "v-78:floor-1:6jm:door:64v"
+  )
+    return (
+      turn +
+      (iStairUnderpass(segment) >= 0
+        ? " к проходу под лестницей"
+        : " к главной лестнице корпуса И")
+    );
 }

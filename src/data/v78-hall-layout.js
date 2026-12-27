@@ -142,6 +142,7 @@ export function interiorClearances(floor) {
     return [
       clearance(counterA),
       clearance(counterI),
+      ...(floor.fixedObstacles || []),
       ...tablesA.map(([x, z]) =>
         clearance({ x, z, turn: -0.1, width: 1.94, depth: 1.94 }),
       ),

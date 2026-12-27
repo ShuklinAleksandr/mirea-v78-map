@@ -63,8 +63,8 @@ test("the one confirmed I main stair owns the existing I1-I2-I3 portals with fou
       2,
     );
     const arrival = layout.landings.find((l) => l.role === "central-arrival");
-    assert.deepEqual(arrival.points[0], [0.4, 0.59]);
-    assert.deepEqual(arrival.points[2], [0.6, 0.91]);
+    assert.deepEqual(arrival.points[0], [0.35, 0.59]);
+    assert.deepEqual(arrival.points[2], [0.65, 0.91]);
     assert.deepEqual(
       marker.targets.map((t) => t.floorId).sort(),
       i === 0
@@ -156,10 +156,10 @@ test("I cutaways stay in the known stair cell and preserve the shared central fl
     assert.equal(cuts.length, i === 0 ? 0 : 2);
     const area = floor.polygons.find((p) => p.id === layout.fitAreaId);
     const central = [
-      [0.42, 0.08],
-      [0.58, 0.08],
-      [0.58, 0.92],
-      [0.42, 0.92],
+      [0.351, 0.02],
+      [0.649, 0.02],
+      [0.649, 0.98],
+      [0.351, 0.98],
     ].map((p) => world(layout, p));
     for (const cut of cuts) {
       assert.equal(

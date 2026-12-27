@@ -1,3 +1,5 @@
+import { cyberZone } from "./cyber-zone.js";
+import { iHall } from "./i-hall.js";
 import { standardFoyers } from "./standard-landings.js";
 import { iitInterior } from "./iit-interior.js";
 import {
@@ -34,8 +36,6 @@ import {
   porcelain,
   cornflower,
   localFrame,
-  chair,
-  table,
   workstation,
 } from "./interior-furniture.js";
 
@@ -150,69 +150,6 @@ function sakura({ round, blossom, shade, beam }) {
   spray([0, 2.88, 0], 0.37);
 }
 
-// Purple arena lighting, a flowering tree and a lounge in the computing wing.
-// Its external walls and the only mapped access remain the source geometry.
-function cyberZone(kit) {
-  const room = localFrame(kit, -27, 58, 0.303);
-  const { box } = room;
-  const lilac = 0x9664ff,
-    cyan = 0x4bebfa;
-  for (let i = 0; i < 8; i++) {
-    const color = i % 2 ? cyan : lilac;
-    const x = -16.95 + i * 4.86;
-    box(x, 0.622, -8.055, 4.76, 1.226, 0.233, ink);
-    box(x, 1.244, -8.048, 4.731, 0.054, 0.253, color, 0, "light");
-    for (let j = 0; j < 6; j++) {
-      const a = (j * Math.PI) / 3;
-      box(
-        x + 0.584 * Math.sin(a),
-        0.602 - 0.472 * Math.cos(a),
-        -7.919,
-        0.64,
-        0.043,
-        0.066,
-        color,
-        0,
-        "light",
-        a,
-      );
-    }
-  }
-  for (const x of [-14.45, -7.11, 4.63, 12.16]) {
-    for (const v of [-4.26, 0.16, 5.08]) {
-      const station = localFrame(room, x, v);
-      for (const z of [-1, 1]) {
-        for (let i = -1; i <= 1; i++)
-          workstation(
-            station,
-            i * 1.238,
-            z * 0.38,
-            z === 1 ? lilac : cornflower,
-            z === 1 ? 0 : Math.PI,
-          );
-      }
-      box(x, 0.017, v, 4.08, 0.025, 2.566, 0x424761);
-      box(x, 0.035, v, 3.719, 0.022, 0.102, cyan, 0, "light");
-    }
-  }
-  const lounge = localFrame(room, -0.985, -1.319, Math.PI / 2);
-  sakura(lounge);
-  for (const side of [-1, 1]) {
-    sofa(lounge, 0, 2.054 * side, side === 1 ? 0 : Math.PI, 0x2d233f);
-    sofa(lounge, 2.489 * side, 0, (side * Math.PI) / 2, ink);
-    box(side * 1.318, 0.223, 0, 0.661, 0.414, 1.094, ink);
-    box(side * 1.318, 0.445, 0, 0.716, 0.036, 1.148, 0x80619a);
-  }
-  for (let i = 0; i < 3; i++) {
-    const p = localFrame(room, 0.743 + i * 5.439, 10.16);
-    table(p, 0, 0, 2.558, 1.538, iron);
-    for (let j = -1; j <= 1; j++) {
-      chair(p, j * 0.846, 0.965, 0, 0x74af45);
-      chair(p, j * 0.846, -0.965, Math.PI, 0xc03c65);
-    }
-  }
-}
-
 function tennis({ box, shade }, x, z) {
   shade(x, z, 2.95, 1.65);
   const blue = 0x255fbd;
@@ -244,6 +181,7 @@ function gallery(kit) {
 
 export function vernadsky78Interior(kit, areas, floor, tile) {
   iitInterior(kit, areas, floor, tile);
+  iHall(kit, areas, floor);
   if (floor.id === "v-78-floor1") {
     if (areas.has("v-78--floor-1--66f")) {
       // The entrance is at the far end of this long room. Reserve the
@@ -280,7 +218,11 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
       }
     }
     if (areas.has(cyberVending.approach.area)) {
-      tile([cyberVending.approach.area], { tint: 0xe7dcca, repeat: 3.64 });
+      tile([cyberVending.approach.area, "v-78-floor1-area-456"], {
+        tint: 0xe7dcca,
+        repeat: 3.64,
+        rotation: 0.3,
+      });
       // Keep a staff aisle along the stair wall, entered from the stair end.
       const hall = localFrame(kit, -51.637, 53.93543, 0.303);
       buffetCounter(kit, counterI.x, counterI.z, counterI.turn, counterI.width);
@@ -292,11 +234,12 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     }
     if (areas.has("v-78--floor-1--6h2")) {
       tile(["v-78--floor-1--6h2"], {
-        tint: 0x5b536f,
-        dark: 0x403358,
+        tint: 0xccc6c5,
+        dark: 0x514b5d,
+        terrazzo: true,
         repeat: 4,
       });
-      cyberZone(kit);
+      cyberZone(kit, { sofa, sakura, stacked: floor.stacked });
     }
     if (areas.has("v-78--floor-1--6je")) {
       const lab = localFrame(kit, 63.09, 2.633, -0.23);

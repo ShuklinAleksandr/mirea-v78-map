@@ -1,3 +1,4 @@
+import { cyberVestibule } from "./cyber-entrance.js";
 import { hasSourceEdge, subtractOpening, onOpening } from "./wall-openings.js";
 
 export const floorId = "v-78-floor1";
@@ -155,6 +156,7 @@ export function withFirstFloorPassages(floor) {
       ...corridorDoors.map((x) => x.door),
     ],
   };
-  cache.set(floor, view);
-  return view;
+  const result = cyberVestibule(view, byId);
+  cache.set(floor, result);
+  return result;
 }

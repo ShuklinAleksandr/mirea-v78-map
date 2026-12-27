@@ -16,7 +16,7 @@ import {
   libraryStairLayoutsForFloor,
 } from "./library-stair.js";
 import { photoCounterpartStairLayoutsForFloor } from "./stair-counterparts.js";
-import { iMainStairLayoutsForFloor } from "./i-main-stair.js";
+import { iMainStairLayoutsForFloor, iStackSection } from "./i-main-stair.js";
 import {
   firstFloorSchematicLayoutsForFloor,
   remainingStairSchematicLayoutsForFloor,
@@ -523,40 +523,41 @@ export function getStairDisplayCutouts(floor, { observedCutouts = null } = {}) {
       // Only the descent crossing the selected floor needs an opening. Cutting
       // the whole cell would remove the common entrance landing and make the
       // partition appear to float over a black void.
-      const middleOpenings = layout.incomingDisplayOnly
-        ? layout.flights
-            .filter((flight) => Math.abs(flight.topFraction) < 1e-6)
-            .flatMap((flight) => {
-              const a = world(flight.from),
-                b = world(flight.to);
-              const dx = b[0] - a[0],
-                dz = b[1] - a[1],
-                length = Math.hypot(dx, dz);
-              const alongU =
-                Math.abs(flight.to[0] - flight.from[0]) >
-                Math.abs(flight.to[1] - flight.from[1]);
-              const half =
-                (flight.width ??
-                  flight.widthFraction * layout.frame.size[alongU ? 1 : 0]) /
-                  2 +
-                0.03;
-              const side = [(-dz / length) * half, (dx / length) * half];
-              const opening = [
-                [a[0] + side[0], a[1] + side[1]],
-                [b[0] + side[0], b[1] + side[1]],
-                [b[0] - side[0], b[1] - side[1]],
-                [a[0] - side[0], a[1] - side[1]],
-              ];
-              // Photo frames are approximate rectangles; native stair cells may
-              // have wall notches. Clip inside the known inset cell instead of
-              // dropping the entire opening when one corner meets a notch.
-              return layout.displayCutoutPoints
-                ? polygonClipping
-                    .intersection([opening], [layout.displayCutoutPoints])
-                    .map((polygon) => polygon[0].slice(0, -1))
-                : [opening];
-            })
-        : null;
+      const middleOpenings =
+        layout.incomingDisplayOnly && !layout.iMainProfile
+          ? layout.flights
+              .filter((flight) => Math.abs(flight.topFraction) < 1e-6)
+              .flatMap((flight) => {
+                const a = world(flight.from),
+                  b = world(flight.to);
+                const dx = b[0] - a[0],
+                  dz = b[1] - a[1],
+                  length = Math.hypot(dx, dz);
+                const alongU =
+                  Math.abs(flight.to[0] - flight.from[0]) >
+                  Math.abs(flight.to[1] - flight.from[1]);
+                const half =
+                  (flight.width ??
+                    flight.widthFraction * layout.frame.size[alongU ? 1 : 0]) /
+                    2 +
+                  0.03;
+                const side = [(-dz / length) * half, (dx / length) * half];
+                const opening = [
+                  [a[0] + side[0], a[1] + side[1]],
+                  [b[0] + side[0], b[1] + side[1]],
+                  [b[0] - side[0], b[1] - side[1]],
+                  [a[0] - side[0], a[1] - side[1]],
+                ];
+                // Photo frames are approximate rectangles; native stair cells may
+                // have wall notches. Clip inside the known inset cell instead of
+                // dropping the entire opening when one corner meets a notch.
+                return layout.displayCutoutPoints
+                  ? polygonClipping
+                      .intersection([opening], [layout.displayCutoutPoints])
+                      .map((polygon) => polygon[0].slice(0, -1))
+                  : [opening];
+              })
+          : null;
       const openings =
         middleOpenings ||
         (layout.displayCutoutFootprints
@@ -628,6 +629,7 @@ export function getStairRoutePaths(
       !isSchematic(layout) ||
       layout.standardProfile ||
       layout.aProfile ||
+      layout.iMainProfile ||
       layout.entranceReturn ||
       layout.partialDeparture ||
       layout.geometrySource === "sports-gallery" ||
@@ -649,6 +651,9 @@ export function getStairRoutePaths(
       });
     if (
       !layout ||
+      (layout.iMainProfile &&
+        (transition.geometryStatus !== "schematic-i-main" ||
+          !layout.branchLandings[transition.iBranch])) ||
       (layout.entranceReturn &&
         transition.geometryStatus !== "schematic-entrance-return") ||
       (layout.geometrySource === "sports-gallery" &&
@@ -687,6 +692,7 @@ export function getStairRoutePaths(
     let flights = layout.flights.filter(
       (flight) =>
         flight.branch !== "side" &&
+        (!layout.iMainProfile || flight.branch === transition.iBranch) &&
         (!flight.sourceTransitionId ||
           flight.sourceTransitionId === transition.sourceEdgeId),
     );
@@ -721,6 +727,8 @@ export function getStairRoutePaths(
           points.push(world(p, flights[0].baseFraction));
       } else points.push(world(layout.routeStart, flights[0].baseFraction));
     }
+    const via =
+      layout.branchLandings?.[transition.iBranch] || layout.routeLanding;
     for (const [index, flight] of flights.entries()) {
       const a = world(flight.from, flight.baseFraction),
         b = world(flight.to, flight.topFraction);
@@ -728,9 +736,8 @@ export function getStairRoutePaths(
       const n =
         flight.treadCount ??
         Math.max(4, Math.min(28, Math.round(run / defaults.visualTreadLength)));
-      if (index > 0 && layout.routeLanding)
-        for (const p of layout.routeLanding)
-          points.push(world(p, flight.baseFraction));
+      if (index > 0 && via)
+        for (const p of via) points.push(world(p, flight.baseFraction));
       points.push(a);
       for (let i = 0; i < n; i++) {
         const last = i + 1 === n;
@@ -771,17 +778,19 @@ export function getStairRoutePaths(
       layoutId: layout.id,
       partialArrival: layout.partialArrival,
       sectionAtLanding: layout.sectionAtLanding,
-      status: layout.entranceReturn
-        ? "schematic-entrance-return"
-        : layout.partialDeparture || layout.partialArrival
-          ? "conditional-partial-flight"
-          : layout.shapeReviewStatus === "vr-plan-observed"
-            ? layout.geometryStatus
-            : layout.geometrySource === "sports-gallery"
-              ? "schematic-gallery"
-              : layout.geometrySource === "sports-hall-flight"
-                ? "sports-hall-flight"
-                : "photo-shape-approximate-height",
+      status: layout.iMainProfile
+        ? "schematic-i-main"
+        : layout.entranceReturn
+          ? "schematic-entrance-return"
+          : layout.partialDeparture || layout.partialArrival
+            ? "conditional-partial-flight"
+            : layout.shapeReviewStatus === "vr-plan-observed"
+              ? layout.geometryStatus
+              : layout.geometrySource === "sports-gallery"
+                ? "schematic-gallery"
+                : layout.geometrySource === "sports-hall-flight"
+                  ? "sports-hall-flight"
+                  : "photo-shape-approximate-height",
       sourcePoint: departing ? transition.point : transition.targetPoint,
       anchorAtEnd: !departing,
       descending: layout.levelRole === "upper-arrival" && departing,
@@ -1223,6 +1232,8 @@ export function createStaircase(
   let layout = renderOptions.stack
     ? entranceSection(registeredLayout, renderOptions.registered)
     : registeredLayout;
+  if (renderOptions.stack && layout?.iMainProfile)
+    layout = iStackSection(layout, renderOptions.registered);
   if (renderOptions.stack && layout?.incomingDisplay?.partialArrival) {
     // The lower level only contains a conditional departure. Its top
     // counterpart is attached to this slab, also in a stacked view.
@@ -1495,12 +1506,12 @@ export function createStaircase(
     g.computeVertexNormals();
     add(g, "glass");
   }
-  function guard(a, b, height) {
+  function drawGuard(a, b, height) {
     const h = height + options.railingHeight;
     rod([a[0], height, a[1]], [a[0], h, a[1]]);
     rod([b[0], height, b[1]], [b[0], h, b[1]]);
     rod([a[0], h, a[1]], [b[0], h, b[1]]);
-    if (layout.standardProfile || layout.profileCutout) {
+    if (layout.standardProfile || layout.profileCutout || layout.iMainProfile) {
       const count = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.28);
       for (let i = 1; i < count; i++) {
         const x = a[0] + ((b[0] - a[0]) * i) / count,
@@ -1588,6 +1599,7 @@ export function createStaircase(
           layout.standardProfile ||
           layout.profileCutout ||
           layout.entranceReturn ||
+          layout.iMainProfile ||
           flight.baseFraction === layout.flights[0].baseFraction
         )
           rod([from[0], y0, from[2]], from);
@@ -1600,6 +1612,7 @@ export function createStaircase(
           layout.standardProfile ||
           layout.profileCutout ||
           layout.entranceReturn ||
+          layout.iMainProfile ||
           flight.topFraction === layout.flights.at(-1).topFraction
         )
           rod([to[0], y1, to[2]], to);
@@ -1643,6 +1656,19 @@ export function createStaircase(
       );
     }
   }
+  function trim(a, b, y) {
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1];
+    box(
+      Math.hypot(dx, dz),
+      0.115,
+      0.086,
+      [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      y - 0.052,
+      Math.atan2(dz, dx),
+      "nosing",
+    );
+  }
   for (const landing of layout.landings) {
     const points = landing.points.map(world),
       height = base + rise * landing.elevationFraction;
@@ -1663,17 +1689,32 @@ export function createStaircase(
           ? "overhead"
           : "landing"),
     );
+    if (layout.iMainProfile && landing.overPassage && !renderOptions.stack) {
+      trim(points[0], points[1], height);
+      trim(points[2], points[3], height);
+    }
     // Rails only on explicitly listed free edges; open flight connections stay open.
     for (const edge of landing.railEdges || []) {
       const a = points[edge],
         b = points[(edge + 1) % points.length];
-      guard(a, b, height);
+      drawGuard(a, b, height);
     }
   }
   // Guard only an existing slab rim. The isolated lower floor has
   // no slab overhead to carry posts, while the stacked view does.
   for (const guard of layout.rimGuards || []) {
     if (guard.elevationFraction > 0 && !renderOptions.stack) continue;
+    if (layout.iMainProfile) {
+      const p = guard.points.map(world),
+        y = base + rise * guard.elevationFraction;
+      for (let j = 1; j < p.length; j++) {
+        const a = p[j - 1],
+          b = p[j];
+        drawGuard(a, b, y);
+        trim(a, b, y);
+      }
+      continue;
+    }
     const ring = guard.points.map(world),
       y = base + rise * guard.elevationFraction,
       h = options.railingHeight,
@@ -1735,7 +1776,7 @@ export function createStaircase(
     }
   }
   for (const segment of layout.railSegments || [])
-    guard(
+    drawGuard(
       world(segment.a),
       world(segment.b),
       base + rise * segment.elevationFraction,

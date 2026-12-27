@@ -179,8 +179,46 @@ test("A177 to И200 and back identify the street on existing edges; isolated A17
     const route = findRoute(graph, from, to);
     assert.equal(route.ok, true);
     assert.ok(route.graphNodes.some((n) => n.areaId === AI_OUTDOOR_PASSAGE.id));
-    for (const edge of route.edges)
-      assert.deepEqual(edge, sourceEdges.get(edge.id));
+    const nodes = new Map(route.graphNodes.map((n) => [n.id, n]));
+    const street = [8915, 25595, 8751, 8748, 25602, 9143].map(
+      (id) => "v-78:edge:" + id,
+    );
+    assert.deepEqual(
+      route.edges
+        .filter((e) =>
+          [e.from, e.to].some(
+            (id) => nodes.get(id).areaId === AI_OUTDOOR_PASSAGE.id,
+          ),
+        )
+        .map((e) => e.id),
+      from === a ? street : street.toReversed(),
+    );
+    // The only recalculated links in this example are the two
+    // door-to-landing approaches *inside* the main stair in И.
+    const approaches = new Set(["v-78:edge:28375", "v-78:edge:35071"]);
+    for (const edge of route.edges) {
+      const archived = sourceEdges.get(edge.id);
+      if (!approaches.delete(edge.id)) {
+        assert.deepEqual(edge, archived);
+        continue;
+      }
+      const door = nodes.get(edge.from),
+        stair = nodes.get(edge.to);
+      assert.equal(door.kind, "door");
+      assert.equal(door.areaId, stair.areaId);
+      assert.equal(stair.walkingAdjustment, "i-main-stair-deck");
+      const d = Math.hypot(
+        door.position[0] - stair.position[0],
+        door.position[1] - stair.position[1],
+      );
+      assert.deepEqual(edge, {
+        ...archived,
+        distanceMeters: d,
+        cost: d + (archived.cost - archived.distanceMeters),
+        preserveShape: true,
+      });
+    }
+    assert.equal(approaches.size, 0);
     const entry = route.steps.filter((s) => s.environment === "outdoor");
     const exit = route.steps.filter((s) => s.environment === "indoor");
     assert.equal(entry.length, 1);

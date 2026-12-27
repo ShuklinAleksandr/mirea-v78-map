@@ -1,5 +1,6 @@
 import { SPORTS_LOBBY, sportsLobby, sportsSupport } from "./sports-complex.js";
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
+import { vrObservation } from "./vr-places.js";
 import { numberedChoice } from "./numbered-rooms.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -172,6 +173,20 @@ export function presentPlaceIdentity(room, floor = null) {
     };
   if (room?.id === SPORTS_LOBBY && floor?.sportsJunction && floor.sportsPassage)
     return { ...room, ...sportsLobby };
+  const vr = vrObservation(room, floor);
+  if (vr)
+    return {
+      ...room,
+      floorId: vr.floorId,
+      building: vr.building,
+      physicalLevel: vr.physicalLevel,
+      placeEvidence: vr.evidence,
+      placeType: vr.typeLabel,
+      photoHint: vr.description,
+      searchAliases: [
+        ...new Set([...(room.searchAliases || []), ...(vr.aliases || [])]),
+      ],
+    };
   const observation = v86Observation(room, floor);
   if (observation) return v86DisplayPlace(room, observation);
   const correction = confirmedHallPlace(room, floor);
@@ -216,7 +231,9 @@ export function placeBuilding(room, floor) {
     confirmedHallPlace(room, floor)
   )
     return "А";
-  const known = v86Observation(room, floor)?.building;
+  const known =
+    vrObservation(room, floor)?.building ||
+    v86Observation(room, floor)?.building;
   if (known) return known;
   if (room?.building) return room.building;
   const label = String(room?.label || "");
@@ -313,7 +330,7 @@ export function placeLocation(room, floor, landmarks = null) {
     };
   const building = placeBuilding(room, floor);
   const confirmed = confirmedHallPlace(room, floor);
-  const observed = v86Observation(room, floor);
+  const observed = vrObservation(room, floor) || v86Observation(room, floor);
   const level = observed
     ? (observed.evidence?.physicalLevel ?? 1)
     : (confirmed?.physicalLevel ??
@@ -371,8 +388,8 @@ export function placeDescription(room) {
   if (toilet) return toilet.description;
   const stop = publicStop(room);
   if (stop) return stop.description;
-  if (room?.id === "v-78--floor-1--6h2")
-    return "Ориентиры в зале — розовая сакура, ряды компьютеров и подсветка в форме шестиугольников.";
+  const vr = vrObservation(room);
+  if (vr) return vr.description;
   if (room?.id === "s-20--floor-0--10a")
     return "За турникетами на первом этаже. Напротив — медпункт 103.";
   if (room?.id === "s-20--floor-0--14q")

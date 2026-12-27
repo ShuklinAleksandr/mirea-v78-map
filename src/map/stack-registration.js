@@ -15,9 +15,11 @@ function registration(floor, id, point) {
   if (!point || !floor) return;
   const matches = mappedStairLayouts(floor).filter(
     ({ layout: l }) =>
-      ["matched-local-corridor-wall", "entrance-wall-local-fit"].includes(
-        l?.registrationStatus,
-      ) && l.sourceMarkerIds.includes(id),
+      [
+        "matched-local-corridor-wall",
+        "entrance-wall-local-fit",
+        "i-main-common-deck",
+      ].includes(l?.registrationStatus) && l.sourceMarkerIds.includes(id),
   );
   if (matches.length !== 1) return;
   const layout = matches[0].layout;

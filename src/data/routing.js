@@ -4,6 +4,15 @@ import {
   entranceTurn,
   entranceWalk,
 } from "./entrance-steps.js";
+import {
+  withIMainAccess,
+  iMainTransition,
+  iLandingTurn,
+  iMainWalk,
+  iUnderpassCue,
+} from "./i-main-stair.js";
+import { withCyberVestibuleAccess } from "./cyber-entrance.js";
+import { withVrLocations } from "./vr-places.js";
 import { withAStairAccess } from "./a-stairs.js";
 import {
   withObservedAccess,
@@ -79,7 +88,8 @@ export function withCampusAccess(graph) {
   graph = withSideAccess(graph);
   graph = withAStairAccess(graph);
   graph = withEntranceSteps(graph);
-  return withObservedAccess(graph);
+  graph = withIMainAccess(graph);
+  return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
 
 /** Apply entrance observations to a copy, keeping the archived graph intact. */
@@ -369,15 +379,13 @@ function turnsForSegment(segment, graph) {
     );
     if (Math.abs(angle) < Math.PI * 0.25 || Math.abs(angle) > Math.PI * 0.9)
       continue;
+    const turn = angle > 0 ? "Поверните направо" : "Поверните налево";
     turns.push({
       kind: "turn",
       direction: angle > 0 ? "right" : "left",
-      text: entranceTurn(
-        graph,
-        segment,
-        i,
-        angle > 0 ? "Поверните направо" : "Поверните налево",
-      ),
+      text:
+        iLandingTurn(graph, segment, i, turn) ||
+        entranceTurn(graph, segment, i, turn),
       floorId: segment.floorId,
       position: b,
     });
@@ -797,6 +805,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
           ...entranceStepTransition(graph, transitionEdge, previousNode),
+          ...iMainTransition(graph, transitionEdge, routeNodes, i),
           ...sideTransition(graph, transitionEdge, previousNode),
           ...standardTransition(
             graph,
@@ -876,6 +885,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         text:
           segment.nodes[0].passageWalk ||
           entranceWalk(graph, segment) ||
+          iMainWalk(graph, segment) ||
           (upperLanding ? "Из зала пройдите к лестнице" : null) ||
           (segment.nodes[0].areaId === "v-78-floor0-sports-gallery"
             ? "Идите по крытому переходу"
@@ -905,6 +915,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           segment.points.indexOf(b.position),
       );
     }
+    iUnderpassCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
     steps.push(...withAIOutdoorInstructions(graph, segment, segmentSteps));
     const transition = transitions.find(
