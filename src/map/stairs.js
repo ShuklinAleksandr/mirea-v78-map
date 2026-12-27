@@ -7,6 +7,7 @@ import {
   lowerHallBarriers,
 } from "../data/grand-stair.js";
 import { aStairLayout } from "./a-stairs.js";
+import { dSideLayouts } from "./d-side-stairs.js";
 import { sideStair } from "./return-stairs.js";
 import { standardStair } from "./standard-stairs.js";
 import { iitStairLayout } from "./iit-stair.js";
@@ -65,17 +66,7 @@ function stairCacheFor(floor) {
     floor.userConfirmedDisplayAdjacency,
     floor.source?.svgSha256,
     Boolean(floor.sportsPassage),
-    floor.campusId === "v-78" && floor.level <= 2
-      ? floor.doors?.filter((d) =>
-          [
-            "v-78-floor0-door-148",
-            "v-78-floor0-door-140",
-            "v-78-floor1-door-406",
-            "v-78-floor1-door-405",
-            "v-78-floor2-door-351",
-          ].includes(d.id),
-        )
-      : null,
+    floor.campusId === "v-78" ? floor.doors : null,
   ]);
   const previous = floorStairCache.get(floor);
   if (previous?.signature === signature) return previous;
@@ -434,6 +425,7 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
       ...sportALayoutsForFloor(floor),
+      ...dSideLayouts(floor),
       ...scanBackedStairLayoutsForFloor(floor),
     ].map((layout) =>
       boundWalkingBarriers(
@@ -644,14 +636,15 @@ export function getStairRoutePaths(
 ) {
   const layouts = displayLayoutsForFloor(floor).filter(
     (layout) =>
-      !isSchematic(layout) ||
-      layout.standardProfile ||
-      layout.aProfile ||
-      layout.iMainProfile ||
-      layout.entranceReturn ||
-      layout.partialDeparture ||
-      layout.geometrySource === "sports-gallery" ||
-      layout.geometrySource === "sports-hall-flight",
+      layout.routingStatus !== "display-only-no-source-transition" &&
+      (!isSchematic(layout) ||
+        layout.standardProfile ||
+        layout.aProfile ||
+        layout.iMainProfile ||
+        layout.entranceReturn ||
+        layout.partialDeparture ||
+        layout.geometrySource === "sports-gallery" ||
+        layout.geometrySource === "sports-hall-flight"),
   );
   const paths = [];
   for (const transition of route?.transitions || []) {
@@ -1073,10 +1066,12 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       // is a different endpoint even though both share one floor polygon.
       const hallStair = marker.geometrySource === "sports-hall-flight";
       const iit = marker.geometrySource === "iit-glass-stair";
+      const dSide = marker.geometrySource === "d-side-pm-8";
       const centralD =
         marker.planEvidence === "building-6-pm-8" && marker.sourceIds?.length;
       if (
         centralD ||
+        dSide ||
         mainStair ||
         hallStair ||
         iit ||
@@ -1085,6 +1080,19 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       )
         entries.push({
           ...marker,
+          ...(dSide
+            ? {
+                searchSummary:
+                  "Корпус Д · " +
+                  floor.buildingLevels.Д +
+                  " этаж · проход не проверен",
+                searchAliases: [
+                  "боковая лестница Д",
+                  marker.label.split(" · ")[0] + " Д",
+                  "лестница Д",
+                ],
+              }
+            : {}),
           ...(centralD
             ? {
                 searchAliases: [

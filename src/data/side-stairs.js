@@ -10,6 +10,7 @@ import {
   rect,
   toPlan,
 } from "./standard-stairs.js";
+import { dSideGraphBarriers } from "./d-side-cells.js";
 import { planOutlineKey } from "./plan-guard.js";
 import { fitWalkingSurface } from "./walk-surface.js";
 
@@ -230,7 +231,7 @@ export function withSideAccess(graph) {
     byArea.get(n.areaId).push(n);
   }
   const transitions = graph.edges.filter((e) => e.kind === "stairs");
-  const barriers = new Map(),
+  const barriers = dSideGraphBarriers(graph),
     positions = new Map(),
     guidance = {};
   for (const shaft of sideShafts) {
@@ -303,7 +304,8 @@ export function sideTransition(graph, edge, before) {
   const { name, building, level } = info;
   const up = before.floorId === floorKey(level);
   const heading = (up ? "Поднимитесь" : "Спуститесь") + " по " + name;
-  const to = graph.floors[floorKey(level + (up ? 1 : 0))].buildingLevels[building];
+  const to =
+    graph.floors[floorKey(level + (up ? 1 : 0))].buildingLevels[building];
   // Side of departure is a fit to the plans, not a wayfinding cue.
   return {
     label:

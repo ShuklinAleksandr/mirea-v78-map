@@ -64,7 +64,7 @@ test("confirmed stairs can be found by library text and campus slang without cha
   const original = structuredClone(source);
   const floors = [floor(1), floor(2)];
   const shown = withConfirmedStairSearch(source, floors);
-  assert.equal(shown.length, source.length + 21);
+  assert.equal(shown.length, source.length + 25);
   const additions = shown.slice(source.length);
   assert.deepEqual(
     additions.map((marker) => marker.layoutId).sort(),
@@ -79,6 +79,10 @@ test("confirmed stairs can be found by library text and campus slang without cha
       "v-78-floor1-user-stair-entrance-right",
       "v78-Д-scan-v-78-floor1",
       "v78-Д-scan-v-78-floor2",
+      "v78-d-west-2",
+      "v78-d-east-2",
+      "v78-d-west-3",
+      "v78-d-east-3",
       "v78-И-1-user-main-stair",
       "v78-И-2-user-main-stair",
       "v78-А-1-schematic-20728",
@@ -92,7 +96,7 @@ test("confirmed stairs can be found by library text and campus slang without cha
       "v78-source-floor2-schematic-20739",
     ].sort(),
   );
-  assert.equal(new Set(additions.map((marker) => marker.id)).size, 21);
+  assert.equal(new Set(additions.map((marker) => marker.id)).size, 25);
   assert.ok(
     additions.every(
       (marker) => !source.some((place) => place.id === marker.id),

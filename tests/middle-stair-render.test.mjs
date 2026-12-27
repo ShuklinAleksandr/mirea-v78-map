@@ -129,8 +129,8 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
     }
     assert.deepEqual(floor, original);
   }
-  // Six new A2 descents. Three cells on A3 only arrive from below.
-  assert.equal(count, 23);
+  // Includes both side cells of Д on each of Д2 and Д3.
+  assert.equal(count, 27);
   assert.deepEqual(supportedFromAbove, [["v78-Б-1-ЛК2", ["v-78:edge:20716"]]]);
   assert.deepEqual(iMiddleViews, [
     {
@@ -139,18 +139,20 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
       layoutId: "v78-И-2-user-main-stair",
     },
   ]);
-  assert.deepEqual(dMiddleViews, [
-    {
-      floorId: "v-78-floor1",
-      physicalFloor: 2,
-      layoutId: "v78-Д-scan-v-78-floor1",
-    },
-    {
-      floorId: "v-78-floor2",
-      physicalFloor: 3,
-      layoutId: "v78-Д-scan-v-78-floor2",
-    },
-  ]);
+  assert.deepEqual(
+    dMiddleViews,
+    [1, 2].flatMap((level) =>
+      [
+        "v78-d-west-" + (level + 1),
+        "v78-d-east-" + (level + 1),
+        "v78-Д-scan-v-78-floor" + level,
+      ].map((layoutId) => ({
+        floorId: "v-78-floor" + level,
+        physicalFloor: level + 1,
+        layoutId,
+      })),
+    ),
+  );
 });
 
 test("the last D floor shows arrival from below without another up-flight", () => {

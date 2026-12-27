@@ -19,6 +19,7 @@ export function returnProfile(
     turn,
     turnRise = 0.5,
     nose,
+    arrivalNose = nose,
     side = 0.25,
     width = 0.42,
     front = 0.968,
@@ -34,7 +35,7 @@ export function returnProfile(
   const u = [side, 1 - side];
   const flights = u.map((x, i) => ({
     from: [x, i ? turn : nose],
-    to: [x, i ? nose : turn],
+    to: [x, i ? arrivalNose : turn],
     widthFraction: width,
     ...(passage && i ? { aboveWalkway: true } : {}),
     baseFraction: base + (i ? turnRise : 0),
@@ -71,7 +72,7 @@ export function returnProfile(
         ]
       : []),
     {
-      points: rect(1 - divider, nose, 1 - edge, front),
+      points: rect(1 - divider, arrivalNose, 1 - edge, front),
       elevationFraction: base + 1,
       railEdges: [],
       overPassage: passage,

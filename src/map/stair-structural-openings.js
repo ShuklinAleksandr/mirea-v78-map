@@ -110,9 +110,11 @@ export function structuralStairOpenings(layout, floor, reference) {
       openingIndex,
       points: openRing(polygon),
       geometryEvidence:
-        reference.assetId === "plan-only"
-          ? "photo-plan-and-native-arrival"
-          : "accepted-descending-flight-and-landing-profile-with-observed-central-well",
+        layout.shapeReviewStatus === "bti-plan"
+          ? layout.geometryEvidence
+          : reference.assetId === "plan-only"
+            ? "photo-plan-and-native-arrival"
+            : "accepted-descending-flight-and-landing-profile-with-observed-central-well",
       sourceSha256: reference.sourceSha256,
       modelApproximation: true,
     }));

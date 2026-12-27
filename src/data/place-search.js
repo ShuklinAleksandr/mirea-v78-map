@@ -279,6 +279,8 @@ export function findPlaces(
       exactPlaceName(b, b.campusId === "v-78" ? corrected : raw) -
         exactPlaceName(a, a.campusId === "v-78" ? corrected : raw) ||
       (b.floorId === floorId) - (a.floorId === floorId) ||
+      Number(a.routingStatus === "display-only-no-source-transition") -
+        Number(b.routingStatus === "display-only-no-source-transition") ||
       String(a.label).localeCompare(String(b.label), "ru", {
         numeric: true,
       }) ||

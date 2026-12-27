@@ -127,7 +127,42 @@ const dHall = (floor, options = {}) =>
     to: "v-78--floor-1--6gi",
     ...options,
   });
+const dSide = (floor, east = false, options = {}) => ({
+  campus: "v-78",
+  floor,
+  center: east
+    ? [268.28, -0.35, -9.41]
+    : floor
+      ? [230, -0.3, -23.07]
+      : [232.47, 0.36, -22.58],
+  eye: east ? [-8.23, 9.3, 1.77] : [6.1, 10.5, 6.65],
+  ...options,
+});
 const cases = {
+  "d-side-card": dSide(1, true, {
+    room: "photo-stair:v78-d-east-2",
+    mobile: true,
+    full: true,
+  }),
+  "d-side-list": dSide(2, false, {
+    full: true,
+    mobile: true,
+    query: "боковая лестница Д",
+  }),
+  "d-core-list": dSide(1, false, {
+    full: true,
+    mobile: true,
+    query: "лестница Д",
+  }),
+  "d-west1": dSide(0),
+  "d-west2": dSide(1),
+  "d-west3": dSide(2, false, { plan: 15 }),
+  "d-west4": dSide(3),
+  "d-east1": dSide(0, true),
+  "d-east2": dSide(1, true),
+  "d-east3": dSide(2, true, { plan: 15 }),
+  "d-east4": dSide(3, true),
+  "d-floor": dSide(2, false, { plan: 76, center: [249.54, 0.06, -18.31] }),
   "d-foot": dHall(0),
   "d-core": dHall(1, { center: [240, 0.2, 11.38], eye: [-2.27, 8.46, 12.41] }),
   "d-core2": dHall(2, {
