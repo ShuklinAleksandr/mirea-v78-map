@@ -1,6 +1,24 @@
 // Display annotations only. Coordinates, source labels and route node IDs
 // are retained so existing shared links and route calculations stay valid.
 const observations = {
+  "v-86--floor-5--5bi": {
+    kind: "room",
+    building: "Т",
+    sourceLabel: "Т-310",
+    floorId: "v-86-floor3",
+    aliases: [
+      "Лаборатория разработки и трансфера микрофлюидных технологий",
+      "микрофлюидные технологии",
+      "микрофлюидика",
+    ],
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 3,
+      scene: "itht-141",
+    },
+    description:
+      "Лаборатория разработки и трансфера микрофлюидных технологий. Коричневая дверь, внутри у окон островной стол, слева синий вытяжной шкаф.",
+  },
   "v-86--floor-3--2n8": {
     kind: "room",
     building: "К",

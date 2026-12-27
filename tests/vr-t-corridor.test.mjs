@@ -47,10 +47,12 @@ test("Т3 requires both Т-316 contours, the actual classroom door and exactly t
   assert.equal(withTCorridorAccess(source), withTCorridorAccess(source));
   assert.equal(withTCorridorFloor(f), f);
   assert.equal(withTCorridorFloor(raw), withTCorridorFloor(raw));
-  assert.deepEqual(f.walls, raw.walls);
-  assert.deepEqual(f.doors, raw.doors);
+  // Determine the effect of this classification independently of the
+  // separate T-310 registration on the same plan.
+  assert.deepEqual(withTCorridorFloor(raw).walls, raw.walls);
+  assert.deepEqual(withTCorridorFloor(raw).doors, raw.doors);
   assert.deepEqual(
-    graph.nodes.filter((n) => n.floorId === f.id),
+    withTCorridorAccess(source).nodes.filter((n) => n.floorId === f.id),
     source.nodes.filter((n) => n.floorId === f.id),
   );
   for (const k of ["5c0", "5c5"]) {

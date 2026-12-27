@@ -5,7 +5,7 @@ import { segmentCrossesSurveyInterior } from "./survey-routing.js";
 // Callers validate the source version and both ends before applying a fit.
 export function fitWalkingSurface(
   graph,
-  { reason, positions = new Map(), barriers = new Map() },
+  { reason, positions = new Map(), barriers = new Map(), allowSimplification },
 ) {
   const nodesById = new Map();
   const nodes = graph.nodes.map((n) => {
@@ -39,7 +39,10 @@ export function fitWalkingSurface(
       ...e,
       distanceMeters: d,
       cost: d + (e.cost - e.distanceMeters),
-      preserveShape: true,
+      preserveShape:
+        e.preserveShape ||
+        a.areaId !== b.areaId ||
+        !allowSimplification?.has(a.areaId),
     };
   });
   return { ...graph, nodes, edges };

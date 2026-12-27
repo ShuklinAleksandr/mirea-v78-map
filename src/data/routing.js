@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { withT310Access } from "./t310.js";
 import { withTCorridorAccess, tSuiteDirections } from "./t-corridor.js";
 import { withMuseumAisles, museumArrival } from "./itht-museum.js";
 import {
@@ -116,7 +117,9 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  graph = withTCorridorAccess(withMuseumAisles(withKVestibule(graph)));
+  graph = withT310Access(
+    withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
+  );
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);

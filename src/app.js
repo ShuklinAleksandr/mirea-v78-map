@@ -20,6 +20,7 @@ import {
 import { withEPathFloor } from "./data/e-path.js";
 import { withObservedDoors } from "./data/observed-doors.js";
 import { withGalleryFloor } from "./data/v78-hall-layout.js";
+import { withT310Floor } from "./data/t310.js";
 import { withTCorridorFloor } from "./data/t-corridor.js";
 import { withMuseumFloor } from "./data/itht-museum.js";
 import { withCosmosFloor } from "./data/cosmos.js";
@@ -1086,6 +1087,7 @@ async function loadCampus(
         .map(withCosmosFloor)
         .map(withMuseumFloor)
         .map(withTCorridorFloor)
+        .map(withT310Floor)
         .map(withObservedDoors)
         .map(withEPathFloor),
     );

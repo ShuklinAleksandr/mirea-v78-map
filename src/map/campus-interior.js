@@ -10,6 +10,8 @@ import {
   classroomObstacles,
   classroomPlan,
 } from "./classroom-layout.js";
+import { t310Interior } from "./t310.js";
+import { withT310Floor } from "../data/t310.js";
 import { museumInterior } from "./itht-museum.js";
 import { withMuseumFloor } from "../data/itht-museum.js";
 import { classroomDetails } from "./classroom-detail.js";
@@ -119,7 +121,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
-  floor = withMuseumFloor(floor);
+  floor = withT310Floor(withMuseumFloor(floor));
   const id = floor.id?.split("-floor")[0];
   if (!["s-20", "mp-1", "v-78", "v-86"].includes(id)) return null;
   const kit = withContactShadows(
@@ -150,6 +152,7 @@ export function createCampusInterior(
   if (museum.glass) finishes.push(museum.glass);
   const labs = [
     ...museum.ids,
+    ...t310Interior(kit, floor, tile),
     ...g322Interior(kit, floor, tile),
     ...digitalInterior(kit, floor, tile),
     ...cosmosInterior(kit, floor, tile),
