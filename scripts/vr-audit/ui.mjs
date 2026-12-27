@@ -38,7 +38,60 @@ const wide = (name, floor, options = {}) => {
     ...options,
   };
 };
+const side = (name, floor, options = {}) => {
+  const [x, z] = {
+    L: [-38.35, -47.04],
+    R: [12.62, -65.0],
+    V: [127.6, -51.1],
+    B: [161.96, -38.5],
+  }[name];
+  return {
+    campus: "v-78",
+    floor,
+    center: [x, floor === 3 ? -0.46 : 0.66, z],
+    eye:
+      name === "L"
+        ? [6.1, 12.6, 6.35]
+        : name === "R"
+          ? [-6.3, 12, 5.75]
+          : [0.2, 12.7, 6.8],
+    ...options,
+  };
+};
 const cases = {
+  "g1-lk3": side("L", 0, {
+    from: "v-78--floor-0--20p",
+    to: "v-78--floor-1--6e5",
+  }),
+  "g2-lk3": side("L", 1, {
+    from: "v-78--floor-0--20p",
+    to: "v-78--floor-1--6e5",
+  }),
+  "g2-side": side("L", 1, {
+    from: "v-78--floor-2--a3y",
+    to: "v-78--floor-1--6e5",
+  }),
+  "g3-lk3": side("L", 2),
+  "g4-lk3": side("L", 3),
+  "g2-lk1": side("R", 1, {
+    from: "v-78--floor-1--6ey",
+    to: "v-78--floor-2--a3z",
+  }),
+  "g3-lk1": side("R", 2, {
+    from: "v-78--floor-2--a4k",
+    to: "v-78--floor-3--cw1",
+  }),
+  "g4-lk1": side("R", 3, {
+    from: "v-78--floor-2--a4k",
+    to: "v-78--floor-3--cw1",
+  }),
+  "g3-side-plan": side("L", 2, {
+    from: "v-78--floor-2--a3y",
+    to: "v-78--floor-1--6e5",
+    plan: 11,
+  }),
+  "v1-lk1": side("V", 0),
+  "b4-lk3": side("B", 3),
   g1: wide("g", 0),
   g2: wide("g", 1),
   g3: wide("g", 2),

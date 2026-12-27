@@ -31,7 +31,30 @@ const gLk2 = ["v-78:edge:20714", "v-78:edge:20721", "v-78:edge:20740"];
 function assertOriginalEdges(route, source = graph) {
   const edges = new Map(source.edges.map((edge) => [edge.id, edge]));
   assert.equal(route.ok, true);
-  for (const edge of route.edges) assert.deepEqual(edge, edges.get(edge.id));
+  const nodes = new Map(route.graphNodes.map((n) => [n.id, n]));
+  for (const edge of route.edges) {
+    const original = edges.get(edge.id);
+    // Fitted landings move only the endpoints of horizontal lines. Test
+    // length independently, retaining the exact original penalty and ID.
+    const a = nodes.get(edge.from),
+      b = nodes.get(edge.to);
+    if (
+      edge.kind === "corridor" &&
+      [a, b].some((n) => n?.walkingAdjustment === "side-stair-runs")
+    ) {
+      assert.ok([a, b].some((n) => n.sourcePosition));
+      const d = Math.hypot(
+        a.position[0] - b.position[0],
+        a.position[1] - b.position[1],
+      );
+      assert.deepEqual(edge, {
+        ...original,
+        distanceMeters: d,
+        cost: d + (original.cost - original.distanceMeters),
+        preserveShape: true,
+      });
+    } else assert.deepEqual(edge, original);
+  }
   assert.deepEqual(route.diagnostics.localConnectorIds, []);
 }
 

@@ -6,6 +6,7 @@ import {
   lowerHallFit,
   lowerHallBarriers,
 } from "../data/grand-stair.js";
+import { sideStair } from "./return-stairs.js";
 import { standardStair } from "./standard-stairs.js";
 import { iitStairLayout } from "./iit-stair.js";
 import { getFloorMarkers } from "../data/utils.js";
@@ -413,9 +414,36 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...remainingStairSchematicLayoutsForFloor(floor),
       ...scanBackedStairLayoutsForFloor(floor),
     ].map((layout) =>
-      standardStair(mainHallStair(iitStairLayout(layout, floor), floor), floor),
+      boundWalkingBarriers(
+        sideStair(
+          standardStair(
+            mainHallStair(iitStairLayout(layout, floor), floor),
+            floor,
+          ),
+          floor,
+        ),
+        floor,
+      ),
     ),
   ));
+}
+
+// The graph filters a stair approach within one source cell. Manual pins
+// and trackers query the entire level, so a conservative edge margin must
+// end at the wall instead of reaching a neighbouring room. Hall modules
+// without an individual cell already use their own local polygons.
+function boundWalkingBarriers(layout, floor) {
+  if (!layout.walkingBarriers?.length) return layout;
+  const cell = floor.polygons?.find((p) => p.id === layout.fitAreaId);
+  if (!cell) return layout;
+  return {
+    ...layout,
+    walkingBarriers: layout.walkingBarriers.flatMap((r) =>
+      polygonClipping
+        .intersection([r], [cell.points, ...(cell.holes || [])])
+        .map((p) => p[0].slice(0, -1)),
+    ),
+  };
 }
 
 /** Full footprints of the registered models, including ascending flights. */
@@ -464,7 +492,10 @@ export function getStairDisplayCutouts(floor, { observedCutouts = null } = {}) {
     .filter((layout) => layout.displayCutout)
     .flatMap((layout) => {
       const reference = stairScanReference(layout);
-      if (!observedCutouts && (reference || layout.centralWell))
+      if (
+        !observedCutouts &&
+        (reference || layout.centralWell || layout.profileCutout)
+      )
         return structuralStairOpenings(
           layout,
           floor,
@@ -688,17 +719,22 @@ export function getStairRoutePaths(
           points.push(world(p, flight.baseFraction));
       points.push(a);
       for (let i = 0; i < n; i++) {
-        const y = a[1] + ((b[1] - a[1]) * (i + 1)) / n;
+        const last = i + 1 === n;
+        const y = last ? b[1] : a[1] + ((b[1] - a[1]) * (i + 1)) / n;
         points.push([
           a[0] + ((b[0] - a[0]) * i) / n,
           y,
           a[2] + ((b[2] - a[2]) * i) / n,
         ]);
-        points.push([
-          a[0] + ((b[0] - a[0]) * (i + 1)) / n,
-          y,
-          a[2] + ((b[2] - a[2]) * (i + 1)) / n,
-        ]);
+        points.push(
+          last
+            ? b
+            : [
+                a[0] + ((b[0] - a[0]) * (i + 1)) / n,
+                y,
+                a[2] + ((b[2] - a[2]) * (i + 1)) / n,
+              ],
+        );
       }
     }
     if (branchPath)
@@ -779,7 +815,8 @@ export function getPhotoStairMarkers(
     routingStatus: layout.routingStatus,
     note:
       layout.shapeReviewStatus === "vr-plan-observed" ||
-      layout.geometrySource === "grand-upper-profile"
+      layout.geometrySource === "grand-upper-profile" ||
+      (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
         : layout.incomingDisplay?.partialArrival
           ? layout.note
@@ -1276,7 +1313,8 @@ export function createStaircase(
     layoutsUrl: "/data/stair-layouts.json",
     note:
       layout.shapeReviewStatus === "vr-plan-observed" ||
-      layout.geometrySource === "grand-upper-profile"
+      layout.geometrySource === "grand-upper-profile" ||
+      (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
         : layout.displayOnlyArrival
           ? "Приходящий снизу марш на последнем доступном плане корпуса; выше переход не подтверждён. Форма по местному фотоплану, вертикальные размеры приблизительны."
@@ -1435,7 +1473,7 @@ export function createStaircase(
     rod([a[0], height, a[1]], [a[0], h, a[1]]);
     rod([b[0], height, b[1]], [b[0], h, b[1]]);
     rod([a[0], h, a[1]], [b[0], h, b[1]]);
-    if (layout.standardProfile) {
+    if (layout.standardProfile || layout.profileCutout) {
       const count = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.28);
       for (let i = 1; i < count; i++) {
         const x = a[0] + ((b[0] - a[0]) * i) / count,
@@ -1514,6 +1552,7 @@ export function createStaircase(
         rod(from, to);
         if (
           layout.standardProfile ||
+          layout.profileCutout ||
           flight.baseFraction === layout.flights[0].baseFraction
         )
           rod([from[0], y0, from[2]], from);
@@ -1524,6 +1563,7 @@ export function createStaircase(
         );
         if (
           layout.standardProfile ||
+          layout.profileCutout ||
           flight.topFraction === layout.flights.at(-1).topFraction
         )
           rod([to[0], y1, to[2]], to);

@@ -625,10 +625,7 @@ test("last available A/B/V/G plans show incoming stairs below their floor instea
       assert.equal(layout.levelRole, "upper-arrival", layout.id);
       assert.equal(layout.levelRoleSource, "last-available-building-plan");
       assert.equal(layout.displayOnlyArrival, true);
-      assert.deepEqual(
-        layout.standardProfile ? layout.sourceFrame : layout.frame,
-        native.frame,
-      );
+      assert.deepEqual(layout.sourceFrame ?? layout.frame, native.frame);
       assert.deepEqual(layout.sourcePhotoIds, native.sourcePhotoIds);
       assert.ok(layout.flights.every((flight) => flight.topFraction <= 0));
       assert.ok(
@@ -998,11 +995,22 @@ test("all photographed stairs produce finite batched geometry and unknown points
             ? layout.levelRole === "upper-arrival"
               ? 5
               : 6
-            : layout.enclosureWalls?.length
+            : layout.enclosureWalls?.length ||
+                layout.landings.some((l) => l.overPassage)
               ? 5
               : 4),
-        "one merged batch per material, including the explicit rear-wall material",
+        "one merged batch per material, including an explicit rear wall or transparent overhead landing",
       );
+      if (layout.sideProfile && layout.landings.some((l) => l.overPassage)) {
+        assert.equal(
+          group.children.filter((m) => m.material.transparent).length,
+          1,
+        );
+        assert.equal(
+          new Set(group.children.map((m) => m.material)).size,
+          group.children.length,
+        );
+      }
       if (group.userData.scanVisual) {
         assert.deepEqual(group.userData.visualStepCounts, []);
         assert.ok(

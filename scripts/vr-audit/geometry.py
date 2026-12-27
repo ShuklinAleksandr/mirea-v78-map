@@ -8,8 +8,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from shapely import STRtree
-from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.geometry import LineString, Polygon
 from source import CACHE, REPORT, read, save
 
 
@@ -26,7 +25,6 @@ def trim(segment, distance=0.003):
 
 def floor_audit(floor, edges):
     identifier = floor["id"]
-    schematic = floor["units"] != "meters"
     data = floor["polygons"]
     polygons = [Polygon(p["points"], p.get("holes", [])) for p in data]
     tree = STRtree(polygons)
@@ -36,6 +34,17 @@ def floor_audit(floor, edges):
     door_tree = STRtree(doors)
     cuts = [Polygon(q["points"]) for q in floor["cutouts"]]
     cut_tree = STRtree(cuts)
+    guards = [
+        (d["layout"]["id"], Polygon(points))
+        for d in floor["displays"]
+        if d.get("layout")
+        for points in d["layout"].get("walkingBarriers", [])
+    ]
+    guards.extend(
+        (q["areaId"], Polygon(q["points"])) for q in floor.get("fixedObstacles", [])
+    )
+    obstacles = [polygon.buffer(-0.002) for _, polygon in guards]
+    guard_tree = STRtree(obstacles)
     flags = defaultdict(list)
     for i, p in enumerate(polygons):
         if not p.is_valid:
@@ -82,6 +91,12 @@ def floor_audit(floor, edges):
             door_tree.query(p.buffer(0.004), predicate="intersects")
         ):
             flags["missingOpening"].append(edge["id"])
+        for j in guard_tree.query(core, predicate="intersects"):
+            distance = core.intersection(obstacles[j]).length
+            if distance > 0.01:
+                flags["crossObstacle"].append(
+                    [edge["id"], guards[j][0], round(distance, 3)]
+                )
         for j in cut_tree.query(core, predicate="intersects"):
             distance = core.intersection(cuts[j]).length
             if distance > 0.01:

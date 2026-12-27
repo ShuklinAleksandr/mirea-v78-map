@@ -127,13 +127,29 @@ export const standardShafts = [
     ],
   ),
 ];
+export function knownWingPlan(floor) {
+  return (
+    floor?.campusId === "v-78" &&
+    floor.units === "meters" &&
+    Boolean(svg[floor.level]) &&
+    floor.id === floorKey(floor.level) &&
+    svg[floor.level] === floor.source?.svgSha256
+  );
+}
+export function knownWingGeometry(graph, level) {
+  const key = floorKey(level);
+  const expected =
+    level === 0
+      ? "1963609b3d52d68f2d20c1999cb3411cd6fa935fe97cebd5ebd126454c6c94b5"
+      : partitions.sourceGeometrySha256[key];
+  return (
+    Boolean(expected) &&
+    graph.source?.geometrySha256?.[key] === expected &&
+    graph.source?.stairLayoutsSha256 === partitions.sourceStairLayoutsSha256
+  );
+}
 export function cellMatches(floor, layout) {
-  if (
-    floor?.campusId !== "v-78" ||
-    floor.units !== "meters" ||
-    svg[floor.level] !== floor.source?.svgSha256
-  )
-    return;
+  if (!knownWingPlan(floor)) return;
   const shaft = standardShafts.find(
     (s) => s.cells[floor.level]?.id === layout.id,
   );
@@ -147,6 +163,11 @@ export function cellMatches(floor, layout) {
       outlines[building][cell.level]
   )
     return;
+  if (!matchingMarkers(floor, cell)) return;
+  return { shaft, cell };
+}
+
+export function matchingMarkers(floor, cell) {
   for (const link of [cell.down, cell.up].filter(Boolean)) {
     const up = link === cell.up;
     if (
@@ -166,7 +187,7 @@ export function cellMatches(floor, layout) {
     )
       return;
   }
-  return { shaft, cell };
+  return true;
 }
 
 export const rect = (a, b, c, d) => [
@@ -212,7 +233,6 @@ export function withStandardAccess(graph) {
   )
     return graph;
   if (cache.has(graph)) return cache.get(graph);
-  const versions = graph.source?.geometrySha256;
   const selected = standardShafts.flatMap((s) => s.links);
   const ids = new Set(selected.map((l) => l.id));
   const links = new Map(
@@ -228,11 +248,7 @@ export function withStandardAccess(graph) {
   const barriers = new Map(),
     assign = new Map(),
     guidance = {};
-  const current = (i) =>
-    versions?.[floorKey(i)] ===
-    (i === 0
-      ? "1963609b3d52d68f2d20c1999cb3411cd6fa935fe97cebd5ebd126454c6c94b5"
-      : partitions.sourceGeometrySha256[floorKey(i)]);
+  const current = (i) => knownWingGeometry(graph, i);
   for (const shaft of standardShafts) {
     const valid = shaft.links.every((l) => {
       const e = links.get(l.id);
