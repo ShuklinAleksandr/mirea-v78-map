@@ -13,6 +13,11 @@ import {
 } from "./i-main-stair.js";
 import { withCyberVestibuleAccess } from "./cyber-entrance.js";
 import { withVrLocations } from "./vr-places.js";
+import {
+  withLectureSteps,
+  lectureStepDirections,
+  backStairLabel,
+} from "./lecture-wing.js";
 import { withAStairAccess } from "./a-stairs.js";
 import {
   withObservedAccess,
@@ -99,7 +104,7 @@ export function withCampusAccess(graph) {
   graph = withStandardAccess(graph);
   graph = withLandingAccess(graph);
   graph = withSideAccess(graph);
-  graph = withAStairAccess(graph);
+  graph = withLectureSteps(withAStairAccess(graph));
   graph = withEntranceSteps(graph);
   graph = withIMainAccess(graph);
   graph = withEStairAccess(graph);
@@ -879,8 +884,10 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     }
   }
   let horizontalDistance = 0;
-  const startLabel = sportsHallTitle(fromId) || from.label;
-  const endLabel = sportsHallTitle(toId) || to.label;
+  const startLabel =
+    sportsHallTitle(fromId) || backStairLabel(graph, fromId) || from.label;
+  const endLabel =
+    sportsHallTitle(toId) || backStairLabel(graph, toId) || to.label;
   const steps = [
     {
       kind: "start",
@@ -944,6 +951,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
     g322Directions(graph, segment, segmentSteps);
     digitalDirections(graph, segment, segmentSteps);
+    lectureStepDirections(graph, segment, segmentSteps);
     steps.push(
       ...withEPathDirections(
         graph,
@@ -970,7 +978,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     text:
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
-        : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
+        : backStairLabel(graph, toId) && endDoor
+          ? endLabel + " · у двери из коридора"
+          : `${endLabel}${endDoor ? " · вход в помещение" : to.endpointKind === "vending" ? " · ориентир в коридоре" : " · точка из плана"}`,
     floorId: routeNodes.at(-1).floorId,
     position: routeNodes.at(-1).position,
   });

@@ -233,3 +233,15 @@
 | ![Парты и открытый проём](screens/digital-entry-before.png) | ![Панно на сплошной стене у первой группы](screens/digital-entry-after.png) |
 | ![Парты на месте перегородки](screens/digital-flags-before.png) | ![Флаги и экран у матовой двери](screens/digital-flags-after.png) |
 | ![Поворот после лестницы без номера двери](screens/digital-step-before.png) | ![Уточнение до второй двери справа](screens/digital-step-after.png) |
+
+## А‑146 и оба конца лекционного коридора на А3
+
+На снимках А‑146 коридор внизу. Синяя линия заканчивается у двери. В двух других парах маршруты идут от аудитории к следующему крылу. Ступени выделены по схемам [IMG_3221](../../public/data/photos/IMG_3221.jpg), [IMG_3237](../../public/data/photos/IMG_3237.jpg), [IMG_3226](../../public/data/photos/IMG_3226.jpg). Уклон на третьем этаже и этаж назначения у А‑146 не установлены.
+
+| До | После |
+| --- | --- |
+| ![Промежуточная площадка на стороне входа](screens/a146-turn-before.png) | ![Разворот в глубине и свободная площадка у двери](screens/a146-turn-after.png) |
+| ![Знак вне ориентации клетки](screens/a146-foot-before.png) | ![Два марша, имя лестницы в маршруте](screens/a146-foot-after.png) |
+| ![Линия уходит под объём](screens/a324-at-before.png) | ![Обе полосы и открытый поворот от А-324](screens/a324-at-after.png) |
+| ![Ступени пропущены](screens/a313-plan-before.png) | ![Поворот перед ступенями и две полосы](screens/a313-plan-after.png) |
+| ![У А-313 был плоский проход](screens/a313-at-before.png) | ![Разделитель, границы и линия на ближней стороне](screens/a313-at-after.png) |

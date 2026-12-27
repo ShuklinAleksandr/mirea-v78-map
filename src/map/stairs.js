@@ -6,6 +6,8 @@ import {
   lowerHallFit,
   lowerHallBarriers,
 } from "../data/grand-stair.js";
+import { backStair as a146Stair } from "../data/lecture-wing.js";
+import { lectureStepLayout, lectureAddition } from "./lecture-wing.js";
 import { aStairLayout } from "./a-stairs.js";
 import { dSideLayouts } from "./d-side-stairs.js";
 import { sideStair } from "./return-stairs.js";
@@ -265,13 +267,6 @@ function lowerStairSchematic(layout) {
       : {}),
   };
 }
-const a146Stair = {
-  polygonId: "v-78--floor-1--68n",
-  layoutId: "v78-А-1-U у А-146",
-  floorId: "v-78-floor1",
-  note: "На пожарном плане лестничная клетка обозначена А-146; между А-144 и А-148.",
-};
-
 function inRing(point, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -425,14 +420,18 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
       ...sportALayoutsForFloor(floor),
+      ...lectureAddition(floor),
       ...dSideLayouts(floor),
       ...scanBackedStairLayoutsForFloor(floor),
     ].map((layout) =>
       boundWalkingBarriers(
-        aStairLayout(
-          sideStair(
-            standardStair(
-              mainHallStair(iitStairLayout(layout, floor), floor),
+        lectureStepLayout(
+          aStairLayout(
+            sideStair(
+              standardStair(
+                mainHallStair(iitStairLayout(layout, floor), floor),
+                floor,
+              ),
               floor,
             ),
             floor,
@@ -864,6 +863,7 @@ export function getPhotoStairMarkers(
       layout.geometrySource === "grand-upper-profile" ||
       layout.dCore ||
       layout.aProfile ||
+      layout.lectureWing ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
         : layout.incomingDisplay?.partialArrival
@@ -1137,6 +1137,23 @@ export function withConfirmedStairSearch(index = [], floors = []) {
  * not move. Other polygons labelled A146 are separate places and stay intact.
  */
 export function presentStairIdentity(place, floor = null) {
+  // A tap on the relief and a tap on the surrounding polygon lead to
+  // the same named doorway. Neither is a portal to another floor.
+  if (
+    floor?.id === a146Stair.floorId &&
+    place?.id === "photo-stair:" + a146Stair.layoutId &&
+    place.geometrySource === "a146-door-and-plan" &&
+    place.fitAreaId === a146Stair.polygonId
+  ) {
+    const cell = floor.polygons?.find((a) => a.id === a146Stair.polygonId);
+    if (cell)
+      return {
+        ...presentStairIdentity(cell, floor),
+        sourcePlaceId: place.id,
+        campusId: floor.campusId,
+        floorId: floor.id,
+      };
+  }
   if (
     floor?.sportsPassage &&
     ["v-78-floor0-area-271", "v-78-floor1-area-545"].includes(place?.id)
@@ -1417,6 +1434,7 @@ export function createStaircase(
       layout.geometrySource === "grand-upper-profile" ||
       layout.dCore ||
       layout.aProfile ||
+      layout.lectureWing ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
         : layout.displayOnlyArrival
@@ -1579,7 +1597,12 @@ export function createStaircase(
     rod([a[0], height, a[1]], [a[0], h, a[1]]);
     rod([b[0], height, b[1]], [b[0], h, b[1]]);
     rod([a[0], h, a[1]], [b[0], h, b[1]]);
-    if (layout.standardProfile || layout.profileCutout || layout.iMainProfile) {
+    if (
+      layout.standardProfile ||
+      layout.profileCutout ||
+      layout.iMainProfile ||
+      layout.lectureRelief
+    ) {
       const count = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.28);
       for (let i = 1; i < count; i++) {
         const x = a[0] + ((b[0] - a[0]) * i) / count,
@@ -1620,14 +1643,20 @@ export function createStaircase(
     displayedSteps.push(n);
     const step = run / n,
       dy = (y1 - y0) / n;
-    const geometry = stairFlightSolid({
-      run,
-      width,
-      lower: y0,
-      upper: y1,
-      count: n,
-      slab,
-    });
+    const geometry = layout.lectureRelief
+      ? new THREE.BoxGeometry(run, slab, width).translate(
+          run / 2,
+          y0 - slab / 2,
+          0,
+        )
+      : stairFlightSolid({
+          run,
+          width,
+          lower: y0,
+          upper: y1,
+          count: n,
+          slab,
+        });
     geometry.rotateY(-angle);
     geometry.translate(a[0], 0, a[1]);
     // A lateral door can be reached below the return. In the single-floor

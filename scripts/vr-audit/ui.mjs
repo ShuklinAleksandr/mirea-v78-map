@@ -170,7 +170,51 @@ const digital = (x, z, u, y, v, opt = {}) => {
   };
 };
 const digRoute = { from: "v-78--floor-2--a3z", to: "v-78--floor-2--a3c" };
+const aEnd = (location, options = {}) => {
+  const [floor, center, eye, from, to] = {
+    back: [1, [92.47, 1.05, -7.12], [0.65, 11.67, 6.6], "67b", "68n"],
+    left: [3, [-87.22, 0.55, 23.33], [-2.8, 13.2, 6.27], "cqv", "cq5"],
+    right: [3, [185.5, 0.55, 22.26], [-4.5, 13.6, 6.8], "cqp", "crw"],
+  }[location];
+  return {
+    campus: "v-78",
+    floor,
+    center,
+    eye,
+    from: "v-78--floor-" + floor + "--" + from,
+    to: "v-78--floor-" + floor + "--" + to,
+    ...options,
+  };
+};
 const cases = {
+  "a146-turn": aEnd("back"),
+  "a3-long": aEnd("right", {
+    from: "v-78--floor-3--cr6",
+    mobile: true,
+    full: true,
+    details: true,
+  }),
+  "a3-long-end": aEnd("right", {
+    from: "v-78--floor-3--cr6",
+    mobile: true,
+    full: true,
+    details: true,
+    showLast: true,
+  }),
+  "a146-step": aEnd("back", { mobile: true, full: true, details: true }),
+  "a324-step": aEnd("left", { mobile: true, full: true, details: true }),
+  "a313-step": aEnd("right", { mobile: true, full: true, details: true }),
+  "a313-focus": aEnd("right", {
+    mobile: true,
+    full: true,
+    details: true,
+    focusCue: "есть ступени",
+  }),
+  "a146-foot": aEnd("back", { plan: 15 }),
+  "a324-at": aEnd("left"),
+  "a324-plan": aEnd("left", { plan: 18 }),
+  "a313-at": aEnd("right"),
+  "a313-plan": aEnd("right", { plan: 18 }),
   "digital-room": digital(2.764, -5.51, 13.4, 12.72, -0.83),
   "digital-angle": digital(2.74, -5.49, 10.57, 10.06, -6.12),
   "digital-stair": digital(0.83, 1.08, -0.17, 11.06, 5.86, {
