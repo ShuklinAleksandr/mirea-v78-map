@@ -4,6 +4,9 @@ import { performance } from "node:perf_hooks";
 import polygonClipping from "polygon-clipping";
 import * as THREE from "three";
 import { AtlasScene } from "../src/map/scene.js";
+import { withG309Room } from "../src/data/g309.js";
+import { withFirstFloorPassages } from "../src/data/v78-first-floor.js";
+import { withSportsPassageFloors } from "../src/data/sports-passage.js";
 import { getBuildingFloorComponentScopes } from "../src/map/building-view.js";
 
 const read = (file) =>
@@ -11,8 +14,11 @@ const read = (file) =>
 const campus = read("public/data/manifest.json").campuses.find(
   ({ id }) => id === "v-78",
 );
-const floors = campus.floors.map((entry) => read(`public${entry.url}`));
-const sourceBefore = JSON.stringify(floors);
+const source = campus.floors.map((entry) => read(`public${entry.url}`));
+const sourceBefore = JSON.stringify(source);
+const floors = withSportsPassageFloors(
+  source.map(withG309Room).map(withFirstFloorPassages),
+);
 const view = Object.assign(Object.create(AtlasScene.prototype), {
   floorHeight: 3.6,
   wallHeight: 2.7,
@@ -23,7 +29,8 @@ const view = Object.assign(Object.create(AtlasScene.prototype), {
   hover: new THREE.Group(),
   labelLayer: { replaceChildren() {} },
   addLabel() {
-    return {};
+    // This audit builds geometry without a DOM or a label layer.
+    return null;
   },
   setRouteGuidance() {},
   invalidate() {},
@@ -230,7 +237,7 @@ const timingSummary = (key) => {
 const report = {
   evidence:
     "CPU Three.js geometry construction; no WebGL render/FPS or device-motion claim",
-  sourceUnchanged: JSON.stringify(floors) === sourceBefore,
+  sourceUnchanged: JSON.stringify(source) === sourceBefore,
   buildingCount: new Set(records.map(({ building }) => building)).size,
   viewCount: records.length,
   namedOmissions: records.reduce((sum, r) => sum + r.omittedNamedIds.length, 0),

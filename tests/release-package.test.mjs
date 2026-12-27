@@ -251,9 +251,22 @@ test("unsafe or missing selected assets fail before replacing an existing output
   );
 });
 
-test("mobile descriptor verifies projected source changes, missing files, and changed descriptor bytes", async (t) => {
+test("mobile packaging refuses a web build and leaves its photo archive intact", async (t) => {
   const f = await fixture(t);
   await writeReleaseData(f.root, f.output);
+  await assert.rejects(
+    writeMobilePackage(f.root, f.output),
+    /Web photo archive.*mobile:sync/,
+  );
+  assert.deepEqual(
+    await readFile(path.join(f.output, "data/photos/selected.jpg")),
+    sourcePhoto,
+  );
+});
+
+test("mobile descriptor verifies projected source changes, missing files, and changed descriptor bytes", async (t) => {
+  const f = await fixture(t);
+  await writeReleaseData(f.root, f.output, { mobile: true });
   const descriptor = await writeMobilePackage(f.root, f.output);
   assert.deepEqual(descriptor.campuses, [
     { id: "v-78", title: "v-78", floors: 1 },
@@ -272,11 +285,17 @@ test("mobile descriptor verifies projected source changes, missing files, and ch
   await put(f.root, "public/data/search-index.json", json(sourceSearch));
   assert.deepEqual(await checkMobilePackage(f.root, f.output), descriptor);
   await put(f.root, "public/data/photos/selected.jpg", differentPhoto);
+  assert.deepEqual(await checkMobilePackage(f.root, f.output), descriptor);
+  await put(
+    f.root,
+    "public/data/routing/v-78.json",
+    json({ campusId: "v-78", nodes: [{ id: "new" }] }),
+  );
   await assert.rejects(
     checkMobilePackage(f.root, f.output),
     /stale or out of scope/,
   );
-  await writeReleaseData(f.root, f.output);
+  await writeReleaseData(f.root, f.output, { mobile: true });
   await writeMobilePackage(f.root, f.output);
   const changed = await readJSON(path.join(f.output, "mobile-package.json"));
   changed.bytes += 1;
@@ -286,7 +305,13 @@ test("mobile descriptor verifies projected source changes, missing files, and ch
     /descriptor differs/,
   );
   await writeMobilePackage(f.root, f.output);
+  await put(f.output, "data/photos/selected.jpg", sourcePhoto);
+  await assert.rejects(
+    checkMobilePackage(f.root, f.output),
+    /Web photo archive/,
+  );
   await rm(path.join(f.output, "data/photos/selected.jpg"));
+  await rm(path.join(f.output, "data/photo-index.json"));
   await assert.rejects(
     checkMobilePackage(f.root, f.output),
     /inventory differs/,
@@ -295,13 +320,19 @@ test("mobile descriptor verifies projected source changes, missing files, and ch
 
 test("native integrity rejects old campus files even when every expected asset matches", async (t) => {
   const f = await fixture(t);
-  await writeReleaseData(f.root, f.output);
+  await writeReleaseData(f.root, f.output, { mobile: true });
   await writeMobilePackage(f.root, f.output);
   await put(f.output, "index.html", "release app");
   const native = path.join(f.root, "android-copy");
   await cp(f.output, native, { recursive: true });
   await put(native, "cordova.js", "native-only bridge");
   await checkNativeBundles(f.output, [native]);
+  await put(native, "data/photos/selected.jpg", sourcePhoto);
+  await assert.rejects(
+    checkNativeBundles(f.output, [native]),
+    /stale or extra map data/,
+  );
+  await rm(path.join(native, "data/photos/selected.jpg"));
   const stale = "data/campuses/unpublished/old-floor.json";
   await put(native, stale, "old campus");
   await assert.rejects(
@@ -329,6 +360,13 @@ test(
       build: { outDir: "dist", emptyOutDir: true },
     };
     await build(options);
+    const webData = await listFiles(path.join(f.output, "data"));
+    assert.ok(webData.includes("photos/selected.jpg"));
+    await build({ ...options, mode: "mobile" });
+    assert.deepEqual(
+      await listFiles(path.join(f.output, "data")),
+      webData.filter((name) => !name.startsWith("photos/")),
+    );
     await writeMobilePackage(f.root, f.output);
     await checkMobilePackage(f.root, f.output);
     const sourceSearch = [
@@ -341,7 +379,7 @@ test(
       "public/data/campuses/unpublished/new-floor.json",
       "regenerated foreign data",
     );
-    await build(options);
+    await build({ ...options, mode: "mobile" });
     await writeMobilePackage(f.root, f.output);
     await checkMobilePackage(f.root, f.output);
     assert.deepEqual(

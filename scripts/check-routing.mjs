@@ -6,7 +6,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { cpus, platform, arch } from "node:os";
-import { findRoute } from "../src/data/routing.js";
+import { findRoute, withCampusAccess } from "../src/data/routing.js";
+import { hallWalkingNodes } from "../src/data/v78-hall-clearance.js";
+import { withSportsComplexGraph } from "../src/data/sports-complex.js";
+import { withLibraryPassageGraph } from "../src/data/library-passage.js";
 
 const root = new URL("../", import.meta.url);
 const read = (file) => JSON.parse(readFileSync(new URL(file, root)));
@@ -59,30 +62,26 @@ function checkRoute(route, graph, fromId, toId) {
     );
     if (a.floorId !== b.floorId) assert.ok(vertical(edge));
   }
+  // Validate the directed source chain above. Display geometry can move
+  // surveyed hall turns, but must still follow one corrected edge at a time.
+  const walking = hallWalkingNodes(graph, route.graphNodes);
   for (const segment of route.segments) {
     assert.ok(segment.nodes.every((node) => node.floorId === segment.floorId));
     assert.equal(segment.nodes.length, segment.points.length);
     for (let i = 1; i < segment.points.length; i++) {
       const a = segment.points[i - 1],
         b = segment.points[i];
-      // Every visible line must be a subset of an actual horizontal source
-      // edge, including clipped first/last doorways. No smoothed corner cuts.
+      assert.deepEqual(a, segment.nodes[i - 1].position);
+      assert.deepEqual(b, segment.nodes[i].position);
       assert.ok(
         route.edges.some(
           (edge, j) =>
             !vertical(edge) &&
-            route.graphNodes[j].floorId === segment.floorId &&
-            pointOnSegment(
-              a,
-              route.graphNodes[j].position,
-              route.graphNodes[j + 1].position,
-            ) &&
-            pointOnSegment(
-              b,
-              route.graphNodes[j].position,
-              route.graphNodes[j + 1].position,
-            ),
+            walking[j].floorId === segment.floorId &&
+            pointOnSegment(a, walking[j].position, walking[j + 1].position) &&
+            pointOnSegment(b, walking[j].position, walking[j + 1].position),
         ),
+        `${fromId} → ${toId}, ${segment.floorId}: ${a} → ${b}`,
       );
     }
   }
@@ -133,8 +132,11 @@ function checkRoute(route, graph, fromId, toId) {
 
 for (const campus of ["v-78", "v-86", "s-20", "mp-1"]) {
   const readStarted = performance.now();
-  const graph = read(`public/data/routing/${campus}.json`);
+  const source = read(`public/data/routing/${campus}.json`);
   const jsonReadAndParseMilliseconds = performance.now() - readStarted;
+  const graph = withSportsComplexGraph(
+    withLibraryPassageGraph(withCampusAccess(source)),
+  );
   assert.equal(graph.source.sha256, hash(graph.source.file));
   assert.equal(
     graph.source.stairLayoutsSha256,
@@ -150,7 +152,10 @@ for (const campus of ["v-78", "v-86", "s-20", "mp-1"]) {
     assert.equal(hash(graph.source.indoorReference), graph.source.indoorSha256);
     assert.equal(findRoute(graph, "a", "b").code, "endpoint-unavailable");
   }
-  const roomIds = Object.keys(graph.rooms).sort();
+  // Legacy parts of Г-309 still resolve in old links, but are one endpoint.
+  const roomIds = Object.keys(graph.rooms)
+    .filter((id) => !graph.rooms[id].aliasOf)
+    .sort();
   const allBidirectional = graph.edges
     .filter((e) => e.eligible)
     .every((e) => e.bidirectional);

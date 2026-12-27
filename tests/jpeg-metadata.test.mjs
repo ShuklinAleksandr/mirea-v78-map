@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { stripJpegMetadata } from "../scripts/lib/jpeg-metadata.mjs";
-import { createReleaseData } from "../scripts/lib/release-data.mjs";
+import { createReleaseData, listFiles } from "../scripts/lib/release-data.mjs";
 
 const segment = (marker, content) => {
   const body = Buffer.from(content);
@@ -87,64 +86,38 @@ test("unsupported orientation and malformed JPEG/EXIF fail closed", () => {
     assert.throws(() => stripJpegMetadata(bad));
 });
 
-// Read only the header before the first scan. For the real source photos, all
-// metadata occurs there; comparing the remaining bytes proves no scan changed.
-function headerParts(bytes) {
-  let offset = 2;
-  const parts = [];
-  while (offset < bytes.length) {
-    assert.equal(bytes[offset], 0xff);
-    const marker = bytes[offset + 1];
-    if (marker === 0xda) return { parts, compressed: bytes.subarray(offset) };
-    const end = offset + 2 + bytes.readUInt16BE(offset + 2);
-    parts.push({ marker, bytes: bytes.subarray(offset, end) });
-    offset = end;
-  }
-  assert.fail("No photo scan");
-}
-
-test("all 58 release photos lose metadata without changing original files or compressed image bytes", async () => {
+test("all JPEG sources are already clean before packaging, including unindexed photos", async () => {
   const publicRoot = new URL("../public/", import.meta.url);
-  const index = JSON.parse(
-    await readFile(new URL("data/photo-index.json", publicRoot)),
-  );
-  const originals = new Map(
-    await Promise.all(
-      index.images.map(async ({ file }) => [
-        file.slice(1),
-        await readFile(new URL(file.slice(1), publicRoot)),
-      ]),
-    ),
-  );
-  const release = await createReleaseData(fileURLToPath(publicRoot));
-  assert.equal(originals.size, 58);
-  let removed = 0;
-  for (const [filename, original] of originals) {
-    const clean = release.get(filename);
-    const before = headerParts(original),
-      after = headerParts(clean);
+  const files = await listFiles(fileURLToPath(publicRoot));
+  const images = files.filter((name) => /\.jpe?g$/i.test(name));
+  assert.ok(images.length >= 58);
+  for (const filename of images) {
+    const source = await readFile(new URL(filename, publicRoot));
     assert.ok(
-      after.parts.every(({ marker }) => ![0xe1, 0xed, 0xfe].includes(marker)),
-      filename,
+      stripJpegMetadata(source) === source,
+      filename +
+        ": remove EXIF, XMP, IPTC and comment metadata before committing",
     );
-    assert.deepEqual(
-      after.compressed,
-      before.compressed,
-      `${filename}: encoded image unchanged`,
-    );
-    assert.deepEqual(
-      after.parts,
-      before.parts.filter(({ marker }) => ![0xe1, 0xed, 0xfe].includes(marker)),
-      `${filename}: rendering headers unchanged`,
-    );
-    assert.equal(stripJpegMetadata(clean), clean);
-    assert.equal(
-      createHash("sha256")
-        .update(await readFile(new URL(filename, publicRoot)))
-        .digest("hex"),
-      createHash("sha256").update(original).digest("hex"),
-    );
-    removed += original.length - clean.length;
   }
-  assert.ok(removed > 0);
+});
+
+test("web retains all 58 clean photos byte-for-byte, mobile retains the same map and catalogue", async () => {
+  const publicRoot = new URL("../public/", import.meta.url);
+  const web = await createReleaseData(fileURLToPath(publicRoot));
+  const mobile = await createReleaseData(fileURLToPath(publicRoot), {
+    mobile: true,
+  });
+  const photos = JSON.parse(web.get("data/photo-index.json")).images;
+  assert.equal(photos.length, 58);
+  for (const { file } of photos) {
+    const filename = file.slice(1);
+    const source = await readFile(new URL(filename, publicRoot));
+    assert.ok(web.get(filename).equals(source), filename);
+    assert.ok(!mobile.has(filename), filename);
+  }
+  assert.equal(mobile.size, web.size - photos.length);
+  for (const [filename, data] of mobile) {
+    assert.ok(!filename.startsWith("data/photos/"), filename);
+    assert.ok(data.equals(web.get(filename)), filename);
+  }
 });

@@ -2,19 +2,22 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  createReleaseData,
-  listFiles,
-} from "./release-data.mjs";
+import { createReleaseData, listFiles } from "./release-data.mjs";
 
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const sortPaths = (values) => values.sort((a, b) => a.localeCompare(b, "en"));
 
 async function describeReleaseData(projectRoot, outputDirectory) {
-  const expected = await createReleaseData(path.join(projectRoot, "public"));
   const actualPaths = (await listFiles(path.join(outputDirectory, "data"))).map(
     (filename) => `data/${filename}`,
   );
+  assert.ok(
+    !actualPaths.some((filename) => filename.startsWith("data/photos/")),
+    "Web photo archive found in mobile build. Run npm run mobile:sync to rebuild in mobile mode.",
+  );
+  const expected = await createReleaseData(path.join(projectRoot, "public"), {
+    mobile: true,
+  });
   const expectedPaths = sortPaths([...expected.keys()]);
   assert.deepEqual(
     actualPaths,

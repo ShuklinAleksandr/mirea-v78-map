@@ -99,7 +99,10 @@ function localAssetReferences(value, result = new Set()) {
 
 // Produce the same projection for the build and for source-vs-bundle integrity
 // checks. Selected floor/plan/routing bytes are preserved without re-encoding.
-export async function createReleaseData(publicDirectory) {
+export async function createReleaseData(
+  publicDirectory,
+  { mobile = false } = {},
+) {
   const readJSON = async (name) =>
     JSON.parse(
       await readFile(path.join(publicDirectory, "data", name), "utf8"),
@@ -206,6 +209,9 @@ export async function createReleaseData(publicDirectory) {
   for (const document of documents) localAssetReferences(document, references);
   for (const reference of references)
     assert.ok(files.has(reference), `Missing release asset: ${reference}`);
+  // The offline map uses the catalogue and source IDs. Validate all source
+  // references above, but ship the full-resolution archive only on the web.
+  if (mobile) for (const photo of images) files.delete(assetPath(photo.file));
   return files;
 }
 
@@ -241,9 +247,12 @@ export function assertReleaseOutput(projectRoot, outputDirectory) {
   return output;
 }
 
-export async function writeReleaseData(projectRoot, outputDirectory) {
+export async function writeReleaseData(projectRoot, outputDirectory, options) {
   const output = assertReleaseOutput(projectRoot, outputDirectory);
-  const files = await createReleaseData(path.join(projectRoot, "public"));
+  const files = await createReleaseData(
+    path.join(projectRoot, "public"),
+    options,
+  );
   await mkdir(output, { recursive: true });
   // Resolve an existing output symlink/junction before any recursive removal.
   assertReleaseOutput(await realpath(projectRoot), await realpath(output));
@@ -276,6 +285,7 @@ export function releaseDataPlugin() {
       await writeReleaseData(
         config.root,
         path.resolve(config.root, config.build.outDir),
+        { mobile: config.mode === "mobile" },
       );
     },
   };
