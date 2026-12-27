@@ -1,3 +1,9 @@
+import {
+  approachWalk,
+  approachGraph,
+  approachFloor,
+  approachHeight,
+} from "./k-approaches.js";
 import { planOutlineKey } from "./plan-guard.js";
 import { rect } from "./standard-stairs.js";
 import { fitWalkingSurface } from "./walk-surface.js";
@@ -111,8 +117,9 @@ export function withKVestibuleFloor(floor) {
       })),
     ],
   };
-  floorCache.set(floor, result);
-  return result;
+  const adjusted = approachFloor(result);
+  floorCache.set(floor, adjusted);
+  return adjusted;
 }
 
 const graphCache = new WeakMap();
@@ -273,11 +280,13 @@ export function withKVestibule(graph) {
       return edge;
     }),
   };
-  graphCache.set(graph, result);
-  return result;
+  const adjusted = approachGraph(result);
+  graphCache.set(graph, adjusted);
+  return adjusted;
 }
 
-export function kHeight([x, z]) {
+export function kHeight([x, z], floor) {
+  if (x > 25 && floor?.kApproaches) return approachHeight([x, z], floor);
   if (x < -4 || x > 7.5 || z <= top || z > 68.4) return 0;
   return -kProfile.fraction * Math.min(1, (z - top) / (apron - top));
 }
@@ -286,6 +295,8 @@ export function kWalkNodes(graph, routeNodes) {
   if (!graph.kVestibule) return routeNodes;
   return routeNodes.map((n) => {
     if (n.floorId !== upper) return n;
+    const local = graph.kApproaches && approachWalk(n);
+    if (local) return local;
     const fraction = kHeight(n.position);
     return fraction || n.id === hi + "gallery"
       ? { ...n, stairFraction: fraction }

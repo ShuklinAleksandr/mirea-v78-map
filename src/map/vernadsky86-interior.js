@@ -5,6 +5,8 @@ import { vendingMachine } from "./vending-machine.js";
 import { seasonalLobby } from "./seasonal-lobby.js";
 import { withContactShadows } from "./interior-furniture.js";
 import { kLanding } from "./indoor-scale.js";
+import { kApproaches, kStep } from "../data/k-approaches.js";
+import { kPlatforms } from "./k-approaches.js";
 import { vendingStops } from "../data/vending.js";
 import * as THREE from "three";
 import { createV86Court } from "./vernadsky86.js";
@@ -160,43 +162,20 @@ function machines(kit, stop) {
     round(31.62, 0.658, 62.4, 0.185, 0.04, slate);
   }
 }
-// The photographed K plan shows a short climb from the window corridor
-// at each of these openings. Keep this relief independent of both source
-// level changes and their selectable markers at the back of the landing.
-function halfFlight(kit, z) {
+// The photographed K plan shows a short climb from the window corridor.
+function halfFlight(kit, { z, lo, hi, panels }, deck) {
   const { box } = kit;
-  const [lo, hi] = z > 30 ? [32.9, 40.86] : [18.34, 25.395];
-  const landing = (left, right, from, to) => {
-    box(
-      (left + right) / 2,
-      0.355,
-      (from + to) / 2,
-      right - left,
-      0.71,
-      to - from,
-      0xdedbd2,
-    );
-    box(
-      (left + right) / 2,
-      0.713,
-      (from + to) / 2,
-      right - left,
-      0.022,
-      to - from,
-      ivory,
-    );
-  };
-  landing(27.545, 31.24, lo, hi);
+  const { foot, head, count } = kStep;
+  const step = (head - foot) / count;
   for (const [from, to] of [
-    [lo, z - 1.071],
-    [z + 1.071, hi],
+    [lo, z - kStep.half],
+    [z + kStep.half, hi],
   ]) {
-    landing(25.831, 27.545, from, to);
-    rail(kit, 25.87, from, 25.87, to, 0.721, 0.721);
+    rail(kit, 25.87, from, 25.87, to, deck, deck);
     const center = (from + to) / 2;
     box(
-      31.161,
-      1.16,
+      panels[center < z ? 0 : 1],
+      deck + 0.439,
       center,
       0.133,
       0.879,
@@ -204,14 +183,22 @@ function halfFlight(kit, z) {
       oak,
     );
   }
-  for (let i = 0; i < 7; i++) {
-    const h = (i + 1) * 0.101;
-    const x = 25.946 + i * 0.246;
-    box(x, h / 2, z, 0.246, h, 2.04, 0xd1cdc7);
-    box(x - 0.014, h, z, 0.266, 0.03, 2.065, ivory);
+  for (let i = 0; i < count; i++) {
+    const h = ((i + 1) * deck) / count - 0.015;
+    const x = foot + (i + 0.5) * step;
+    box(x, h / 2, z, step, h, 2.04, 0xd1cdc7);
+    box(x - 0.014, h, z, step + 0.02, 0.03, 2.065, ivory);
   }
   for (const side of [-1, 1]) {
-    rail(kit, 25.923, z + side * 1.038, 27.467, z + side * 1.038, 0.091, 0.707);
+    rail(
+      kit,
+      25.923,
+      z + side * 1.038,
+      27.467,
+      z + side * 1.038,
+      deck / count,
+      deck,
+    );
     box(25.863, 0.462, z + side * 1.066, 0.15, 0.915, 0.067, ivory);
     box(25.775, 0.781, z + side * 1.066, 0.052, 0.17, 0.256, 0x883b6c);
   }
@@ -222,8 +209,10 @@ function auditoriumDoors(kit, floor) {
   for (const door of floor.doors) {
     const { a, b } = door;
     const landing = kLanding(door);
-    if (landing !== null && Math.abs(a[1] - b[1]) > 2) {
-      halfFlight(kit, landing);
+    if (landing !== null && floor.kApproaches) {
+      const area = kApproaches.find((a) => a.z === landing);
+      if (area && floor.polygons.some((p) => p.id === area.areaId))
+        halfFlight(kit, area, kStep.fraction * (floor.floorRise || 3.6));
       continue;
     }
     const x = (a[0] + b[0]) / 2,
@@ -628,6 +617,11 @@ export function createV86Interior(floor, flatGeometry, sharedKit = null) {
   if (ids.has("v-86--floor-3--2r3")) foodHall(kit);
   if (floor.level > 0) auditoriumDoors(kit, floor);
   const group = sharedKit ? new THREE.Group() : kit.finish();
+  const raised = kPlatforms(floor);
+  if (raised) {
+    if (!sharedKit) raised.position.y = 0.14;
+    group.add(raised);
+  }
   if (ids.has("v-86--floor-3--2ni")) {
     group.add(
       createV86Court(),

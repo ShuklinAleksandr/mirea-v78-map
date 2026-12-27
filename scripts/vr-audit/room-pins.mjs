@@ -16,6 +16,15 @@ import {
 import { availableParallelism } from "node:os";
 
 const cases = {
+  k78: {
+    campus: "v-86",
+    level: 1,
+    rooms: ["area-11", "area-15"],
+    doors: [2583, 2590],
+    target: "v-86--floor-3--2ni",
+    step: 0.169,
+    counts: [3497, 43, 83],
+  },
   t310: {
     campus: "v-86",
     level: 3,
@@ -86,7 +95,9 @@ if (isMainThread) {
       }),
     );
   for (const [index, suffix] of rooms.entries()) {
-    const room = f.polygons.find((a) => a.id.endsWith("--" + suffix));
+    const room = f.polygons.find(
+      (a) => a.id.endsWith("--" + suffix) || a.id === f.id + "-" + suffix,
+    );
     const obstacles = f.fixedObstacles.filter((a) => a.areaId === room.id);
     assert.ok(obstacles.length);
     const x = room.points.map((p) => p[0]),

@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { approachDirections } from "./k-approaches.js";
 import { withT310Access } from "./t310.js";
 import { withTCorridorAccess, tSuiteDirections } from "./t-corridor.js";
 import { withMuseumAisles, museumArrival } from "./itht-museum.js";
@@ -930,8 +931,15 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     backStairLabel(graph, fromId) ||
     (from.endpointKind === "stairs" && towerEndpoint(graph, routeNodes[0])) ||
     from.label;
+  const stairEnd =
+    to.endpointKind === "stairs"
+      ? towerEndpoint(graph, routeNodes.at(-1))
+      : null;
   const endLabel =
-    sportsHallTitle(toId) || backStairLabel(graph, toId) || to.label;
+    sportsHallTitle(toId) ||
+    backStairLabel(graph, toId) ||
+    stairEnd ||
+    to.label;
   const steps = [
     {
       kind: "start",
@@ -999,6 +1007,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     lectureStepDirections(graph, segment, segmentSteps);
     wingDirections(graph, segment, segmentSteps, edges);
     kInstructions(graph, segment, segmentSteps, toId);
+    approachDirections(graph, segment, segmentSteps);
     tSuiteDirections(graph, segment, segmentSteps, fromId, toId);
     if (graph.campusId === "v-86")
       towerInstructions(
@@ -1034,9 +1043,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     text:
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
-        : ((to.endpointKind === "stairs"
-            ? towerEndpoint(graph, routeNodes.at(-1))
-            : null) ??
+        : (stairEnd ??
           museumArrival(graph, toId, endDoor) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })

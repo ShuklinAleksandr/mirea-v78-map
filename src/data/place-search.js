@@ -107,11 +107,13 @@ const nearbyWords = new Set([
   "сейчас",
 ]);
 
-function searchWords(query) {
+function searchWords(query, keepK = false) {
   return String(query || "")
     .toLocaleLowerCase("ru")
     .split(/[\s!?.,:;]+/u)
-    .filter((word) => word && !nearbyWords.has(word));
+    .filter(
+      (word) => word && (!nearbyWords.has(word) || (keepK && word === "к")),
+    );
 }
 
 // A nearby ATM can be part of a food stop's name. It is not the stop itself.
@@ -192,11 +194,17 @@ export function stairQuery(query) {
 }
 
 export function towerStairQuery(query) {
-  const words = normalizePlaceQuery(searchWords(query).join(" "));
+  const words = normalizePlaceQuery(searchWords(query, true).join(" "));
   const match = words.match(
-    /^(?:лестниц[аыу]?(?:корпус[ае]?)?([ост])|([ост])лестниц[аыу]?)$/u,
+    /^(?:лестниц[аыу]?(?:корпус[ае]?)?([кост])|([кост])лестниц[аыу]?)$/u,
   );
   return (match?.[1] || match?.[2])?.toLocaleUpperCase("ru");
+}
+
+export function localStairQuery(query) {
+  const phrase = normalizePlaceQuery(searchWords(query, true).join(" "));
+  const match = phrase.match(/^лестниц[аыу]?(?:к|у)?к([2-8])$/u);
+  return match && "лестницак" + match[1];
 }
 
 // A room may display its purpose before its number. Match its original
@@ -249,6 +257,7 @@ export function findPlaces(
   const toilet = queryCategory === "toilet" && toiletQualifier(query);
   const stairsOnly = stairQuery(query);
   const tower = towerStairQuery(query);
+  const local = localStairQuery(query);
   const machinesOnly = vendingQuery(query);
   const atmOnly = atmQuery(query);
   const venueOnly = /^(?:столов(?:ая|ые)|кафе|буфет(?:ы)?)$/u.test(
@@ -262,9 +271,14 @@ export function findPlaces(
     // Brand searches must not relabel every cafeteria as Unifood.
     if (brand)
       return foodBrand(room.label) || room.searchAliases?.some(foodBrand);
-    if (stairsOnly) return room.kind === "stairs";
     if (tower && room.campusId === "v-86")
       return room.kind === "stairs" && room.building === tower;
+    if (local && room.campusId === "v-86")
+      return (
+        room.kind === "stairs" &&
+        room.searchAliases?.some((a) => normalizePlaceQuery(a) === local)
+      );
+    if (stairsOnly) return room.kind === "stairs";
     if (machinesOnly) return room.kind === "vending";
     if (atmOnly) return room.kind === "atm";
     if (toilet) {

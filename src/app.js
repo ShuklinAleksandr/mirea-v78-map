@@ -1487,10 +1487,12 @@ function selectRoom(room, focus = true) {
             ? "Спуск подтверждён командой · форма приблизительная"
             : "Местоположение по плану";
   const placeInfo = placeLocation(room, state.floor, placeLandmarks.hints);
-  const nearbyStairs = room.towerLanding
+  const sharedLanding = room.towerLanding || room.localLanding;
+  const nearbyStairs = sharedLanding
     ? getMapStairMarkers(state.floor).filter(
         (marker) =>
-          marker.towerLanding === room.towerLanding && marker.id !== room.id,
+          (marker.towerLanding || marker.localLanding) === sharedLanding &&
+          marker.id !== room.id,
       )
     : room.kind === "stairs" && room.layoutId && room.center
       ? getMapStairMarkers(state.floor).filter(

@@ -53,7 +53,7 @@ export function stairSearchRecords(index, floors = [], campusId) {
     if (!item.towerLanding && (!count || count < 2)) return item;
     const position = (positions.get(item.floorId) || 0) + 1;
     positions.set(item.floorId, position);
-    if (item.towerLanding)
+    if (item.towerLanding || item.localLanding)
       return {
         ...item,
         searchSummary:

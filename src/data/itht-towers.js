@@ -1,3 +1,10 @@
+import {
+  localStairs,
+  localAreas,
+  localMarker,
+  localTransition,
+  localInstructions,
+} from "./itht-landings.js";
 import { planOutlineKey } from "./plan-guard.js";
 
 // Pulse floor, by level. Each row gives the landing, outline checksum,
@@ -212,7 +219,7 @@ for (const [building, rows] of Object.entries(series)) {
 export function towerMarker(floor, m) {
   if (m.kind !== "stairs" || m.sourceIds.length !== 1 || m.targets.length !== 1)
     return m;
-  const link = links.get(m.sourceIds[0]);
+  const link = links.get(m.sourceIds[0]) || localStairs.get(m.sourceIds[0]);
   if (!link) return m;
   const up = floor.id === link.lower.floorId;
   const here = up ? link.lower : link.upper,
@@ -246,6 +253,7 @@ export function towerMarker(floor, m) {
       here.key
   )
     return m;
+  if (link.group) return localMarker(m, link, here, there, up);
   const direction = up ? "Подъём" : "Спуск";
   const action = direction + " на " + there.level + " этаж";
   return {
@@ -295,7 +303,7 @@ function reviewed(graph, cell) {
 
 export function towerTransition(graph, edge, from, to) {
   if (graph.campusId !== "v-86" || edge?.kind !== "stairs") return null;
-  const link = links.get(edge.id);
+  const link = links.get(edge.id) || localStairs.get(edge.id);
   if (!link || edge.sourceId !== link.sourceId) return null;
   const up = link.lower.floorId === from.floorId;
   const here = up ? link.lower : link.upper,
@@ -311,6 +319,7 @@ export function towerTransition(graph, edge, from, to) {
     !same(to.position, up ? link.end : link.start)
   )
     return null;
+  if (link.group) return localTransition(link, here, there, up);
   return {
     tower: here.building,
     landing: here.areaId,
@@ -357,6 +366,7 @@ export function towerInstructions(graph, segments, steps, transitions, i) {
   const incoming = transitions[i - 1],
     outgoing = transitions[i];
   const segment = segments[i];
+  localInstructions(segments, steps, transitions, i);
   throughLanding(graph, segment, steps);
   labelTowerVisit(graph, segment);
   if (!incoming?.tower && !outgoing?.tower) return;
@@ -473,8 +483,27 @@ function throughLanding(graph, segment, steps) {
 
 export function towerEndpoint(graph, node) {
   if (graph.campusId !== "v-86" || node?.kind !== "stairs") return null;
-  const here = cells.get(node.areaId);
+  const here = cells.get(node.areaId) || localAreas.get(node.areaId);
   if (!reviewed(graph, here) || node.floorId !== here.floorId) return null;
+  if (localAreas.has(node.areaId)) {
+    for (const link of localStairs.values()) {
+      const landing =
+        link.lower.floorId === node.floorId ? link.lower : link.upper;
+      if (
+        landing.areaId === node.areaId &&
+        same(node.position, landing.position)
+      )
+        return (
+          "Площадка на " +
+          here.level +
+          " этаже · " +
+          link.pair +
+          " · " +
+          link.side
+        );
+    }
+    return null;
+  }
   for (const link of links.values()) {
     const up = link.lower === here;
     if (
@@ -538,7 +567,7 @@ export function towerRouteContext(floor, point, nodes) {
   );
   if (matches.length !== 1) return null;
   const n = matches[0];
-  const cell = cells.get(n.areaId);
+  const cell = cells.get(n.areaId) || localAreas.get(n.areaId);
   const landing =
     cell &&
     cell.floorId === floor.id &&

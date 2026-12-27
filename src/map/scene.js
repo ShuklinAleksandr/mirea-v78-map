@@ -24,6 +24,7 @@ import {
   kOffset,
   kRayHit,
 } from "./k-vestibule.js";
+import { riseAtMarker } from "./k-approaches.js";
 import { kHeight } from "../data/k-vestibule.js";
 import { aStairPanels } from "./a-stairs.js";
 import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
@@ -1699,7 +1700,12 @@ export class AtlasScene {
       this.locationFloor?.kVestibule &&
       this.locationFloor.level === 1
     )
-      hit = kRayHit(this.raycaster.ray, hit, this.floorHeight);
+      hit = kRayHit(
+        this.raycaster.ray,
+        hit,
+        this.floorHeight,
+        this.locationFloor,
+      );
     if (
       !hit ||
       this.clipPlanes?.some((plane) => plane.distanceToPoint(hit) < 0)
@@ -3473,7 +3479,8 @@ export class AtlasScene {
           this.addLabel(
             displayPlace.label,
             point,
-            (anchor ? 0.13 : 0.5) + (kRise ? kRise * kHeight(point) : 0),
+            (anchor ? 0.13 : 0.5) +
+              (kRise ? kRise * kHeight(point, renderFloor) : 0),
             kind,
             () => this.callbacks.onRoom?.(displayPlace),
             p.id,
@@ -4012,7 +4019,7 @@ export class AtlasScene {
           schematicStairIcon(floor, marker, {
             relief: !this.plan && !this.stackDisplay,
           })) ||
-        (this.plan && !marker.towerLanding
+        (this.plan && !marker.stairDirection
           ? null
           : createStaircase(marker, floor, this.assumptions, {
               layout: stairLayout,
@@ -4047,8 +4054,11 @@ export class AtlasScene {
       const sportsStair = isSportsStairModel(stairLayout);
       // Keep the label on the same landing as the selection ring at every
       // zoom. Offsetting a point by metres can push it outside a phone view.
+      const lift = this.plan ? 0 : riseAtMarker(floor, p, this.floorHeight);
+      if (stair && lift) stair.position.y += lift;
       const labelHeight =
-        stairLayout?.kVestibule && !this.plan
+        lift +
+        (stairLayout?.kVestibule && !this.plan
           ? 0.5 + (floor.level ? kHeight(p) * this.floorHeight : 0)
           : sportsStair && !this.plan
             ? ((stairLayout.levelRole === "lower-departure" ? 1 : -1) *
@@ -4071,7 +4081,7 @@ export class AtlasScene {
                     ? 1.25
                     : marker.layoutId
                       ? 4.2
-                      : 0.55;
+                      : 0.55);
       const stairLabel = this.addLabel(
         marker.shapeReviewStatus === "requires-correction"
           ? "Спуск · схема уточняется"
@@ -4101,7 +4111,7 @@ export class AtlasScene {
           // A Unicode up/down arrow can render as an emoji on iOS and as
           // a pair of tiny dots in WebView. Use the same icon on every OS.
           stairLabel.innerHTML = icon(
-            marker.towerLanding
+            marker.stairDirection
               ? marker.stairDirection > 0
                 ? "stairUp"
                 : "stairDown"
@@ -4963,7 +4973,7 @@ export class AtlasScene {
           ),
         );
       const points = [...piece.points, piece.points[0]].map(
-        (p) => new THREE.Vector3(p[0], 0.23 + kLift * kHeight(p), p[1]),
+        (p) => new THREE.Vector3(p[0], 0.23 + kLift * kHeight(p, floor), p[1]),
       );
       this.selection.add(
         new THREE.Line(
@@ -4992,7 +5002,8 @@ export class AtlasScene {
         !this.plan &&
           floor?.kVestibule &&
           (floor.level === 1 || selectedStairLayout?.kVestibule)
-          ? 0.26 + (floor.level ? kHeight(room.center) * this.floorHeight : 0)
+          ? 0.26 +
+              (floor.level ? kHeight(room.center, floor) * this.floorHeight : 0)
           : !this.plan && isSportsStairModel(selectedStairLayout)
             ? (selectedStairLayout.levelRole === "lower-departure"
                 ? 1.8

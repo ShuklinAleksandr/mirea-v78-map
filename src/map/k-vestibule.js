@@ -1,4 +1,5 @@
 import { Vector3, Plane } from "three";
+import { approachHit, approachPlan } from "./k-approaches.js";
 import { kHeight } from "../data/k-vestibule.js";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -79,7 +80,7 @@ export function kWallView(drawn, rise) {
 // confusing the gallery direction with the flanking descents.
 export function kPlan(floor) {
   if (!floor.kVestibule) return;
-  const rows = [];
+  const rows = approachPlan(floor);
   const line = (x, a, X, b) => rows.push(x, 0.241, a, X, 0.241, b);
   for (const x of [k.left, k.right, ...(floor.level ? [k.center] : [])]) {
     const main = x === k.center;
@@ -113,7 +114,9 @@ export function kPlan(floor) {
 // intermediate landing and the slope of the central run, rather than a
 // plane at the gallery's height. Rails and flanking stairs are then
 // excluded by the normal location guard.
-export function kRayHit(ray, atFloor, rise) {
+export function kRayHit(ray, atFloor, rise, floor) {
+  const landing = approachHit(floor, ray, rise, atFloor);
+  if (landing !== undefined) return landing;
   if (
     !atFloor ||
     !rise ||
@@ -144,6 +147,6 @@ export function kOffset(scene, p) {
   return !scene.plan &&
     scene.locationFloor?.kVestibule &&
     scene.locationFloor.level === 1
-    ? kHeight(p) * (scene.floorHeight || 3.6)
+    ? kHeight(p, scene.locationFloor) * (scene.floorHeight || 3.6)
     : 0;
 }

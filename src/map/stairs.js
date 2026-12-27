@@ -986,7 +986,7 @@ function matchStairLayout(marker, floor, layouts) {
 /** Prefer the other view of this physical stair over a nearby overlapping stair. */
 export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
   const candidates = getMapStairMarkers(targetFloor);
-  if (marker.towerLanding)
+  if (marker.stairDirection)
     return (
       candidates.find(
         (candidate) =>
@@ -1300,20 +1300,20 @@ function pointSymbol(marker, anchor, areaId, compact) {
     [-0.27, 0.22],
     [-0.09, 0.22],
   ];
-  const directions = marker.towerLanding ? [marker.stairDirection] : [-1, 1];
+  const directions = marker.stairDirection ? [marker.stairDirection] : [-1, 1];
   const shapes = directions.map(
     (direction) =>
       new THREE.Shape(
         arrow.map(
           ([x, z]) =>
             new THREE.Vector2(
-              x + (marker.towerLanding ? -0.39 : direction * 0.32),
+              x + (marker.stairDirection ? -0.39 : direction * 0.32),
               z * direction,
             ),
         ),
       ),
   );
-  if (marker.towerLanding) {
+  if (marker.stairDirection) {
     // A stepped profile beside the arrow distinguishes a change of level
     // from a compass direction. This is a glyph, never a modeled flight.
     const steps = [
