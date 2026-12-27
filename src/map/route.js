@@ -362,10 +362,16 @@ export function createRouteLayer(
   }
   for (const path of stairPaths) {
     if (exclude?.(path.sourcePoint)) continue;
-    for (const [color, linewidth, order] of [
+    // Д's rear landing is hidden behind two solid shafts from the
+    // corridor. Keep the obscured part legible without painting a solid
+    // line straight across the two closed fronts.
+    const behind = overlay && path.behindCore;
+    const strokes = [
       [dark ? 0x182a49 : 0xffffff, 11, 11],
       [blue, 6, 12],
-    ]) {
+    ];
+    if (behind) strokes.push([blue, 4, 12, true]);
+    for (const [color, linewidth, order, occluded] of strokes) {
       const geometry = new LineGeometry();
       geometry.setPositions(path.points.flat());
       const material = new LineMaterial({
@@ -374,6 +380,13 @@ export function createRouteLayer(
         worldUnits: false,
         alphaToCoverage: true,
         ...visibility,
+        ...(behind && { depthTest: true }),
+        ...(occluded && {
+          depthFunc: THREE.GreaterDepth,
+          dashed: true,
+          dashSize: 0.31,
+          gapSize: 0.23,
+        }),
         toneMapped: false,
       });
       const object = new Line2(geometry, material);

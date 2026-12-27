@@ -98,9 +98,7 @@ test("middle-floor sections show an up-flight and a down-flight while stacks ret
           "show the complete ascent once and only add a lower part if it is missing below",
         );
         if (layout.incomingDisplay.partialArrival) {
-          assert.ok(
-            ["v78-Б-1-ЛК2", "v78-Д-scan-v-78-floor1"].includes(layout.id),
-          );
+          assert.ok(layout.id === "v78-Б-1-ЛК2");
           assert.ok(full.min.y < -1.5);
         }
         const front = layout.frame.origin.map(
@@ -177,9 +175,21 @@ test("the last D floor shows arrival from below without another up-flight", () =
         box.min.y < -3,
         "the arrival includes the supported stair profile below",
       );
+      assert.ok(layout.dCore);
+      assert.equal(layout.planPiers.length, 2);
       assert.ok(
-        box.max.y <= 1.066,
-        "only arrival walls/railings extend above the final floor",
+        layout.flights.every(
+          (f) => Math.max(f.topFraction, f.baseFraction) <= 0,
+        ),
+      );
+      assert.ok(
+        box.max.y < 2.54 && box.max.y > 2.5,
+        "enclosures are cut off above the last arrival",
+      );
+      const rail = group.children.find((c) => c.name.endsWith(" · railing"));
+      assert.ok(
+        new THREE.Box3().setFromObject(rail).max.y <= 1.066,
+        "no handrail rises further than the arrival guard",
       );
     } finally {
       dispose(group);

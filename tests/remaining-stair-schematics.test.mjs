@@ -89,8 +89,8 @@ test("seven conditional profiles and the observed IIT arrival preserve the eight
     .filter((m) => m.shapeReviewStatus === "user-authorized-schematic");
   assert.equal(
     conditional.length,
-    19,
-    "12 first-floor models plus 7 conditional profiles. The IIT landing has visual evidence.",
+    18,
+    "11 first-floor models plus 7 conditional profiles. Д1 and the IIT arrival have plan or visual evidence.",
   );
 });
 

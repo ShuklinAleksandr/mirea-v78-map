@@ -981,13 +981,16 @@ test("all photographed stairs produce finite batched geometry and unknown points
       const layout = stairLayoutFor(marker, floor);
       assert.equal(
         group.userData.geometryStatus,
-        marker.shapeReviewStatus === "vr-plan-observed"
-          ? "vr-plan-approximate-height"
-          : ["user-confirmed-schematic", "user-authorized-schematic"].includes(
-                marker.shapeReviewStatus,
-              )
-            ? marker.shapeReviewStatus
-            : "photo-plan-layout-approximate-vertical",
+        marker.shapeReviewStatus === "bti-plan"
+          ? "bti-plan-approximate-height"
+          : marker.shapeReviewStatus === "vr-plan-observed"
+            ? "vr-plan-approximate-height"
+            : [
+                  "user-confirmed-schematic",
+                  "user-authorized-schematic",
+                ].includes(marker.shapeReviewStatus)
+              ? marker.shapeReviewStatus
+              : "photo-plan-layout-approximate-vertical",
       );
       assert.ok(
         group.children.length <=

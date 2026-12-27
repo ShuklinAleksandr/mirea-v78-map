@@ -119,7 +119,38 @@ const sport = (top, opt = {}) =>
     upper: top,
     ...opt,
   });
+const dHall = (floor, options = {}) =>
+  wide("d", floor, {
+    center: [239.34, 1.15, 13.07],
+    eye: [-3.74, 16.3, 13.1],
+    from: "v-78--floor-0--22h",
+    to: "v-78--floor-1--6gi",
+    ...options,
+  });
 const cases = {
+  "d-foot": dHall(0),
+  "d-core": dHall(1, { center: [240, 0.2, 11.38], eye: [-2.27, 8.46, 12.41] }),
+  "d-core2": dHall(2, {
+    from: null,
+    center: [240, 0.3, 11.43],
+    eye: [-8.67, 10, 8.9],
+  }),
+  "d-front": dHall(0, { center: [238.7, 0.67, 15.1], eye: [-5, 4.2, 11.3] }),
+  "d-hall": dHall(0, { center: [238.4, 0.51, 16.4], eye: [-6, 21.5, 15] }),
+  "d-plan": dHall(0, { plan: 20 }),
+  "d-plan2": dHall(1, { plan: 17, center: [240.3, 0.44, 11.54] }),
+  "d-pair": dHall(0, {
+    center: [239.7, 2.4, 13.6],
+    eye: [-10.5, 10, 12.4],
+    stack: true,
+  }),
+  "d-cross": dHall(0, {
+    from: "v-78--floor-0--226",
+    to: "v-78--floor-0--225",
+    plan: 23,
+    center: [238.2, 0.51, 16.35],
+  }),
+  "d-caption": dHall(0, { full: true, mobile: true, details: true }),
   "locker-list": {
     campus: "v-78",
     floor: 0,

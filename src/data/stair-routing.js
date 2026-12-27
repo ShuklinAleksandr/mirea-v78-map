@@ -1,3 +1,4 @@
+import { dFirstLink, dFirstNode, validDLobbyNode } from "./standard-stairs.js";
 import { buildingLabel } from "./wayfinding-labels.js";
 import scanBindings from "./stair-scan-bindings.json" with { type: "json" };
 import registry from "../../public/data/stair-layouts.json" with { type: "json" };
@@ -44,7 +45,12 @@ function scanStairLayouts(graph, nodes, stairs) {
       return (
         index >= 0 &&
         other?.floorId === portal.targetFloorId &&
-        close(other.position, portal.targetPosition)
+        close(
+          edge.id === dFirstLink && validDLobbyNode(other)
+            ? other.sourcePosition
+            : other.position,
+          portal.targetPosition,
+        )
       );
     });
     return valid
@@ -101,7 +107,10 @@ function prepare(graph) {
   // Bind the card to the archived portal. Its visible landing can have
   // moved within its cell to clear a tread, rail or doorway.
   const sourcePoint = (n) =>
-    (n.walkingAdjustment && n.sourcePosition) || n.position;
+    (n.walkingAdjustment &&
+      (n.id !== dFirstNode || validDLobbyNode(n)) &&
+      n.sourcePosition) ||
+    n.position;
   const matchingNodes = (layout, edge) =>
     [nodes.get(edge.from), nodes.get(edge.to)].filter(
       (node) =>

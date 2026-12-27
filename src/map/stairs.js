@@ -748,14 +748,15 @@ export function getStairRoutePaths(
     const via =
       layout.branchLandings?.[transition.iBranch] || layout.routeLanding;
     for (const [index, flight] of flights.entries()) {
-      const a = world(flight.from, flight.baseFraction),
-        b = world(flight.to, flight.topFraction);
+      const a = world(flight.routeFrom || flight.from, flight.baseFraction),
+        b = world(flight.routeTo || flight.to, flight.topFraction);
       const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
       const n =
         flight.treadCount ??
         Math.max(4, Math.min(28, Math.round(run / defaults.visualTreadLength)));
-      if (index > 0 && via)
-        for (const p of via) points.push(world(p, flight.baseFraction));
+      const landing = layout.routeJunctions?.[index - 1] || via;
+      if (index > 0 && landing)
+        for (const p of landing) points.push(world(p, flight.baseFraction));
       points.push(a);
       for (let i = 0; i < n; i++) {
         const last = i + 1 === n;
@@ -796,19 +797,22 @@ export function getStairRoutePaths(
       layoutId: layout.id,
       partialArrival: layout.partialArrival,
       sectionAtLanding: layout.sectionAtLanding,
-      status: layout.iMainProfile
-        ? "schematic-i-main"
-        : layout.entranceReturn
-          ? "schematic-entrance-return"
-          : layout.partialDeparture || layout.partialArrival
-            ? "conditional-partial-flight"
-            : layout.shapeReviewStatus === "vr-plan-observed"
-              ? layout.geometryStatus
-              : layout.geometrySource === "sports-gallery"
-                ? "schematic-gallery"
-                : layout.geometrySource === "sports-hall-flight"
-                  ? "sports-hall-flight"
-                  : "photo-shape-approximate-height",
+      behindCore: !!layout.dCore,
+      status: layout.dEntry
+        ? "bti-plan-approximate-height"
+        : layout.iMainProfile
+          ? "schematic-i-main"
+          : layout.entranceReturn
+            ? "schematic-entrance-return"
+            : layout.partialDeparture || layout.partialArrival
+              ? "conditional-partial-flight"
+              : layout.shapeReviewStatus === "vr-plan-observed"
+                ? layout.geometryStatus
+                : layout.geometrySource === "sports-gallery"
+                  ? "schematic-gallery"
+                  : layout.geometrySource === "sports-hall-flight"
+                    ? "sports-hall-flight"
+                    : "photo-shape-approximate-height",
       sourcePoint: departing ? transition.point : transition.targetPoint,
       anchorAtEnd: !departing,
       descending: layout.levelRole === "upper-arrival" && departing,
@@ -837,7 +841,7 @@ export function getPhotoStairMarkers(
     hasPolygon: false,
     source:
       layout.shapeReviewStatus === "bti-plan"
-        ? "building-5-pm-7"
+        ? layout.geometryEvidence || "building-5-pm-7"
         : layout.shapeReviewStatus === "vr-plan-observed"
           ? "official-vr-and-plan"
           : layout.existenceStatus === "source-graph-existence"
@@ -865,6 +869,7 @@ export function getPhotoStairMarkers(
     note:
       ["bti-plan", "vr-plan-observed"].includes(layout.shapeReviewStatus) ||
       layout.geometrySource === "grand-upper-profile" ||
+      layout.dCore ||
       layout.aProfile ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
@@ -883,6 +888,7 @@ export function getPhotoStairMarkers(
     geometryStatus: layout.geometryStatus,
     geometrySource: layout.geometrySource,
     geometryEvidence: layout.geometryEvidence,
+    ...(layout.planEvidence ? { planEvidence: layout.planEvidence } : {}),
     dimensionsStatus: layout.dimensionsStatus,
     enclosureStatus: layout.enclosureStatus,
     anchorLayoutId: layout.anchorLayoutId,
@@ -1067,7 +1073,10 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       // is a different endpoint even though both share one floor polygon.
       const hallStair = marker.geometrySource === "sports-hall-flight";
       const iit = marker.geometrySource === "iit-glass-stair";
+      const centralD =
+        marker.planEvidence === "building-6-pm-8" && marker.sourceIds?.length;
       if (
+        centralD ||
         mainStair ||
         hallStair ||
         iit ||
@@ -1076,6 +1085,17 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       )
         entries.push({
           ...marker,
+          ...(centralD
+            ? {
+                searchAliases: [
+                  "лестница Д",
+                  "центральная лестница корпуса Д",
+                  ...(marker.floorId === "v-78-floor0"
+                    ? ["широкие ступени корпуса Д"]
+                    : []),
+                ],
+              }
+            : {}),
           ...(iit
             ? {
                 searchAliases: [
@@ -1359,6 +1379,7 @@ export function createStaircase(
     shapeReviewStatus: layout.shapeReviewStatus,
     geometrySource: layout.geometrySource,
     geometryEvidence: layout.geometryEvidence,
+    ...(layout.planEvidence ? { planEvidence: layout.planEvidence } : {}),
     dimensionsStatus: layout.dimensionsStatus,
     sourceGraphAnchors: marker.graphAnchors,
     middleFloorCutaway: Boolean(incoming),
@@ -1386,6 +1407,7 @@ export function createStaircase(
     note:
       ["bti-plan", "vr-plan-observed"].includes(layout.shapeReviewStatus) ||
       layout.geometrySource === "grand-upper-profile" ||
+      layout.dCore ||
       layout.aProfile ||
       (layout.sideProfile && !layout.sourceMarkerIds.length)
         ? layout.note
@@ -1829,8 +1851,18 @@ export function createStaircase(
   for (const wall of layout.enclosureWalls || []) {
     const a = world(wall.from),
       b = world(wall.to);
-    const low = base + rise * wall.bottomFraction;
-    const high = base + rise * wall.topFraction;
+    const low =
+      base +
+      rise *
+        (renderOptions.stack
+          ? (wall.stackBottomFraction ?? wall.bottomFraction)
+          : wall.bottomFraction);
+    const high =
+      base +
+      rise *
+        (renderOptions.stack
+          ? (wall.stackTopFraction ?? wall.topFraction)
+          : wall.topFraction);
     box(
       Math.hypot(b[0] - a[0], b[1] - a[1]),
       high - low,
@@ -1838,7 +1870,7 @@ export function createStaircase(
       [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
       (low + high) / 2,
       Math.atan2(b[1] - a[1], b[0] - a[0]),
-      "enclosure",
+      wall.finish || "enclosure",
     );
   }
   for (const [key, geometries] of batches) {

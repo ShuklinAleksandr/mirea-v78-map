@@ -1,3 +1,4 @@
+import { dCentral } from "./d-central.js";
 import {
   cellMatches,
   cellBarriers,
@@ -7,14 +8,14 @@ import {
   toPlan,
 } from "../data/standard-stairs.js";
 
-// Б1 and Д1 have a source threshold but no measured shaft boundary. A
+// Б1 has a source threshold but no measured shaft boundary. A
 // bounded section here and the opposite section on the floor above avoid
 // inventing a return through the first-floor wall or the underpass.
 function partialDeparture(layout, shaft, cell) {
   const { frame } = shaft;
   const { lower, inner } = flightBounds(shaft, cell.up);
-  const back = shaft.building === "Б" ? 0.23 : 0.045;
-  const runEnd = shaft.building === "Б" ? 0.324 : 0.22;
+  const back = 0.23,
+    runEnd = 0.324;
   const origin = toPlan(frame, [0.02, back]);
   const size = [(inner - 0.02) * frame.size[0], (lower - back) * frame.size[1]];
   const end = (runEnd - back) / (lower - back);
@@ -129,7 +130,7 @@ function profile(layout, shaft, link, base) {
       elevationFraction: 0,
     });
   }
-  return {
+  const result = {
     ...layout,
     sourceFrame: layout.frame,
     frame,
@@ -154,6 +155,7 @@ function profile(layout, shaft, link, base) {
     ],
     note: "Общий профиль по планам и существующим переходам. Два боковых марша, разворот на промежуточной площадке. Размеры и число ступеней приблизительные.",
   };
+  return shaft.building === "Д" ? dCentral(result, shaft, link, base) : result;
 }
 
 export function standardStair(layout, floor) {
@@ -161,7 +163,7 @@ export function standardStair(layout, floor) {
   if (!checked) return layout;
   const { shaft, cell } = checked;
   if (!cell.up && layout.levelRole !== "upper-arrival") return layout;
-  if (cell.level === 0 && ["Д", "Б"].includes(shaft.building))
+  if (cell.level === 0 && shaft.building === "Б")
     return partialDeparture(layout, shaft, cell);
   const result = profile(layout, shaft, cell.up || cell.down, cell.up ? 0 : -1);
   result.walkingBarriers = cellBarriers(shaft, cell);
@@ -208,7 +210,7 @@ export function standardStair(layout, floor) {
         : null);
     if (!source) return layout;
     result.incomingDisplay = profile(source, shaft, cell.down, -1);
-    if (cell.level === 1 && ["Б", "Д"].includes(shaft.building)) {
+    if (cell.level === 1 && shaft.building === "Б") {
       // Only the upper half has a registered frame here. Leave the gap
       // between halves as a schematic connection in the multi-storey view.
       const arrival = result.incomingDisplay;
@@ -221,10 +223,7 @@ export function standardStair(layout, floor) {
         railEdges: [0],
       };
       arrival.sourceLowerLayoutId = shaft.cells[0].id;
-      arrival.evidence =
-        shaft.building === "Б"
-          ? "photo-3218-and-native-20716"
-          : "user-standard-profile-and-native-20717";
+      arrival.evidence = "photo-3218-and-native-20716";
       result.note =
         "Вид со второго этажа. Нижняя часть лестницы на первом этаже показана условно.";
     }

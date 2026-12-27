@@ -10,6 +10,7 @@ import {
 } from "../src/data/survey-routing.js";
 import {
   standardShafts,
+  walkStart,
   nearPortal,
   cellMatches,
   withStandardAccess,
@@ -79,7 +80,7 @@ for (const s of standardShafts) {
           v = native(i + 1, l.id),
           forward = walk(u, v),
           back = walk(v, u);
-        const partial = ["Б", "Д"].includes(s.building) && i === 0;
+        const partial = s.building === "Б" && i === 0;
         for (const r of [forward, back]) {
           assert.deepEqual(
             r.transitions.map((t) => t.sourceEdgeId),
@@ -125,7 +126,7 @@ for (const s of standardShafts) {
             );
             return rise;
           });
-          assert.ok(nearPortal(projection(lo.points[0]), l.bottom));
+          assert.ok(nearPortal(projection(lo.points[0]), walkStart(s, l)));
           assert.ok(nearPortal(projection(hi.points.at(-1)), l.top));
           if (!stack) continue;
           if (partial) {
@@ -146,7 +147,12 @@ for (const s of standardShafts) {
             }
             // A horizontal turn lies well back from the two sloping runs.
             const turn = lo.points
-              .filter((p) => same(p[1], 2.01))
+              .filter((p) =>
+                same(
+                  p[1],
+                  s.building === "Д" && i === 0 ? 0.21 + 3.6 * 0.58 : 2.01,
+                ),
+              )
               .map((p) => toLocal(s.frame, projection(p)));
             assert.ok(turn.some(([u, v]) => v < 0.18 && u < 0.2));
             assert.ok(turn.some(([u, v]) => v < 0.18 && u > 0.8));
@@ -157,12 +163,10 @@ for (const s of standardShafts) {
   );
 }
 test("No walk, usable door or manual pin crosses a broad cell opening. The front landing and all 24 portals remain on solid floor", () => {
-  const byFloor = floors
-    .slice(0, 4)
-    .map((f) => ({
-      cuts: getStairDisplayCutouts(f),
-      walls: getStairWalkingBarriers(f),
-    }));
+  const byFloor = floors.slice(0, 4).map((f) => ({
+    cuts: getStairDisplayCutouts(f),
+    walls: getStairWalkingBarriers(f),
+  }));
   for (const shaft of standardShafts)
     for (const c of shaft.cells) {
       const { cuts, walls } = byFloor[c.level],
@@ -172,7 +176,7 @@ test("No walk, usable door or manual pin crosses a broad cell opening. The front
       );
       assert.ok(regions.length >= 1, c.id);
       for (const l of [c.up, c.down].filter(Boolean)) {
-        const pos = l === c.up ? l.bottom : l.top;
+        const pos = l === c.up ? walkStart(shaft, l) : l.top;
         assert.ok(!regions.some((r) => pointInLocationPolygon(pos, r)), l.id);
         assert.ok(pickLocationSurface(floor, pos, { cutouts: walls }), l.id);
       }

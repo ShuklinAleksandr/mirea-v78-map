@@ -29,7 +29,7 @@ const dispose = (g) =>
     for (const m of [].concat(o.material || [])) m.dispose();
   });
 
-test("eleven explicitly authorized first-floor depictions retain source cells and honest unverified shape status", () => {
+test("eleven first-floor depictions retain their cells and only Д1 has an external plan registration", () => {
   assert.equal(refs.length, 11);
   for (const ref of refs) {
     const f = floorOf(ref),
@@ -37,10 +37,17 @@ test("eleven explicitly authorized first-floor depictions retain source cells an
       marker = markerOf(ref),
       l = stairLayoutFor(marker, f);
     assert.ok(l, ref.layoutId);
-    assert.equal(l.shapeReviewStatus, "user-authorized-schematic");
-    assert.equal(l.geometryStatus, "user-authorized-schematic");
+    if (ref.building === "Д") {
+      assert.equal(l.shapeReviewStatus, "bti-plan");
+      assert.equal(l.geometryStatus, "bti-plan-approximate-height");
+      assert.match(l.note, /число ступеней приблизительные/);
+      assert.equal(l.dEntry, true);
+    } else {
+      assert.equal(l.shapeReviewStatus, "user-authorized-schematic");
+      assert.equal(l.geometryStatus, "user-authorized-schematic");
+      assert.match(l.note, /форма.*не проверена|форма показана условно/);
+    }
     assert.deepEqual(l.shapeSourcePhotoIds, []);
-    assert.match(l.note, /форма.*не проверена|форма показана условно/);
     assert.equal(
       l.displayCutout,
       undefined,
@@ -69,8 +76,13 @@ test("all real mesh vertices stay in their own cells and local frames; large hal
       g = createStaircase(m, f);
     g.updateMatrixWorld(true);
     try {
-      assert.equal(g.userData.geometryStatus, "user-authorized-schematic");
-      assert.match(g.name, /условная модель/);
+      if (ref.building === "Д") {
+        assert.equal(g.userData.geometryStatus, "bti-plan-approximate-height");
+        assert.match(g.name, /по поэтажному плану/);
+      } else {
+        assert.equal(g.userData.geometryStatus, "user-authorized-schematic");
+        assert.match(g.name, /условная модель/);
+      }
       assert.ok(
         new THREE.Box3().setFromObject(g).max.y > 1,
         "a real volumetric flight, not only a marker",
@@ -81,10 +93,19 @@ test("all real mesh vertices stay in their own cells and local frames; large hal
         assert.equal(l.levelRole, "lower-departure");
         assert.ok(l.flights[0].approach);
         assert.ok(l.flights[1].exit);
+      } else if (ref.building === "Д") {
+        assert.ok(
+          l.registrationFrame.size[0] <= 8.12 &&
+            l.registrationFrame.size[1] <= 7.42,
+        );
+        assert.ok(l.frame.size[0] <= 9.02 && l.frame.size[1] <= 12.36);
+        assert.ok(
+          Math.max(...l.footprint.map((p) => p[1])) * l.frame.size[1] < 11.3,
+        );
       } else
         assert.ok(
           l.frame.size[0] <= 4.51 && l.frame.size[1] <= 6.51,
-          "never stretch across the whole D/E hall",
+          "never stretch across the whole hall",
         );
       const v = new THREE.Vector3();
       g.traverse((o) => {

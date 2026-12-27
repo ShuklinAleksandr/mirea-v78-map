@@ -199,6 +199,36 @@ export const rect = (a, b, c, d) => [
   [c, d],
   [a, d],
 ];
+// Д1 · ПМ 8.1. The source anchor is above the short, full-width steps.
+// Route to their foot on the left of the central pier. The two door nodes,
+// level and source stair ID stay fixed. All proportions are in the common
+// frame for Д1–Д4. The lobby extends well beyond the upper cells.
+export const dLobby = {
+  foot: [0.186, 1.657],
+  step: [0.036, 1.303, 1.101, 1.515],
+  pier: [0.522, 1.515, 0.615, 1.618],
+  rise: 0.16,
+  turnHeight: 0.58,
+};
+export const dFirstLink = "v-78:edge:20717";
+export const dFirstNode = "v-78:floor-0:21d:portal:25f";
+export const walkStart = (shaft, link) =>
+  link.id === dFirstLink ? toPlan(shaft.frame, dLobby.foot) : link.bottom;
+
+// A shifted node may still match the old card, but only if both its
+// registered walk position and its source point belong to the same entry.
+export function validDLobbyNode(n) {
+  const shaft = standardShafts.find((s) => s.building === "Д");
+  return (
+    n?.id === dFirstNode &&
+    n.areaId === shaft.cells[0].area &&
+    n.floorId === floorKey(0) &&
+    n.kind === "stairs" &&
+    n.walkingAdjustment === "wide-stair-runs" &&
+    nearPortal(n.position, walkStart(shaft, shaft.links[0])) &&
+    nearPortal(n.sourcePosition, shaft.links[0].bottom)
+  );
+}
 export function flightBounds(shaft, link) {
   const { frame, width } = shaft;
   const side = 0.02 + width / 2;
@@ -206,10 +236,29 @@ export function flightBounds(shaft, link) {
   // Leave a deck at the actual top portal, including the offset on Б2.
   const lower = Math.min(0.7, toLocal(frame, link.bottom)[1] - 0.055);
   const upper = Math.min(0.7, toLocal(frame, link.top)[1] - 0.055);
-  return { side, lower, upper, turn: 0.22, inner: 0.02 + width };
+  return {
+    side,
+    lower,
+    upper,
+    turn: shaft.building === "Д" ? 0.231 : 0.22,
+    inner: 0.02 + width,
+  };
 }
 export function cellBarriers(shaft, cell) {
   const { frame } = shaft;
+  if (cell.up?.id === dFirstLink) {
+    // All four sides of the raised deck are against the hall walls.
+    // The usual horizontal walk between the two side doors is retained.
+    return [
+      rect(-0.15, -0.25, 1.28, dLobby.step[3] + 0.025),
+      rect(
+        dLobby.pier[0] - 0.041,
+        dLobby.pier[1],
+        dLobby.pier[2] + 0.041,
+        dLobby.pier[3] + 0.043,
+      ),
+    ].map((r) => r.map((p) => toPlan(frame, p)));
+  }
   const { lower, inner } = flightBounds(shaft, cell.up || cell.down);
   const { upper } = flightBounds(shaft, cell.down || cell.up);
   const rings =
@@ -249,6 +298,7 @@ export function withStandardAccess(graph) {
     graph.nodes.filter((n) => n.kind === "stairs").map((n) => [n.id, n]),
   );
   const barriers = new Map(),
+    positions = new Map(),
     assign = new Map(),
     guidance = {};
   const current = (i) => knownWingGeometry(graph, i);
@@ -259,7 +309,9 @@ export function withStandardAccess(graph) {
         !current(l.level) ||
         !current(l.level + 1) ||
         e?.kind !== "stairs" ||
-        !e.eligible ||
+        // Temporarily closing a connection does not remove its physical
+        // obstacle. Keep Д's raised lobby protected on the very same plans.
+        (!e.eligible && shaft.building !== "Д") ||
         !e.bidirectional ||
         e.sourceId !== l.key
       )
@@ -278,6 +330,19 @@ export function withStandardAccess(graph) {
       });
     });
     if (!valid) continue;
+    if (shaft.building === "Д") {
+      const bottom = nodes.get(dFirstNode);
+      if (
+        !bottom ||
+        ![links.get(dFirstLink).from, links.get(dFirstLink).to].includes(
+          bottom.id,
+        ) ||
+        !nearPortal(bottom.position, shaft.links[0].bottom) ||
+        bottom.areaId !== shaft.cells[0].area
+      )
+        continue;
+      positions.set(dFirstNode, walkStart(shaft, shaft.links[0]));
+    }
     for (const cell of shaft.cells) {
       barriers.set(cell.area, cellBarriers(shaft, cell));
       assign.set(cell.area, {
@@ -290,6 +355,7 @@ export function withStandardAccess(graph) {
   }
   if (!barriers.size) return graph;
   const view = fitWalkingSurface(graph, {
+    positions,
     barriers,
     reason: "wide-stair-runs",
   });
@@ -336,7 +402,8 @@ export function standardTransition(graph, edge, before, approach) {
   const up = before.floorId === floorKey(info.level),
     level = info.level + (up ? 2 : 1);
   const name = info.building === "Д" ? "лестнице" : "ЛК2";
-  const uncertain = info.level === 0 && ["Д", "Б"].includes(info.building);
+  const uncertain = info.level === 0 && info.building === "Б";
+  const firstD = edge.id === dFirstLink;
   const door =
     before.floorId === floorKey(2) &&
     approach?.kind === "door" &&
@@ -353,6 +420,7 @@ export function standardTransition(graph, edge, before, approach) {
     }[info.building]?.[approach.id.split(":").at(-1)];
   return {
     label:
+      (firstD && up ? "Пройдите по широким ступеням к левому маршу. " : "") +
       (door ? "Пройдите " + door + ". " : "") +
       (up ? "Поднимитесь" : "Спуститесь") +
       " по " +
@@ -363,7 +431,8 @@ export function standardTransition(graph, edge, before, approach) {
       info.building +
       (uncertain
         ? ". Сверьтесь с указателями на площадке"
-        : ". На площадке развернитесь " + (up ? "направо" : "налево")),
+        : ". На площадке развернитесь " + (up ? "направо" : "налево")) +
+      (firstD && !up ? ". Затем спуститесь по широким ступеням в холл" : ""),
     mapLabel:
       (up ? "↑ " : "↓ ") +
       level +
