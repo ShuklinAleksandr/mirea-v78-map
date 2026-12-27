@@ -13,6 +13,9 @@ def main():
     parser.add_argument('--archives-dir',type=Path,help='Directory of the original files, passed to build-data.py only with --from-archives.')
     args=parser.parse_args()
     if args.archives_dir and not args.from_archives:parser.error('--archives-dir is meaningful only with --from-archives')
+    prettier = ROOT / 'node_modules/prettier/bin/prettier.cjs'
+    if not prettier.is_file():
+        parser.error('Run npm ci to install the project formatter before rebuilding map data.')
     # The hall's visible mosaic facade is derived from the final display facade bands.
     scripts=['build-data.py','build-pirogovskaya-symbols.py','build-stair-layouts.py','build-exterior-special.py','build-exterior-shells.py',
         'build-exterior-hall.py','build-exterior-context.py','build-campus-sites.py','build-campus-massing.py','build-photo-details.py','check-data.py',
@@ -26,11 +29,20 @@ def main():
         print('\nRunning '+name+' with '+sys.executable,flush=True)
         subprocess.run(command,cwd=ROOT,check=True)
     subprocess.run(['node', str(ROOT/'scripts/build-numbered-room-parts.mjs')], cwd=ROOT, check=True)
+    # Match the committed JSON layout with the pinned formatter. Running the
+    # JS entry point directly also works on Windows without a shell or npx.
+    subprocess.run([
+        'node', str(prettier), '--write',
+        'src/data/numbered-room-hints.json',
+        'src/data/numbered-room-parts.json',
+        'src/data/pirogovskaya-symbols.json',
+        'src/data/route-landmarks.json',
+    ], cwd=ROOT, check=True)
     print('\nData pipeline complete. Run npm test for application/data integration checks.',flush=True)
 
 if __name__=='__main__':
     try:main()
     except subprocess.CalledProcessError as exc:
-        name=next((Path(arg).name for arg in exc.cmd if arg.endswith(('.py', '.mjs'))), exc.cmd[0])
+        name=next((Path(arg).name for arg in exc.cmd if arg.endswith(('.py', '.mjs', '.cjs'))), exc.cmd[0])
         print(f'Data pipeline stopped: {name} exited with code {exc.returncode}.',file=sys.stderr)
         raise SystemExit(exc.returncode)

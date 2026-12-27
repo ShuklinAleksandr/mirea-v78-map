@@ -15,7 +15,7 @@
     "format": "prettier --write src tests docs README.md package.json vite.config.js index.html scripts/serve.mjs",
     "format:check": "prettier --check src tests package.json vite.config.js index.html scripts/serve.mjs",
     "check": "npm run format:check && npm test && npm run build",
-    "check:maps": "npm run data:check && node scripts/check-routing.mjs && node scripts/audit-floor-display.mjs",
+    "check:maps": "npm run data:check && python3 -X utf8 scripts/build-route-landmarks.py --check && node scripts/build-numbered-room-parts.mjs --check && node scripts/check-routing.mjs && node scripts/audit-floor-display.mjs",
     "mobile:sync": "npm run build -- --mode mobile --base / && node scripts/mobile-package.mjs && cap sync android",
     "mobile:android": "npm run mobile:sync && cap open android",
     "mobile:doctor": "node scripts/mobile-doctor.mjs",
