@@ -5,6 +5,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createRouteGuidance } from "./route-guidance.js";
 import { roundWalkingRoute } from "./route-rounding.js";
+import { lowerHallUnderpass } from "../data/grand-stair.js";
 import { iStairUnderpass } from "../data/i-main-stair.js";
 
 const isPoint = (p) =>
@@ -339,7 +340,10 @@ export function createRouteLayer(
     };
     // Only the pixels hidden by the landing need a dotted continuation.
     // The usual depth test still hides routes behind all other walls.
-    const i = showUnderpass && !overlay ? iStairUnderpass(segment) : -1;
+    const i =
+      showUnderpass && !overlay
+        ? Math.max(iStairUnderpass(segment), lowerHallUnderpass(segment))
+        : -1;
     if (i >= 0) {
       const points = segment.points.slice(i, i + 2);
       line(points, dark ? 0x182a49 : 0xffffff, 8, 0.31, 8, true);

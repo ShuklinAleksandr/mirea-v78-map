@@ -178,11 +178,20 @@ test("the route worker checks the endpoint and the whole connector against Unifo
   }
 });
 
-test("Д-203 → Г-213 groups the three straight cues to А-210, preserving both stair confirmations, doors, turns and all progress anchors", () => {
+test("Д-203 → Г-213 uses the open hall aisle and groups straight cues up to А-209, preserving both stair confirmations, doors, turns and all progress anchors", () => {
   const base = route("v-78--floor-1--6fo", "v-78--floor-1--6ds");
   const steps = withRouteCheckpoints(base).steps;
   const result = withCheckpointCues(base, graph, floors);
-  assert.equal(steps.length, 21);
+  assert.equal(steps.length, 19);
+  assert.ok(
+    base.horizontalDistanceMeters < 380,
+    "no detour to the side of the main stair",
+  );
+  assert.ok(
+    !base.segments[1].nodes.some(
+      (n) => n.areaId === "v-78-floor2-area-24" && n.kind === "stairs",
+    ),
+  );
   assert.equal(result.segments, base.segments);
   assert.deepEqual(
     result.steps.map((s) => s.checkpoint),
@@ -194,16 +203,16 @@ test("Д-203 → Г-213 groups the three straight cues to А-210, preserving bot
   );
   assert.deepEqual(
     result.steps.filter((s) => s.walkGroup).map((s) => s.kind),
-    Array(3).fill("checkpoint"),
+    Array(2).fill("checkpoint"),
   );
   for (const [i, s] of result.steps.entries()) {
-    if (i < 6 || i > 8) {
+    if (i < 6 || i > 7) {
       assert.equal(s.walkGroup, undefined);
       continue;
     }
     assert.equal(s.walkGroup.first, 6);
-    assert.equal(s.walkGroup.last, 8);
-    assert.match(s.text, /около 29 м/);
+    assert.equal(s.walkGroup.last, 7);
+    assert.match(s.text, /около 31 м/);
     const opts = {
       route: result,
       to: result.end,
@@ -212,14 +221,14 @@ test("Д-203 → Г-213 groups the three straight cues to А-210, preserving bot
       stepIndex: i,
     };
     const manual = nextRouteReadout(opts);
-    assert.equal(manual.walk, "По коридору около 90 м");
-    assert.equal(manual.distance, "До А-210, мимо лектория А-1");
+    assert.equal(manual.walk, "По коридору около 60 м");
+    assert.equal(manual.distance, "До А-209");
     assert.equal(
       nextRouteReadout({
         ...opts,
-        liveProgress: { status: "tracking", distance: 89 },
+        liveProgress: { status: "tracking", distance: 59 },
       }).walk,
-      "По коридору ещё 28 м",
+      "По коридору ещё 32 м",
     );
     assert.equal(nextRouteReadout({ ...opts, previewing: true }).walk, null);
   }
@@ -338,4 +347,21 @@ test("the corridor tint comes from reproducible through passages, and excludes r
   for (const floor of floors)
     for (const room of floor.polygons.filter((p) => p.roomId))
       assert.ok(!isDisplayPassage(room));
+});
+
+test("The long А gallery still groups three cues with a lecture hall on the way to А-228", () => {
+  const result = withCheckpointCues(
+    route("v-78--floor-1--6fo", "v-78--floor-2--9yk"),
+    graph,
+    floors,
+  );
+  const cues = result.steps.filter((s) =>
+    s.walkGroup?.detail?.includes("лектория А-6"),
+  );
+  assert.equal(cues.length, 3);
+  for (const s of cues) {
+    assert.equal(s.walkGroup.meters, 90);
+    assert.equal(s.walkGroup.detail, "До А-235, мимо лектория А-6");
+    assert.equal(s.kind, "checkpoint");
+  }
 });

@@ -147,7 +147,7 @@ test("A-209 to Г-213 follows the hall floor around the A-154 stair opening in b
   assert.equal(region.sourceSha256, opening.sourceSha256);
   assert.deepEqual(opening.sourcePolygonIds, [region.areaId]);
   const blocked = getStairOpeningBlockedEdges(graph);
-  assert.equal(blocked.size, 46);
+  assert.equal(blocked.size, 28);
   for (const edge of ["v-78:edge:29560", "v-78:edge:29589"])
     assert.ok(
       blocked.has(edge),

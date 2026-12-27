@@ -11,7 +11,50 @@ const iit = {
   center: [48.69, 1.9, -8.7],
   eye: [-3.9, 12.4, -10.9],
 };
+const grand = {
+  campus: "v-78",
+  floor: 2,
+  center: [49.5, 1.35, -18],
+  eye: [-1.6, 19.5, 29.3],
+};
 const cases = {
+  "grand-lower": grand,
+  "grand-a1": {
+    ...grand,
+    floor: 1,
+    center: [49.5, 0.25, -17],
+    eye: [-2, 20, 19],
+  },
+  "grand-ivc": {
+    ...grand,
+    floor: 1,
+    center: [48.5, 0.25, -18],
+    eye: [-3, 23, 11],
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-1--6az",
+  },
+  "grand-deck": {
+    ...grand,
+    center: [49.5, 0.25, -17.5],
+    eye: [-3, 18, 14],
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-4--dfg",
+  },
+  "grand-upper": {
+    ...grand,
+    floor: 3,
+    center: [49.5, -1.1, -17.5],
+    eye: [0.6, 33, 12],
+  },
+  "grand-plan": { ...grand, plan: 30 },
+  "grand-route": {
+    ...grand,
+    floor: 3,
+    center: [49.5, 0.9, -14],
+    eye: [-1.7, 30, 9],
+    from: "v-78--floor-2--9yb",
+    to: "v-78--floor-4--dfg",
+  },
   "iit-3d": iit,
   "iit-rooms": {
     ...iit,

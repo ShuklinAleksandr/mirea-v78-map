@@ -155,7 +155,7 @@ test("the displayed scan repairs leave the observed central stairwell open", () 
   }
 });
 
-test("accepted main upper uses the actual scan once and preserves its original frame, flights, markers and source bytes", () => {
+test("accepted main upper uses the actual scan once and preserves its original frame, flight bindings, markers and source bytes", () => {
   const item = resolve(2, "v-78-floor2-photo-stair-wide-hall");
   const original = registry.layouts.find((l) => l.id === item.layout.id);
   const before = JSON.stringify([item.floor, original, upper]);
@@ -178,7 +178,17 @@ test("accepted main upper uses the actual scan once and preserves its original f
       "scan geometry is not assigned invented tread counts",
     );
     assert.deepEqual(item.layout.frame, original.frame);
-    assert.deepEqual(item.layout.flights, original.flights);
+    const bindings = (f) => [
+      f.branch,
+      f.sourceTransitionId,
+      f.baseFraction,
+      f.topFraction,
+    ];
+    assert.deepEqual(
+      item.layout.flights.map(bindings).sort(),
+      original.flights.map(bindings).sort(),
+    );
+    assert.equal(item.layout.geometrySource, "grand-upper-profile");
     assert.deepEqual(item.marker.sourceIds, [
       "v-78:edge:20744",
       "v-78:edge:20745",

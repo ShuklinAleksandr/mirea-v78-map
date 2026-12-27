@@ -5,7 +5,7 @@ import {
   isConfirmedLibraryPassageConnector,
 } from "./library-passage.js";
 import { pickLocationSurface } from "../map/location-view.js";
-import { getStairDisplayCutouts } from "../map/stairs.js";
+import { getStairWalkingBarriers } from "../map/stairs.js";
 import { sportsTrackingAreas } from "./sports-passage.js";
 
 const EPSILON = 1e-7;
@@ -175,7 +175,7 @@ export function createRouteTrackingSurfaceGuard(sourceFloor, options = {}) {
     floor = withLibraryPassageFloor(
       getObservedFloorView(withSportsJunction(sourceFloor)),
     );
-    cutouts = options.cutouts ?? getStairDisplayCutouts(floor);
+    cutouts = options.cutouts ?? getStairWalkingBarriers(floor);
   } catch {
     return () => false;
   }

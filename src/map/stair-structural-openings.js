@@ -42,6 +42,10 @@ export function structuralStairOpenings(layout, floor, reference) {
   });
   for (const landing of layout.landings || [])
     if (
+      // In the stacked mirrored hall the *next* storey's arrival
+      // lies directly below the present storey's landing. Cutting it out
+      // would delete the floor between the two branches on A1.
+      !(layout.solidArrivalAbove && landing.role === "central-arrival") &&
       landing.elevationFraction < -1e-6 &&
       landing.elevationFraction >= lowest - 1e-6
     )

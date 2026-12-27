@@ -439,12 +439,12 @@ test("confirmed lower hall scheme has two separate mirrored half-level returns w
     assert.ok(
       intermediate
         .find((landing) => landing.branch === "left")
-        .points.every(([u]) => u <= 0.12),
+        .points.every(([u]) => u <= 0.225),
     );
     assert.ok(
       intermediate
         .find((landing) => landing.branch === "right")
-        .points.every(([u]) => u >= 0.88),
+        .points.every(([u]) => u >= 0.775),
     );
     for (const branch of ["left", "right"]) {
       const [outward, inward] = layout.flights.filter(
@@ -596,8 +596,10 @@ test("lower hall descents start on the corridor side while the paired arrival an
   const layout = stairLayoutFor(accepted, floor);
   const original = registry.layouts.find((item) => item.id === layout.id);
   assert.deepEqual(layout.frame, original.frame);
-  assert.deepEqual(layout.flights, original.flights);
-  assert.deepEqual(layout.landings, original.landings);
+  assert.deepEqual(layout.sourceMarkerIds, original.sourceMarkerIds);
+  assert.equal(layout.flights.length, original.flights.length);
+  assert.equal(layout.landings.length, 7);
+  assert.equal(layout.geometrySource, "grand-upper-profile");
 });
 
 test("last available A/B/V/G plans show incoming stairs below their floor instead of another ascent", () => {
@@ -722,7 +724,17 @@ test("the accepted A2 to A3 branches and the distinct A3 to A4 ascent retain the
       assert.deepEqual(displayed.sourceMarkerIds, native.sourceMarkerIds);
       assert.deepEqual(displayed.center, native.center);
       assert.equal(displayed.levelRole, "lower-departure");
-    } else assert.deepEqual(displayed, native, id);
+    } else {
+      assert.deepEqual(displayed.sourceMarkerIds, native.sourceMarkerIds);
+      assert.equal(displayed.levelRole, native.levelRole);
+      assert.equal(displayed.shape, native.shape);
+      assert.equal(displayed.geometrySource, "grand-upper-profile");
+      for (const branch of ["left", "right"])
+        assert.equal(
+          displayed.flights.filter((f) => f.branch === branch).length,
+          4,
+        );
+    }
   }
 });
 

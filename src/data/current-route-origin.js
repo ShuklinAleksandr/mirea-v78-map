@@ -9,6 +9,7 @@ import {
 } from "./sports-passage.js";
 import { withPirogovskayaPlan } from "./pirogovskaya-navigation.js";
 import { isCurrentUserLocation } from "./user-location.js";
+import { getStairWalkingBarriers } from "../map/stairs.js";
 import { getObservedFloorView } from "../map/hall-adjacency.js";
 import { getEntranceLayout } from "../map/entrance-layout.js";
 import { interiorClearances } from "./v78-hall-layout.js";
@@ -273,6 +274,7 @@ export function attachCurrentRouteEndpoint(
       "Выберите свободное место в проходе рядом с мебелью.",
     );
   protectedAreas.push(
+    ...getStairWalkingBarriers(floor),
     ...currentStairBarriers(graph).filter(
       (region) =>
         region.floorId === location.floorId && region.areaId === areaId,

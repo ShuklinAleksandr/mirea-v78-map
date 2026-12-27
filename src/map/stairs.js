@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  mainHallStair,
+  lowerHallFit,
+  lowerHallBarriers,
+} from "../data/grand-stair.js";
 import { iitStairLayout } from "./iit-stair.js";
 import { getFloorMarkers } from "../data/utils.js";
 import { libraryStairLayoutsForFloor } from "./library-stair.js";
@@ -110,8 +115,8 @@ function lowerStairSchematic(layout) {
     baseFraction,
     topFraction,
     widthFraction: 0.32,
-    treadCount: null,
-    treadCountStatus: "model-tessellation-not-measured",
+    treadCount: 14,
+    treadCountStatus: "scan-band-estimate-not-measured",
     // The source edge does not identify a particular physical side branch.
     sourceTransitionId: null,
   });
@@ -138,11 +143,36 @@ function lowerStairSchematic(layout) {
     containerSourcePhotoIds: layout.sourcePhotoIds,
     shapeSourcePhotoIds: [],
     shapeSourcePhotos: [],
+    // The lower scan spans about 24 units against 39 for the upper.
+    // Its outer half-landings start around |u| = 6.4 of 12. The previous
+    // 20-wide box had the first upper treads floating above both holes.
+    scanProportions: "grand-lower",
+    planAdjacentOnly: true,
+    planFootprints: [
+      arrivalOnFirst
+        ? rectangle(0.02, 0.09, 0.98, 0.41)
+        : rectangle(0.02, 0.59, 0.98, 0.91),
+    ],
+    rimGuards: [0.4, 0.6].map((u) => {
+      const outer = u < 0.5 ? 0.012 : 0.988;
+      return {
+        points: [
+          [u, 0.93],
+          [(u + outer) / 2, 0.93],
+          [outer, 0.93],
+          [outer, 0.5],
+          [outer, 0.07],
+        ],
+        elevationFraction: top,
+      };
+    }),
+    solidArrivalAbove: toIvc,
+    ...(toIvc ? { walkingBarriers: lowerHallBarriers() } : {}),
     frame: {
-      origin: [39.5, -20],
+      origin: [lowerHallFit.x, -20],
       axisU: [1, 0],
       axisV: [0, 1],
-      size: [20, 5],
+      size: [lowerHallFit.width, 5],
     },
     center: [49.5, arrivalOnFirst ? -18.75 : -16.25],
     geometryCenter: [49.5, -17.5],
@@ -177,16 +207,16 @@ function lowerStairSchematic(layout) {
       },
     ],
     flights: [
-      flight("left", [0.4, 0.75], [0.12, 0.75], top, top - 0.5),
-      flight("left", [0.12, 0.25], [0.4, 0.25], top - 0.5, top - 1),
-      flight("right", [0.6, 0.75], [0.88, 0.75], top, top - 0.5),
-      flight("right", [0.88, 0.25], [0.6, 0.25], top - 0.5, top - 1),
+      flight("left", [0.4, 0.75], [0.225, 0.75], top, top - 0.5),
+      flight("left", [0.225, 0.25], [0.4, 0.25], top - 0.5, top - 1),
+      flight("right", [0.6, 0.75], [0.775, 0.75], top, top - 0.5),
+      flight("right", [0.775, 0.25], [0.6, 0.25], top - 0.5, top - 1),
     ],
     landings: [
       {
         role: "intermediate",
         branch: "left",
-        points: rectangle(0.02, 0.09, 0.12, 0.91),
+        points: rectangle(0.02, 0.09, 0.225, 0.91),
         elevationFraction: top - 0.5,
         // Depth reflection swaps edges 0/2; both are railed. The outer
         // side edge stays closed and the inner side stays open to flights.
@@ -195,7 +225,7 @@ function lowerStairSchematic(layout) {
       {
         role: "intermediate",
         branch: "right",
-        points: rectangle(0.88, 0.09, 0.98, 0.91),
+        points: rectangle(0.775, 0.09, 0.98, 0.91),
         elevationFraction: top - 0.5,
         railEdges: [0, 1, 2],
       },
@@ -381,7 +411,7 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
       ...scanBackedStairLayoutsForFloor(floor),
-    ].map((layout) => iitStairLayout(layout, floor)),
+    ].map((layout) => mainHallStair(iitStairLayout(layout, floor), floor)),
   ));
 }
 
@@ -401,6 +431,19 @@ export function getStairFootprints(floor) {
       }),
     ),
   );
+}
+
+// A pin and the line from it to the corridor must clear the same
+// openings and low rails as a walk along the graph. The rest of a
+// footprint can include usable landings or a genuine underpass.
+export function getStairWalkingBarriers(floor) {
+  if (!floor?.polygons || !floor.markers) return [];
+  return [
+    ...getStairDisplayCutouts(floor),
+    ...displayLayoutsForFloor(floor).flatMap(({ walkingBarriers, id }) =>
+      (walkingBarriers || []).map((points) => ({ points, layoutId: id })),
+    ),
+  ];
 }
 
 /** Display-only openings for stairs descending from the selected level.
@@ -608,6 +651,9 @@ export function getStairRoutePaths(
         layout.frame.axisV[1] * v * layout.frame.size[1],
     ];
     const points = [];
+    const branchPath = layout.branchPaths?.[transition.sourceEdgeId];
+    if (branchPath)
+      points.push(world(branchPath.start, flights[0].baseFraction));
     if (layout.routeStart) {
       if (transition.iitPartial) {
         flights = flights.slice(1);
@@ -640,6 +686,8 @@ export function getStairRoutePaths(
         ]);
       }
     }
+    if (branchPath)
+      points.push(world(branchPath.end, flights.at(-1).topFraction));
     if (layout.routeEnd)
       points.push(world(layout.routeEnd, flights.at(-1).topFraction));
     if (
@@ -710,7 +758,8 @@ export function getPhotoStairMarkers(
     destinationStatus: layout.destinationStatus,
     routingStatus: layout.routingStatus,
     note:
-      layout.shapeReviewStatus === "vr-plan-observed"
+      layout.shapeReviewStatus === "vr-plan-observed" ||
+      layout.geometrySource === "grand-upper-profile"
         ? layout.note
         : layout.incomingDisplay
           ? "На этом этаже показаны ближайшие марши вверх и вниз в разрезе. Высоты и размеры приблизительные."
@@ -1191,7 +1240,8 @@ export function createStaircase(
     assumptionsUrl: "/data/stair-assumptions.json",
     layoutsUrl: "/data/stair-layouts.json",
     note:
-      layout.shapeReviewStatus === "vr-plan-observed"
+      layout.shapeReviewStatus === "vr-plan-observed" ||
+      layout.geometrySource === "grand-upper-profile"
         ? layout.note
         : layout.displayOnlyArrival
           ? "Приходящий снизу марш на последнем доступном плане корпуса; выше переход не подтверждён. Форма по местному фотоплану, вертикальные размеры приблизительны."
@@ -1409,6 +1459,27 @@ export function createStaircase(
     }
     if (flight.rails === false) continue;
     for (const sign of [-1, 1]) {
+      if (layout.joinedRails) {
+        const d = (sign * width) / 2;
+        const at = (p, h) => [
+          p[0] + side[0] * d,
+          h + options.railingHeight,
+          p[1] + side[1] * d,
+        ];
+        const from = at(a, y0),
+          to = at(b, y1);
+        rod(from, to);
+        if (flight.baseFraction === layout.flights[0].baseFraction)
+          rod([from[0], y0, from[2]], from);
+        const mid = Math.floor(n / 2);
+        rod(
+          [from[0] + (dx * mid) / n, y0 + mid * dy, from[2] + (dz * mid) / n],
+          at([a[0] + (dx * mid) / n, a[1] + (dz * mid) / n], y0 + mid * dy),
+        );
+        if (flight.topFraction === layout.flights.at(-1).topFraction)
+          rod([to[0], y1, to[2]], to);
+        continue;
+      }
       const offset = sign * (width / 2 - options.railRadius * 2),
         postCount = Math.max(2, Math.ceil(run / 1.2) + 1);
       if (layout.glass)
@@ -1469,6 +1540,31 @@ export function createStaircase(
       const a = points[edge],
         b = points[(edge + 1) % points.length];
       guard(a, b, height);
+    }
+  }
+  // Guard only an existing slab rim. The isolated lower floor has
+  // no slab overhead to carry posts, while the stacked view does.
+  for (const guard of layout.rimGuards || []) {
+    if (guard.elevationFraction > 0 && !renderOptions.stack) continue;
+    const ring = guard.points.map(world),
+      y = base + rise * guard.elevationFraction,
+      h = options.railingHeight,
+      r = options.railRadius;
+    for (const [i, p] of ring.entries()) {
+      box(2 * r, h, 2 * r, p, y + h / 2, 0, "railing");
+      if (!i) continue;
+      const a = ring[i - 1],
+        dx = p[0] - a[0],
+        dz = p[1] - a[1];
+      box(
+        Math.hypot(dx, dz) + 2 * r,
+        2 * r,
+        2 * r,
+        [(a[0] + p[0]) / 2, (a[1] + p[1]) / 2],
+        y + h,
+        Math.atan2(dz, dx),
+        "railing",
+      );
     }
   }
   for (const segment of layout.railSegments || [])

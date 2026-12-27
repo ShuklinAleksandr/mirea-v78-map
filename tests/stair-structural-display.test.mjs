@@ -265,6 +265,19 @@ test("profile cutouts expose the actual descent but retain main landings and the
             !pointInLocationPolygon(xz, cell)
           )
             continue;
+          if (
+            layout.solidArrivalAbove &&
+            center.y < -3.4 &&
+            xz[0] > 48.2 &&
+            xz[0] < 50.8
+          ) {
+            assert.equal(
+              contains(xz),
+              false,
+              "the A1 arrival bridges the landing of the storey below",
+            );
+            continue;
+          }
           assert.ok(
             contains(xz),
             `${layout.id}: no floor covers descending tread/landing ${xz}`,

@@ -184,10 +184,14 @@ export function stairEndpointCandidates(graph, endpoint) {
               node?.floorId === endpoint?.floorId &&
               endpoint?.sourceIds?.includes(edge.id) &&
               finitePoint(position) &&
-              Math.hypot(
-                node.position[0] - position[0],
-                node.position[1] - position[1],
-              ) <= 0.001
+              [
+                node.position,
+                ...(node.walkingAdjustment ? [node.sourcePosition] : []),
+              ].some(
+                (p) =>
+                  finitePoint(p) &&
+                  Math.hypot(p[0] - position[0], p[1] - position[1]) <= 0.001,
+              )
             );
           });
       for (const node of matches) candidates.set(node.id, node);

@@ -1,3 +1,9 @@
+import {
+  withGrandAccess,
+  grandTransition,
+  withLowerHallAccess,
+  lowerHallTransition,
+} from "./grand-stair.js";
 import { withIitAccess, iitTransition, iitWalkingNodes } from "./iit-stair.js";
 import { hallStairTransition, inSportsWing } from "./sports-stair.js";
 import { sportsHallTitle, withSportsComplexGraph } from "./sports-complex.js";
@@ -46,9 +52,13 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  return withIitAccess(
-    withHallClearance(
-      withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+  return withLowerHallAccess(
+    withGrandAccess(
+      withIitAccess(
+        withHallClearance(
+          withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+        ),
+      ),
     ),
   );
 }
@@ -747,6 +757,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...(graph.lowerHallFit
+            ? lowerHallTransition(transitionEdge, previousNode)
+            : {}),
+          ...(graph.grandStair
+            ? grandTransition(transitionEdge, previousNode)
+            : {}),
           ...(graph.iitStair
             ? iitTransition(transitionEdge, previousNode, node)
             : {}),

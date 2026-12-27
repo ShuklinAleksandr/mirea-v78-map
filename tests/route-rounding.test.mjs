@@ -12,7 +12,12 @@ import {
   visibleRouteSegments,
 } from "../src/map/route.js";
 import { findRoute } from "../src/data/routing.js";
-import { getMapStairMarkers, stairLayoutFor } from "../src/map/stairs.js";
+import {
+  getMapStairMarkers,
+  getStairWalkingBarriers,
+  stairLayoutFor,
+} from "../src/map/stairs.js";
+import { segmentCrossesSurveyInterior } from "../src/data/survey-routing.js";
 
 function fixture(
   points = [
@@ -394,11 +399,39 @@ test("ordinary V78 destinations retain useful smoothing with actual stair footpr
       const rounded = roundWalkingRoute(segment, route, floor, [], exclusions);
       roundedCorners += rounded.roundedCorners;
       if (target === "Г-416") {
-        // The detour around the А-154 opening uses only doors and stair landings.
-        assert.ok(
-          segment.nodes.every((node) => ["door", "stairs"].includes(node.kind)),
-        );
-        assert.deepEqual(rounded.points, segment.points);
+        // The measured proportion of А-154 restores the passage in front
+        // of the steps. Do not head to the central branch or cut a corner
+        // over either arm while smoothing the corridor.
+        if (floor.level === 2) {
+          assert.ok(
+            !segment.nodes.some(
+              (n) => n.kind === "stairs" && n.areaId === "v-78-floor2-area-24",
+            ),
+          );
+          const barriers = getStairWalkingBarriers(floor).filter(
+            (b) =>
+              b.layoutId.includes("wide-hall") || b.layoutId.includes("A154"),
+          );
+          assert.ok(barriers.length >= 3);
+          for (let j = 1; j < rounded.points.length; j++)
+            for (const r of barriers)
+              assert.equal(
+                segmentCrossesSurveyInterior(
+                  rounded.points[j - 1],
+                  rounded.points[j],
+                  r.points,
+                ),
+                false,
+              );
+        }
+        for (const n of segment.nodes.filter((n) =>
+          ["door", "stairs"].includes(n.kind),
+        ))
+          assert.ok(
+            rounded.points.some(
+              (p) => p[0] === n.position[0] && p[1] === n.position[1],
+            ),
+          );
       }
     }
     if (target !== "Г-416") assert.ok(roundedCorners > 0, target);

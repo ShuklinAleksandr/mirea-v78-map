@@ -3923,13 +3923,26 @@ export class AtlasScene {
             }
           }
           for (const flight of stairLayout.flights) {
+            if (
+              stairLayout.planAdjacentOnly &&
+              flight.baseFraction !== 0 &&
+              flight.topFraction !== 0
+            )
+              continue;
             const a = world(flight.from),
               b = world(flight.to);
             const dx = b[0] - a[0],
               dz = b[1] - a[1],
               r = Math.hypot(dx, dz);
             const half =
-              (flight.width ?? flight.widthFraction * size[0]) * 0.45;
+              (flight.width ??
+                flight.widthFraction *
+                  size[
+                    Math.abs(flight.to[0] - flight.from[0]) >
+                    Math.abs(flight.to[1] - flight.from[1])
+                      ? 1
+                      : 0
+                  ]) * 0.45;
             const divisions = Math.min(20, flight.treadCount ?? 10);
             for (let j = 1; j < divisions; j++) {
               const u = a[0] + (dx * j) / divisions,
