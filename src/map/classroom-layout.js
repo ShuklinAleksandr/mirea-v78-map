@@ -18,6 +18,7 @@ const reserved = new Set([
 export function classroomKind(p, floor) {
   if (
     p?.kind !== "room" ||
+    p.sharedEntranceHall ||
     !p.points?.length ||
     sportsSupport(p) ||
     reserved.has(p.roomId || p.id) ||

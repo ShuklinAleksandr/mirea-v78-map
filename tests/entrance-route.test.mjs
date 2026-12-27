@@ -15,7 +15,9 @@ const children = ["cux", "cv0", "cv1", "cvf", "cv6"].map(
   (suffix) => `v-78--floor-3--${suffix}`,
 );
 
-test("all five confirmed G424 rooms get only the existing path to their common entrance", () => {
+test("on an unregistered sheet all five confirmed G424 rooms keep the fallback at the common entrance", () => {
+  const graph = read("../public/data/routing/v-78.json");
+  graph.source.geometrySha256["v-78-floor3"] = "other-sheet";
   const snapshot = JSON.stringify(graph);
   const expected = findRoute(graph, main, parent);
   assert.equal(expected.ok, true);
@@ -53,8 +55,8 @@ test("all five confirmed G424 rooms get only the existing path to their common e
   );
 });
 
-test("already in G424: only an explicit indoor instruction, no fabricated movement", () => {
-  const route = findNavigationRoute(graph, parent, children[2]);
+test("already in G424: only an explicit indoor instruction for the unresolved entrance", () => {
+  const route = findNavigationRoute(graph, parent, children[4]);
   assert.equal(route.ok, true);
   assert.equal(route.partial, true);
   assert.equal(route.start.roomId, parent);
@@ -62,7 +64,7 @@ test("already in G424: only an explicit indoor instruction, no fabricated moveme
   assert.equal(route.edges.length, 0);
   assert.equal(route.steps.length, 1);
   assert.equal(route.steps[0].kind, "manual-entry");
-  assert.match(route.steps[0].text, /^Вы в Г-424\. Найдите Г-424-3/);
+  assert.match(route.steps[0].text, /^Вы в Г-424\. Найдите Г-424\.5/);
   assert.equal(route.distanceMeters, 0);
   const guidance = createRouteGuidance(route);
   assert.equal(guidance.sections.length, 1);
@@ -86,10 +88,10 @@ test("exact routes, unrelated failures, access restrictions and invalid endpoint
       findNavigationRoute(graph, from, to, options),
       findRoute(graph, from, to, options),
     );
-  const reverse = findNavigationRoute(graph, children[2], main);
+  const reverse = findNavigationRoute(graph, children[4], main);
   assert.equal(reverse.ok, true);
   assert.equal(reverse.firstLeg.geometryAvailable, false);
-  assert.notEqual(reverse.start.roomId, children[2]);
+  assert.notEqual(reverse.start.roomId, children[4]);
   assert.equal(entranceHint({ id: unrelated }), null);
 });
 
@@ -132,7 +134,7 @@ test("a valid current-position origin keeps its checked local connector when hea
   assert.equal(made.ok, true);
   const options = { floors: [floor] };
   const expected = findRoute(graph, made.endpoint, parent, options);
-  const route = findNavigationRoute(graph, made.endpoint, children[2], options);
+  const route = findNavigationRoute(graph, made.endpoint, children[4], options);
   assert.equal(route.ok, true);
   assert.equal(route.partial, true);
   assert.equal(route.start.endpointKind, "user-location");

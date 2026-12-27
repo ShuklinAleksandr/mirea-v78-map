@@ -3,6 +3,7 @@ import {
   labelLandmark,
   landmarkEndpoint,
 } from "./route-landmark.js";
+import { withObservedAccess } from "./observed-doors.js";
 import { findRoute } from "./routing.js";
 import { entranceHint } from "./entrance-hints.js";
 import { indexedRoomNeighbors } from "./indexed-room-neighbors.js";
@@ -14,9 +15,9 @@ const roomKey = (room) =>
 
 // A zero-length route at an already selected parent room needs no fabricated
 // doorway or connector. Its only instruction is the uncharted indoor stage.
-function atParentRoom(graph, parentId) {
+function atParentRoom(graph, parentId, threshold) {
   const room = graph.rooms[parentId];
-  const node = graph.nodes.find((item) => item.id === room.nodeId);
+  const node = threshold || graph.nodes.find((item) => item.id === room.nodeId);
   if (!node) return null;
   const endpoint = {
     roomId: parentId,
@@ -67,7 +68,21 @@ function findParentNavigationRoute(graph, from, to, options, exact) {
   if (route.code === "same-place" && roomKey(from) === hint.viaRoomId)
     route = atParentRoom(graph, hint.viaRoomId);
   if (!route?.ok) return exact;
-  const message = `${roomKey(from) === hint.viaRoomId ? `Вы в ${hint.viaLabel}` : `Войдите в ${hint.viaLabel}`}. Найдите ${target.label} внутри.`;
+  // From a confirmed inner door the walker is already in this suite.
+  // Do not lead them back out to the corridor for an uncharted last leg.
+  const inside =
+    parent.sharedEntranceHall &&
+    ((graph.rooms[roomKey(from)]?.entranceVia === hint.viaRoomId &&
+      route.nodes[0]?.sourceNodeIds?.length === 2) ||
+      (route.start.endpointKind === "user-location" &&
+        route.nodes[0]?.areaId === hint.viaRoomId));
+  if (inside) {
+    route = {
+      ...atParentRoom(graph, hint.viaRoomId, route.nodes[0]),
+      start: route.start,
+    };
+  }
+  const message = `${inside || roomKey(from) === hint.viaRoomId ? `Вы в ${hint.viaLabel}` : `Войдите в ${hint.viaLabel}`}. Найдите ${target.label} внутри.`;
   return {
     ...route,
     partial: true,
@@ -116,6 +131,9 @@ function findDestinationNavigationRoute(graph, from, to, options) {
   if (parentRoute.ok) return parentRoute;
   if (graph.campusId !== "v-78") return exact;
   const targetId = roomKey(to);
+  // A blocked inner door does not authorize entering an adjacent office.
+  // Leave the native public landmark as the only fallback for this suite.
+  if (entranceHint({ id: targetId })) return exact;
   const target = graph.rooms[targetId];
   const floor = options.floors?.find((item) => item.id === target?.floorId);
   for (const candidate of indexedRoomNeighbors(graph, targetId, floor)) {
@@ -178,13 +196,26 @@ function findKnownRoute(graph, from, to, options) {
   const originId = roomKey(from);
   const origin = graph.rooms[originId];
   const floor = options.floors?.find((item) => item.id === origin?.floorId);
+  const hint = entranceHint({ id: originId });
   for (const candidate of indexedRoomNeighbors(graph, originId, floor)) {
-    let route = findDestinationNavigationRoute(
-      graph,
-      candidate.roomId,
-      to,
-      options,
-    );
+    // When the user has confirmed a common entrance, a newly drawn
+    // sibling door must not replace it as the starting landmark.
+    if (hint && candidate.roomId !== hint.viaRoomId) continue;
+    let start = candidate.roomId;
+    if (
+      hint &&
+      graph.rooms[roomKey(to)]?.entranceVia === candidate.roomId &&
+      graph.rooms[candidate.roomId]?.sharedEntranceHall
+    ) {
+      const door = atNeighborDoor(graph, candidate.roomId, options)?.nodes[0];
+      if (!door) continue;
+      start = {
+        kind: "plan-landmark-door",
+        roomId: candidate.roomId,
+        doorEdgeId: door.sourceDoorEdgeId,
+      };
+    }
+    let route = findDestinationNavigationRoute(graph, start, to, options);
     if (route.code === "same-place" && roomKey(to) === candidate.roomId)
       route = atNeighborDoor(graph, candidate.roomId, options) || route;
     if (
@@ -313,6 +344,7 @@ function missingAccess(graph, entrance, endpoint, side) {
 }
 
 export function findNavigationRoute(graph, from, to, options = {}) {
+  graph = withObservedAccess(graph);
   const route = routeWithLandmarks(graph, from, to, options);
   if (
     route.ok ||

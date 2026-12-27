@@ -17,6 +17,7 @@ import {
   withPirogovskayaPlan,
   withPirogovskayaPlaces,
 } from "./data/pirogovskaya-navigation.js";
+import { withObservedDoors } from "./data/observed-doors.js";
 import { withStandardLandings } from "./data/standard-landings.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
 import { withFirstFloorPassages } from "./data/v78-first-floor.js";
@@ -1043,7 +1044,8 @@ async function loadCampus(
         .map(withPirogovskayaPlan)
         .map(withG309Room)
         .map(withFirstFloorPassages)
-        .map(withStandardLandings),
+        .map(withStandardLandings)
+        .map(withObservedDoors),
     );
     if (token !== state.loading) return false;
     const changingCampus = state.campus && state.campus.id !== id;
@@ -1538,7 +1540,7 @@ function selectRoom(room, focus = true) {
           viaLabel: "дверь на плане",
         }
       : isNextInterface() || isClinicAnnex(indexed)
-        ? entranceHint(indexed)
+        ? entranceHint(indexed, state.floor)
         : null;
     if (entrance) {
       const hint = document.createElement("div");

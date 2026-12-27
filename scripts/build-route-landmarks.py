@@ -27,11 +27,16 @@ def shape(record):
 # and endpoint-only approaches. A merely nearby graph node is never a door.
 js = """
 import fs from 'node:fs';
-import {findRoute} from './src/data/routing.js';
+import {findRoute, withCampusAccess} from './src/data/routing.js';
 const [campus, main] = process.argv.slice(1);
 const graph = JSON.parse(fs.readFileSync('public/data/routing/'+campus+'.json'));
+// Doors registered from a separate diagram can be disabled when the loaded
+// floor does not match it. Retain the nearest native doorway in that case.
+// The client tries the direct route first, including its validated overlays.
+const conditional = new Set(withCampusAccess(graph).observedDoorAccess || []);
 const reached = {};
 for (const id of Object.keys(graph.rooms)) {
+  if (conditional.has(id)) continue;
   const route = findRoute(graph, main, id);
   if (route.ok) reached[id] = route.nodes.at(-1).sourceNodeIds || [];
 }

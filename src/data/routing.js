@@ -1,3 +1,8 @@
+import {
+  withObservedAccess,
+  observedDoorOptions,
+  suiteInstructions,
+} from "./observed-doors.js";
 import { withSideAccess, sideTransition } from "./side-stairs.js";
 import { withLandingAccess } from "./standard-landings.js";
 import { withStandardAccess, standardTransition } from "./standard-stairs.js";
@@ -55,14 +60,18 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  return withSideAccess(
-    withLandingAccess(
-      withStandardAccess(
-        withLowerHallAccess(
-          withGrandAccess(
-            withIitAccess(
-              withHallClearance(
-                withFirstFloorAccess(withG309Access(withLectureAccess(graph))),
+  return withObservedAccess(
+    withSideAccess(
+      withLandingAccess(
+        withStandardAccess(
+          withLowerHallAccess(
+            withGrandAccess(
+              withIitAccess(
+                withHallClearance(
+                  withFirstFloorAccess(
+                    withG309Access(withLectureAccess(graph)),
+                  ),
+                ),
               ),
             ),
           ),
@@ -444,6 +453,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
       "graph-unavailable",
       "Для этого кампуса пока доступны только планы этажей. Найдите помещение на карте.",
     );
+  options = observedDoorOptions(graph, options);
   if (publicStop(fromRoom) || publicStop(toRoom))
     graph = withPublicStops(graph, options.blockedEdgeIds);
   for (const [key, endpoint] of [
@@ -661,7 +671,14 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (
       from.doorEdgeId
         ? i === 0
-        : !startDoor && a.areaId === fromId && b.areaId !== fromId
+        : !startDoor &&
+          a.areaId === fromId &&
+          b.areaId !== fromId &&
+          !(
+            from.sharedEntranceHall &&
+            to.endpointKind !== "user-location" &&
+            graph.rooms[b.areaId]?.entranceVia === fromId
+          )
     ) {
       startDoor =
         a.areaId === fromId
@@ -672,7 +689,13 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (
       to.doorEdgeId
         ? i === edges.length - 1
-        : b.areaId === toId && a.areaId !== toId
+        : b.areaId === toId &&
+          a.areaId !== toId &&
+          !(
+            to.sharedEntranceHall &&
+            from.endpointKind !== "user-location" &&
+            graph.rooms[a.areaId]?.entranceVia === toId
+          )
     ) {
       endDoor =
         b.areaId === toId ? doorwayPoint(b, a, toId) : doorwayPoint(a, b, toId);
@@ -876,6 +899,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           segment.points.indexOf(b.position),
       );
     }
+    suiteInstructions(graph, segment, segmentSteps, fromId, toId);
     steps.push(...withAIOutdoorInstructions(graph, segment, segmentSteps));
     const transition = transitions.find(
       (t) =>

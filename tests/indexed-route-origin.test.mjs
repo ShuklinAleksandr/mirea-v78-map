@@ -85,7 +85,9 @@ test("А177.1 and А177 share only a real-door waypoint when there is no measure
   }
 });
 
-test("all confirmed Г424 indexed siblings share a real parent doorway without fabricating internal geometry", () => {
+test("on an unregistered sheet all Г424 indexed siblings still share the real parent doorway", () => {
+  const graph = read("../public/data/routing/v-78.json");
+  graph.source.geometrySha256["v-78-floor3"] = "unregistered";
   const children = ["Г-424-1", "Г-424-2", "Г-424-3", "Г-424-4", "Г-424.5"].map(
     id,
   );
@@ -199,34 +201,33 @@ test("А177.1 starts at the shared-wall neighbour's existing doorway for И200/2
 
 test("fallback at both ends keeps the confirmed Г424 destination relationship and reverses through real entrances", () => {
   const parent = id("Г-424");
-  for (const label of ["Г-424-1", "Г-424-2", "Г-424-3", "Г-424-4"]) {
-    const target = id(label);
-    const result = findNavigationRoute(graph, origin, target, options);
-    assert.equal(result.ok, true, label);
-    assert.equal(result.requestedOrigin.roomId, origin);
-    assert.equal(result.requestedDestination.roomId, target);
-    assert.equal(result.firstLeg.geometryAvailable, false);
-    assert.equal(result.lastLeg.kind, "inside-parent");
-    assert.equal(result.lastLeg.geometryAvailable, false);
-    assert.equal(result.start.roomId, neighbor);
-    assert.equal(result.end.roomId, parent);
-    assert.deepEqual(result.edges, findRoute(graph, neighbor, parent).edges);
-    assert.ok(
-      !result.nodes.some((node) => [origin, target].includes(node.areaId)),
-    );
-    doorway(result.nodes[0]);
-    doorway(result.nodes.at(-1));
-    const reverse = findNavigationRoute(graph, target, origin, options);
-    assert.equal(reverse.ok, true, `${label} reverse`);
-    assert.equal(reverse.requestedOrigin.roomId, target);
-    assert.equal(reverse.requestedDestination.roomId, origin);
-    assert.equal(reverse.firstLeg.geometryAvailable, false);
-    assert.equal(reverse.lastLeg.geometryAvailable, false);
-    assert.equal(reverse.start.roomId, parent);
-    assert.equal(reverse.end.roomId, neighbor);
-    doorway(reverse.nodes[0]);
-    doorway(reverse.nodes.at(-1));
-  }
+  const label = "Г-424.5";
+  const target = id(label);
+  const result = findNavigationRoute(graph, origin, target, options);
+  assert.equal(result.ok, true, label);
+  assert.equal(result.requestedOrigin.roomId, origin);
+  assert.equal(result.requestedDestination.roomId, target);
+  assert.equal(result.firstLeg.geometryAvailable, false);
+  assert.equal(result.lastLeg.kind, "inside-parent");
+  assert.equal(result.lastLeg.geometryAvailable, false);
+  assert.equal(result.start.roomId, neighbor);
+  assert.equal(result.end.roomId, parent);
+  assert.deepEqual(result.edges, findRoute(graph, neighbor, parent).edges);
+  assert.ok(
+    !result.nodes.some((node) => [origin, target].includes(node.areaId)),
+  );
+  doorway(result.nodes[0]);
+  doorway(result.nodes.at(-1));
+  const reverse = findNavigationRoute(graph, target, origin, options);
+  assert.equal(reverse.ok, true, `${label} reverse`);
+  assert.equal(reverse.requestedOrigin.roomId, target);
+  assert.equal(reverse.requestedDestination.roomId, origin);
+  assert.equal(reverse.firstLeg.geometryAvailable, false);
+  assert.equal(reverse.lastLeg.geometryAvailable, false);
+  assert.equal(reverse.start.roomId, parent);
+  assert.equal(reverse.end.roomId, neighbor);
+  doorway(reverse.nodes[0]);
+  doorway(reverse.nodes.at(-1));
   assert.equal(fingerprint(graph), graphBefore);
   assert.equal(fingerprint(floors), floorsBefore);
 });

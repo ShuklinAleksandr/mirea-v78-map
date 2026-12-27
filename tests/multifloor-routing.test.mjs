@@ -14,7 +14,7 @@ const graph = JSON.parse(
 );
 const start = "v-78--floor-0--200"; // Г-103-1, physical floor 1
 const parent = "v-78--floor-3--cvi"; // Г-424, physical floor 4
-const child = "v-78--floor-3--cv1"; // Г-424-3, inside Г-424
+const child = "v-78--floor-3--cv6"; // Г-424.5, unresolved inner door
 const floors = [0, 1, 2, 3].map((index) => `v-78-floor${index}`);
 
 test("the real G103-1 to G424 path retains all four physical floors in both directions", () => {
@@ -118,7 +118,7 @@ test("four-floor guidance waits at every stair until the user confirms the next 
   }
 });
 
-test("G424-3 lacks an inner doorway even on the same floor, while navigation retains the four-floor parent route", () => {
+test("G424.5 lacks an inner doorway even on the same floor, while navigation retains the four-floor parent route", () => {
   const sourceBefore = JSON.stringify(graph);
   for (const from of [start, parent]) {
     const exact = findRoute(graph, from, child);

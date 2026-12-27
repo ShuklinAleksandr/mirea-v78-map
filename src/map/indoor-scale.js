@@ -28,6 +28,13 @@ export function kLanding(door) {
     : null;
 }
 
+export function isFramedDoor(door) {
+  return (
+    door.source === "source-svg-door-opening" ||
+    door.source === "registered-plan-opening"
+  );
+}
+
 export function indoorOpenings(walls, doors, floorId) {
   if (!doors.length || !walls.length) return { walls, doors };
   const joints = new Map();
@@ -45,8 +52,7 @@ export function indoorOpenings(walls, doors, floorId) {
     for (const end of ends) if (door[end]) doorEnds.add(pointKey(door[end]));
   const cuts = new Map();
   const adjusted = doors.map((door) => {
-    if (door.source !== "source-svg-door-opening" || !door.a || !door.b)
-      return door;
+    if (!isFramedDoor(door) || !door.a || !door.b) return door;
     const length = span(door.a, door.b);
     const opening =
       floorId === "v-86-floor1" && kLanding(door) !== null ? 2.16 : jambOpening;

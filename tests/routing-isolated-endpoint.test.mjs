@@ -9,7 +9,11 @@ const graph = JSON.parse(
 );
 const target = "v-78--floor-3--cux";
 
-test("G424-1 accurately explains its missing source entrance from known starting places", () => {
+test("G424-1 accurately explains its missing source entrance when the reviewed geometry does not match", () => {
+  const graph = JSON.parse(
+    readFileSync(new URL("../public/data/routing/v-78.json", import.meta.url)),
+  );
+  graph.source.geometrySha256["v-78-floor3"] = "unregistered";
   const before = createHash("sha256")
     .update(JSON.stringify(graph))
     .digest("hex");

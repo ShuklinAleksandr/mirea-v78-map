@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { withObservedAccess } from "../src/data/observed-doors.js";
 import { findRoute } from "../src/data/routing.js";
 import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { stairEndpointCandidates } from "../src/data/stair-routing.js";
@@ -29,7 +30,9 @@ const roomId = (label) =>
 const gLk2 = ["v-78:edge:20714", "v-78:edge:20721", "v-78:edge:20740"];
 
 function assertOriginalEdges(route, source = graph) {
-  const edges = new Map(source.edges.map((edge) => [edge.id, edge]));
+  const edges = new Map(
+    withObservedAccess(source).edges.map((edge) => [edge.id, edge]),
+  );
   assert.equal(route.ok, true);
   const nodes = new Map(route.graphNodes.map((n) => [n.id, n]));
   for (const edge of route.edges) {
@@ -83,9 +86,18 @@ test("the actual main-stair search and card endpoints route to all five G424 chi
   );
   for (const [id, room] of children) {
     const exact = findRoute(graph, main, id);
-    assert.equal(exact.reason, "target-isolated-source-component");
     const route = findNavigationRoute(graph, main, id);
     assertOriginalEdges(route);
+    if (room.label !== "Г-424.5") {
+      assert.equal(exact.ok, true);
+      assert.deepEqual(exact, route);
+      assert.equal(route.end.roomId, id);
+      assert.ok(route.edges.some((e) => e.sourceId === "cn4"));
+      assert.ok(route.edges.some((e) => e.sourceId === "observed-door:" + id));
+      assert.equal(route.steps.at(-1).kind, "arrive");
+      continue;
+    }
+    assert.equal(exact.reason, "target-isolated-source-component");
     assert.equal(route.partial, true);
     assert.equal(route.lastLeg.kind, "inside-parent");
     assert.equal(route.requestedDestination.roomId, id);
@@ -214,7 +226,7 @@ test("multi-floor routes prefer the mapped LK2 chain while preserving real alter
   );
 });
 
-test("the production worker accepts the unmodified main-stair search object and keeps the G424-4 parent contract", async () => {
+test("the production worker accepts the unmodified main-stair search object and continues through G424 to G424-4", async () => {
   const previousFetch = globalThis.fetch,
     previousSelf = globalThis.self;
   const requests = [],
@@ -236,9 +248,12 @@ test("the production worker accepts the unmodified main-stair search object and 
     });
     assert.equal(messages[0].id, 41);
     assert.equal(messages[0].result.ok, true);
-    assert.equal(messages[0].result.lastLeg.kind, "inside-parent");
-    assert.equal(messages[0].result.end.roomId, parent);
-    assert.equal(messages[0].result.requestedDestination.label, "Г-424-4");
+    assert.equal(messages[0].result.lastLeg, undefined);
+    assert.equal(messages[0].result.end.roomId, roomId("Г-424-4"));
+    assert.equal(messages[0].result.end.label, "Г-424-4");
+    assert.ok(
+      messages[0].result.steps.some((s) => s.text.includes("в Г-424.")),
+    );
     assert.deepEqual(requests, ["/data/routing/v-78.json"]);
   } finally {
     globalThis.fetch = previousFetch;
@@ -270,9 +285,12 @@ test("both entrance stairs and their lower landings bind only to the four retain
     );
     const route = findNavigationRoute(graph, marker, roomId("Г-424-4"));
     assertOriginalEdges(route);
-    assert.equal(route.lastLeg.kind, "inside-parent");
+    assert.equal(route.lastLeg, undefined);
     assert.deepEqual(route.start.point, sourceNode.position);
-    assert.equal(route.end.roomId, parent);
+    assert.equal(route.end.roomId, roomId("Г-424-4"));
+    const partial = findNavigationRoute(graph, marker, roomId("Г-424.5"));
+    assert.equal(partial.lastLeg.kind, "inside-parent");
+    assert.equal(partial.end.roomId, parent);
     const stale = structuredClone(graph);
     stale.edges.find((edge) => edge.id === portal.sourceEdgeId).sourceId =
       "different-source-transition";

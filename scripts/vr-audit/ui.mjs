@@ -58,7 +58,35 @@ const side = (name, floor, options = {}) => {
     ...options,
   };
 };
+const gRoom = (target, options = {}) => ({
+  campus: "v-78",
+  floor: 3,
+  center: [-24, 0.35, -55.65],
+  eye: [10.35, 29.5, 23.88],
+  from: "v-78--floor-2--a3y",
+  to: "v-78--floor-3--" + target,
+  ...options,
+});
 const cases = {
+  "g424-suite": gRoom("cvf"),
+  "g424-plan": gRoom("cvf", { plan: 30 }),
+  "g424-mobile": gRoom("cv0", { mobile: true, full: true }),
+  "g424-start": gRoom("cux", {
+    from: "v-78--floor-3--cvx",
+    center: [-33, 0.5, -52.7],
+    eye: [5.22, 17, 11],
+  }),
+  "g424-neighbor": gRoom("cv1", {
+    from: "v-78--floor-3--cux",
+    center: [-24, 0.4, -56.6],
+    eye: [5.82, 19.2, 16.4],
+  }),
+  "g423-3d": gRoom("cut", { center: [-36, 0.3, -52], eye: [4.15, 15, 12] }),
+  "g418-3d": gRoom("cv2", {
+    from: "v-78--floor-3--cul",
+    center: [-25, 0.46, -22.3],
+    eye: [9, 11.9, 5.7],
+  }),
   "g1-lk3": side("L", 0, {
     from: "v-78--floor-0--20p",
     to: "v-78--floor-1--6e5",

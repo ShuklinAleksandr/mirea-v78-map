@@ -1,0 +1,167 @@
+{
+  "v-78-floor3": {
+    "svg": "7427000cc65ebb7050026cfa5e6b6211c346d38237e6ce67ed67d789c3ef9f4e",
+    "geometry": "13632c80179a77d6316257a5d91dc2ddb0db31d013b59a385056fbd83a7a6ab3",
+    "outlines": {
+      "v-78--floor-3--cut": "efabb636",
+      "v-78--floor-3--cux": "7e247780",
+      "v-78--floor-3--cv0": "c57f08b4",
+      "v-78--floor-3--cv1": "11c768b1",
+      "v-78--floor-3--cv2": "b22dff0c",
+      "v-78--floor-3--cvf": "4f89e7db",
+      "v-78--floor-3--cvi": "764e2648",
+      "v-78-floor3-area-198": "d89a2996",
+      "v-78-floor3-area-199": "9ef94d8b"
+    },
+    "nodes": {
+      "v-78:floor-3:cw3:anchor": [-40.179, -55.50357],
+      "v-78:floor-3:cwt:anchor": [-35.145, -53.55557],
+      "v-78:floor-3:cwt:door:cnq": [-34.10933, -51.14259],
+      "v-78:floor-3:cwt:door:cn4": [-33.93275, -53.5235],
+      "v-78:floor-3:cwt:door:cod": [-36.13331, -55.83222],
+      "v-78:floor-3:cwc:anchor": [-28.2, -21.28657],
+      "v-78:floor-3:cwu:door:cnr": [-24.35138, -20.3027],
+      "v-78:floor-3:cwu:anchor": [-23.451, -20.76057],
+      "v-78:floor-3:cwu:door:co1": [-23.32569, -19.76043],
+      "v-78:floor-3:cwu:door:cn7": [-26.10963, -25.44533],
+      "v-78:floor-3:cwu:door:cnd": [-25.86454, -26.49109],
+      "v-78:floor-3:cw7:anchor": [-31.556, -60.39757],
+      "v-78:floor-3:cws:door:cn4": [-33.45905, -53.68351],
+      "v-78:floor-3:cws:anchor": [-19.733, -57.66057],
+      "v-78:floor-3:cwa:anchor": [-25.797, -62.77157],
+      "v-78:floor-3:cwb:anchor": [-22.037, -64.68057],
+      "v-78:floor-3:cwp:anchor": [-17.975, -65.74257]
+    },
+    "doors": [
+      {
+        "room": "v-78--floor-3--cut",
+        "outer": "v-78-floor3-area-198",
+        "label": "Г-423",
+        "wall": [
+          [-35.521, -50.3676],
+          [-37.333, -55.6636]
+        ],
+        "opening": [
+          [-36.0450197, -51.8991718],
+          [-36.3039967, -52.6560938]
+        ],
+        "inner": [-36.4110463, -52.1967024],
+        "hall": [-35.9379701, -52.3585631],
+        "connect": [
+          "v-78:floor-3:cw3:anchor",
+          "v-78:floor-3:cwt:anchor",
+          "v-78:floor-3:cwt:door:cnq",
+          "v-78:floor-3:cwt:door:cn4",
+          "v-78:floor-3:cwt:door:cod"
+        ]
+      },
+      {
+        "room": "v-78--floor-3--cv2",
+        "outer": "v-78-floor3-area-199",
+        "label": "Г-418",
+        "wall": [
+          [-24.875, -21.0586],
+          [-25.756, -23.6356]
+        ],
+        "opening": [
+          [-25.1560704, -21.8807549],
+          [-25.4148614, -22.6377405]
+        ],
+        "inner": [-25.5220239, -22.1783755],
+        "hall": [-25.0489079, -22.3401199],
+        "connect": [
+          "v-78:floor-3:cwc:anchor",
+          "v-78:floor-3:cwu:door:cnr",
+          "v-78:floor-3:cwu:anchor",
+          "v-78:floor-3:cwu:door:co1",
+          "v-78:floor-3:cwu:door:cn7",
+          "v-78:floor-3:cwu:door:cnd"
+        ]
+      },
+      {
+        "room": "v-78--floor-3--cux",
+        "outer": "v-78--floor-3--cvi",
+        "label": "Г-424-1",
+        "wall": [
+          [-33.979, -54.4416],
+          [-26.087, -57.2906]
+        ],
+        "opening": [
+          [-30.9772199, -55.525238],
+          [-30.2247498, -55.7968786]
+        ],
+        "inner": [-30.6858725, -55.8962053],
+        "hall": [-30.5160972, -55.4259114],
+        "connect": [
+          "v-78:floor-3:cw7:anchor",
+          "v-78:floor-3:cws:door:cn4",
+          "v-78:floor-3:cws:anchor"
+        ],
+        "via": [-30.0237486, -54.0620592]
+      },
+      {
+        "room": "v-78--floor-3--cv0",
+        "outer": "v-78--floor-3--cvi",
+        "label": "Г-424-2",
+        "wall": [
+          [-26.087, -57.2906],
+          [-22.264, -58.6876]
+        ],
+        "opening": [
+          [-24.6380881, -57.8200611],
+          [-23.8866847, -58.0946389]
+        ],
+        "inner": [-24.3481919, -58.1921636],
+        "hall": [-24.1765808, -57.7225364],
+        "connect": [
+          "v-78:floor-3:cwa:anchor",
+          "v-78:floor-3:cws:anchor",
+          "v-78:floor-3:cws:door:cn4"
+        ],
+        "via": [-23.6789087, -56.3606178]
+      },
+      {
+        "room": "v-78--floor-3--cv1",
+        "outer": "v-78--floor-3--cvi",
+        "label": "Г-424-3",
+        "wall": [
+          [-22.264, -58.6876],
+          [-18.248, -60.1876]
+        ],
+        "opening": [
+          [-20.7524124, -59.252187],
+          [-20.0029816, -59.5321039]
+        ],
+        "inner": [-20.465171, -59.6263426],
+        "hall": [-20.2902229, -59.1579483],
+        "connect": [
+          "v-78:floor-3:cwb:anchor",
+          "v-78:floor-3:cws:anchor",
+          "v-78:floor-3:cws:door:cn4"
+        ],
+        "via": [-19.7828736, -57.799605]
+      },
+      {
+        "room": "v-78--floor-3--cvf",
+        "outer": "v-78--floor-3--cvi",
+        "label": "Г-424-4",
+        "wall": [
+          [-18.248, -60.1876],
+          [-14.412, -61.5456]
+        ],
+        "opening": [
+          [-16.5595305, -60.7853429],
+          [-15.8053926, -61.0523187]
+        ],
+        "inner": [-16.2658915, -61.1544989],
+        "hall": [-16.0990316, -60.6831627],
+        "connect": [
+          "v-78:floor-3:cwp:anchor",
+          "v-78:floor-3:cws:anchor",
+          "v-78:floor-3:cws:door:cn4"
+        ],
+        "via": [-15.6151379, -59.3162878]
+      }
+    ]
+  }
+}

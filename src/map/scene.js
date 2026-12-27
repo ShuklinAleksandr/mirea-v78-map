@@ -29,6 +29,7 @@ import { routeRoomNumbers, requestedRoomLabels } from "./route-context.js";
 import { detailedNumberIds, secondaryRoomIds } from "../data/numbered-rooms.js";
 import {
   indoorOpenings,
+  isFramedDoor,
   streetThreshold,
   cutawayBox,
   cutawayThickness,
@@ -3664,7 +3665,7 @@ export class AtlasScene {
       ? []
       : doors.filter(
           (d) =>
-            d.source === "source-svg-door-opening" &&
+            isFramedDoor(d) &&
             d.a &&
             d.b &&
             Math.hypot(d.a[0] - d.b[0], d.a[1] - d.b[1]) >= 0.55,
