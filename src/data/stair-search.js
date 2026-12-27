@@ -58,6 +58,7 @@ export function stairSearchRecords(index, floors = [], campusId) {
         ...item,
         searchSummary:
           item.searchSummary +
+          (item.siteLocation ? " · " + item.siteLocation : "") +
           (item.unverifiedExitLevel
             ? " · выход на " + item.unverifiedExitLevel + " этаже уточняется"
             : ""),

@@ -196,9 +196,15 @@ export function stairQuery(query) {
 export function towerStairQuery(query) {
   const words = normalizePlaceQuery(searchWords(query, true).join(" "));
   const match = words.match(
-    /^(?:лестниц[аыу]?(?:корпус[ае]?)?([кост])|([кост])лестниц[аыу]?)$/u,
+    /^(?:лестниц[аыу]?(?:корпус[ае]?)?([костлм])|([костлм])лестниц[аыу]?)$/u,
   );
   return (match?.[1] || match?.[2])?.toLocaleUpperCase("ru");
+}
+
+export function siteStairQuery(query) {
+  return /^(?:лестниц[аыу]?(?:у|к|из|с|между|в)?(?:[клмр]\d|строен|86с2|переход|турникет)|нижнийпереход|переход[кв](?:строени|м$))/u.test(
+    normalizePlaceQuery(query),
+  );
 }
 
 export function localStairQuery(query) {

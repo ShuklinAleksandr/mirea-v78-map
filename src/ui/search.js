@@ -8,6 +8,7 @@ import {
   stairQuery,
   towerStairQuery,
   localStairQuery,
+  siteStairQuery,
   placeSuggestions,
   vendingQuery,
   PLACE_CATEGORIES,
@@ -241,7 +242,9 @@ export function bindSearch({
       !category &&
       (stairQuery(query) ||
         (state.campus?.id === "v-86" &&
-          (towerStairQuery(query) || localStairQuery(query))));
+          (towerStairQuery(query) ||
+            localStairQuery(query) ||
+            siteStairQuery(query))));
     const index = stairs
       ? stairSearchRecords(state.search, state.floorData, state.campus?.id)
       : state.search;

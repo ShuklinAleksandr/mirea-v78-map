@@ -5,6 +5,7 @@ import {
   localTransition,
   localInstructions,
 } from "./itht-landings.js";
+import { siteMarker, siteTransition, siteDirections } from "./itht-links.js";
 import { planOutlineKey } from "./plan-guard.js";
 
 // Pulse floor, by level. Each row gives the landing, outline checksum,
@@ -244,7 +245,8 @@ export function towerMarker(floor, m) {
   if (
     floor.id !== here.floorId ||
     floor.level !== level ||
-    floor.buildingLevels?.[building] !== level ||
+    ((!link.site || building != null) &&
+      floor.buildingLevels?.[building] !== level) ||
     target.floorId !== there.floorId ||
     target.sourceId !== link.sourceId ||
     !same(m.center, up ? link.start : link.end) ||
@@ -253,6 +255,7 @@ export function towerMarker(floor, m) {
       here.key
   )
     return m;
+  if (link.site) return siteMarker(m, link, here, up);
   if (link.group) return localMarker(m, link, here, there, up);
   const direction = up ? "Подъём" : "Спуск";
   const action = direction + " на " + there.level + " этаж";
@@ -319,6 +322,8 @@ export function towerTransition(graph, edge, from, to) {
     !same(to.position, up ? link.end : link.start)
   )
     return null;
+  if (link.number === 5784) return null;
+  if (link.site) return siteTransition(link, here, up);
   if (link.group) return localTransition(link, here, there, up);
   return {
     tower: here.building,
@@ -369,6 +374,7 @@ export function towerInstructions(graph, segments, steps, transitions, i) {
   localInstructions(segments, steps, transitions, i);
   throughLanding(graph, segment, steps);
   labelTowerVisit(graph, segment);
+  siteDirections(segments, steps, transitions, i, localAreas);
   if (!incoming?.tower && !outgoing?.tower) return;
   const first = segment.nodes[0];
   const walk = steps.find(
@@ -492,7 +498,8 @@ export function towerEndpoint(graph, node) {
       if (
         landing.areaId === node.areaId &&
         same(node.position, landing.position)
-      )
+      ) {
+        if (link.site) return link.site.at[landing === link.lower ? 0 : 1];
         return (
           "Площадка на " +
           here.level +
@@ -501,6 +508,7 @@ export function towerEndpoint(graph, node) {
           " · " +
           link.side
         );
+      }
     }
     return null;
   }

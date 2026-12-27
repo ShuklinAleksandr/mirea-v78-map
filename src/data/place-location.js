@@ -5,6 +5,7 @@ import {
   lockerPosition,
 } from "./sports-complex.js";
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
+import { annexPlace, siteLocation } from "./itht-links.js";
 import { conferenceNote, isConference } from "./conference.js";
 import { vrObservation } from "./vr-places.js";
 import { tHall, tHallListing } from "./t-corridor.js";
@@ -212,6 +213,8 @@ export function presentPlaceIdentity(room, floor = null) {
         ...new Set([...(room.searchAliases || []), ...(vr.aliases || [])]),
       ],
     };
+  const annex = annexPlace(room, floor);
+  if (annex) return annex;
   const observation = v86Observation(room, floor);
   if (observation) return v86DisplayPlace(room, observation);
   const correction = confirmedHallPlace(room, floor);
@@ -279,6 +282,8 @@ export function placeBuilding(room, floor) {
  * A landmark describes where to look on the plan, not a surveyed entrance.
  */
 export function placeLocation(room, floor, landmarks = null) {
+  const site = siteLocation(room, floor);
+  if (site) return site;
   if (
     room?.id === SPORTS_LOBBY &&
     (floor?.sportsJunction || room.label === sportsLobby.label)

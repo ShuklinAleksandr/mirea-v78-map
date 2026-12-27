@@ -1,3 +1,5 @@
+import { sitePairs, siteLinks } from "./itht-links.js";
+
 // The K lecture landings: two separate approaches can reach the same
 // upper corridor. Conversely, stairs in the same lower lobby can lead to
 // separate upper galleries. Do not equate an area ID with a flight.
@@ -80,6 +82,26 @@ for (const [number, sourceId, a, b] of pairs) {
   };
   localStairs.set("v-86:edge:" + number, link);
   for (const p of [lower, upper]) localAreas.set(p.areaId, p);
+}
+
+for (const [number, sourceId, a, b] of sitePairs) {
+  const site = siteLinks[number];
+  const lower = landing(a, site.wings[0]);
+  const upper = landing(b, site.wings[1]);
+  const link = {
+    number,
+    sourceId,
+    lower,
+    upper,
+    site,
+    group: "v-86-site-" + (site.series || number),
+    start: lower.position,
+    end: upper.position,
+  };
+  localStairs.set("v-86:edge:" + number, link);
+  // The split entrance has a surveyed model, not an ordinary landing.
+  if (number !== 5784)
+    for (const p of [lower, upper]) localAreas.set(p.areaId, p);
 }
 
 export function localMarker(marker, link, here, there, up) {

@@ -1385,6 +1385,7 @@ function stairTargetsFor(room) {
         planLevel:
           !passage && !Number.isFinite(physical) ? targetFloor?.level : null,
         buttonLabel:
+          room.siteTarget ||
           passage ||
           (physical === -1
             ? "В цоколь"
@@ -1487,12 +1488,14 @@ function selectRoom(room, focus = true) {
             ? "Спуск подтверждён командой · форма приблизительная"
             : "Местоположение по плану";
   const placeInfo = placeLocation(room, state.floor, placeLandmarks.hints);
-  const sharedLanding = room.towerLanding || room.localLanding;
+  const sharedLanding =
+    room.towerLanding || room.localCluster || room.localLanding;
   const nearbyStairs = sharedLanding
     ? getMapStairMarkers(state.floor).filter(
         (marker) =>
-          (marker.towerLanding || marker.localLanding) === sharedLanding &&
-          marker.id !== room.id,
+          (marker.towerLanding ||
+            marker.localCluster ||
+            marker.localLanding) === sharedLanding && marker.id !== room.id,
       )
     : room.kind === "stairs" && room.layoutId && room.center
       ? getMapStairMarkers(state.floor).filter(
@@ -1508,6 +1511,7 @@ function selectRoom(room, focus = true) {
       : [];
   const hallTitle = sportsHallTitle(room.id);
   const title = hallTitle || room.label || "Без подписи";
+  const landmarkNote = placeInfo.landmark || placeInfo.approach;
   const subtitle = hallTitle
     ? room.id === LARGE_HALL
       ? "Баскетбол, волейбол и мини-футбол"
@@ -1525,7 +1529,7 @@ function selectRoom(room, focus = true) {
       : room.kind === "room"
         ? room.photoHint || ""
         : placeDescription(room));
-  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${placeInfo.landmark ? `<p class="room-note">${escape(placeInfo.landmark)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
+  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${landmarkNote ? `<p class="room-note">${escape(landmarkNote)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
     availableTargets.length
       ? `<div class="stair-targets">${availableTargets
           .map(

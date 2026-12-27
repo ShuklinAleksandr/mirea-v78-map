@@ -112,6 +112,13 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
       end.floorId !== room.floorId
     )
       return null;
+    // The guide uses the nearest landmark, while a direct route to the
+    // stair uses its own floor-specific name. Keep the two uses distinct.
+    if (via.label && via.label !== end.label)
+      route = {
+        ...route,
+        [atStart ? "start" : "end"]: { ...end, label: via.label },
+      };
   } else if (
     node.kind !== "door" ||
     (node.sourceDoorEdgeId !== landmark.edge &&
@@ -141,7 +148,7 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
       : "От нижней площадки идите прямо по коридору. Ищите дверь Л-036 справа. Этот участок на плане не отмечен.";
     message = atStart
       ? "Начните на нижней площадке лестницы у К-8."
-      : "Идите прямо по коридору. Дверь Л-036 будет справа.";
+      : "Дальше по памятке идите прямо по коридору. Дверь Л-036 справа. На плане участок не отмечен.";
   } else if (graph.innerApproaches?.links[id]?.door === landmark.via) {
     directions =
       "Внутренний проход по плану сейчас недоступен для этого маршрута. Уточните доступ на месте.";
