@@ -173,8 +173,8 @@ export function withContactShadows(kit) {
   const footprints = [];
   return {
     ...kit,
-    shade(x, z, w, d, angle = 0) {
-      footprints.push({ x, z, w, d, angle });
+    shade(x, z, w, d, angle = 0, y = 0) {
+      footprints.push({ x, z, w, d, angle, y });
     },
     finish() {
       const group = kit.finish();
@@ -207,8 +207,8 @@ export function withContactShadows(kit) {
       );
       instanced.name = "Тени у пола";
       const pose = new THREE.Object3D();
-      footprints.forEach(({ x, z, w, d, angle }, index) => {
-        pose.position.set(x + 0.047, 0.004, z + 0.041);
+      footprints.forEach(({ x, z, w, d, angle, y }, index) => {
+        pose.position.set(x + 0.047, 0.004 + y, z + 0.041);
         pose.scale.set(w + 0.64, 1, d + 0.64);
         pose.rotation.y = angle;
         pose.updateMatrix();

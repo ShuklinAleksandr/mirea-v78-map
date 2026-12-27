@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { kStairLayouts, kStairPath } from "../data/k-vestibule.js";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -419,6 +420,7 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...iMainStairLayoutsForFloor(floor),
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
+      ...kStairLayouts(floor),
       ...sportALayoutsForFloor(floor),
       ...lectureAddition(floor),
       ...dSideLayouts(floor),
@@ -650,6 +652,17 @@ export function getStairRoutePaths(
     const departing = transition.fromFloorId === floor.id;
     const arriving = transition.toFloorId === floor.id;
     if (!departing && !arriving) continue;
+    if (transition.geometryStatus === "itht-vestibule") {
+      const path = kStairPath(
+        transition,
+        floor,
+        layouts.find((l) => l.kVestibule),
+        floorRise,
+        stack,
+      );
+      if (path) paths.push(path);
+      continue;
+    }
     let layout =
       layouts.find((item) =>
         item.sourceMarkerIds?.includes(transition.sourceEdgeId),
@@ -1314,6 +1327,22 @@ export function createStaircase(
   let layout = renderOptions.stack
     ? entranceSection(registeredLayout, renderOptions.registered)
     : registeredLayout;
+  if (
+    renderOptions.stack &&
+    layout?.kVestibule &&
+    floor.level === 0 &&
+    renderOptions.upperVestibule
+  ) {
+    layout = { ...layout, landings: [] };
+  }
+  if (
+    renderOptions.stack &&
+    layout?.kVestibule &&
+    floor.level === 1 &&
+    renderOptions.lowerVestibule
+  ) {
+    layout = { ...layout, flights: layout.flights.filter((f) => f.local) };
+  }
   if (renderOptions.stack && layout?.iMainProfile)
     layout = iStackSection(layout, renderOptions.registered);
   if (renderOptions.stack && layout?.incomingDisplay?.partialArrival) {
@@ -1390,11 +1419,13 @@ export function createStaircase(
   group.name =
     layout.shapeReviewStatus === "bti-plan"
       ? layout.label + " · по поэтажному плану"
-      : layout.shapeReviewStatus === "user-authorized-schematic"
-        ? `${layout.label} · условная модель, форма уточняется`
-        : userConfirmed
-          ? `${layout.label} · схема по описанию, размеры приблизительные`
-          : `${layout.label} · план ${layout.sourcePhotoIds.join(", ")}`;
+      : layout.kVestibule
+        ? layout.label + " · по экскурсии ИТХТ"
+        : layout.shapeReviewStatus === "user-authorized-schematic"
+          ? `${layout.label} · условная модель, форма уточняется`
+          : userConfirmed
+            ? `${layout.label} · схема по описанию, размеры приблизительные`
+            : `${layout.label} · план ${layout.sourcePhotoIds.join(", ")}`;
   group.userData = {
     room: marker,
     approximate: true,
@@ -1716,7 +1747,9 @@ export function createStaircase(
         continue;
       }
       const offset = sign * (width / 2 - options.railRadius * 2),
-        postCount = Math.max(2, Math.ceil(run / 1.2) + 1);
+        postCount = layout.kVestibule
+          ? n
+          : Math.max(2, Math.ceil(run / 1.2) + 1);
       if (layout.glass)
         pane(
           [

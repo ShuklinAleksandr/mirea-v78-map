@@ -194,7 +194,11 @@ export function wallContactShade(walls, thickness) {
   const dummy = new THREE.Object3D();
   walls.forEach((wall, i) => {
     const { a, b } = wall;
-    dummy.position.set((a[0] + b[0]) / 2, 0.139, (a[1] + b[1]) / 2);
+    dummy.position.set(
+      (a[0] + b[0]) / 2,
+      0.139 + (wall.baseY || 0),
+      (a[1] + b[1]) / 2,
+    );
     dummy.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
     dummy.scale.set(span(a, b), 1, cutawayThickness(wall, thickness) + 0.54);
     dummy.updateMatrix();

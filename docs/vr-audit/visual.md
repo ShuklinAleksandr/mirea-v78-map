@@ -331,3 +331,18 @@
 | ![Вдоль ранее пустого холла](screens/cosmos-braces-before.png) | ![Две пары опор, ряды кресел и поперечные стены с кольцами](screens/cosmos-braces-after.png) |
 | ![Маршрут к стене у оборудования](screens/cosmos-clients-before.png) | ![Вход через холл после исправления](screens/cosmos-clients-after.png) |
 | ![Мобильная подсказка о входе сбоку](screens/cosmos-phone-before.png) | ![Порядок движения через тёмную дверь к стеклу с ромбами](screens/cosmos-phone-after.png) |
+
+## Вернадского, 86. Вход и боковые спуски
+
+По [экскурсии ИТХТ, двум планам и декабрьским наблюдениям](k-entrance.md). На плане стрелки по ступеням указывают подъём. Центральный марш ведёт к музею. Из входа прямо вниз к гардеробу уходят боковые. Размеры условны.
+
+| До | После |
+| --- | --- |
+| ![Лестница оканчивалась выше галереи](screens/k-hall-before.png) | ![Промежуточный уровень между тремя маршами](screens/k-hall-after.png) |
+| ![Плоский нижний холл с одной меткой](screens/k-below-before.png) | ![Два подхода по сторонам от помещения 26](screens/k-below-after.png) |
+| ![Стрелка в центре подъёма](screens/k-right-plan-before.png) | ![Поворот на правый спуск при старте от входа](screens/k-right-plan-after.png) |
+| ![Конец линии на средней ступени](screens/k-coats-before.png) | ![Спуск справа к гардеробу](screens/k-coats-after.png) |
+| ![Между уровнями прямая условная связь](screens/k-full-before.png) | ![Разворот через площадку без лишней перемычки](screens/k-full-after.png) |
+| ![Один постамент](screens/k-bust-before.png) | ![Арочная ниша с полукруглым цветником и дверями](screens/k-bust-after.png) |
+| ![До К-101 без указания подъёма](screens/k-entry-before.png) | ![Подняться к бюсту, зал слева](screens/k-entry-after.png) |
+| ![Из гардероба без разворота](screens/k-return-before.png) | ![Разворот к широкой лестнице при выходе в галерею](screens/k-return-after.png) |

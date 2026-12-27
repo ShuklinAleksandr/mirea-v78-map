@@ -1,6 +1,41 @@
 // Display annotations only. Coordinates, source labels and route node IDs
 // are retained so existing shared links and route calculations stay valid.
 const observations = {
+  "v-86--floor-3--2n8": {
+    kind: "room",
+    building: "К",
+    sourceLabel: "К-101",
+    aliases: [
+      "Музей истории МИТХТ",
+      "Музей ИТХТ имени М. В. Ломоносова",
+      "Исторический зал",
+      "Исторический зал музея ИТХТ",
+    ],
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-002",
+    },
+    description:
+      "Исторический зал музея ИТХТ. Поднимитесь от турникетов по широкой лестнице. Белая дверь слева от бюста М. В. Ломоносова.",
+  },
+  "v-86--floor-3--2nd": {
+    kind: "room",
+    building: "К",
+    sourceLabel: "К-124",
+    aliases: [
+      "Зал сменных экспозиций",
+      "Выставочный зал музея ИТХТ",
+      "Музей истории МИТХТ · зал сменных экспозиций",
+    ],
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-002",
+    },
+    description:
+      "Зал сменных экспозиций музея ИТХТ. Если смотреть с широкой лестницы, белая дверь справа от бюста М. В. Ломоносова.",
+  },
   "v-86--floor-0--hz": {
     kind: "room",
     displayKind: "medical",
@@ -25,7 +60,7 @@ const observations = {
   "v-86--floor-3--2ni": {
     kind: "entrance",
     description:
-      "После проходной идите к белому зданию с широкой лестницей и колоннами. За входом в холле — мраморная лестница и галерея с окнами.",
+      "После проходной идите к белому зданию с широкой лестницей и колоннами. За турникетами прямо по широкой лестнице — к галерее и музею. По боковым лестницам вниз — к гардеробу и буфету.",
   },
   "v-86--floor-3--2np": {
     kind: "toilet",

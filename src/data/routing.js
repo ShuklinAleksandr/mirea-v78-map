@@ -1,4 +1,10 @@
 import {
+  withKVestibule,
+  kWalkNodes,
+  kTransition,
+  kInstructions,
+} from "./k-vestibule.js";
+import {
   withEntranceSteps,
   entranceStepTransition,
   entranceTurn,
@@ -103,6 +109,7 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
+  graph = withKVestibule(graph);
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);
@@ -785,6 +792,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     }
   }
   routeNodes = iitWalkingNodes(graph, hallWalkingNodes(graph, routeNodes));
+  routeNodes = kWalkNodes(graph, routeNodes);
   routeNodes = sportsWalkingNodes(
     graph,
     routeNodes,
@@ -850,6 +858,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...kTransition(graph, transitionEdge, previousNode),
           ...entranceStepTransition(graph, transitionEdge, previousNode),
           ...iMainTransition(graph, transitionEdge, routeNodes, i),
           ...eStairTransition(graph, transitionEdge, previousNode),
@@ -973,6 +982,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     cosmosDirections(graph, segment, segmentSteps);
     lectureStepDirections(graph, segment, segmentSteps);
     wingDirections(graph, segment, segmentSteps, edges);
+    kInstructions(graph, segment, segmentSteps, toId);
     steps.push(
       ...withEPathDirections(
         graph,

@@ -15,6 +15,14 @@ import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
 import { dClassPlan } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
+import {
+  kGeometry,
+  kWallView,
+  kPlan,
+  kOffset,
+  kRayHit,
+} from "./k-vestibule.js";
+import { kHeight } from "../data/k-vestibule.js";
 import { aStairPanels } from "./a-stairs.js";
 import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
 import {
@@ -1148,6 +1156,8 @@ export class AtlasScene {
     );
     layer.position.x = x;
     layer.position.z = z;
+    if (this.locationFloor?.kVestibule)
+      layer.position.y = layer.userData.presentation.y + kOffset(this, [x, z]);
     if (
       this.userLocationFollowPath &&
       !this.routeCameraPaused &&
@@ -1204,7 +1214,7 @@ export class AtlasScene {
     const [dx, dz] = presentation.stageOffset || [0, 0];
     group.position.set(
       displayPoint[0] + dx,
-      presentation.y,
+      presentation.y + kOffset(this, displayPoint),
       displayPoint[1] + dz,
     );
     group.userData.accuracyCircle = null;
@@ -1588,7 +1598,7 @@ export class AtlasScene {
     if (this.mode !== "floor" || !point) return null;
     const height =
       floorId === this.floor?.id
-        ? 0
+        ? kOffset(this, point) + (this.locationFloor?.kVestibule ? 0.16 : 0)
         : floorId === this.sportsCompanion?.floor.id
           ? this.sportsCompanion.height
           : null;
@@ -1615,7 +1625,7 @@ export class AtlasScene {
       anchor,
       tap.floorId === this.sportsCompanion?.floor.id
         ? this.sportsCompanion?.height
-        : 0,
+        : kOffset(this, tap.point),
     );
     if (!center) return false;
     const delta = new THREE.Vector3(
@@ -1681,7 +1691,13 @@ export class AtlasScene {
           };
       }
     }
-    const hit = this.floorPlanePoint(event);
+    let hit = this.floorPlanePoint(event);
+    if (
+      !this.plan &&
+      this.locationFloor?.kVestibule &&
+      this.locationFloor.level === 1
+    )
+      hit = kRayHit(this.raycaster.ray, hit, this.floorHeight);
     if (
       !hit ||
       this.clipPlanes?.some((plane) => plane.distanceToPoint(hit) < 0)
@@ -2108,7 +2124,7 @@ export class AtlasScene {
     this.guidanceLayer.visible = showMarker;
     this.guidanceLayer.position.set(
       sample.position[0],
-      0.65,
+      0.65 + kOffset(this, sample.position),
       sample.position[1],
     );
     this.guidanceLayer.rotation.y = Math.atan2(
@@ -2276,7 +2292,7 @@ export class AtlasScene {
       const element = this.addLabel(
         label.text,
         label.point,
-        0.55,
+        0.55 + kOffset(this, label.point),
         "route",
         () => {},
         `route-${index}`,
@@ -2457,6 +2473,12 @@ export class AtlasScene {
         neighborsOn: true,
         stackDisplay: true,
         stackActive: active,
+        upperVestibule:
+          floor.id === "v-86-floor0" &&
+          views.some((v) => v.floor.id === "v-86-floor1"),
+        lowerVestibule:
+          floor.id === "v-86-floor1" &&
+          views.some((v) => v.floor.id === "v-86-floor0"),
         stackExclude: exclude,
         registeredStairs,
         invalidate() {},
@@ -3278,6 +3300,9 @@ export class AtlasScene {
         this.sportsCompanion ||
         this.locationCutouts.length ||
         (!this.plan &&
+          this.locationFloor?.kVestibule &&
+          this.locationFloor.level === 1) ||
+        (!this.plan &&
           floor.hasPirogovskayaPassages &&
           floor.id === "mp-1-floor2")
           ? -this.floorHeight - 0.5
@@ -3312,6 +3337,10 @@ export class AtlasScene {
       preserveSharedComponents,
     } = this.prepareFloorDisplay(floor, scopedBuilding);
     this.preserveSharedComponents = preserveSharedComponents;
+    const kRise =
+      !this.plan && renderFloor.kVestibule && renderFloor.level === 1
+        ? this.floorHeight
+        : 0;
     this.locationFloor = renderFloor;
     this.locationCutouts = stairCutouts;
     this.locationBarriers = getStairWalkingBarriers(renderFloor, stairCutouts);
@@ -3348,13 +3377,15 @@ export class AtlasScene {
       : slabShapes) {
       const g = this.plan
         ? flatGeometry(shape, 0)
-        : solidGeometry(
-            cutaway && shape.sportsBase
-              ? withStairDisplayCutouts(shape.sportsBase, stairCutouts)
-              : shape,
-            0.3,
-            -0.3,
-          );
+        : kRise
+          ? kGeometry(shape, kRise, (p) => solidGeometry(p, 0.3, -0.3))
+          : solidGeometry(
+              cutaway && shape.sportsBase
+                ? withStairDisplayCutouts(shape.sportsBase, stairCutouts)
+                : shape,
+              0.3,
+              -0.3,
+            );
       if (g) slabs.push(g);
     }
     if (slabs.length) {
@@ -3382,7 +3413,7 @@ export class AtlasScene {
     for (const [index, shape] of shapes.entries()) {
       const p = index < roomShapes.length ? renderFloor.polygons[index] : shape;
       if (cutaway && p.sourceGeometry === "sports-gallery") continue;
-      const indexed = flatGeometry(shape);
+      const indexed = kGeometry(shape, kRise, flatGeometry);
       if (!indexed) continue;
       const g = indexed.toNonIndexed();
       indexed.dispose();
@@ -3440,7 +3471,7 @@ export class AtlasScene {
           this.addLabel(
             displayPlace.label,
             point,
-            anchor ? 0.13 : 0.5,
+            (anchor ? 0.13 : 0.5) + (kRise ? kRise * kHeight(point) : 0),
             kind,
             () => this.callbacks.onRoom?.(displayPlace),
             p.id,
@@ -3497,7 +3528,7 @@ export class AtlasScene {
     const floorDoors = peers
       ? [...display.doors, ...peers.doors]
       : display.doors;
-    const drawn = iStairScreen(
+    let drawn = iStairScreen(
       renderFloor,
       indoorOpenings(
         peers
@@ -3512,6 +3543,9 @@ export class AtlasScene {
         renderFloor.id,
       ),
     );
+    if (kRise) drawn = kWallView(drawn, kRise);
+    if (this.plan && renderFloor.kVestibule)
+      this.model.add(planOutline(kPlan(renderFloor)));
     if (this.plan)
       for (const plan of [
         dClassPlan,
@@ -3716,7 +3750,11 @@ export class AtlasScene {
         ? new THREE.PlaneGeometry(len, 0.25).rotateX(-Math.PI / 2)
         : new THREE.BoxGeometry(len, 0.045, 0.25);
       g.rotateY(-Math.atan2(dz, dx));
-      g.translate((d.a[0] + d.b[0]) / 2, 0.16, (d.a[1] + d.b[1]) / 2);
+      g.translate(
+        (d.a[0] + d.b[0]) / 2,
+        0.16 + (d.baseY || 0),
+        (d.a[1] + d.b[1]) / 2,
+      );
       doorGeoms.push(g);
     }
     if (doorGeoms.length) {
@@ -3834,6 +3872,7 @@ export class AtlasScene {
     mesh.userData.cutaway = true;
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
+      if (wall.kSill) return 0.09;
       if (wall.source === "conference-apron") return 0.902;
       if (wall.source === "cyber-vestibule-glass") return 0.075;
       if (!this.stackDisplay && wall.wingWindow)
@@ -3864,7 +3903,7 @@ export class AtlasScene {
       const height = heightOf(w);
       dummy.position.set(
         (w.a[0] + w.b[0]) / 2,
-        height / 2 + 0.13,
+        height / 2 + 0.13 + (w.baseY || 0),
         (w.a[1] + w.b[1]) / 2,
       );
       dummy.scale.set(
@@ -3886,11 +3925,11 @@ export class AtlasScene {
     // A slim reveal reads as a door without adding a leaf across the path.
     const trim = new THREE.Color(wood ? 0x94674e : 0x70869a);
     let next = valid.length;
-    for (const { a, b } of framed) {
+    for (const { a, b, baseY = 0 } of framed) {
       dummy.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
       dummy.scale.set(0.065, wallHeight + 0.012, 0.198);
       for (const p of [a, b]) {
-        dummy.position.set(p[0], wallHeight / 2 + 0.13, p[1]);
+        dummy.position.set(p[0], wallHeight / 2 + 0.13 + baseY, p[1]);
         dummy.updateMatrix();
         mesh.setMatrixAt(next, dummy.matrix);
         mesh.setColorAt(next++, trim);
@@ -3906,7 +3945,7 @@ export class AtlasScene {
     (this.navigationWalls ??= []).push(mesh);
     const vertices = [];
     for (const w of valid) {
-      const top = heightOf(w) + 0.15;
+      const top = heightOf(w) + 0.15 + (w.baseY || 0);
       vertices.push(w.a[0], top, w.a[1], w.b[0], top, w.b[1]);
     }
     const g = new THREE.BufferGeometry();
@@ -3974,6 +4013,8 @@ export class AtlasScene {
           : createStaircase(marker, floor, this.assumptions, {
               layout: stairLayout,
               stack: this.stackDisplay,
+              lowerVestibule: this.lowerVestibule,
+              upperVestibule: this.upperVestibule,
               registered: this.registeredStairs,
             }));
       const center =
@@ -4003,27 +4044,30 @@ export class AtlasScene {
       // Keep the label on the same landing as the selection ring at every
       // zoom. Offsetting a point by metres can push it outside a phone view.
       const labelHeight =
-        sportsStair && !this.plan
-          ? ((stairLayout.levelRole === "lower-departure" ? 1 : -1) *
-              stairLayout.verticalRise) /
-              2 +
-            0.32
-          : stair?.userData.svgIcon
-            ? this.plan || this.stackDisplay
-              ? 0.19
-              : 0.34
-            : this.plan
-              ? 0.5
-              : marker.shapeReviewStatus === "requires-correction"
-                ? 0.55
-                : marker.shapeReviewStatus === "user-confirmed-schematic" ||
-                    marker.shapeReviewStatus === "user-authorized-schematic" ||
-                    stairLayout?.incomingDisplay ||
-                    stairLayout?.levelRole === "upper-arrival"
-                  ? 1.25
-                  : marker.layoutId
-                    ? 4.2
-                    : 0.55;
+        stairLayout?.kVestibule && !this.plan
+          ? 0.5 + (floor.level ? kHeight(p) * this.floorHeight : 0)
+          : sportsStair && !this.plan
+            ? ((stairLayout.levelRole === "lower-departure" ? 1 : -1) *
+                stairLayout.verticalRise) /
+                2 +
+              0.32
+            : stair?.userData.svgIcon
+              ? this.plan || this.stackDisplay
+                ? 0.19
+                : 0.34
+              : this.plan
+                ? 0.5
+                : marker.shapeReviewStatus === "requires-correction"
+                  ? 0.55
+                  : marker.shapeReviewStatus === "user-confirmed-schematic" ||
+                      marker.shapeReviewStatus ===
+                        "user-authorized-schematic" ||
+                      stairLayout?.incomingDisplay ||
+                      stairLayout?.levelRole === "upper-arrival"
+                    ? 1.25
+                    : marker.layoutId
+                      ? 4.2
+                      : 0.55;
       const stairLabel = this.addLabel(
         marker.shapeReviewStatus === "requires-correction"
           ? "Спуск · схема уточняется"
@@ -4880,14 +4924,19 @@ export class AtlasScene {
         : [polygon];
     for (const piece of pieces) {
       if (!piece.points?.length) continue;
-      const g = flatGeometry(
+      const kLift =
+        !this.plan && floor?.kVestibule && floor.level === 1
+          ? this.floorHeight
+          : 0;
+      const g = kGeometry(
         this.floor
           ? withStairDisplayCutouts(
               piece,
               this.locationCutouts ?? getStairDisplayCutouts(this.floor),
             )
           : piece,
-        0.19,
+        kLift,
+        (p) => flatGeometry(p, 0.19),
       );
       if (g)
         this.selection.add(
@@ -4903,7 +4952,7 @@ export class AtlasScene {
           ),
         );
       const points = [...piece.points, piece.points[0]].map(
-        (p) => new THREE.Vector3(p[0], 0.23, p[1]),
+        (p) => new THREE.Vector3(p[0], 0.23 + kLift * kHeight(p), p[1]),
       );
       this.selection.add(
         new THREE.Line(
@@ -4929,12 +4978,17 @@ export class AtlasScene {
       if (!this.plan && stop) ring.scale.setScalar(0.52);
       ring.position.set(
         room.center[0],
-        !this.plan && isSportsStairModel(selectedStairLayout)
-          ? (selectedStairLayout.levelRole === "lower-departure" ? 1.8 : -1.8) +
-              0.32
-          : !this.plan && selectedStairLayout?.levelRole === "lower-departure"
-            ? (this.floorHeight || 3.6) + 0.26
-            : 0.26,
+        !this.plan &&
+          floor?.kVestibule &&
+          (floor.level === 1 || selectedStairLayout?.kVestibule)
+          ? 0.26 + (floor.level ? kHeight(room.center) * this.floorHeight : 0)
+          : !this.plan && isSportsStairModel(selectedStairLayout)
+            ? (selectedStairLayout.levelRole === "lower-departure"
+                ? 1.8
+                : -1.8) + 0.32
+            : !this.plan && selectedStairLayout?.levelRole === "lower-departure"
+              ? (this.floorHeight || 3.6) + 0.26
+              : 0.26,
         room.center[1],
       );
       this.selection.add(ring);
@@ -5020,14 +5074,19 @@ export class AtlasScene {
     this.invalidate();
     cleanup(this.hover);
     if (room?.points) {
-      const g = flatGeometry(
+      const g = kGeometry(
         this.floor
           ? withStairDisplayCutouts(
               room,
               this.locationCutouts ?? getStairDisplayCutouts(this.floor),
             )
           : room,
-        0.17,
+        this.locationFloor?.kVestibule &&
+          this.locationFloor.level === 1 &&
+          !this.plan
+          ? this.floorHeight
+          : 0,
+        (p) => flatGeometry(p, 0.17),
       );
       if (g)
         this.hover.add(

@@ -251,7 +251,60 @@ const cosmos = (x, z, eye, options = {}) => {
   };
 };
 const bRoom = (k) => "v-78--floor-3--" + k;
+const kGo = (center, eye, params = {}) => ({
+  campus: "v-86",
+  floor: 1,
+  center,
+  eye: eye || [0, 1, 1],
+  ...params,
+});
+const entrance86 = "v-86--floor-3--2ni";
+const history86 = "v-86--floor-3--2n8";
+const coats86 = "v-86-hall-coats";
+const kMobile = (from, to, options = {}) => ({
+  campus: "v-86",
+  floor: from === coats86 ? 0 : 1,
+  from,
+  to,
+  mobile: true,
+  full: true,
+  details: true,
+  ...options,
+});
 const cases = {
+  "k-hall": kGo([1.76, 0.12, 59.8], [5.3, 9.7, 12.7]),
+  "k-bust": kGo([1.67, 0.85, 53.73], [-0.17, 2.77, 6.43]),
+  "k-coats": kGo([1.72, -0.44, 60.3], [-1.42, 12.71, 12.89], {
+    from: entrance86,
+    to: coats86,
+  }),
+  "k-left": kGo([0.5, -0.4, 59], [-9.42, 11.31, 16.56], {
+    from: history86,
+    to: "v-86-hall-buffet",
+  }),
+  "k-up-plan": kGo([1.65, 0, 59.1], null, {
+    plan: 16.5,
+    from: entrance86,
+    to: history86,
+  }),
+  "k-below": kGo([1.73, 0.86, 58.4], [2.65, 10.81, -12.24], {
+    floor: 0,
+    from: coats86,
+    to: entrance86,
+  }),
+  "k-right-plan": kGo([1.75, 0, 61.1], null, {
+    plan: 14.5,
+    from: entrance86,
+    to: coats86,
+  }),
+  "k-full": kGo([1.75, 0, 59.4], [-5.37, 16.53, 17.26], {
+    from: history86,
+    to: coats86,
+    stack: true,
+  }),
+  "k-entry": kMobile(entrance86, history86),
+  "k-transition": kMobile(entrance86, coats86),
+  "k-return": kMobile(coats86, history86, { showLast: true }),
   "cosmos-all": cosmos(0, 0.35, [2, 29.5, 23]),
   "cosmos-rings": cosmos(0.21, -1.37, [-3.72, 4.52, 7.61]),
   "cosmos-braces": cosmos(0, 0.12, [-13.73, 6.11, 1.08]),
