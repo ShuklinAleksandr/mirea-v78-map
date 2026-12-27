@@ -7,6 +7,7 @@ import {
   LARGE_HALL,
 } from "./sports-interior.js";
 import { routeStackStages, routeStageAt } from "./stack-registration.js";
+import { dClassPlan } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
 import { aStairPanels } from "./a-stairs.js";
 import { addPassageBelow, sportsWalkway } from "./sports-walkway.js";
@@ -3503,6 +3504,14 @@ export class AtlasScene {
         renderFloor.id,
       ),
     );
+    if (this.plan && renderFloor.dClass) {
+      const rows = dClassPlan(renderFloor);
+      if (rows) {
+        const desks = planOutline(rows);
+        desks.material.color.setHex(0x9caec2);
+        this.model.add(desks);
+      }
+    }
     const stairWindow = rightStairWindow(renderFloor, drawn.walls);
     this.addWalls(
       walkway
@@ -3789,7 +3798,7 @@ export class AtlasScene {
             d.b &&
             Math.hypot(d.a[0] - d.b[0], d.a[1] - d.b[1]) >= 0.55,
         );
-    framed.push(...closed);
+    framed.push(...closed.filter((w) => !w.dClassGlass || this.stackDisplay));
     const mesh = new THREE.InstancedMesh(
       cutawayBox(),
       new THREE.MeshStandardMaterial({
@@ -3804,6 +3813,9 @@ export class AtlasScene {
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
       if (wall.source === "cyber-vestibule-glass") return 0.075;
+      if (!this.stackDisplay && wall.dClassSolid) return 2.118;
+      if (!this.stackDisplay && wall.dClassGlass) return 0.075;
+      if (!this.stackDisplay && wall.dClassWindow) return 0.716;
       if (wall.iScreen) return 0.19;
       if (wall === stairWindow) return 0.225;
       if (this.floor?.id === "v-78-floor4" && isIitWindow(wall)) return 0.724;

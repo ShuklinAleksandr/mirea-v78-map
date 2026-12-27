@@ -57,6 +57,7 @@ import { E_PATH, withEPath, withEPathDirections } from "./e-path.js";
 import { withAIOutdoorInstructions } from "./outdoor-passage.js";
 import { sportsTransition, sportsWalkingNodes } from "./sports-passage.js";
 import { withLibraryPassageGraph } from "./library-passage.js";
+import { withDClassAccess } from "./d-class.js";
 import { withG309Access } from "./g309.js";
 import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
 import { hallWalkingNodes, withHallClearance } from "./v78-hall-clearance.js";
@@ -98,6 +99,7 @@ export function withCampusAccess(graph) {
   graph = withEStairAccess(graph);
   graph = withEPath(graph);
   graph = withInnerApproaches(graph);
+  graph = withDClassAccess(graph);
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
 

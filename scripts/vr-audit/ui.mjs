@@ -138,7 +138,35 @@ const dSide = (floor, east = false, options = {}) => ({
   eye: east ? [-8.23, 9.3, 1.77] : [6.1, 10.5, 6.65],
   ...options,
 });
+const atom = (eye, options = {}) => ({
+  campus: "v-78",
+  floor: 2,
+  center: [221.23, 0.54, 16.54],
+  eye,
+  ...options,
+});
+const dClass = { from: "v-78--floor-2--a59", to: "v-78--floor-2--a5r" };
 const cases = {
+  "d313-front": atom([-6.5, 12, 10.36]),
+  "d313-glass": atom([3.18, 5.55, 7.86], { center: [218.62, 0.76, 15.46] }),
+  "d313-stage": atom([-10.41, 6.83, -2.14], { center: [223.11, 0.75, 17.4] }),
+  "d313-back": atom([10.35, 7.81, 5.16]),
+  "d313-door": atom([-6.1, 7.45, -8.51], {
+    center: [223.33, 0.68, 13.19],
+    ...dClass,
+  }),
+  "d313-point": atom([1, 1, 1], { plan: 19, ...dClass }),
+  "d313-arc": atom([1, 1, 1], { plan: 17.2 }),
+  "d313-reverse": atom([5, 12, 3], {
+    from: dClass.to,
+    to: dClass.from,
+    plan: 22,
+  }),
+  "d313-cross": atom([5, 9, 7], {
+    from: dClass.to,
+    to: "v-78--floor-2--a5z",
+    plan: 16.5,
+  }),
   "d-side-card": dSide(1, true, {
     room: "photo-stair:v78-d-east-2",
     mobile: true,

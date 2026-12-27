@@ -2,6 +2,32 @@
 // studio doors. Only the small set of display attributes ships in the app.
 // Survey log and the original tour URLs live in docs/vr-audit.
 const observations = {
+  "v-78--floor-2--a5r": {
+    campusId: "v-78",
+    floorId: "v-78-floor2",
+    label: "Д-313",
+    kind: "room",
+    typeLabel: "Компьютерный класс",
+    aliases: [
+      "Кафедра информационных технологий в атомной энергетике",
+      "ИТ в атомной энергетике",
+      "Информационных технологий в атомной энергетике",
+      "Атомная энергетика Д-313",
+      "Росатом Д-313",
+    ],
+    center: [222.887, 17.3474],
+    nodeId: "v-78:floor-2:a72:anchor",
+    building: "Д",
+    level: 2,
+    physicalLevel: 3,
+    evidence: {
+      type: "virtual-tour-and-plan",
+      scene: "mirea-286",
+      physicalLevel: 3,
+    },
+    description:
+      "Вход из коридора через тёмную полуторную дверь. В классе три ряда компьютеров, синяя перегородка с жалюзи и большой экран у флагов.",
+  },
   "v-78--floor-1--6h2": {
     campusId: "v-78",
     floorId: "v-78-floor1",
@@ -64,6 +90,11 @@ export function withVrLocations(graph) {
     if (match.campusId !== graph.campusId) continue;
     const r = graph.rooms[id];
     if (r?.nodeId !== match.nodeId || !vrObservation({ ...r, id })) continue;
+    if (
+      r.building === match.building &&
+      r.physicalLevel === match.physicalLevel
+    )
+      continue;
     const n = graph.nodes.find((node) => node.id === r.nodeId);
     if (
       n?.areaId === id &&

@@ -1,3 +1,4 @@
+import { dClassInterior } from "./d-class.js";
 import { furnishIitRoom } from "./iit-interior.js";
 import { landmarkKit } from "./landmark-kit.js";
 import {
@@ -137,6 +138,7 @@ export function createCampusInterior(
     assemblyHall(kit, 1.88, 70.328, 18, 9, 10);
   const rooms = [],
     lectures = [];
+  const lab = dClassInterior(kit, floor, tile);
   const obstacles = classroomObstacles(floor);
   const details = classroomDetails(kit);
   for (const [index, p] of floor.polygons.entries()) {
@@ -163,6 +165,7 @@ export function createCampusInterior(
   group.userData = {
     approximate: true,
     roomIds: rooms,
+    observedRoomIds: lab ? [lab] : [],
     lectureIds: lectures,
     furnitureStatus: "schematic-arrangement-not-surveyed",
     routingStatus: "display-only",
