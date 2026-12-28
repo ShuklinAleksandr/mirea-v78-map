@@ -70,13 +70,32 @@ export function shelfItems({ round }, count, x, y, z, span) {
     round(u, y + h + 0.009, z, 0.62 * r, 0.02, i % 3 === 0 ? 0xb44137 : blue);
   }
 }
-export function hood(frame, { cobalt = false, laptop = false } = {}) {
+export function hood(
+  frame,
+  { cobalt = false, laptop = false, neutral = false } = {},
+) {
   const { w, d, box, round } = frame,
-    h = cobalt ? 1.95 : 1.757;
-  const border = cobalt ? blue : 0xd9c899;
+    h = cobalt ? 1.95 : neutral ? 1.917 : 1.757;
+  const border = cobalt ? blue : neutral ? 0xb5b7ba : 0xd9c899;
   cupboard(frame, 0.689, 4);
-  box(0, 0.719, 0, w, 0.06, d, cobalt ? 0xb2bfcf : 0xeadcbb);
-  box(0, 1.21, 0.025 - d / 2, w - 0.05, 1, 0.038, cobalt ? 0x95acb8 : 0xfff1d2);
+  box(
+    0,
+    0.719,
+    0,
+    w,
+    0.06,
+    d,
+    cobalt ? 0xb2bfcf : neutral ? 0x9ba6a9 : 0xeadcbb,
+  );
+  box(
+    0,
+    1.21,
+    0.025 - d / 2,
+    w - 0.05,
+    1,
+    0.038,
+    cobalt ? 0x95acb8 : neutral ? 0xc2cbcc : 0xfff1d2,
+  );
   for (const x of [
     -(w - 0.051) * 0.5,
     (w - 0.051) * 0.5,
@@ -95,6 +114,37 @@ export function hood(frame, { cobalt = false, laptop = false } = {}) {
   );
   box(0, h - 0.294, d * 0.5 - 0.034, w, 0.028, 0.03, border);
   box(0, h - 0.118, -0.013, w - 0.14, 0.027, 0.063, 0xfffcf6, 0, "light");
+  if (neutral) {
+    for (const s of [-1, 1]) {
+      const x = s * w * 0.25;
+      box(x, 1.165, 0.016, w * 0.5 - 0.062, 0.01, d - 0.091, trim);
+      const h = s > 0 ? 0.81 : 0.313;
+      box(
+        x,
+        1.585 - h / 2,
+        d * 0.5 - 0.044,
+        w * 0.5 - 0.05,
+        h,
+        0.017,
+        0xaccfe3,
+        0,
+        "glass",
+      );
+      box(x, 1.577 - h, d * 0.5 - 0.044, w * 0.5 - 0.04, 0.022, 0.041, iron);
+      box(x, 0.66, d * 0.5 - 0.01, 0.152, 0.04, 0.008, 0xe2e8eb);
+      for (const sign of [-1, 1])
+        box(
+          x + 0.049 * sign,
+          0.659,
+          d * 0.5 - 0.005,
+          0.019,
+          0.022,
+          0.009,
+          sign === 1 ? 0x287a5a : iron,
+        );
+    }
+    return;
+  }
   if (cobalt) {
     for (let i = -1; i <= 1; i++) {
       const x = i * 0.28;

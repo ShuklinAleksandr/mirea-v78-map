@@ -11,7 +11,9 @@ import {
   classroomPlan,
 } from "./classroom-layout.js";
 import { rGalleryInterior } from "./r-gallery.js";
+import { withOLabFloor } from "../data/o-labs.js";
 import { withKClassesFloor } from "../data/k-classes.js";
+import { oLabInterior } from "./o-labs.js";
 import { kClassesInterior } from "./k-classes.js";
 import { t310Interior } from "./t310.js";
 import { withRGalleryFloor } from "../data/r-gallery.js";
@@ -125,6 +127,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
+  floor = withOLabFloor(floor);
   floor = withKClassesFloor(
     withRGalleryFloor(withT310Floor(withMuseumFloor(floor))),
   );
@@ -162,6 +165,7 @@ export function createCampusInterior(
     ...museum.ids,
     ...t310Interior(kit, floor, tile),
     ...kClassesInterior(kit, floor, tile),
+    ...oLabInterior(kit, floor, tile),
     ...g322Interior(kit, floor, tile),
     ...digitalInterior(kit, floor, tile),
     ...cosmosInterior(kit, floor, tile),

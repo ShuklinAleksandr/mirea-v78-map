@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { withOLabAccess, oLabCue } from "./o-labs.js";
 import { withKClassesAccess } from "./k-classes.js";
 import { galleryArrival } from "./k-gallery.js";
 import { approachDirections } from "./k-approaches.js";
@@ -130,7 +131,7 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
-  graph = withKClassesAccess(withRGalleryAccess(graph));
+  graph = withOLabAccess(withKClassesAccess(withRGalleryAccess(graph)));
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);
@@ -959,7 +960,9 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         from.label === "Главный вход"
           ? "Начните у главного входа"
           : startDoor
-            ? (rStart(graph, fromId) ?? `${startLabel}. Начните у двери`)
+            ? (oLabCue(graph, fromId, startDoor, true) ??
+              rStart(graph, fromId) ??
+              `${startLabel}. Начните у двери`)
             : `Начало пути · ${startLabel}`,
       floorId: routeNodes[0].floorId,
       position: routeNodes[0].position,
@@ -1060,6 +1063,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           museumArrival(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
+          oLabCue(graph, toId, endDoor) ??
           innerRoomLabel(graph, toId) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })

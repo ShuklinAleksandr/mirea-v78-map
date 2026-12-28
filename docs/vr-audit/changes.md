@@ -1609,3 +1609,17 @@
 **Проверка.** vr-itht-suites, campus-route-landmarks, paths, furniture. Проверены оба направления, смежные комнаты и закрытия.
 
 **Границы проверки.** Геометрия по плану. Наличие допуска и актуальное назначение за дверью требуют проверки на месте.
+
+## O203-O204 · v-86 · О · 2 · A
+
+`v-86--floor-4--4fb` · `v-86--floor-4--4fg` · `v-86:edge:3837` · `v-86:edge:3841` · `v-86:edge:3836` · `v-86-floor2-door-26` · `v-86-floor2-door-32` · `v-86-floor2-door-50`
+
+**До.** Общая дверь к окнам за рядом весов, смещение двух дверей в коридор. Мебель обычного класса. Поиск по предмету не различал две лаборатории.
+
+**Изменение.** Единый порог 50 на 24,1% от коридора. Пересчитаны 26 и 32, подходы, инструкция при смене двери и поисковые имена. Добавлены два ряда весов, 5 столов с мойками, вытяжки и окна с двумя колоннами.
+
+**Основания.** 299 лучей из 10 сфер обоих помещений и обе стороны границы на Pulse, см. o-labs.md. [itht-159](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_ccf33da9-84c7-4213-927c-e67818131b93) [itht-160](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_4f43ebcc-2c7f-49d3-ad10-6d369ff5af44) [itht-161](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_fb0d31a5-77cd-49c3-ac77-29605a5fd19d) [itht-162](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_20cdecb8-76bf-45af-90e1-df8469f37c1a) [itht-163](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_20d7ddae-96f0-425c-acc3-e5013e2bbb9c) [itht-164](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_6236ecc9-19b1-4d30-8ec0-7e34265ed458) [itht-165](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_085f1233-ad9a-4082-9528-2d9c48efce1a) [itht-166](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_2788f435-dd55-4730-a614-03531306f080) [itht-175](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_32a24724-15b4-4ac1-b5e1-8eb3916ba23e) [itht-176](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_919e4484-d418-4581-b984-3c5d418e9dfe)
+
+**Проверка.** o_labs_fit --check, vr-o-labs, room-pins oLabs, 5 365 точек, обе стороны и блокировки, Chromium 2D и 3D.
+
+**Границы проверки.** B для долей стены и оборудования. Положение табуретов меняется, разрешение на проход по предварительной записи не проверено.
