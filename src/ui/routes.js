@@ -187,7 +187,7 @@ export function bindRoutes({
   const pending = new Map();
   const routeOptionPicker = createRouteOptionPicker();
   let probeId = 0;
-  function calculate(a, b, id, pick) {
+  function calculate(a, b, id, pick, sectionId) {
     if (!worker) {
       worker = new Worker(new URL("../data/route-worker.js", import.meta.url), {
         type: "module",
@@ -216,6 +216,7 @@ export function bindRoutes({
               from: a,
               to: b,
               id,
+              ...(sectionId ? { sectionId } : {}),
               includeGuidance: true,
               walkingFloorIds: state.floorData?.map((floor) => floor.id) || [],
             },
@@ -295,6 +296,39 @@ export function bindRoutes({
   };
   const showPlace = $("#route-show-place");
   let showOtherPlace;
+  function showSections(result) {
+    const group = $("#route-sections");
+    if (!group) return;
+    const choices = result?.sectionChoices || [];
+    group.hidden = !choices.length;
+    const currentRevision = revision;
+    $("#route-sections-title").textContent = result?.routeSection
+      ? "Показан отдельный участок"
+      : choices.length > 1
+        ? "Можно посмотреть по отдельности"
+        : "Можно посмотреть отдельный участок";
+    [$("#route-section-first"), $("#route-section-second")].forEach(
+      (button, i) => {
+        const choice = choices[i];
+        button.hidden = !choice;
+        button.onclick = null;
+        if (!choice) return;
+        const active = choice.id === result.routeSection?.id;
+        button.textContent = choice.label;
+        button.setAttribute("aria-pressed", String(active));
+        button.disabled = active;
+        if (!active)
+          button.onclick = () => {
+            if (currentRevision !== revision) return;
+            if (route) invalidate();
+            return build({
+              allowAutoStart: false,
+              preferredOptionId: choice.id,
+            });
+          };
+      },
+    );
+  }
   function status(text, error = false) {
     for (const button of [showPlace, showOtherPlace]) {
       if (!button) continue;
@@ -306,6 +340,7 @@ export function bindRoutes({
   }
   function showUnavailablePlaces(result, a, b) {
     status(result.message, true);
+    showSections(result);
     if (
       !showPlace ||
       !onShowPlace ||
@@ -368,6 +403,7 @@ export function bindRoutes({
     $("#route-build").disabled = false;
     $("#route-build").innerHTML = `${icon("route", 18)}Построить маршрут`;
     status("Выберите, откуда и куда идти.");
+    showSections();
     renderDock();
     saveView();
   }
@@ -1268,6 +1304,12 @@ export function bindRoutes({
           </div>
         </div>`
       : "";
+    const chooseSection = route.sectionChoices?.length > 1;
+    const detailsLabel = guiding
+      ? "Весь маршрут"
+      : chooseSection
+        ? "Участки"
+        : "Изменить";
     dock.innerHTML = `
       ${nextInterface ? `<button type="button" id="route-dock-open" class="route-dock-open" aria-label="Открыть маршрут и поиск" aria-controls="sheet-content">${icon("down", 18)}<span>Маршрут и поиск</span></button>` : ""}
       <div class="route-dock-header"><small class="route-dock-meta" id="route-dock-meta"></small><button type="button" class="route-dock-close icon-button" id="route-dock-close" aria-label="Закрыть маршрут">${icon("close", 18)}</button></div>
@@ -1284,7 +1326,7 @@ export function bindRoutes({
       </div>
       <div class="route-dock-secondary" role="group" aria-label="Управление маршрутом">
         <button type="button" id="route-dock-recenter" class="route-dock-recenter" aria-label="Вернуться к текущему шагу" title="Вернуться к текущему шагу">${icon("route", 20)}<span>К шагу</span></button>
-        <button type="button" id="route-dock-details" class="route-dock-details" aria-label="${guiding ? "Весь маршрут" : "Изменить"}" title="${guiding ? "Весь маршрут" : "Изменить"}">${icon(guiding ? "list" : "route", 16)}<span>${guiding ? "Весь маршрут" : "Изменить"}</span></button>
+        <button type="button" id="route-dock-details" class="route-dock-details" aria-label="${detailsLabel}" title="${detailsLabel}">${icon(guiding || chooseSection ? "list" : "route", 16)}<span>${detailsLabel}</span></button>
       </div>`;
     if (nextInterface) {
       const open = () => {
@@ -1363,7 +1405,7 @@ export function bindRoutes({
       }
     });
     $("#route-dock-details")?.addEventListener("click", () => {
-      if (!guiding) {
+      if (!guiding && !chooseSection) {
         $("#route-edit").onclick();
         return;
       }
@@ -1875,13 +1917,17 @@ export function bindRoutes({
       b = to;
     $("#route-build").disabled = true;
     $("#route-build").textContent = "Ищем путь…";
+    showSections();
     status("Проверяем связи помещений и переходы между этажами…");
     try {
       if (state.campus.id !== a.campusId && !(await loadCampus(a.campusId)))
         throw Error("Не удалось открыть площадку");
       const campusRevision = state.loading;
       let startDoor, endDoor;
-      let result = await calculate(a, b, id);
+      const sectionId = ["landing", "hall"].includes(preferredOptionId)
+        ? preferredOptionId
+        : undefined;
+      let result = await calculate(a, b, id, undefined, sectionId);
       // Preserve direct routes and reviewed landmark alternatives (e.g.
       // Г-125 → И-211). A shared door is a fallback for an unreachable part.
       if (
@@ -1933,6 +1979,7 @@ export function bindRoutes({
       showPin();
       $("#route-share").hidden =
         a.kind === "user-location" || b.kind === "user-location";
+      showSections(result);
       const partial = routePreviewInfo(result);
       const originFloorNote =
         a.snapToRoute && a.location.floorEvidence === "manual-view-selection"
@@ -2180,10 +2227,13 @@ export function bindRoutes({
       if (
         params.has("from") &&
         params.has("to") &&
-        route?.routeOptions?.length > 1 &&
-        route.routeOptionId
+        (route?.routeSection?.id ||
+          (route?.routeOptions?.length > 1 && route.routeOptionId))
       )
-        params.set("routeOption", route.routeOptionId);
+        params.set(
+          "routeOption",
+          route.routeSection?.id || route.routeOptionId,
+        );
       else params.delete("routeOption");
     },
     async restore(params) {

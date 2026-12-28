@@ -2957,6 +2957,27 @@ dialog::backdrop {
 #route-panel[data-complete="true"] .route-origin-actions {
   display: none;
 }
+#route-sections:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#route-sections button {
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  line-height: 1.3;
+}
+#route-sections [aria-pressed="true"] {
+  opacity: 1;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 3px 0 var(--green);
+  cursor: default;
+}
 #route-show-place,
 #route-show-other-place {
   width: 100%;

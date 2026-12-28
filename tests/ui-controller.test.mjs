@@ -4179,3 +4179,79 @@ test("starting inside the parent shows a single manual instruction without drawi
   h.element("#route-dock-next").dispatch("click");
   assert.match(h.toasts.at(-1), /Маршрут до Г-424 завершён/);
 });
+
+test("О6 · choose or switch a section, restore its link, ignore stale choices and never auto-start", async () => {
+  const { load } = await import("../scripts/vr-audit/maps.mjs");
+  const { withRouteSections } = await import("../src/data/route-sections.js");
+  const { graph, places, rawFloors, floors } = load("v-86");
+  const options = { floors: rawFloors, walkingFloors: floors };
+  const from = "v-86--floor-3--2ni",
+    to = "v-86--floor-8--6uo";
+  const response = (h) => {
+    const m = h.workerMessages.at(-1);
+    const basic = findNavigationRoute(graph, m.from, m.to, options);
+    const result = withRouteSections(
+      graph,
+      m.from,
+      m.to,
+      options,
+      basic,
+      m.sectionId,
+    );
+    h.reply(withCheckpointCues(result, graph, floors));
+  };
+  for (const nextInterface of [false, true]) {
+    const h = routeHarness({
+      nextInterface,
+      findSavedPlace: (id) => places.find((p) => p.id === id),
+      onShowPlace: () => {},
+    });
+    h.state.campus = { id: "v-86" };
+    h.state.floorData = floors;
+    h.state.search = places;
+    h.state.routeAutoStart = true;
+    const params = new URLSearchParams({ from, to });
+    const pending = h.restore(params);
+    response(h);
+    await pending;
+    assert.equal(h.getRoute(), null);
+    assert.equal(h.element("#route-sections").hidden, false);
+    assert.equal(h.element("#route-show-place").hidden, false);
+    const first = h.element("#route-section-first"),
+      second = h.element("#route-section-second");
+    assert.match(first.textContent, /До площадки/);
+    assert.match(second.textContent, /О-601/);
+    const stale = second.onclick;
+    for (const [button, id] of [
+      [first, "landing"],
+      [second, "hall"],
+    ]) {
+      const click = button.onclick();
+      assert.equal(h.workerMessages.at(-1).sectionId, id);
+      response(h);
+      await click;
+      assert.equal(h.getRoute().routeSection.id, id);
+      assert.equal(h.element("#route-panel").dataset.guiding, "false");
+      assert.equal(h.element("#route-show-place").hidden, true);
+      assert.equal(button.disabled, true);
+      h.appendURL(params);
+      assert.equal(params.get("from"), from);
+      assert.equal(params.get("to"), to);
+      assert.equal(params.get("routeOption"), id);
+      const n = h.workerMessages.length;
+      stale();
+      assert.equal(h.workerMessages.length, n);
+    }
+    h.clear();
+    const restore = h.restore(params);
+    assert.equal(h.workerMessages.at(-1).sectionId, "hall");
+    response(h);
+    await restore;
+    assert.equal(h.getRoute().routeSection.id, "hall");
+    assert.match(h.element("#route-dock-note").textContent, /не подтверждён/);
+    h.element("#route-swap").onclick();
+    assert.equal(h.element("#route-sections").hidden, true);
+    h.appendURL(params);
+    assert.equal(params.get("routeOption"), null);
+  }
+});

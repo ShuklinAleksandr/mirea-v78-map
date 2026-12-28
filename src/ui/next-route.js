@@ -6,6 +6,7 @@ export function partialRouteInfo(route) {
   if (
     !route?.partial ||
     ![
+      "unmapped-section",
       "inside-parent",
       "nearby-room",
       "area-landmark",
@@ -18,6 +19,18 @@ export function partialRouteInfo(route) {
   const via = leg.viaLabel || route.end?.label;
   const destination = route.requestedDestination?.label || leg.label;
   if (!via || !destination) return null;
+  if (leg.kind === "unmapped-section") {
+    return {
+      via,
+      destination,
+      viaTarget: "конца участка",
+      summary: route.routeSection.label,
+      instruction: leg.message,
+      note: leg.directions,
+      finalNote: leg.directions,
+      completion: "Показанный участок пройден. " + leg.directions,
+    };
+  }
   if (leg.kind === "hall-landmark") {
     const hall = leg.viaGenitive || "нижнего холла";
     return {
@@ -142,6 +155,19 @@ function landmarkNote(leg, label, origin = false) {
 export function routePreviewInfo(route) {
   const end = partialRouteInfo(route);
   const first = route?.firstLeg;
+  if (route?.routeSection) {
+    const other =
+      first?.kind === "unmapped-section" ? end?.note : first?.message;
+    return {
+      summary:
+        first?.kind === "unmapped-section"
+          ? `${route.start.label} → ${route.end.label}`
+          : "Только " +
+            route.routeSection.label[0].toLowerCase() +
+            route.routeSection.label.slice(1),
+      note: [route.routeSection.gap, other].filter(Boolean).join(" "),
+    };
+  }
   if (route?.schematic) {
     const start = first?.viaLabel || route.start.label;
     const finish = end?.via || route.end.label;
@@ -210,7 +236,7 @@ export function routeEstimateLabel(route, partial = partialRouteInfo(route)) {
     parts.push(`≈ ${route.durationMinutes} мин`);
   if (route?.distanceMeters != null)
     parts.push(`≈ ${Math.round(route.distanceMeters)} м`);
-  if (partial)
+  if (partial && !route?.routeSection)
     parts.push(
       (parts.length ? "до " : "До ") + (partial.viaTarget || partial.via),
     );

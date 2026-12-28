@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { towerHallEndpoint } from "./tower-breaks.js";
 import { withAnalysisAccess, analysisCue } from "./o-analysis.js";
 import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
@@ -509,6 +510,8 @@ function turnsForSegment(segment, graph) {
 }
 
 function endpointAnchors(graph, value, otherId) {
+  if (value?.kind === "section-waypoint")
+    return towerHallEndpoint(graph, value);
   if (
     value?.kind === "plan-landmark-point" &&
     graph.corridorEndpoints?.has(value.id)

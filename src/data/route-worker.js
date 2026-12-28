@@ -1,4 +1,5 @@
 import { withCheckpointCues } from "./checkpoint-cues.js";
+import { withRouteSections } from "./route-sections.js";
 import { loadRouting } from "./routing.js";
 import { findIRouteOptions } from "./i-route-options.js";
 import { getJSON } from "./client.js";
@@ -79,6 +80,14 @@ self.onmessage = async ({ data }) => {
       if (floors.length > ids.length)
         result = findIRouteOptions(graph, data.from, data.to, options);
     }
+    result = withRouteSections(
+      graph,
+      data.from,
+      data.to,
+      options,
+      result,
+      data.sectionId,
+    );
     self.postMessage({
       id: data.id,
       result: data.includeGuidance
