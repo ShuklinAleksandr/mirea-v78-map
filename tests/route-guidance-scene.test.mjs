@@ -641,3 +641,81 @@ for (const plan of [false, true])
       }
     },
   );
+
+// From door 401 on floor 4 to Stromynka's main stairs. Only the
+// horizontal part is measured. A much longer leg follows on another floor.
+for (const plan of [true, false])
+  test(
+    (plan ? "2D" : "3D") +
+      " · use the visible horizontal stretch before a flight",
+    (t) => {
+      const view = harness(plan);
+      t.after(() => {
+        view.setRouteGuidance(null);
+        view.model.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
+      });
+      const points = [
+        [-51.520015, 13.4128],
+        [-51.52131, 13.1628],
+        [-49.48, 9.551],
+      ];
+      const route = {
+        distanceMeters: null,
+        horizontalDistanceMeters: 84.4,
+        transitions: [
+          {
+            kind: "stairs",
+            fromFloorId: "f1",
+            toFloorId: "f2",
+            point: points.at(-1),
+          },
+        ],
+        segments: [
+          { floorId: "f1", points },
+          {
+            floorId: "f2",
+            points: [
+              [0, 0],
+              [80, 0],
+            ],
+          },
+        ],
+        steps: [],
+      };
+      const sample = sampleRouteGuidance(createRouteGuidance(route), 0, 0);
+      const preview = { ...sample, previewSection: true };
+      const padding = { left: 16, right: 66, top: 92, bottom: 275 };
+      const span = () => view.lastBounds[2] - view.lastBounds[0];
+      view.route = route;
+      assert.ok(view.setRouteGuidance(preview, { padding }));
+      assert.ok(Math.abs(span() - 10) < 1e-8);
+      view.camera.updateMatrixWorld(true);
+      const onscreen = points.map(([x, z]) => {
+        const v = new THREE.Vector3(x, 0.65, z).project(view.camera);
+        const a = (v.x + 1) * 195,
+          b = (1 - v.y) * 422;
+        assert.ok(
+          a > padding.left &&
+            a < 390 - padding.right &&
+            b > padding.top &&
+            b < 844 - padding.bottom,
+        );
+        return new THREE.Vector2(a, b);
+      });
+      assert.ok(onscreen[0].distanceTo(onscreen.at(-1)) > 36);
+      for (const [s, patch] of [
+        [sample, {}],
+        [preview, { schematic: true }],
+        [preview, { horizontalDistanceMeters: null }],
+        [{ ...preview, length: 0 }, {}],
+        [{ ...preview, sourceSegmentIndex: 1 }, {}],
+      ]) {
+        view.route = { ...route, ...patch };
+        view.setRouteGuidance(s, { padding, animate: true });
+        assert.ok(Math.abs(span() - 26) < 1e-8);
+      }
+    },
+  );

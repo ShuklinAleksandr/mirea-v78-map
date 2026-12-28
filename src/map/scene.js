@@ -2201,15 +2201,23 @@ export class AtlasScene {
     // stable square for movement and refit once when leaving the preview.
     // A five metre link used to be hidden between its own start and
     // finish dots on a phone. Frame short measured previews more closely.
-    // Keep the 26 m window for guidance, stairs and non-metric diagrams.
-    const metres = this.route?.distanceMeters;
+    // A flight has no measured length. Its *horizontal* approach still
+    // has one. Use the actual section on screen, never a sum over floors.
+    const single = this.route?.segments?.length === 1;
+    const metres = single
+      ? this.route.distanceMeters
+      : this.route?.transitions?.length &&
+          Number.isFinite(this.route.horizontalDistanceMeters) &&
+          this.route.segments?.[sample.sourceSegmentIndex]?.floorId ===
+            sample.floorId
+        ? sample.length
+        : null;
     const previewRadius =
       sample.previewSection &&
       !this.route?.schematic &&
-      this.route?.segments?.length === 1 &&
       Number.isFinite(metres) &&
       metres > 0
-        ? THREE.MathUtils.clamp(metres / 2, 4, 13)
+        ? THREE.MathUtils.clamp(metres / 2, single ? 4 : 5, 13)
         : 13;
     const halfWidth = sample.previewSection
       ? Math.max(previewRadius, (bounds[2] - bounds[0]) / 2)
