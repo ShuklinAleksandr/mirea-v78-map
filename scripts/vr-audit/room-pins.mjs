@@ -17,6 +17,15 @@ import {
 import { availableParallelism } from "node:os";
 
 const cases = {
+  sVR: {
+    campus: "s-20",
+    level: 2,
+    rooms: ["204"],
+    doors: ["edge:observed-door:s-20--floor-1--204"],
+    counts: [2136, 1488, 219],
+    target: "s-20--floor-0--11j",
+    step: 0.12,
+  },
   sClasses: {
     campus: "s-20",
     level: 2,
@@ -312,7 +321,13 @@ if (isMainThread) {
           );
         if (c.doors)
           assert.ok(
-            path.edges.some((e) => e.id === campus + ":edge:" + c.doors[index]),
+            path.edges.some(
+              (e) =>
+                e.id ===
+                (typeof c.doors[index] === "string"
+                  ? c.doors[index]
+                  : campus + ":edge:" + c.doors[index]),
+            ),
           );
         for (const list of [
           path.nodes.filter((n) => n.floorId === f.id).map((n) => n.position),

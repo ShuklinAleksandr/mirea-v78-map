@@ -1,4 +1,51 @@
 {
+  "s-20-floor2": {
+    "svg": "f10a9b8e68f6cce6007fe7ec5450019ce8f1697e1533776a4e460c74a25991ab",
+    "geometry": "ddd12b661a1d3888ba47ce10a97230ba6ca33287a3cb5349698784a6cf4c26f9",
+    "outlines": {
+      "s-20--floor-1--204": "3bec6e8b",
+      "s-20-floor2-area-127": "b423e091"
+    },
+    "nodes": {
+      "s-20:floor-1:204:anchor": [47.092, -15.199],
+      "s-20:floor-1:1zy:door:1vo": [53.42315, -14.55338],
+      "s-20:floor-1:1zy:door:1ur": [51.0754, -9.19552],
+      "s-20:floor-1:1zy:n3": [52.209, -7.625],
+      "s-20:floor-1:1zy:door:1vh": [53.46255, -7.59685],
+      "s-20:floor-1:1zy:door:1tq": [51.11844, -20.21052],
+      "s-20:floor-1:1zy:n1": [52.069, -20.123],
+      "s-20:floor-1:1zy:door:1vu": [53.37979, -20.08822],
+      "s-20:floor-1:1zy:n2": [53.509, -20.125]
+    },
+    "doors": [
+      {
+        "room": "s-20--floor-1--204",
+        "outer": "s-20-floor2-area-127",
+        "label": "254б",
+        "wall": [
+          [50.833, -11.52],
+          [50.85, -18.879]
+        ],
+        "opening": [
+          [50.8416614, -15.2693492],
+          [50.8437866, -16.1893468]
+        ],
+        "inner": [50.5927247, -15.7299255],
+        "hall": [51.0927233, -15.7287705],
+        "connect": [
+          "s-20:floor-1:204:anchor",
+          "s-20:floor-1:1zy:door:1vo",
+          "s-20:floor-1:1zy:door:1ur",
+          "s-20:floor-1:1zy:n3",
+          "s-20:floor-1:1zy:door:1vh",
+          "s-20:floor-1:1zy:door:1tq",
+          "s-20:floor-1:1zy:n1",
+          "s-20:floor-1:1zy:door:1vu",
+          "s-20:floor-1:1zy:n2"
+        ]
+      }
+    ]
+  },
   "v-78-floor3": {
     "svg": "7427000cc65ebb7050026cfa5e6b6211c346d38237e6ce67ed67d789c3ef9f4e",
     "geometry": "13632c80179a77d6316257a5d91dc2ddb0db31d013b59a385056fbd83a7a6ab3",

@@ -9,6 +9,7 @@ import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
 import { withClassAccess, classCue } from "./stromynka-classes.js";
+import { withVrBayAccess, vrBayCue } from "./stromynka-vr.js";
 import { withPrinterAccess } from "./stromynka-printers.js";
 import { withSLabAccess, sLabCue } from "./stromynka-labs.js";
 import {
@@ -182,7 +183,9 @@ export function withCampusAccess(graph) {
     withClassAccess(withPrinterAccess(withSLabAccess(graph))),
   );
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
-  return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
+  return withCyberVestibuleAccess(
+    withVrLocations(withVrBayAccess(withObservedAccess(graph))),
+  );
 }
 
 /** Apply entrance observations to a copy, keeping the archived graph intact. */
@@ -1021,6 +1024,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
               adminCue(graph, fromId, startDoor, true) ??
               sLabCue(graph, fromId, startDoor, true) ??
               classCue(graph, fromId, startDoor, true) ??
+              vrBayCue(graph, fromId, startDoor, true) ??
               rStart(graph, fromId) ??
               `${startLabel}. Начните у двери`)
             : `Начало пути · ${startLabel}`,
@@ -1135,6 +1139,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           adminCue(graph, toId, endDoor) ??
           sLabCue(graph, toId, endDoor) ??
           classCue(graph, toId, endDoor) ??
+          vrBayCue(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
           oUpperCue(graph, toId, endDoor) ??

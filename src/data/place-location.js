@@ -437,6 +437,12 @@ export function placeDescription(room) {
   if (stop) return stop.description;
   const vr = vrObservation(room);
   if (vr) return vr.description;
+  if (
+    (room?.roomId || room?.id) === "s-20--floor-1--1zv" &&
+    room.label === "250" &&
+    room.floorId === "s-20-floor2"
+  )
+    return "На плане 250 расположена рядом с 254А. В экскурсии номером 250 обозначен зал с VR-платформами между 248 и 252. Чтобы найти этот зал, наберите «Зал VR». Уточните номер на месте.";
   if (room?.id === "s-20--floor-0--10a")
     return "За турникетами на первом этаже. Напротив — медпункт 103.";
   if (room?.id === "s-20--floor-0--14q")

@@ -156,6 +156,24 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     message = atStart
       ? directions
       : "Вы у пожарного шкафа рядом с главной лестницей. " + directions;
+  } else if (
+    graph.vrBay &&
+    id === "s-20--floor-1--1zv" &&
+    room.label === "250" &&
+    landmark.via === "s-20--floor-1--1yg"
+  ) {
+    directions =
+      "Вход в 250 по плану не подтверждён. Если нужен зал из экскурсии, найдите «Зал VR» между 248 и 252.";
+    message = (atStart ? "Начните у 254А. " : "Вы у 254А. ") + directions;
+  } else if (
+    graph.vrBay &&
+    id === "s-20--floor-1--204" &&
+    room.label === "254б" &&
+    landmark.via === "s-20--floor-1--1x7"
+  ) {
+    directions =
+      "Прямой проход к 254б не подтверждён для этого маршрута. Номера на схемах различаются. Уточните вход на месте.";
+    message = (atStart ? "Начните у 248. " : "Вы у 248. ") + directions;
   } else if (landmark.corridor && id === t119) {
     directions = atStart
       ? "Выход из Т-119 на плане не показан. Начните в коридоре у ниши между Т-119 и Т-120."

@@ -42,6 +42,7 @@ export function classroomKind(p, floor) {
     p.tPair ||
     p.sLab ||
     p.printerLab ||
+    p.vrBay ||
     p.sLabHall ||
     p.oComputers ||
     p.oAnalysis ||

@@ -274,6 +274,41 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
+    campus: "s-20",
+    floor: 2,
+    plan: 19,
+    from: "s-20--floor-1--1x5",
+    to: "s-20--floor-1--204",
+  }),
+  "s20-vr-glass": kGo([47.25, 1.123, -15.197], [9.827, 10.031, 1.15], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-vr-hall": kGo([49.942, 0.91, -15.278], [10.749, 8.558, 3.911], {
+    campus: "s-20",
+    floor: 2,
+    from: "s-20--floor-1--1x7",
+    to: "s-20--floor-1--204",
+  }),
+  "s20-vr-tower": kGo([47.21, 1.127, -15.197], [6.71, 7.355, -5.911], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-vr-door": kGo([47.432, 1.099, -15.472], [-7.414, 8.541, -5.34], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-vr-nav": kMobile("s-20--floor-0--11j", "s-20--floor-1--204", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
+  "s20-vr-250": kMobile("s-20--floor-0--11j", "s-20--floor-1--1zv", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
   "s20-6-hall": kGo([29.203, 0.853, 62.552], [-6.58, 7.17, 0.23], {
     campus: "s-20",
     floor: 2,
@@ -355,6 +390,14 @@ const cases = {
     floor: 1,
     ...(after ? { gap: "Подход к 185", details: false } : { showLast: true }),
   }),
+  "s20-vr-query": {
+    campus: "s-20",
+    floor: 2,
+    mobile: true,
+    full: true,
+    query: "Зал VR",
+    emptyBefore: true,
+  },
   "s20-13-search": {
     campus: "s-20",
     floor: 2,

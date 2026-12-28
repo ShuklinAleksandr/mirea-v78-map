@@ -1,5 +1,5 @@
-"""Compile only manually matched breaks in photographed plans. No gap search by
-room number. The photo picks a dimensionless position on the common wall.
+"""Compile only manually matched breaks on a second plan. No gap search by
+room number. A photograph or fitted panorama sets the relative position.
 Endpoints, normals, units and clearances come from the existing metric plans.
 """
 
@@ -23,6 +23,12 @@ from source import ROOT, REPORT, read, sha
 # IMG_3157: last bay is wider on the photo. The return at x=614
 # still fixes the end of the common wall with the fourth named office.
 MEASUREMENTS = {
+    # Old Ninja floor 2 has a clear opening in the bay between 248 and
+    # 252. Use its identity by neighbours, NOT the disputed room number.
+    # stromynka_vr_fit.py gives u=.428, span ~.92 m on the opposite axis.
+    ("s-20", 2): [
+        ("204", "254б", 127, 18, "strominka-046", "u", [1, 0, 0.4905, 0.3655], 0, "B"),
+    ],
     ("v-78", 3): [
         ("cut", "Г-423", 198, 1054, 3157, "y", [566, 444, 536, 508], 0, "B"),
         ("cv2", "Г-418", 199, 1096, 3157, "y", [1069, 1025, 1061, 1036], 0, "B"),
@@ -67,8 +73,11 @@ def compile_floor(campus, level, rows):
     evidence = []
     all_walls = [LineString([w["a"], w["b"]]) for w in floor["walls"]]
     existing = [LineString([d["a"], d["b"]]) for d in floor["doors"]]
+    source_level = level - 1 if campus == "s-20" else level
     label = lambda k: (
-        f"{fid}-area-{k}" if isinstance(k, int) else f"{campus}--floor-{level}--{k}"
+        f"{fid}-area-{k}"
+        if isinstance(k, int)
+        else f"{campus}--floor-{source_level}--{k}"
     )
     verified = {}
     held = {}
@@ -105,7 +114,15 @@ def compile_floor(campus, level, rows):
             .covers(LineString([second, approach]) if depth else Point(second))
         )
         spans = sorted(existing, key=lambda w: w.distance(center))[:5]
-        width = round(statistics.median(w.length for w in spans), 2)
+        sphere = axis == "u"
+        width = round(
+            (
+                abs(b - a) * line.length
+                if sphere
+                else statistics.median(w.length for w in spans)
+            ),
+            2,
+        )
         assert min(frac, 1 - frac) * line.length > width / 2 + 0.24
         assert spans[0].distance(center) > width / 2 + 0.2
         opening = [
@@ -121,7 +138,10 @@ def compile_floor(campus, level, rows):
             visible = [
                 (dist(n["position"], p), n)
                 for n in area_nodes[key]
-                if (n["id"].endswith(":anchor") or (not one and n["kind"] == "door"))
+                if (
+                    n["id"].endswith(":anchor")
+                    or (not one and (sphere or n["kind"] == "door"))
+                )
                 and shape[key].buffer(-0.074).covers(LineString([n["position"], p]))
             ]
             visible.sort(key=lambda hit: hit[0])
@@ -129,7 +149,22 @@ def compile_floor(campus, level, rows):
             assert visible and any(
                 n["id"].endswith(":anchor") for _, n in visible
             ), name
-            selected = visible[:5]
+            if sphere and not one:
+                # The nearest five all happen to lie north or across the
+                # gallery. Keep visible matches on both sides of the portal.
+                selected = []
+                for sign in (-1, 1):
+                    forward = [
+                        (distance, n)
+                        for distance, n in visible
+                        if sign
+                        * ((n["position"][0] - cx) * dx + (n["position"][1] - cz) * dz)
+                        > 0
+                    ]
+                    assert forward, name
+                    selected.extend(forward[:4])
+            else:
+                selected = visible[:5]
             assert one or not depth or any(n["kind"] == "door" for _, n in selected)
             assert (
                 not one
@@ -164,18 +199,38 @@ def compile_floor(campus, level, rows):
                 room=inside,
                 label=name,
                 via=outer,
-                photo=f"IMG_{photo}.jpg",
-                imageSha256=sha(base / "photos" / f"IMG_{photo}.jpg"),
-                axis=axis,
-                wallPixels=[s, t],
-                gapPixels=[a, b],
+                **(
+                    dict(
+                        scenes=[f"strominka-{n:03}" for n in range(46, 51)],
+                        measurement="scripts/vr-audit/stromynka_vr_fit.py",
+                        reference="source/maps/original/s-20/floor_2.svg",
+                        referenceSha256=sha(
+                            ROOT / "source/maps/original/s-20/floor_2.svg"
+                        ),
+                        wallFractions=[s, t],
+                        gapFractions=[a, b],
+                        labelConfidence="D",
+                    )
+                    if sphere
+                    else dict(
+                        photo=f"IMG_{photo}.jpg",
+                        imageSha256=sha(base / "photos" / f"IMG_{photo}.jpg"),
+                        axis=axis,
+                        wallPixels=[s, t],
+                        gapPixels=[a, b],
+                    )
+                ),
                 wallIndex=index,
                 wall=entry["wall"],
                 ratio=round(frac, 6),
                 center=norm((cx, cz)),
                 opening=opening,
                 modelWidth=width,
-                widthSource="median-five-nearest-native-openings",
+                widthSource=(
+                    "fitted-wall-fraction"
+                    if sphere
+                    else "median-five-nearest-native-openings"
+                ),
                 confidence=confidence,
             )
         )

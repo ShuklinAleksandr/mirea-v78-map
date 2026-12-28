@@ -19,6 +19,7 @@ import { analysisInterior } from "./o-analysis.js";
 import { withComputersFloor } from "../data/o-computers.js";
 import { computersInterior } from "./o-computers.js";
 import { withTPairFloor } from "../data/t-pair.js";
+import { vrBayInterior } from "./stromynka-vr.js";
 import { classInterior } from "./stromynka-classes.js";
 import { printerInterior } from "./stromynka-printers.js";
 import { sLabInterior } from "./stromynka-labs.js";
@@ -141,12 +142,10 @@ function furnish(kit, details, p, plan) {
   }
 }
 
-export function createCampusInterior(
-  floor,
-  flatGeometry,
-  shapes = floor.polygons,
-) {
+export function createCampusInterior(floor, flatGeometry, shapes) {
   floor = withStromynkaFloor(floor);
+  // The merged classroom on level 2 shortens the source polygon array.
+  shapes ??= floor.polygons;
   floor = withCatalysisFloor(withComputersFloor(withAnalysisFloor(floor)));
   floor = withBioFloor(
     withTPairFloor(withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)))),
@@ -195,6 +194,7 @@ export function createCampusInterior(
     ...sLabInterior(kit, floor, tile, details, finishes),
     ...printerInterior(kit, floor, tile, details),
     ...classInterior(kit, floor, tile, details),
+    ...vrBayInterior(kit, floor, tile, details),
     ...computersInterior(kit, floor, tile, details),
     ...analysisInterior(kit, floor, tile, details),
     ...catalysisInterior(kit, floor, tile, details),

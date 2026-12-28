@@ -8,14 +8,14 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ? | 2 | 1 | 0 | 0 | 0 |
 | mp-1 | 60 | 18 | 14 | 12 | 49 |
-| s-20 | 93 | 39 | 33 | 19 | 53 |
+| s-20 | 93 | 39 | 33 | 18 | 48 |
 | sg-22 | 14 | 6 | 6 | 2 | 0 |
 | sh-23 | 68 | 28 | 21 | 4 | 0 |
 | u-7 | 68 | 30 | 14 | 12 | 0 |
 | v-78 | 324 | 117 | 90 | 26 | 72 |
 | v-86 | 180 | 44 | 37 | 19 | 104 |
 | v-86-2 | 72 | 30 | 21 | 20 | 0 |
-| Всего | 881 | 313 | 236 | 114 | 278 |
+| Всего | 881 | 313 | 236 | 113 | 273 |
 
 Один интерьер может быть снят с нескольких позиций. Подсчёт по полю roomKey исключает повторы, холлы, коридоры, тамбуры, лестницы, общие зоны и графические сетки. Секции, которые различимы по стенам, дверям или отдельной рабочей зоне, могут иметь один номер в плане. A/B включает идентификацию по месту в здании без цифровой карты. C/D не считаются подтверждёнными адресами. Для строк с двумя турами указан полный код каждой сцены.
 
@@ -72,7 +72,7 @@
 | Технологическое обеспечение, зал с зелёной плиткой | - | - | C | [strominka-033](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14368) [strominka-034](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14892) [strominka-035](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14390) [strominka-036](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14520) [strominka-037](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14976) [strominka-038](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15248) [strominka-039](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14738) [strominka-040](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14584) |  |
 | Модуль станков с ЧПУ | - | - | C | [strominka-041](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15084) [strominka-042](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14568) |  |
 | Модуль 3D-моделирования | - | - | C | [strominka-043](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14924) [strominka-044](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14856) [strominka-045](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14690) |  |
-| 250, цифровые и VR-технологии | Основной | 2 | A | [strominka-046](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14824) [strominka-047](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15096) [strominka-048](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15048) [strominka-049](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14468) [strominka-050](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14556) |  |
+| 250, цифровые и VR-технологии | Основной | 2 | D | [strominka-046](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14824) [strominka-047](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15096) [strominka-048](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15048) [strominka-049](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14468) [strominka-050](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14556) | Форма и дверь соответствуют залу между 248 и 252 (первая ссылка, в Пульсе 254б). В туре и двух старых планах 250. В Пульсе 250 рядом с 254А (вторая ссылка), в описи KAT WALK у 252Б. Номер D, положение проёма B. |
 | 399б, криминалистическая лаборатория | Основной | 3 | A | [strominka-051](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15006) [strominka-052](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14874) [strominka-053](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14534) |  |
 | Класс терминальных станций Sun | - | - | C | [strominka-054](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15018) [strominka-055](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15106) [strominka-056](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15226) [strominka-057](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14546) [strominka-058](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14448) |  |
 | 418, электрохимические методы исследования | Основной | 4 | A | [strominka-059](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14756) [strominka-060](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14410) [strominka-061](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15040) |  |

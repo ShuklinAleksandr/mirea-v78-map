@@ -106,7 +106,15 @@ for (const [campus, expected] of [
         // A verified suite is directly routable until the inner door
         // closes. Exercise both cases, using its own outer entrance.
         const suite = view.innerApproaches?.links[id];
-        const closure = suite ? { blockedEdgeIds: [suite.entranceEdge] } : {};
+        const conditional = view.observedDoorAccess?.includes(id)
+          ? "edge:observed-door:" + id
+          : suite?.entranceEdge;
+        const closure = conditional ? { blockedEdgeIds: [conditional] } : {};
+        if (conditional && !suite) {
+          assert.ok(
+            findRoute(graph, main, id).ok && findRoute(graph, id, main).ok,
+          );
+        }
         if (suite) {
           assert.equal(suite.outerEdge, marker.edge);
           assert.equal(suite.door, marker.via);
