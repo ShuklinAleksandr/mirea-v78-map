@@ -82,7 +82,13 @@ export function auditCorridorStops(graph, forbidden) {
       assert.equal(endpoint.roomId, "corridor:" + roomId);
       assert.equal(endpoint.endpointKind, "corridor");
       assert.equal(leg.geometryAvailable, false);
-      assert.equal(request.roomId, roomId);
+      // The separate approach to 2.2 ends at the audited stop for 2.3.
+      // Keep the original room ID and require the specific landmark.
+      if (leg.kind === "unmapped-section") {
+        assert.equal(roomId, "s-20--floor-0--109");
+        assert.equal(request.roomId, "s-20--floor-0--112");
+        assert.equal(leg.viaRoomId, endpoint.roomId);
+      } else assert.equal(request.roomId, roomId);
       return entranceChain(graph, node.areaId);
     },
     edge(part, from, to) {

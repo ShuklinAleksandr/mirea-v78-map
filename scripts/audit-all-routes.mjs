@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
+import { withRouteSections } from "../src/data/route-sections.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { campuses, load, read } from "./vr-audit/maps.mjs";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
@@ -232,6 +233,55 @@ function verifyRoute(route) {
   }
 }
 
+// Check all selectable sections without promoting them to full routes.
+// Preserve the original no-path matrix for independent comparisons.
+const checkSections = process.env.AUDIT_SECTIONS === "1";
+const selectedSections = {};
+let pairsWithSections = 0;
+function auditSections(from, to, failure) {
+  const request = (id) =>
+    withRouteSections(graph, from, to, options, failure, id);
+  const prompt = request();
+  if (prompt.ok || prompt.segments || prompt.routeSection)
+    throw Error("Section selected without consent");
+  if (!prompt.sectionChoices?.length) return;
+  const ids = new Set();
+  for (const { id, label } of prompt.sectionChoices) {
+    if (!id || !label || ids.has(id)) throw Error("Invalid section choice");
+    ids.add(id);
+    const route = request(id);
+    if (
+      !route.ok ||
+      !route.partial ||
+      route.routeSection?.id !== id ||
+      route.routeSection.label !== label ||
+      !route.routeSection.gap ||
+      !route.edges.length
+    )
+      throw Error("Incorrect section " + id);
+    const missingHead = route.firstLeg?.kind === "unmapped-section";
+    const missingTail = route.lastLeg?.kind === "unmapped-section";
+    if (
+      (!missingHead && !missingTail) ||
+      (missingHead && missingTail) !== (id === "between") ||
+      (missingHead &&
+        (route.firstLeg.geometryAvailable !== false ||
+          route.firstLeg.viaRoomId !== route.start.roomId ||
+          route.requestedOrigin?.roomId !== from.id)) ||
+      (missingTail &&
+        (route.lastLeg.geometryAvailable !== false ||
+          route.lastLeg.viaRoomId !== route.end.roomId ||
+          route.requestedDestination?.roomId !== to.id ||
+          route.steps.at(-1)?.kind !== "manual-entry" ||
+          route.steps.some((step) => step.kind === "arrive")))
+    )
+      throw Error("Section crossed the unconfirmed leg " + id);
+    verifyRoute(route);
+    selectedSections[id] = (selectedSections[id] || 0) + 1;
+  }
+  pairsWithSections++;
+}
+
 function auditRow(index, destinations = places, record = null) {
   const from = places[index],
     statuses = Buffer.alloc(destinations.length);
@@ -272,6 +322,7 @@ function auditRow(index, destinations = places, record = null) {
             : "exact";
       } else {
         code = r.code;
+        if (checkSections && code === "no-path") auditSections(from, to, r);
         if (from.id === to.id && code === "endpoint-unavailable") {
           // A display-only marker cannot serve as a routable endpoint.
         } else if ((code === "same-place") !== (from.id === to.id))
@@ -305,7 +356,12 @@ if (isMainThread && process.argv[2] === "--sample") {
 } else if (!isMainThread) {
   parentPort.on("message", (index) => {
     if (index === "close") {
-      parentPort.postMessage({ usage, guidanceSteps });
+      parentPort.postMessage({
+        usage,
+        guidanceSteps,
+        selectedSections,
+        pairsWithSections,
+      });
       parentPort.close();
     } else parentPort.postMessage(auditRow(index));
   });
@@ -362,6 +418,9 @@ if (isMainThread && process.argv[2] === "--sample") {
           worker.on("message", (row) => {
             if (row.usage) {
               guidanceSteps += row.guidanceSteps;
+              pairsWithSections += row.pairsWithSections;
+              for (const [id, n] of Object.entries(row.selectedSections))
+                selectedSections[id] = (selectedSections[id] || 0) + n;
               for (const [id, n] of row.usage) {
                 const data = usage.get(id) || [0, 0];
                 usage.set(id, [data[0] + n[0], data[1] + n[1]]);
@@ -422,6 +481,8 @@ if (isMainThread && process.argv[2] === "--sample") {
     summary.independentComparisons = compared;
     summary.independentMismatches = mismatches;
   }
+  if (checkSections)
+    Object.assign(summary, { pairsWithSections, selectedSections });
   summary.guidanceSteps = guidanceSteps;
   summary.edgesUsed = usage.size;
   summary.edgesBothWays = Array.from(usage.values()).filter(
