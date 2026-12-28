@@ -34,6 +34,7 @@ import {
 } from "../data/route-tracking.js";
 import { createRouteTrackingSurfaceGuard } from "../data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../data/route-location-display.js";
+import { diningToilet } from "../data/stromynka-suites.js";
 import { wingFloorTitle } from "./wing-floor-title.js";
 import { areaGuide } from "../data/area-guides.js";
 import { findNextPlaces } from "../data/next-place-search.js";
@@ -242,7 +243,8 @@ export function bindRoutes({
     ]) {
       const caption = $("#route-" + key + "-caption");
       if (!caption) continue;
-      const mark = numberedCaption(endpoint);
+      const mark =
+        numberedCaption(endpoint) || diningToilet(endpoint)?.hint || "";
       caption.hidden = !endpoint?.mapPin && !mark;
       caption.textContent = endpoint?.mapPin ? endpoint.caption || "" : mark;
     }
@@ -348,26 +350,38 @@ export function bindRoutes({
     );
   }
   const otherMarks = $("#route-other-marks");
+  function markOptions(place) {
+    const alternative = diningToilet(place)?.alternative;
+    if (!alternative) return routeMarkOptions(place, state.search);
+    return state.search.filter(
+      (p) => p.id === alternative && diningToilet(p)?.title,
+    );
+  }
   function showMarkOptions(sides, a, b) {
     if (!otherMarks) return;
     const request = revision;
     for (const side of sides) {
       const selected = side === "from" ? a : b;
       const opposite = side === "from" ? b : a;
-      const peers = routeMarkOptions(selected, state.search).filter(
+      const peers = markOptions(selected).filter(
         (r) => r.id !== opposite?.id && canChooseEndpoint(r),
       );
       if (!peers.length) continue;
       const note = document.createElement("strong");
-      note.textContent =
-        (side === "from" ? "Сменить начало" : "Сменить цель") +
-        " на другую отметку «" +
-        selected.label +
-        "»?";
+      const toilets = diningToilet(selected)?.alternative;
+      note.textContent = toilets
+        ? side === "from"
+          ? "Начать путь от соседнего туалета?"
+          : "Выбрать соседний туалет?"
+        : (side === "from" ? "Сменить начало" : "Сменить цель") +
+          " на другую отметку «" +
+          selected.label +
+          "»?";
       otherMarks.append(note);
       const noteText = document.createElement("span");
-      noteText.textContent =
-        "Это отдельные точки. Проход между ними не подтверждён.";
+      noteText.textContent = toilets
+        ? "В него ведёт дверь из второго зала столовой. Проход между туалетами не подтверждён. На карте нет пометок М и Ж."
+        : "Это отдельные точки. Проход между ними не подтверждён.";
       otherMarks.append(noteText);
       for (const peer of peers) {
         const button = document.createElement("button");
@@ -376,13 +390,13 @@ export function bindRoutes({
         button.textContent =
           (side === "from" ? "Идти отсюда" : "Идти сюда") +
           " · " +
-          numberedCaption(peer);
+          (numberedCaption(peer) || diningToilet(peer)?.hint || peer.label);
         button.onclick = () => {
           if (
             request !== revision ||
             from !== a ||
             to !== b ||
-            !routeMarkOptions(selected, state.search).includes(peer)
+            !markOptions(selected).includes(peer)
           )
             return;
           setEndpoint(side, peer);
@@ -1527,7 +1541,7 @@ export function bindRoutes({
           ? partial?.instruction || `Вы пришли · ${to?.label || "назначение"}`
           : route.steps[stepIndex]?.text || "Следуйте по выделенному пути"
         : routePreviewInfo(route)?.summary ||
-          `${numberedRouteTitle(from) || from?.label || "Начало"} → ${numberedRouteTitle(to) || to?.label || "Назначение"}`;
+          `${numberedRouteTitle(from) || diningToilet(from)?.title || from?.label || "Начало"} → ${numberedRouteTitle(to) || diningToilet(to)?.title || to?.label || "Назначение"}`;
     const note = $("#route-dock-note");
     const locationUnavailable =
       state.locationTracking?.enabled === false &&

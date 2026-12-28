@@ -38,6 +38,7 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { wingFloorTitle } from "../src/ui/wing-floor-title.js";
+import { diningToilet } from "../src/data/stromynka-suites.js";
 import { areaGuide } from "../src/data/area-guides.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
@@ -267,6 +268,7 @@ function harness(file, exports, saved = {}, options = {}) {
     findNextPlaces,
     wingFloorTitle,
     areaGuide,
+    diningToilet,
     buildingLabel,
     planLabel,
     physicalLabel,
@@ -4458,5 +4460,63 @@ test("Между площадками О и Т · отдельный выбор 
     h.appendURL(params);
     assert.equal(params.get("routeOption"), null);
     assert.equal(h.getRoute(), null);
+  }
+});
+
+test("Стромынка · новая цель у столовой требует выбора. В обоих направлениях остаётся дверь из второго зала", async () => {
+  const { load } = await import("../scripts/vr-audit/maps.mjs");
+  const { graph, places, rawFloors, floors } = load("s-20");
+  const entrance = "s-20--floor-0--11j",
+    blank = "s-20--floor-0--126",
+    door = "s-20--floor-0--14n";
+  for (const side of ["from", "to"]) {
+    const h = routeHarness({
+      nextInterface: true,
+      findSavedPlace: (id) => places.find((q) => q.id === id),
+      onShowPlace: () => {},
+    });
+    h.state.campus = { id: "s-20" };
+    h.state.floorData = floors;
+    h.state.search = places;
+    h.state.routeAutoStart = true;
+    const complete = async (promise) => {
+      const m = h.workerMessages.at(-1);
+      const r = findNavigationRoute(graph, m.from, m.to, {
+        floors: rawFloors,
+        walkingFloors: floors,
+      });
+      h.reply(withCheckpointCues(r, graph, floors));
+      await promise;
+    };
+    const other = side === "from" ? "to" : "from";
+    const params = new URLSearchParams({ [side]: blank, [other]: entrance });
+    await complete(h.restore(params));
+    assert.equal(h.getRoute(), null);
+    assert.equal(h.getEndpoints()[side].id, blank);
+    const group = h.element("#route-other-marks");
+    const buttons = group.children.filter((b) => b.tagName === "BUTTON");
+    assert.equal(buttons.length, 1);
+    assert.match(buttons[0].textContent, /вторым залом столовой/);
+    const click = buttons[0].onclick;
+    await complete(click());
+    const route = h.getRoute();
+    assert.ok(route.ok && !route.partial);
+    assert.ok(!route.graphNodes.some((n) => n.areaId === blank));
+    assert.ok(route.edges.some((e) => e.id === "s-20:edge:1007"));
+    assert.equal(h.getEndpoints()[side].id, door);
+    assert.equal(h.getEndpoints()[other].id, entrance);
+    assert.equal(h.element("#route-panel").dataset.guiding, "false");
+    assert.match(
+      h.element("#route-" + side + "-caption").textContent,
+      /за вторым залом/i,
+    );
+    assert.match(
+      h.element("#route-dock-instruction").textContent,
+      /за вторым залом/,
+    );
+    h.appendURL(params);
+    assert.equal(params.get(side), door);
+    click();
+    assert.equal(h.workerMessages.length, 2);
   }
 });

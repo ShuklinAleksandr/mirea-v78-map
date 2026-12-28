@@ -3414,6 +3414,15 @@ const cases = {
   "laser-316-plan": {
     campus: "v-78", floor: 2, center: [89.96,0.67,-25.29], eye: [0,1,1], plan: 8,
   },
+  ...Object.fromEntries(["prompt","to","from"].map(side=>{
+    const ref="s-20--floor-0--126";
+    const gate="s-20--floor-0--11j";
+    return ["canteen-toilet-"+side, {
+      campus:"s-20", floor:1, mobile:true, full:true, gap:"нет непрерывного пути",
+      checkMarks:1, from:side==="from"?ref:gate, to:side==="from"?gate:ref,
+      chooseMark: side==="prompt"?undefined:[side,"s-20--floor-0--14n"],
+    }];
+  })),
   "marks-188-route": {
     campus:"s-20", floor:1, mobile:true, full:true,
     from:"s-20--floor-0--11j", to:"s-20--floor-0--11v", gap:"нет непрерывного пути", checkMarks:3,

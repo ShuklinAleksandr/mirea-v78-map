@@ -7,7 +7,11 @@ import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { placeLocation } from "../src/data/place-location.js";
 import { entranceChain } from "../src/data/plan-entrances.js";
 import { classroomKind } from "../src/map/classroom-layout.js";
-import { suiteLandmark, suiteVestibule } from "../src/data/stromynka-suites.js";
+import {
+  diningToilet,
+  suiteLandmark,
+  suiteVestibule,
+} from "../src/data/stromynka-suites.js";
 const { graph, rawFloors, places, source } = load("s-20");
 const id = (s) =>
   Object.keys(graph.rooms).find((n) => n.endsWith("--" + s)) || s;
@@ -188,4 +192,41 @@ test("The halls of 183 and 188 stay free of teaching furniture and a changed pla
     assert.ok(!next.innerApproaches?.links[id("10p")]);
     assert.ok(next.innerApproaches.links[id("205")]);
   }
+});
+
+test("Два туалета за вторым залом имеют разные контуры. Проход подтверждён лишь к одному", () => {
+  const inner = p("126"),
+    outer = p("14n");
+  assert.equal(diningToilet(inner).alternative, outer.id);
+  assert.match(suiteLandmark(inner), /вход не указан/);
+  assert.match(diningToilet(outer).title, /за вторым залом/);
+  assert.equal(diningToilet(outer).alternative, undefined);
+  assert.deepEqual(
+    places
+      .filter((q) => diningToilet(q))
+      .map((q) => q.id)
+      .sort(),
+    [inner.id, outer.id],
+  );
+  assert.ok(
+    !graph.nodes.some((n) => n.areaId === inner.id && n.kind === "door"),
+  );
+  for (const [a, b] of [
+    ["126", "14n"],
+    ["14n", "126"],
+    [main, "126"],
+    ["126", main],
+  ])
+    assert.ok(!raw(a, b).ok);
+  for (const item of [inner, outer])
+    for (const change of [
+      { campusId: "v-78" },
+      { building: null },
+      { kind: "room" },
+      { label: "Туалет М" },
+      { floorId: "s-20-floor2" },
+      { center: [0, 0] },
+      { center: undefined },
+    ])
+      assert.equal(diningToilet({ ...item, ...change }), undefined);
 });

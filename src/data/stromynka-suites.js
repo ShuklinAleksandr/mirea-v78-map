@@ -66,8 +66,47 @@ for (const g of entries) {
     data.set(id, { label, kind, floor: g.floor, hint });
   }
 }
+// On floor 1 behind the second dining room, two adjacent polygons
+// carry the same generic label. Only 14n has the observed door (6).
+// Verify both plan anchors before offering an explicit change of goal.
+const toilets = new Map([
+  [
+    first("126"),
+    {
+      center: [56.8207, -64.0885],
+      hint: "У столовой · вход не указан",
+      alternative: first("14n"),
+    },
+  ],
+  [
+    first("14n"),
+    {
+      center: [55.219, -59.647],
+      hint: hints["14n"],
+      title: "Туалет за вторым залом столовой",
+    },
+  ],
+]);
+export function diningToilet(p) {
+  const item = toilets.get(p?.roomId || p?.id);
+  if (
+    !item ||
+    p.campusId !== "s-20" ||
+    p.floorId !== "s-20-floor1" ||
+    p.building !== "Основной" ||
+    p.kind !== "toilet" ||
+    p.label !== "Туалет" ||
+    !item.center.every((v, i) => Math.abs(v - p.center?.[i]) < 0.001)
+  )
+    return;
+  return item;
+}
+
 export function suiteLandmark(p, floor) {
   if (!p) return;
+  const toilet = diningToilet(p);
+  if ((!floor || floor.id === p.floorId) && toilet?.alternative)
+    return toilet.hint;
   const item = data.get(p.roomId || p.id);
   if (
     !item ||
