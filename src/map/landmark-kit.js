@@ -48,6 +48,12 @@ export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
   function dot(x, y, z, r, color, angle = 0, depth = 0.022) {
     add("round", x, y, z, r, depth, r, color, angle, 0, "stone", Math.PI / 2);
   }
+  function taper(x, y, z, w, h, d, color, angle = 0) {
+    add("taper", x, y, z, w, h, d, color, angle);
+  }
+  function roller(x, y, z, r, length, color, angle = 0) {
+    add("round", x, y, z, r, length, r, color, angle, Math.PI / 2);
+  }
   function round(x, y, z, r, h, color, style = "stone") {
     add("round", x, y, z, r, h, r, color, 0, 0, style);
   }
@@ -170,29 +176,39 @@ export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
       tint = new THREE.Color();
     for (const [name, { shape, style, items }] of batches) {
       const geometry =
-        shape === "panel"
-          ? new THREE.PlaneGeometry()
-          : shape === "box"
-            ? new THREE.BoxGeometry()
-            : shape === "round"
-              ? new THREE.CylinderGeometry(1, 1, 1, 12)
-              : shape === "section"
-                ? new THREE.CylinderGeometry(
-                    1,
-                    1,
-                    1,
-                    1,
-                    1,
-                    false,
-                    -Math.PI / 6,
-                    Math.PI / 3,
-                  )
-                : shape === "cone"
-                  ? new THREE.ConeGeometry(1, 1, 9)
-                  : new THREE.IcosahedronGeometry(
+        shape === "taper"
+          ? new THREE.CylinderGeometry(
+              0.17,
+              Math.SQRT1_2,
+              1,
+              4,
+              1,
+              false,
+              Math.PI / 4,
+            )
+          : shape === "panel"
+            ? new THREE.PlaneGeometry()
+            : shape === "box"
+              ? new THREE.BoxGeometry()
+              : shape === "round"
+                ? new THREE.CylinderGeometry(1, 1, 1, 12)
+                : shape === "section"
+                  ? new THREE.CylinderGeometry(
                       1,
-                      shape === "blossom" ? 0 : sphereDetail,
-                    );
+                      1,
+                      1,
+                      1,
+                      1,
+                      false,
+                      -Math.PI / 6,
+                      Math.PI / 3,
+                    )
+                  : shape === "cone"
+                    ? new THREE.ConeGeometry(1, 1, 9)
+                    : new THREE.IcosahedronGeometry(
+                        1,
+                        shape === "blossom" ? 0 : sphereDetail,
+                      );
       const [color, darkColor, winterLight, winterDark] = materials[style];
       const material =
         style === "light" || style === "blue"
@@ -226,6 +242,8 @@ export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
     box,
     round,
     hexSection,
+    roller,
+    taper,
     panel,
     cone,
     sphere,

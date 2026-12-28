@@ -18,6 +18,7 @@ import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
+import { polymerPlan } from "./pirogovskaya-machines.js";
 import { thresholdPlan } from "./pirogovskaya-thresholds.js";
 import { instrumentPlan } from "./stromynka-instruments.js";
 import { electronicsPlan } from "./stromynka-electronics.js";
@@ -3614,6 +3615,7 @@ export class AtlasScene {
         signalPlan,
         thresholdPlan,
         amphitheatrePlan,
+        polymerPlan,
         instrumentPlan,
         electronicsPlan,
         forensicPlan,

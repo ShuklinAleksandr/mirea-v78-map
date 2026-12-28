@@ -1,3 +1,4 @@
+import { pirogovskayaRoom } from "../data/pirogovskaya-labs.js";
 import { suiteVestibule } from "../data/stromynka-suites.js";
 import { pointInLocationPolygon } from "../location.js";
 import { ithtSuitePart } from "../data/itht-suites.js";
@@ -23,6 +24,7 @@ export function classroomKind(p, floor) {
   if (
     p?.kind !== "room" ||
     p.sharedEntranceHall ||
+    (p.id?.startsWith("mp-1-floor1--") && pirogovskayaRoom(p, floor)) ||
     p.signalClass ||
     (floor?.signalGallery && p.label === "Б-504а") ||
     p.dClass ||

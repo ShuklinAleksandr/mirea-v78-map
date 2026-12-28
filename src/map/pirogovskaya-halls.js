@@ -1,3 +1,4 @@
+import { pirogovskayaRoom } from "../data/pirogovskaya-labs.js";
 import { landmarkKit } from "./landmark-kit.js";
 import { localFrame } from "./interior-furniture.js";
 
@@ -32,7 +33,8 @@ const stone = 0xcac0ad,
 function halls(floor) {
   if (floor.id !== "mp-1-floor2") return [];
   return floor.polygons.filter(
-    (p) => (p.id === whiteHall || p.id === oakHall) && p.center,
+    (p) =>
+      (p.id === whiteHall || p.id === oakHall) && pirogovskayaRoom(p, floor),
   );
 }
 

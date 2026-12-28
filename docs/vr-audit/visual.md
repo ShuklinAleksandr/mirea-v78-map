@@ -915,3 +915,21 @@
 | ![Возле боковой стены нет спуска](screens/mp-drop-before.png) | ![Четыре кромки, площадка и двустворчатая дверь под галереей](screens/mp-drop-after.png) |
 | ![Свободный прямоугольник на 2D-плане](screens/mp-amphi-plan-before.png) | ![Разделение рядов и ступени в 2D](screens/mp-amphi-plan-after.png) |
 | ![Плоский зал А-63](screens/mp-white-all-before.png) | ![Нижний ярус с коротким подъёмом и белой раздельной кафедрой](screens/mp-white-all-after.png) |
+
+## Малая Пироговская, оборудование лабораторий
+
+[Проверка по 28 сферам](pirogovskaya-labs.md). В А-110 и А-111 есть конфликт подписей. В Б-105 показано только оборудование, вход и граница с Б-106 остаются под вопросом.
+
+| До | После |
+| --- | --- |
+| ![А-110 и А-111 с учебными столами](screens/mp-test-pair-before.png) | ![Зелёные прессы, красные панели и рабочие места у окон](screens/mp-test-pair-after.png) |
+| ![Класс А-150](screens/mp-adhesive-before.png) | ![Стол у голубых жалюзи и два вытяжных шкафа](screens/mp-adhesive-after.png) |
+| ![Ряды парт в А-153](screens/mp-153-over-before.png) | ![Испытательные машины, рабочие места и экран](screens/mp-153-over-after.png) |
+| ![У окон А-153](screens/mp-153-dial-before.png) | ![Круглые циферблаты и синие стойки](screens/mp-153-dial-after.png) |
+| ![А-153 и А-154 на плане](screens/mp-153-plan-before.png) | ![Схема оборудования в двух залах](screens/mp-153-plan-after.png) |
+| ![Продольный зал А-154](screens/mp-rollers-before.png) | ![Размещение оборудования по сторонам рабочего стола](screens/mp-rollers-after.png) |
+| ![У торца А-154](screens/mp-mill-before.png) | ![Вальцы и вытяжные зонты](screens/mp-mill-after.png) |
+| ![Вид вдоль зала А-154](screens/mp-154-table-before.png) | ![Светлый остров и линии воздуховодов](screens/mp-154-table-after.png) |
+| ![Рабочие места Б-115](screens/mp-printer-close-before.png) | ![Открытые рамы принтеров у компьютеров](screens/mp-printer-close-after.png) |
+| ![Б-105](screens/mp-extruder-before.png) | ![Жёлтая линия и оранжевая установка](screens/mp-extruder-after.png) |
+| ![Прежний маршрут А-110 — А-154](screens/mp-154-phone-before.png) | ![Подход через коридор до отметки на схеме](screens/mp-154-phone-after.png) |

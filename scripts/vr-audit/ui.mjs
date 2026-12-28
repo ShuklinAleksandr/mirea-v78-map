@@ -307,6 +307,80 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  "mp-153-dial": kGo([33.194, 1.241, -13.21], [0.384, 2.104, 6.369], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-printer-close": kGo([-34.125, 0.965, 4.087], [3.576, 1.659, 1.983], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-154-table": kGo([32.86, 0.992, -28.503], [-2.141, 4.817, 12.407], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-153-over": kGo([32.24, 1.142, -14.655], [-5.008, 10.591, 11.616], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-test-pair": kGo([12.78, 0.6, -46], [2.25, 10, 9.3], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-dynamics": kGo([14.84, 1.05, -46.93], [0.47, 2.38, 4.915], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-tensile": kGo([32.21, 0.863, -14.635], [-9.666, 9.33, -5.924], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-tensile-eye": kGo([34.24, 1.126, -14.33], [-6.95, 2.692, -1.23], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-rollers": kGo([32.23, 1.03, -29.52], [-9.54, 16.33, 19.5], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-presses": kGo([30.28, 1.062, -29.648], [7.41, 3.456, 1.047], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-mill": kGo([33.42, 1.16, -21.95], [-1.765, 1.622, -5.321], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-adhesive": kGo([14.75, 0.78, -13.21], [4.616, 6.815, -7.967], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-extruder": kGo([-29.11, 0.85, 51.016], [-4.917, 9.334, -10.913], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-printer": kGo([-33.542, 0.769, 3.784], [-3.423, 6.116, 7.777], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-153-plan": kGo([31.26, 0, -18.201], null, {
+    campus: "mp-1",
+    floor: 1,
+    plan: 21,
+    labels: true,
+  }),
+  "mp-154-phone": kMobile(
+    "mp-1-floor1--room--5de407f74b904bde",
+    "mp-1-floor1--room--ef57f8334b2946c7",
+    { campus: "mp-1", floor: 1, showLast: true },
+  ),
+  "mp-154-search": kGo([31.26, 0, -18.201], null, {
+    campus: "mp-1",
+    floor: 1,
+    full: true,
+    mobile: true,
+    query: "Вулканизация",
+  }),
   "mp-lecture-all": kGo([17.266, 2, -29.65], [8.65, 22.7, 22.9], {
     campus: "mp-1",
     floor: 2,

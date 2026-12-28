@@ -4507,3 +4507,115 @@
 **Проверка.** vr-pirogovskaya-halls, mp-white-all, mp-amphi-phone.
 
 **Границы проверки.** Сцены 047–056 тура подписаны А-60 и остаются с D. Их двери не переносились.
+
+## MP-LAB-110 · mp-1 · А · 1 · B
+
+`mp-1-floor1--room--5de407f74b904bde`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Прессы вдоль стены и испытательные приборы с красной окантовкой. Добавлен поиск по профилю.
+
+**Основания.** Запись 238, совпадение расположения электрооборудования со сценами 045–046. См. pirogovskaya-labs.md. [itht-194](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_c9964eb4-fab9-4d9f-b0ae-48de16a69877) [itht-195](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_b3a6303b-0cac-4bca-87a9-d13c164653a8)
+
+**Проверка.** vr-pirogovskaya-labs, mp-test-pair.
+
+**Границы проверки.** Вторая подпись А-152 имеет D. В карточке предупреждение о номере.
+
+## MP-LAB-111 · mp-1 · А · 1 · B
+
+`mp-1-floor1--room--d0b152b7af460ee8`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Оборудование на столешницах у обеих стен, парные мониторы у окна. Добавлен поиск по профилю.
+
+**Основания.** Запись 229 и совпадающие электрические точки в 043–044. См. pirogovskaya-labs.md. [itht-196](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_37c4c87f-dac7-49c6-9ac0-132bbe3604eb) [itht-197](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_4f9979f1-ce29-40a9-bcbc-40aaccf3b3c3)
+
+**Проверка.** vr-pirogovskaya-labs, mp-dynamics.
+
+**Границы проверки.** Вторая подпись А-151 имеет D. В карточке предупреждение о номере.
+
+## MP-LAB-150 · mp-1 · А · 1 · A
+
+`mp-1-floor1--room--b0046d36ff7b14f6`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Рабочий стол посередине, два шкафа с вытяжкой, голубые жалюзи. Добавлен поиск по профилю.
+
+**Основания.** Положение входа, сетка потолка 4 × 4 и профиль из записи 230. См. pirogovskaya-labs.md. [itht-198](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_d5661895-807d-4890-bc6f-0a60383fc88d) [itht-199](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_e9d3a0cc-5764-4374-822e-5ee5ad83df91) [itht-200](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_3e91f30a-c31a-4966-bcd1-f58d1d7a1769)
+
+**Проверка.** vr-pirogovskaya-labs, mp-adhesive.
+
+**Границы проверки.** Положение внутри контура схемы условное.
+
+## MP-LAB-153 · mp-1 · А · 1 · A
+
+`mp-1-floor1--room--319abec3b4a03294`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Две пары столов перед экраном, две синие стойки и четыре зелёные испытательные машины у окон. Добавлен поиск по профилю.
+
+**Основания.** Угловое размещение, сетка 6 × 6, запись 240. См. pirogovskaya-labs.md. [itht-201](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_274f9c5f-4d99-42ee-b249-d5025df1ac7d) [itht-202](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_3da63300-291c-47e8-baec-1b08668a89cd) [itht-203](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_e1e89ccb-f392-4110-99f5-5b55ad1df44f)
+
+**Проверка.** vr-pirogovskaya-labs, mp-153-over, mp-153-dial.
+
+**Границы проверки.** Положение внутри контура схемы условное.
+
+## MP-LAB-154 · mp-1 · А · 1 · A
+
+`mp-1-floor1--room--ef57f8334b2946c7`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Продольный рабочий стол, вальцы с ограждениями, прессы и вытяжные зонты, воздуховоды. Добавлен поиск по профилю.
+
+**Основания.** 95 направлений из шести точек, проверка окон, стен и записи 228. См. pirogovskaya-labs.md. [itht-204](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_e3b899fb-376f-4fed-9f89-857e658b012a) [itht-205](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_0b869f51-c0c7-4bd5-92cd-eb1b99bd10e6) [itht-206](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_658398f9-13a5-490a-8aee-16c3c8760468) [itht-207](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_2b3fb48b-3052-4165-aac3-2e2055a7cad9) [itht-208](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_28a7ee1f-069d-4079-84f1-3af23100065a) [itht-209](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_1ea77298-8c83-453e-b1e0-74816de15f4e)
+
+**Проверка.** vr-pirogovskaya-labs, mp-rollers, mp-mill, mp-154-table, mp-154-phone.
+
+**Границы проверки.** Положение внутри контура схемы условное.
+
+## MP-LAB-105 · mp-1 · Б · 1 · B
+
+`mp-1-floor1--room--ac4796153831db12`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Вместо парт показаны жёлтая технологическая линия и оранжевая установка. Добавлен поиск по профилю.
+
+**Основания.** Пять видов, 23 позиции в сетке света. См. pirogovskaya-labs.md. [itht-067](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_2a932199-f5fe-4750-a512-6e2d6a236d89) [itht-068](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_a91c8052-07c6-4f9b-a8ce-397e7024f21f) [itht-069](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_d3cdfb71-4302-4a61-a2a2-180ea7cb3463) [itht-070](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_873eb576-6411-49b5-9358-ad7321df47ea) [itht-071](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_307547d0-7592-4b11-9d06-ec2980a7541a)
+
+**Проверка.** vr-pirogovskaya-labs, mp-extruder.
+
+**Границы проверки.** Относительные габариты Б-105 и Б-106 на схеме под вопросом. Дверь между ними не доказана.
+
+## MP-LAB-115 · mp-1 · Б · 1 · B
+
+`mp-1-floor1--room--c838ca6920eebd2a`
+
+**До.** Шаблонная учебная обстановка без признаков лаборатории.
+
+**Изменение.** Принтеры с открытой чёрной рамой возле компьютеров, экран в торце. Добавлен поиск по профилю.
+
+**Основания.** Два вида от разных стен, сетка 3 × 6. См. pirogovskaya-labs.md. [itht-065](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_5a09318b-769d-4ab8-a399-211315fc9d3c) [itht-066](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_0b5de182-8616-4c39-b2f0-bc7e9842b61a)
+
+**Проверка.** vr-pirogovskaya-labs, mp-printer, mp-printer-close.
+
+**Границы проверки.** Ширина комнаты на схеме сомнительна. Указаны группы рабочих мест.
+
+## MP-B106-CAUTION · mp-1 · Б · 1 · B
+
+`mp-1-floor1--room--1ac914e40301337d`
+
+**До.** Показывался обычный класс с партами при противоречии источников.
+
+**Изменение.** Снята типовая расстановка. Добавлено предупреждение о границе с Б-105.
+
+**Основания.** Идентификатор на плане однозначен, фактическое помещение в туре вызывает сомнения. См. pirogovskaya-labs.md. [itht-072](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_11db4865-c2ee-4a64-8fa5-1c27c66d8d61)
+
+**Проверка.** vr-pirogovskaya-labs, campus-interior.
+
+**Границы проверки.** Сопоставление фото с комнатой D. Точный интерьер не моделируется.

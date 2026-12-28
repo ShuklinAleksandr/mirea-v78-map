@@ -1,3 +1,4 @@
+import { pirogovskayaRoom, pirogovskayaListing } from "./pirogovskaya-labs.js";
 import {
   SPORTS_LOBBY,
   sportsLobby,
@@ -168,6 +169,8 @@ function confirmedHallPlace(room, floor) {
  * A connection to A does not establish that the entrance hall belongs to A.
  */
 export function presentPlaceIdentity(room, floor = null) {
+  const local = pirogovskayaListing(room, floor);
+  if (local) return local;
   if ((room?.roomId || room?.id) === tHall) return tHallListing(room, floor);
   const wing = pairedToiletBuilding(room, floor);
   if (wing)
@@ -443,6 +446,8 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  const mp = pirogovskayaRoom(room);
+  if (mp) return mp.hint;
   if (room?.floorId === "mp-1-floor5" && room.galleryNote)
     return room.galleryNote;
   if (room?.campusId === "mp-1" && room.restrictedExit === 5 && room.note)

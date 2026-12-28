@@ -25,6 +25,14 @@ export function localFrame(kit, x, z, angle = 0, base = 0) {
       const [a, b] = local(u, v);
       kit.round(a, y + base, b, r, h, color, style);
     },
+    taper(u, y, v, w, h, d, color, turn = 0) {
+      const [a, b] = local(u, v);
+      kit.taper(a, y + base, b, w, h, d, color, angle + turn);
+    },
+    roller(u, y, v, r, length, color, turn = 0) {
+      const [a, b] = local(u, v);
+      kit.roller(a, y + base, b, r, length, color, angle + turn);
+    },
     dot(u, y, v, r, color, turn = 0, depth = 0.022) {
       const [a, b] = local(u, v);
       kit.dot(a, y + base, b, r, color, angle + turn, depth);

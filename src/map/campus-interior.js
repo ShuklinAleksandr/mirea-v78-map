@@ -61,6 +61,7 @@ import {
 import { withStromynkaFloor } from "../data/stromynka-towers.js";
 import { adminInterior } from "./stromynka-gallery.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
+import { polymerInterior } from "./pirogovskaya-machines.js";
 import { amphitheatres } from "./pirogovskaya-halls.js";
 import { printedApproaches } from "./pirogovskaya-thresholds.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
@@ -197,6 +198,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   const theatre = amphitheatres(kit, floor);
   const labs = [
     ...theatre.ids,
+    ...polymerInterior(kit, floor, tile),
     ...signalGalleryInterior(kit, floor, tile),
     ...(admin ? [admin.id] : []),
     ...bioInterior(kit, floor, tile, details),
