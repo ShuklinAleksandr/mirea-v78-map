@@ -29,3 +29,17 @@ python3 scripts/vr-audit/radio_labs_fit.py
 node --test tests/vr-b217.test.mjs tests/equipment-plan.test.mjs
 node scripts/vr-audit/ui.mjs radio-202-plan radio-210-plan radio-215-plan radio-202-card radio-210-card radio-215-card
 ```
+
+## Мастерская Б-412 на четвёртом этаже
+
+В [перечне университета](https://www.mirea.ru/sveden/objects/cabinets/study_rooms.html) в строке 15 для В-78 указана Б-412. Название совпадает с заголовком [группы 066–072](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_c7da5a95-bcee-414b-bdd4-9e435e66d916). Относительное положение верстаков, нишу с дверью и стену с окном видно из семи точек. В том числе [от входа](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_c7da5a95-bcee-414b-bdd4-9e435e66d916), [от правого ряда](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_8dad5525-09f4-4e3f-ac09-9f0ee9b5c2c0), [вдоль вытяжек](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_6b4ff2fd-f4a0-4c1f-857a-6a4b700267cf) и [от окна](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_992d2b5d-f199-498f-b263-f936ef6db25f). Оценка B. Номер на самой двери не читается. На Малой Пироговской есть своя Б-412, её это уточнение не затрагивает.
+
+По [60 направлениям](../../scripts/vr-audit/assembly_fit.py) медиана ошибки составляет 0,40°, 90-й процентиль 1,16°. Отношение ширины к глубине с нишей составляет 0,426 в модели по панорамам и около 0,50 на плане. Центр двери находится на 52% передней стены по ракурсам и на 55% по плану при отсчёте слева изнутри. При исключении по одному ракурсу доля меняется от 51% до 53%. Расхождение в глубине учтено при вписывании оборудования в исходный контур. Обмеров на месте нет.
+
+Сохранены проём 89, связь 19684 с участком 114 и обе стороны порога на листе `v-78-floor3`. Поиск по номеру ведёт к двери, ручную метку можно поставить в проходе. Из двери видны ячейки слева и шкаф с раковиной справа. Перед окном узкий стол делит проход на две части. На схеме есть 13 групп оборудования, 418 дополнительных штрихов и 530 объёмных деталей. Проверяются все 16 узлов и 56 внутренних связей. Число повторяющихся символов на верстаках условное.
+
+```sh
+python3 scripts/vr-audit/assembly_fit.py
+node --test tests/vr-b217.test.mjs tests/equipment-plan.test.mjs tests/vr-furniture-budgets.test.mjs
+node scripts/vr-audit/ui.mjs assembly-412-plan assembly-412 assembly-412-row assembly-412-benches assembly-412-card
+```

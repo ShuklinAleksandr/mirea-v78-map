@@ -1,4 +1,10 @@
-import { radioRooms, radarRoom, networkRoom } from "../data/radio-labs.js";
+import { assemblyFurniture, assemblySymbols } from "./assembly-lab.js";
+import {
+  radioRooms,
+  radarRoom,
+  networkRoom,
+  assemblyRoom,
+} from "../data/radio-labs.js";
 import { fixtureFrame, labFixturesPlan } from "./lab-furniture.js";
 import { planFixture } from "./equipment-plan.js";
 import {
@@ -16,6 +22,11 @@ const trim = 0xb4bdc8,
   wood = 0x8e6344,
   glass = 0x93afbb;
 function visible(f) {
+  if (
+    f.assemblyB412 &&
+    f.polygons.some((p) => p.id === assemblyRoom.id && p.assemblyB412)
+  )
+    return [assemblyRoom];
   return f.radioLabs
     ? radioRooms.filter((r) =>
         f.polygons.some((p) => p.id === r.id && p.radioLabs),
@@ -37,12 +48,12 @@ export function radioDetail(floor) {
   const lines = [];
   for (const room of visible(floor))
     for (const p of room.fixtures) {
-      const { w, d, rect, line, circle, monitor } = planFixture(
-        lines,
-        room,
-        p,
-        p.index,
-      );
+      const frame = planFixture(lines, room, p, p.index);
+      if (room === assemblyRoom) {
+        assemblySymbols(frame, p.type);
+        continue;
+      }
+      const { w, d, rect, line, circle, monitor } = frame;
       switch (p.type) {
         case "network":
           rect(0, -0.157, w - 0.041, 0.619);
@@ -166,6 +177,7 @@ function workshop(frame, type) {
 }
 function furnish(kit, room, p) {
   const frame = fixtureFrame(kit, p, room.point, room.angle, p.index);
+  if (room === assemblyRoom) return assemblyFurniture(frame, p.type);
   const { w, d, box } = frame;
   switch (p.type) {
     case "network":
@@ -261,7 +273,12 @@ export function radioInterior(kit, floor, tile) {
         repeat: room === radarRoom ? 1.53 : 1.96,
         planks: room === radarRoom,
         terrazzo: room === networkRoom,
-        tint: room === radarRoom ? 0xca996c : 0xbabbbf,
+        tint:
+          room === radarRoom
+            ? 0xca996c
+            : room === assemblyRoom
+              ? 0xe7d8c8
+              : 0xbabbbf,
         rotation: room === radarRoom ? room.angle + Math.PI / 2 : room.angle,
       });
     ids.push(room.id);

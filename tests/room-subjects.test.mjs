@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { campuses, load } from "../scripts/vr-audit/maps.mjs";
 import { presentPlaceIdentity } from "../src/data/place-location.js";
+import { withRoomSubject } from "../src/data/room-subjects.js";
 import { findPlaces } from "../src/data/place-search.js";
 
 const expected = { "v-78": 62, "v-86": 64, "s-20": 23, "mp-1": 36 };
@@ -12,21 +13,34 @@ const all = {};
 for (const campus of campuses) {
   const { places, floors } = load(campus);
   all[campus] = places.map((p) => presentPlaceIdentity(p));
+  const records = places.map((p) => withRoomSubject(p)).filter(inventory);
   test(campus + " · названия из перечня одинаковы в поиске и на плане", () => {
-    const results = all[campus].filter(inventory);
+    const results = records;
     assert.equal(results.length, expected[campus]);
     for (const item of results) {
       const room = places.find((p) => p.id === item.id);
       const floor = floors.find((f) => f.id === item.floorId);
       const polygon = floor.polygons.find((p) => p.id === item.id);
-      const display = presentPlaceIdentity(polygon, floor);
+      const display = withRoomSubject(polygon, floor);
+      const actual = presentPlaceIdentity(polygon, floor);
+      if (item.id === "v-78--floor-3--ct2") {
+        assert.equal(actual.placeEvidence.scene, "mirea-066");
+        assert.ok(
+          item.searchAliases.every((term) =>
+            actual.searchAliases.includes(term),
+          ),
+        );
+      } else {
+        assert.equal(actual.placeType, item.placeType);
+        assert.equal(inventory(actual), inventory(item));
+      }
       assert.equal(display.placeType, item.placeType);
       assert.equal(inventory(display), inventory(item));
       assert.equal(item.placeEvidence.type, "university-inventory-and-plan");
       assert.match(inventory(item), /^[sp]\d+(?:\+[sp]\d+)*$/);
       assert.equal(item.placeEvidence.scene, undefined);
       assert.deepEqual(display.searchAliases, item.searchAliases);
-      assert.equal(presentPlaceIdentity(item, floor), item);
+      assert.equal(withRoomSubject(item, floor), item);
       assert.equal(results.filter((p) => p.label === item.label).length, 1);
       const { placeType, searchAliases, placeEvidence, ...original } = item;
       assert.deepEqual(original, room);
@@ -42,7 +56,7 @@ for (const campus of campuses) {
       }
     }
   });
-  for (const item of all[campus].filter(inventory)) {
+  for (const item of records) {
     terms.add(item.placeType);
     for (const ref of inventory(item).split("+")) references.add(ref);
   }

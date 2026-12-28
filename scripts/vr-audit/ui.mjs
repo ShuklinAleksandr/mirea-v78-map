@@ -1423,6 +1423,23 @@ const cases = {
     floor: 1,
     campus: "v-78",
   }),
+  "assembly-412": kGo([165.84, 0.93, 4.087], [2.43, 6.52, -6.95], {
+    floor: 3,
+    campus: "v-78",
+  }),
+  "assembly-412-row": kGo([166.32, 1.271, 3.456], [1.465, 0.41, -2.681], {
+    floor: 3,
+    campus: "v-78",
+  }),
+  "assembly-412-benches": kGo([165.08, 1.15, 5.975], [0.44, 1.534, -3.15], {
+    floor: 3,
+    campus: "v-78",
+  }),
+  "assembly-412-plan": kGo([165.834, 0.181, 4.027], null, {
+    floor: 3,
+    plan: 12.31,
+    campus: "v-78",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
@@ -3575,6 +3592,10 @@ const cases = {
   },
   "inventory-route": {
     campus:"v-78", floor:2, full:true, mobile:true, inventoryRoute:true,
+  },
+  "assembly-412-card": {
+    campus:"v-78", floor:3, room:"v-78--floor-3--ct2",
+    full:true, mobile:true,expandPlace:true,
   },
   "radio-202-card": {
     campus:"v-78", floor:1, room:"v-78--floor-1--6bx",

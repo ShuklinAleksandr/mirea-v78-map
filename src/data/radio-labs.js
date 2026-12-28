@@ -13,7 +13,6 @@ import {
 } from "./room-registration.js";
 
 const flag = "radioLabs",
-  level = "v-78-floor1",
   prefix = "v-78:floor-1:";
 const half = Math.PI / 2;
 function lab(key, node, origin, angle, layout, moves, aisles) {
@@ -237,93 +236,169 @@ const controls = [
     outside: [164.33274, -33.41914],
   },
 ];
-const floors = new WeakMap(),
-  graphs = new WeakMap();
-export function withRadioFloor(f) {
-  if (f?.id !== level || f[flag] || !knownWingPlan(f)) return f;
-  if (floors.has(f)) return floors.get(f);
-  const byId = new Map(f.polygons?.map((p) => [p.id, p]));
-  const ids = new Set();
-  for (const c of controls) {
-    const p = byId.get(c.room.id);
-    const d = f.doors?.find((x) => x.id === level + "-door-" + c.door);
-    if (
-      p?.label !== c.label ||
-      p.kind !== "room" ||
-      p.building !== "Б" ||
-      planOutlineKey(p) !== c.shape ||
-      planOutlineKey(byId.get(level + "-area-" + c.area)) !== c.hall ||
-      d?.source !== "source-svg-door-opening" ||
-      !nearPortal(d.a, c.a) ||
-      !nearPortal(d.b, c.b)
-    )
-      return f;
-    ids.add(p.id);
-  }
-  const result = {
-    ...f,
-    [flag]: true,
-    polygons: f.polygons.map((a) =>
-      ids.has(a.id) ? { ...a, [flag]: true } : a,
-    ),
-    fixedObstacles: [
-      ...(f.fixedObstacles || []),
-      ...radioRooms.flatMap((r) => r.fixtures),
-    ],
-  };
-  floors.set(f, result);
-  return result;
+// МИРЭА 066–072 · fourth floor, В-78. The narrow end table meets the
+// window bench, so neither the door nor a pin can route behind the table.
+// The entrance landing remains empty between the locker and the bins.
+const soldering = [
+  ["basin", 0.197, 0.962, 0.768, 1.545],
+  ["locker", 0.995, 0.965, 1.707, 1.553],
+  ["parts", 3.654, 1.283, 4.185, 2.101, -half],
+  ["window", 0.329, 7.649, 4.137, 8.407, Math.PI],
+  ["tools", 1.822, 5.745, 2.527, 7.643],
+];
+for (let i = 0; i < 4; i++) {
+  const z = 2.14 + 1.279 * i;
+  soldering.push(
+    ["extractor", 0.224, z, 1.257, z + 1.251, half],
+    ["extractor", 3.125, z, 4.158, z + 1.251, -half],
+  );
 }
-export function withRadioAccess(g) {
-  if (
-    g?.campusId !== "v-78" ||
-    g[flag] ||
-    g.units !== "meters" ||
-    !knownWingGeometry(g, 1)
-  )
-    return g;
-  if (graphs.has(g)) return graphs.get(g);
-  for (const c of controls) {
-    const r = g.rooms?.[c.room.id],
-      edge = g.edges.find((e) => e.id === "v-78:edge:" + c.edge);
-    const inside = c.room.walk.prefix + "door:" + c.tag,
-      outside = prefix + c.out + ":door:" + c.tag;
+export const assemblyRoom = registeredRoom(
+  "assemblyB412",
+  "v-78--floor-3--ct2",
+  "v-78:floor-3:cuc:",
+  [165.256, -0.7736],
+  -Math.atan2(1.442, 3.973),
+  soldering,
+  [
+    ["n0", [167.186, 1.62643], [2.974, 1.669]],
+    ["n1", [166.486, 1.82643], [2.192, 1.721]],
+    ["n2", [166.757, 2.46543], [2.208, 2.903]],
+    ["n3", [165.186, 6.02643], [2.837, 6.195]],
+    ["n4", [164.903, 6.16143], [1.543, 6.159]],
+    ["n5", [162.886, 7.12643], [1.542, 7.349]],
+    ["anchor", [165.832, 4.10143], [2.189, 4.471]],
+  ],
+  [
+    [2.314, 1.025],
+    [1.588, 2.037],
+    [1.548, 3.721],
+    [1.551, 5.156],
+    [2.822, 2.598],
+    [2.831, 3.837],
+    [2.834, 5.251],
+    [2.833, 7.345],
+  ],
+);
+assemblyRoom.walk.connectEntrances = true;
+
+const assemblyChecks = [
+  {
+    room: assemblyRoom,
+    label: "Б-412",
+    shape: "bfba3b4e",
+    hall: "27dcbf9a",
+    area: 114,
+    door: 89,
+    a: [167.0723, -0.1143],
+    b: [167.8243, 0.1586],
+    edge: 19684,
+    out: "cuh",
+    tag: "cl7",
+    inside: [167.32889, 0.35112],
+    outside: [167.56771, -0.30688],
+  },
+];
+
+function guardedLabs(controls, sheet, flag) {
+  const level = "v-78-floor" + sheet,
+    prefix = "v-78:floor-" + sheet + ":";
+  const rooms = controls.map((c) => c.room);
+  const floors = new WeakMap(),
+    graphs = new WeakMap();
+  function withFloor(f) {
+    if (f?.id !== level || f[flag] || !knownWingPlan(f)) return f;
+    if (floors.has(f)) return floors.get(f);
+    const byId = new Map(f.polygons?.map((p) => [p.id, p]));
+    const ids = new Set();
+    for (const c of controls) {
+      const p = byId.get(c.room.id);
+      const d = f.doors?.find((x) => x.id === level + "-door-" + c.door);
+      if (
+        p?.label !== c.label ||
+        p.kind !== "room" ||
+        p.building !== "Б" ||
+        planOutlineKey(p) !== c.shape ||
+        planOutlineKey(byId.get(level + "-area-" + c.area)) !== c.hall ||
+        d?.source !== "source-svg-door-opening" ||
+        !nearPortal(d.a, c.a) ||
+        !nearPortal(d.b, c.b)
+      )
+        return f;
+      ids.add(p.id);
+    }
+    const result = {
+      ...f,
+      [flag]: true,
+      polygons: f.polygons.map((a) =>
+        ids.has(a.id) ? { ...a, [flag]: true } : a,
+      ),
+      fixedObstacles: [
+        ...(f.fixedObstacles || []),
+        ...rooms.flatMap((r) => r.fixtures),
+      ],
+    };
+    floors.set(f, result);
+    return result;
+  }
+  function withAccess(g) {
     if (
-      r?.label !== c.label ||
-      r.kind !== "room" ||
-      r.floorId !== level ||
-      r.building !== "Б" ||
-      r.physicalLevel !== 2 ||
-      r.nodeId !== c.room.walk.prefix + "anchor" ||
-      !edge?.eligible ||
-      !edge.bidirectional ||
-      edge.kind !== "door" ||
-      edge.from !== (c.inward ? outside : inside) ||
-      edge.to !== (c.inward ? inside : outside)
+      g?.campusId !== "v-78" ||
+      g[flag] ||
+      g.units !== "meters" ||
+      !knownWingGeometry(g, sheet)
     )
       return g;
-    for (const [key, area, point] of [
-      [outside, level + "-area-" + c.area, c.outside],
-      [inside, c.room.id, c.inside],
-    ]) {
-      const node = g.nodes.find((n) => n.id === key);
+    if (graphs.has(g)) return graphs.get(g);
+    for (const c of controls) {
+      const r = g.rooms?.[c.room.id],
+        edge = g.edges.find((e) => e.id === "v-78:edge:" + c.edge);
+      const inside = c.room.walk.prefix + "door:" + c.tag,
+        outside = prefix + c.out + ":door:" + c.tag;
       if (
-        node?.kind !== "door" ||
-        node.areaId !== area ||
-        node.floorId !== level ||
-        !nearPortal(node.position, point)
+        r?.label !== c.label ||
+        r.kind !== "room" ||
+        r.floorId !== level ||
+        r.building !== "Б" ||
+        r.physicalLevel !== sheet + 1 ||
+        r.nodeId !== c.room.walk.prefix + "anchor" ||
+        !edge?.eligible ||
+        !edge.bidirectional ||
+        edge.kind !== "door" ||
+        edge.from !== (c.inward ? outside : inside) ||
+        edge.to !== (c.inward ? inside : outside)
       )
         return g;
+      for (const [key, area, point] of [
+        [outside, level + "-area-" + c.area, c.outside],
+        [inside, c.room.id, c.inside],
+      ]) {
+        const node = g.nodes.find((n) => n.id === key);
+        if (
+          node?.kind !== "door" ||
+          node.areaId !== area ||
+          node.floorId !== level ||
+          !nearPortal(node.position, point)
+        )
+          return g;
+      }
     }
+    const result = registerRoomAisles(g, {
+      reason: flag,
+      flag,
+      rooms: rooms.map((r) => r.walk),
+      thresholds: [],
+      fixtures: aisleBarriers(rooms, 0.168),
+    });
+    if (!result) return g;
+    graphs.set(g, result);
+    return result;
   }
-  const result = registerRoomAisles(g, {
-    reason: flag,
-    flag,
-    rooms: radioRooms.map((r) => r.walk),
-    thresholds: [],
-    fixtures: aisleBarriers(radioRooms, 0.168),
-  });
-  if (!result) return g;
-  graphs.set(g, result);
-  return result;
+  return { withAccess, withFloor };
 }
+const second = guardedLabs(controls, 1, flag);
+const fourth = guardedLabs(assemblyChecks, 3, "assemblyB412");
+export const withRadioFloor = second.withFloor;
+export const withRadioAccess = second.withAccess;
+export const withAssemblyFloor = fourth.withFloor;
+export const withAssemblyAccess = fourth.withAccess;

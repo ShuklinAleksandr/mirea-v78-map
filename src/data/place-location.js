@@ -230,7 +230,10 @@ export function presentPlaceIdentity(room, floor = null) {
       ...(vr.entrance ? { entranceLandmark: vr.entrance } : {}),
       photoHint: vr.description,
       searchAliases: [
-        ...new Set([...(room.searchAliases || []), ...(vr.aliases || [])]),
+        ...new Set([
+          ...(withRoomSubject(room, floor).searchAliases || []),
+          ...(vr.aliases || []),
+        ]),
       ],
     };
   const annex = annexPlace(room, floor);

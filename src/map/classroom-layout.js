@@ -35,6 +35,7 @@ export function classroomKind(p, floor) {
     p.situationCentre ||
     p.geoLab ||
     p.radioLabs ||
+    p.assemblyB412 ||
     p.cosmos ||
     p.ithtMuseum ||
     ithtSuitePart(p) ||

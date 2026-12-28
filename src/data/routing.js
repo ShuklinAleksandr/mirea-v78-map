@@ -137,7 +137,7 @@ import {
   digitalOptions,
   digitalDirections,
 } from "./g302.js";
-import { withRadioAccess } from "./radio-labs.js";
+import { withRadioAccess, withAssemblyAccess } from "./radio-labs.js";
 import { withGeoAccess } from "./b217.js";
 import { withSituationAccess } from "./situation-centre.js";
 import { withLaserAccess } from "./v316.js";
@@ -199,7 +199,7 @@ export function withCampusAccess(graph) {
   );
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
   graph = withGeoAccess(withLaserAccess(graph));
-  graph = withRadioAccess(graph);
+  graph = withAssemblyAccess(withRadioAccess(graph));
   return withSituationAccess(
     withCyberVestibuleAccess(
       withVrLocations(withVrBayAccess(withObservedAccess(graph))),

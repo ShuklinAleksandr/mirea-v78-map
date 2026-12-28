@@ -20,35 +20,35 @@ import {
   radarRoom,
   specialRoom,
   withRadioFloor,
+  withAssemblyFloor,
+  withAssemblyAccess,
+  assemblyRoom,
   withRadioAccess,
 } from "../src/data/radio-labs.js";
 import { radioPlan, radioDetail } from "../src/map/radio-labs.js";
 import { createCampusInterior } from "../src/map/campus-interior.js";
 
 const { graph, source, floors, rawFloors, places } = load("v-78");
-const floor = floors[1],
-  raw = rawFloors[1];
 const main = "v-78--floor-2--9yb";
 const route = (from, to) =>
   findIRouteOptions(graph, from, to, {
     floors: rawFloors,
     walkingFloors: floors,
   });
-const pin = (point) =>
+const pinAt = (floor, point) =>
   makeCurrentRouteEndpoint(
     {
       source: "manual",
       campusId: "v-78",
       floorId: floor.id,
       building: "Б",
-      physicalLevel: 2,
+      physicalLevel: floor.buildingLevels.Б,
       floorEvidence: "manual",
       point,
       timestamp: 1000,
     },
     { now: 1000 },
   ).endpoint;
-const guard = createRouteTrackingSurfaceGuard(raw);
 
 const items = places.map((p) => presentPlaceIdentity(p));
 for (const [
@@ -63,6 +63,18 @@ for (const [
   queries,
   hint,
 ] of [
+  [
+    assemblyRoom,
+    "Б-412",
+    "066",
+    89,
+    19684,
+    114,
+    [167.4483, 0.02215],
+    [16, 13, 6, 56, 52, 418, 530],
+    ["Сборка РЭС", "Лаборатория сборки и монтажа РЭС", "Монтаж РЭС Б-412"],
+    /верстаками с жёлтыми вытяжками/,
+  ],
   [
     geoRoom,
     "Б-217",
@@ -117,6 +129,11 @@ for (const [
     /три ряда парт/,
   ],
 ]) {
+  const sheet = r === assemblyRoom ? 3 : 1;
+  const floor = floors[sheet],
+    raw = rawFloors[sheet];
+  const pin = (point) => pinAt(floor, point),
+    guard = createRouteTrackingSurfaceGuard(raw);
   const id = r.id,
     room = floor.polygons.find((a) => a.id === id),
     door = floor.id + "-door-" + doorNumber,
@@ -124,20 +141,34 @@ for (const [
   const [nNodes, nFixtures, blocked, nPaths, outline, strokes, objects] =
     counts;
   const [withFloor, withAccess, plan, detail, flag] =
-    r === geoRoom
-      ? [withGeoFloor, withGeoAccess, geoPlan, geoDetail, "geoLab"]
-      : [withRadioFloor, withRadioAccess, radioPlan, radioDetail, "radioLabs"];
+    r === assemblyRoom
+      ? [
+          withAssemblyFloor,
+          withAssemblyAccess,
+          radioPlan,
+          radioDetail,
+          "assemblyB412",
+        ]
+      : r === geoRoom
+        ? [withGeoFloor, withGeoAccess, geoPlan, geoDetail, "geoLab"]
+        : [
+            withRadioFloor,
+            withRadioAccess,
+            radioPlan,
+            radioDetail,
+            "radioLabs",
+          ];
   const nodes = new Map(
     graph.nodes.filter((n) => n.areaId === id).map((n) => [n.id, n]),
   );
   test(
     label +
-      " · поиск по описи и по VR приводит к той же единственной двери на втором этаже Б",
+      " · поиск по описи и по VR приводит к той же единственной двери в корпусе Б",
     () => {
       for (const query of [label, ...queries]) {
         const hit = findPlaces(items, { query }).find((p) => p.id === id);
         assert.equal(hit?.label, label, query);
-        assert.equal(hit.physicalLevel, 2);
+        assert.equal(hit.physicalLevel, sheet + 1);
         assert.equal(hit.placeEvidence.scene, "mirea-" + ref);
         assert.match(placeDescription(hit), hint);
       }
