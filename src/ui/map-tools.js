@@ -3,7 +3,16 @@ import { viewportLayout } from "./map-viewport.js";
 
 // Four 44px targets, with space between the three groups. Prefer a single
 // thumb-friendly column. Collapse only if an actual sheet or banner needs it.
-export function toolPlacement({ top, bottom, height, single = false }) {
+export function toolPlacement({
+  top,
+  bottom,
+  height,
+  single = false,
+  noticeTop,
+}) {
+  // A floating message sits above the sheet. Reserve its actual top edge
+  // separately so moving the tools never changes the message's own position.
+  if (Number.isFinite(noticeTop)) bottom = Math.min(bottom, noticeTop - 6);
   const available = bottom - top;
   const layout =
     single || available >= 192 ? "column" : available >= 94 ? "square" : "row";
@@ -23,6 +32,7 @@ export function bindMapTools(onChange) {
   const entrance = $("#entrance-view");
   const route = $("#route-open");
   const sidebar = $(".sidebar");
+  const toast = $("#map-notice");
   const panes = [
     sidebar,
     $("#route-guidance-dock"),
@@ -65,7 +75,6 @@ export function bindMapTools(onChange) {
         .filter(visible)
         .map((el) => el.getBoundingClientRect().top - 6),
     );
-    const toast = $("#map-notice");
     if (toast) {
       if (portrait) {
         const clearance = Math.min(
@@ -83,6 +92,12 @@ export function bindMapTools(onChange) {
       bottom,
       height: shellRect.height,
       single: !$("#fit").getClientRects().length,
+      noticeTop:
+        portrait &&
+        visible(toast) &&
+        !toast.closest(".sidebar,.route-guidance-dock")
+          ? toast.getBoundingClientRect().top
+          : undefined,
     });
     const position = y - shellRect.top + "px";
     if (
@@ -133,6 +148,10 @@ export function bindMapTools(onChange) {
         "style",
       ],
     });
+  }
+  if (toast) {
+    resize.observe(toast);
+    changes.observe(toast, { attributes: true, attributeFilter: ["hidden"] });
   }
   changes.observe(document.body, {
     attributes: true,

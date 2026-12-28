@@ -1059,8 +1059,30 @@ async function checkPlanWing(browser, url, axePath) {
           },
           [width, height],
         );
-        const bounds = await page.locator(selector).boundingBox();
-        assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+        // A resize updates the canvas before projected labels. Validate the
+        // centre hit and both CSS and transformed sizes once the label settles.
+        await page.waitForFunction((selector) => {
+          const el = document.querySelector(selector);
+          const r = el?.getBoundingClientRect();
+          return (
+            r &&
+            el.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            )
+          );
+        }, selector);
+        const size = await page.locator(selector).evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return [el.offsetWidth, el.offsetHeight, rect.width, rect.height];
+        });
+        // Same 0.01 CSS px transform tolerance as the device sweep.
+        assert.ok(
+          size[0] >= 44 &&
+            size[1] >= 44 &&
+            size[2] >= 43.99 &&
+            size[3] >= 43.99,
+          width + "×" + height + " wing Б: " + size.join(", "),
+        );
       }
       await press(selector);
       await page.waitForFunction(() => window.__atlas.state.building === "Б");
@@ -1276,9 +1298,9 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
   );
   for (const [campus, count] of [
     ["v-86", 62],
-    ["s-20", 16],
+    ["s-20", 21],
     ["mp-1", 43],
-    ["v-78", 31],
+    ["v-78", 39],
   ]) {
     await visit(
       browser,
@@ -1299,8 +1321,31 @@ export async function checkLongSearch(browser, url, axePath, accessibility) {
             await options.last().innerText(),
             /(?:этаж|Уровень 0) →/,
           );
+        const descriptions = await options.allInnerTexts();
+        if (campus === "s-20" || campus === "v-86") {
+          assert.ok(
+            descriptions.every((s) => s.includes(" →")),
+            campus,
+          );
+        }
+        if (campus === "v-78") {
+          assert.equal(
+            descriptions.filter(
+              (s) => s.includes("проход не проверен") && s.includes("Корпус Д"),
+            ).length,
+            7,
+          );
+        }
         if (campus === "mp-1") {
-          const descriptions = await options.allInnerTexts();
+          const fixed = descriptions.filter((s) => !s.includes(" →"));
+          assert.equal(fixed.length, 4);
+          assert.equal(
+            fixed.filter((s) => s.includes("только ориентир")).length,
+            3,
+          );
+          assert.ok(
+            fixed.some((s) => s.includes("Б-504") && s.includes("заперт")),
+          );
           for (const label of [
             "Цоколь",
             "1 этаж",

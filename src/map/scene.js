@@ -239,7 +239,7 @@ const PLAN_ALTITUDE = 1500;
 const HEADING_DEADBAND = (2 * Math.PI) / 180;
 const ROUTE_CAMERA_POLAR_ANGLE = (55 * Math.PI) / 180;
 const LABEL_OBSTACLES =
-  ".sidebar,.topbar > button,.map-top > *,.map-title,.map-tools,.floor-rail,.focus-floor-status,.route-guidance-dock,.location-pick-banner,#clean-map-exit,#next-floor-open,#route-open,#desktop-help-open,#place-map-bar,#entrance-view";
+  ".sidebar,.topbar > button,.map-top > *,.map-title,.map-tools,.floor-rail,.focus-floor-status,.route-guidance-dock,.location-pick-banner,#clean-map-exit,#next-floor-open,#route-open,#desktop-help-open,#place-map-bar,#entrance-view,#map-notice";
 const shapes = (polygon) => {
   if (!polygon.points || polygon.points.length < 3) return null;
   const s = new THREE.Shape(
@@ -5595,7 +5595,7 @@ export class AtlasScene {
       if (
         hudHidden &&
         !el.matches(
-          ".route-guidance-dock,.location-pick-banner,#clean-map-exit",
+          ".route-guidance-dock,.location-pick-banner,#clean-map-exit,#map-notice",
         )
       )
         continue;

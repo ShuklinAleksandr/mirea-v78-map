@@ -243,6 +243,22 @@ test("the thumb toolbar stays centred on large phones, above cards and inside th
     y: 220,
   });
 });
+test("a completion notice leaves room for zoom and fit on folding phone covers", () => {
+  for (const [height, noticeTop, expected] of [
+    [298, 182, "square"],
+    [308, 192, "square"],
+    [422, 306, "column"],
+    [448, 332, "column"],
+    [298, 148, "row"],
+  ]) {
+    const options = { height, top: 60, bottom: height - 62 };
+    const { layout, y } = toolPlacement({ ...options, noticeTop });
+    assert.equal(layout, expected);
+    const size = { row: 44, square: 94, column: 192 }[layout];
+    assert.ok(y >= options.top && y + size + 6 <= noticeTop);
+    if (height === 298) assert.equal(toolPlacement(options).y, 102);
+  }
+});
 test("short landscape and tall sheets change the group only when four full touch targets won't fit", () => {
   for (const [space, expected, size] of [
     [192, "column", 192],

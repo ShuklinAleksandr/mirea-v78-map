@@ -641,7 +641,10 @@ async function run(engine, url) {
     ...(engine === "chromium"
       ? {
           executablePath: process.env.CHROMIUM_EXECUTABLE,
-          args: ["--enable-unsafe-swiftshader"],
+          args:
+            process.platform === "darwin" && process.env.UI_TEST_METAL === "1"
+              ? ["--enable-gpu", "--use-angle=metal"]
+              : ["--enable-unsafe-swiftshader"],
         }
       : {}),
     // Hosted Linux runners provide Mesa software rendering under Xvfb.
