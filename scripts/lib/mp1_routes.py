@@ -173,12 +173,15 @@ def add_routes(graph, floors, original):
     for (shaft, i), node in landings.items():
         prev = landings.get((shaft, i - 1))
         if prev:
-            # One flight group has a fixed planning penalty in drawing units.
-            # It is never converted to travel time or physical distance.
+            # The gallery is longer on the drawing than the lower hall.
+            # At 16 the router sent students down and up for a marginal
+            # saving on paper. 24 keeps every possible journey on its
+            # minimum number of storey changes (see the all-pairs audit).
+            # This is a relative cost, never travel time or distance.
             access = {}
             if restricted_exit(shaft, i - 1, i):
                 access.update(eligible=False, reason="unconfirmed-access-at-b504")
-            edge(graph, prev, node, 16, kind="stairs", shaftId=shaft,
+            edge(graph, prev, node, 24, kind="stairs", shaftId=shaft,
                  sourceId=f"osm:way:{SHAFTS[shaft][0][0]}", **access)
     register_thresholds(graph, floors, overlay, osm)
     register_suites(graph, floors, osm)

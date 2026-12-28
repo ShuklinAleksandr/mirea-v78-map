@@ -879,3 +879,13 @@
 | ![Между А-320 и А-321 предлагался путь в соседнюю часть этажа](screens/mp-private-stair-before.png) | ![Общий ориентир у А-320 и пояснение про тамбур](screens/mp-private-stair-after.png) |
 | ![А-443б ошибочно объединялась с А-442](screens/mp-private-small-before.png) | ![Коридорный ориентир А-443, через А-443а](screens/mp-private-small-after.png) |
 | ![От А-413 к А-456а через другой конец этажа](screens/mp-private-green-before.png) | ![Ближайшая из двух отметок А-456 у А-413](screens/mp-private-green-after.png) |
+
+## Малая Пироговская, выбор этажа для перехода
+
+Между А-245 и А-233 используется галерея над холлом. Для участков, где нет прохода на выбранном уровне, показаны этаж и следующая лестница. [Сравнение весов](pirogovskaya-plan.md).
+
+| До | После |
+| --- | --- |
+| ![Путь обрывается у двух разных лестниц с подсказками о первом этаже](screens/mp-stay-2d-before.png) | ![Непрерывная линия по трём сторонам галереи](screens/mp-stay-2d-after.png) |
+| ![Спуск и обратный подъём на втором этаже](screens/mp-walk-only-before.png) | ![Путь на одном этаже](screens/mp-walk-only-after.png) |
+| ![А-324 и А-321 совмещались у А-324](screens/mp-private-notice-before.png) | ![Новый ориентир А-320 и объяснение перехода на втором этаже](screens/mp-private-notice-after.png) |

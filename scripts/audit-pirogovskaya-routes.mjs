@@ -13,28 +13,57 @@ const index = new Map(graph.nodes.map((node, id) => [node.id, id]));
 // The source labels the basement −1 and the ground floor 1.
 const order = (level) => (level === -1 ? 0 : level);
 const n = index.size;
-const costs = Array.from({ length: n }, (_, i) => {
-  const row = new Float64Array(n).fill(Infinity);
-  row[i] = 0;
-  return row;
-});
-for (const edge of graph.edges) {
-  if (!edge.eligible) continue;
-  const a = index.get(edge.from),
-    b = index.get(edge.to);
-  costs[a][b] = Math.min(costs[a][b], edge.cost);
-  if (edge.bidirectional) costs[b][a] = Math.min(costs[b][a], edge.cost);
-}
-for (const via of index.values()) {
-  const tail = costs[via];
-  for (const row of costs) {
-    const prefix = row[via];
-    if (!Number.isFinite(prefix)) continue;
-    for (let j = 0; j < n; j++) {
-      if (row[j] > prefix + tail[j]) row[j] = prefix + tail[j];
+// Floyd–Warshall, once for actual cost, once for the previous weight
+// and once with unit vertical, zero horizontal costs. Count crossings
+// separately, so a cheaper path with extra stairs is a failing result.
+function reference(tariff) {
+  const costs = Array.from({ length: n }, (_, i) => {
+    const row = new Float64Array(n).fill(Infinity);
+    row[i] = 0;
+    return row;
+  });
+  const steps = Array.from({ length: n }, () => new Uint16Array(n));
+  const add = (a, b, edge) => {
+    const stair = edge.kind === "stairs";
+    const weight = stair ? (tariff ?? edge.cost) : tariff === 1 ? 0 : edge.cost;
+    if (weight >= costs[a][b]) return;
+    costs[a][b] = weight;
+    steps[a][b] = Number(stair);
+  };
+  for (const edge of graph.edges) {
+    if (!edge.eligible) continue;
+    const a = index.get(edge.from),
+      b = index.get(edge.to);
+    add(a, b, edge);
+    if (edge.bidirectional) add(b, a, edge);
+  }
+  for (let k = 0; k < n; k++) {
+    const tail = costs[k],
+      more = steps[k];
+    for (let i = 0; i < n; i++) {
+      const row = costs[i],
+        prefix = row[k],
+        flights = steps[i],
+        count = flights[k];
+      if (!Number.isFinite(prefix)) continue;
+      for (let j = 0; j < n; j++) {
+        const total = prefix + tail[j];
+        if (row[j] > total) {
+          row[j] = total;
+          flights[j] = count + more[j];
+        }
+      }
     }
   }
+  return { costs, steps };
 }
+const { costs, steps } = reference();
+const old = reference(16);
+const minSteps = reference(1).costs;
+let extraNodePairs = 0;
+for (let i = 0; i < n; i++)
+  for (let j = 0; j < n; j++)
+    if (steps[i][j] > minSteps[i][j]) extraNodePairs++;
 
 const places = Object.entries(graph.rooms);
 const stops = new Map(
@@ -54,6 +83,12 @@ const counts = {
   includesLandmark: 0,
   viaPassage: 0,
   multiLevel: 0,
+  minimumChanges: 0,
+  oldExtraPairs: 0,
+  oldUnnecessaryFloorChanges: 0,
+  oldCouldStayOnFloor: 0,
+  sameFloorDetours: 0,
+  extraNodePairs,
   instructions: 0,
   errors: 0,
 };
@@ -75,10 +110,32 @@ function check(from, to) {
     r.horizontalDistanceMeters !== null
   )
     return "false precision";
-  let expected = Infinity;
+  let expected = Infinity,
+    minimum = Infinity,
+    previous = Infinity,
+    formerSteps = 0;
   for (const u of stops.get(a))
-    for (const v of stops.get(b))
-      expected = Math.min(expected, costs[index.get(u)][index.get(v)]);
+    for (const v of stops.get(b)) {
+      const i = index.get(u),
+        j = index.get(v);
+      expected = Math.min(expected, costs[i][j]);
+      minimum = Math.min(minimum, minSteps[i][j]);
+      if (previous > old.costs[i][j]) {
+        previous = old.costs[i][j];
+        formerSteps = old.steps[i][j];
+      }
+    }
+  if (formerSteps > minimum) {
+    counts.oldExtraPairs++;
+    counts.oldUnnecessaryFloorChanges += formerSteps - minimum;
+    if (!minimum) counts.oldCouldStayOnFloor++;
+  }
+  counts.minimumChanges += minimum;
+  if (r.transitions.length !== minimum) return "vertical detour";
+  if (minimum && r.start.floorId === r.end.floorId) {
+    counts.sameFloorDetours++;
+    if (!r.accessNote) return "return without explanation";
+  }
   const actual = r.edges.reduce((v, e) => v + e.cost, 0);
   if (
     !Number.isFinite(expected) ||
@@ -222,6 +279,7 @@ console.log(
 );
 if (
   counts.errors ||
+  extraNodePairs ||
   !counts.directed ||
   [exits, entrances].some((hits) => hits.size !== graph.stats.printedApproaches)
 )

@@ -64,6 +64,41 @@ function insideMessage(source, first) {
   return `${first ? "Начните" : "Остановитесь"} в коридоре у ${at}. ${insideNote(source, first)}`;
 }
 
+// MP-1 has several distinct landings on one sheet. When the path goes
+// down and back up (or up and back down), tell the visitor which floor
+// bridges the two corridors. The underground A–Б passage has its own cue.
+function separateWings(route) {
+  const segments = route.segments || [];
+  const notes = [];
+  for (let i = 1; i < segments.length - 1; i++) {
+    const s = segments[i],
+      first = s.nodes[0],
+      last = s.nodes.at(-1);
+    if (
+      first.building !== "А" ||
+      last.building !== "А" ||
+      !last.landmark ||
+      first.shaftId === last.shaftId
+    )
+      continue;
+    if (segments[i - 1].floorId !== segments[i + 1].floorId) continue;
+    const floor =
+      first.sourceLevel === -1 ? "в цоколе" : `на ${first.sourceLevel}-м этаже`;
+    const step = route.steps.find(
+      (t) =>
+        t.kind === "walk" &&
+        t.floorId === s.floorId &&
+        t.position === s.points[0],
+    );
+    if (step)
+      step.text = `От лестницы у ${first.landmark} пройдите к лестнице у ${last.landmark}`;
+    notes.push(
+      `Переход между частями корпуса А ${floor}. Смените лестницу у ${last.landmark}.`,
+    );
+  }
+  return notes.join(" ");
+}
+
 // The schematic has useful topology but no measured door offsets, stair
 // lengths or verified walking speed. Its markers must not read like GPS fixes.
 export function schematicDirections(route, from, to) {
@@ -128,7 +163,9 @@ export function schematicDirections(route, from, to) {
       .join(" ");
   }
   route.schematic = true;
-  route.accessNote = accessNote;
+  route.accessNote = [accessNote, separateWings(route)]
+    .filter(Boolean)
+    .join(" ");
   route.sharedApproach = sharedApproach;
   route.distanceStatus = "schematic";
   route.durationModel = "Маршрут по схеме. Расстояния и время не измерены.";
