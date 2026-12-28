@@ -1,3 +1,4 @@
+import { auditCorridorStops } from "./lib/audit-corridor-stops.mjs";
 import { entranceChain } from "../src/data/plan-entrances.js";
 import fs from "node:fs";
 import os from "node:os";
@@ -45,6 +46,7 @@ const codes = [
 ];
 const publicKinds = new Set(["entrance", "circulation", "corridor", "hall"]);
 const checkedChords = new Set();
+const corridorStops = auditCorridorStops(graph, forbidden);
 const surfaces = new Map(
   displayed.map((f) => [
     f.id,
@@ -63,6 +65,18 @@ function verifyRoute(route) {
     route.end.roomId,
     ...entranceChain(graph, route.start.roomId),
     ...entranceChain(graph, route.end.roomId),
+    ...corridorStops.parents(
+      route.graphNodes[0],
+      route.start,
+      route.requestedOrigin,
+      route.firstLeg,
+    ),
+    ...corridorStops.parents(
+      route.graphNodes.at(-1),
+      route.end,
+      route.requestedDestination,
+      route.lastLeg,
+    ),
     route.graphNodes[0].areaId,
     route.graphNodes.at(-1).areaId,
   ]);
@@ -119,6 +133,11 @@ function verifyRoute(route) {
       )
     )
       throw Error("Invalid source edge " + edge.id);
+    if (edge.originalSourceEdgeId) {
+      if (forbidden.has(edge.originalSourceEdgeId))
+        throw Error("Blocked parent edge " + edge.originalSourceEdgeId);
+      corridorStops.edge(edge, route.graphNodes[i], route.graphNodes[i + 1]);
+    }
     count(edge, a === edge.from);
   }
   if (

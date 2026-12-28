@@ -1,3 +1,4 @@
+import { auditCorridorStops } from "./lib/audit-corridor-stops.mjs";
 import assert from "node:assert/strict";
 import { load } from "./vr-audit/maps.mjs";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
@@ -17,7 +18,9 @@ for (const campus of selected) {
     rawFloors: floors,
     floors: walkingFloors,
     places: locations,
+    blocked,
   } = load(campus);
+  const corridorStops = auditCorridorStops(graph, blocked);
   const index = [...locations, ...publicStops];
   const places = index
     .filter((p) => p.campusId === campus)
@@ -103,9 +106,16 @@ for (const campus of selected) {
         assert.equal(endpoint.roomId, marker.via);
         assert.ok(result.nodes.every((n) => n.areaId !== requested.id));
         if (marker.corridor) {
-          // A verified, freestanding waypoint in front of Т-119 or room 99.
-          // It has no substitute door and no distance to an invented entrance.
-          const n = nodes.get(marker.corridor.nodeId);
+          // Either a freestanding waypoint or a verified position along an
+          // existing corridor edge. Neither is the door of the requested room.
+          const n =
+            endpoint === result.start
+              ? result.graphNodes[0]
+              : result.graphNodes.at(-1);
+          assert.equal(n.id, marker.corridor.nodeId);
+          if (!nodes.has(n.id))
+            assert.equal(corridorStops.check(n).roomId, requested.id);
+          else assert.deepEqual(n.position, nodes.get(n.id).position);
           assert.equal(n.kind, "waypoint");
           assert.equal(n.roomId, null);
           assert.equal(n.floorId, requested.floorId);
