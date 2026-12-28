@@ -50,6 +50,10 @@ const sourceFingerprints = Object.fromEntries(
       "lecture-entrances.js",
       "hall-adjacency.json",
       "hall-stops.js",
+      "corridor-approaches.js",
+      "corridor-controls.json",
+      "i-corridor-landmarks.js",
+      "v316.js",
       "route-landmark.js",
       "route-landmarks.json",
       "route-simplification.js",
@@ -175,30 +179,29 @@ const entryFor = (id) => {
   assert.ok(source, id);
   return { ...source, id };
 };
-const plans = new Map(
-  rooms.map((room) => {
-    let inner = entryFor(room.id);
-    const visited = new Set();
-    const owners = [],
-      links = [];
-    while (inner.entranceVia) {
-      assert.ok(!visited.has(inner.id), "Entrance cycle " + inner.id);
-      visited.add(inner.id);
-      const edge = byEdge.get(inner.entranceEdge);
-      if (!edge) break;
-      const ends = [nodeIndex.get(edge.from), nodeIndex.get(edge.to)];
-      if (owner[ends[0]] !== inner.id) ends.reverse();
-      assert.deepEqual(
-        ends.map((n) => owner[n]),
-        [inner.id, inner.entranceVia],
-      );
-      links.push(ends.map((n) => nodeComponent[n]));
-      owners.push(inner.entranceVia);
-      inner = entryFor(inner.entranceVia);
-    }
-    return [room.id, { owners, links }];
-  }),
-);
+function entrancePlan(id) {
+  let inner = entryFor(id);
+  const visited = new Set();
+  const owners = [],
+    links = [];
+  while (inner.entranceVia) {
+    assert.ok(!visited.has(inner.id), "Entrance cycle " + inner.id);
+    visited.add(inner.id);
+    const edge = byEdge.get(inner.entranceEdge);
+    if (!edge) break;
+    const ends = [nodeIndex.get(edge.from), nodeIndex.get(edge.to)];
+    if (owner[ends[0]] !== inner.id) ends.reverse();
+    assert.deepEqual(
+      ends.map((n) => owner[n]),
+      [inner.id, inner.entranceVia],
+    );
+    links.push(ends.map((n) => nodeComponent[n]));
+    owners.push(inner.entranceVia);
+    inner = entryFor(inner.entranceVia);
+  }
+  return { owners, links };
+}
+const plans = new Map(rooms.map((room) => [room.id, entrancePlan(room.id)]));
 // The venue has no certified entrance. Its confirmed approach is the
 // existing public landing, not a room or a new connection to the hall.
 const landingNode = nodeIndex.get("v-78:floor-1:6k0:portal:6or");
@@ -212,6 +215,56 @@ byRoom.set(approach, {
   floorId: graph.nodes[landingNode].floorId,
 });
 plans.set(approach, { owners: [], links: [] });
+// Contract each reviewed corridor stop to the component of its own
+// source waypoint. An interior stop has both ends of a bidirectional edge
+// in the same component. No new adjacency or private-room access is added.
+const corridorTargets = new Map();
+function registerStop(id, nodeId, area, targets) {
+  const i = nodeIndex.get(nodeId);
+  assert.equal(graph.nodes[i].areaId, area);
+  assert.equal(graph.nodes[i].kind, "waypoint");
+  assert.ok(!byRoom.has(id));
+  assert.ok(!graph.rooms[area]);
+  byRoom.set(id, {
+    id,
+    index: byRoom.size,
+    component: nodeComponent[i],
+    owner: owner[i],
+    floorId: graph.nodes[i].floorId,
+  });
+  plans.set(
+    id,
+    owner[i] === null ? { owners: [], links: [] } : entrancePlan(owner[i]),
+  );
+  for (const key of targets) {
+    assert.equal(byRoom.get(key).floorId, graph.nodes[i].floorId);
+    corridorTargets.set(key, id);
+  }
+}
+for (const section of read("src/data/corridor-controls.json")["v-78"]
+  .sections) {
+  const e = byEdge.get(section.edge);
+  assert.ok(e.bidirectional && e.kind === "corridor");
+  assert.equal(
+    nodeComponent[nodeIndex.get(e.from)],
+    nodeComponent[nodeIndex.get(e.to)],
+  );
+  for (const [room] of section.targets)
+    registerStop("corridor:" + room, e.from, section.area, [room]);
+}
+for (const [id, n, area, ids] of [
+  ["100", "6ix:n3", 440, ["6hn"]],
+  ["101", "6ix:n33", 440, ["6hy"]],
+  ["102", "6ix:n53", 440, ["6hl"]],
+  ["west", "access:west-end", 446, ["6ie", "6hq", "6hg", "6h1", "6hs", "6i6"]],
+  ["east", "access:east-end", 418, ["6gr", "6gt"]],
+])
+  registerStop(
+    "v-78-i-corridor-" + id,
+    "v-78:floor-1:" + n,
+    "v-78-floor1-area-" + area,
+    ids.map((k) => "v-78--floor-1--" + k),
+  );
 const width = byRoom.size;
 const exactCache = new Int8Array(width * width);
 const exactReach = (aId, bId) => {
@@ -223,8 +276,15 @@ const exactReach = (aId, bId) => {
   if (exactCache[key]) return exactCache[key] === 1;
   const startPlan = plans.get(aId),
     targetPlan = plans.get(bId);
-  const allowed = [aId, bId, ...startPlan.owners, ...targetPlan.owners];
-  const extra = (id) => id !== null && id !== aId && id !== bId;
+  const startOwner = a.owner ?? aId,
+    targetOwner = b.owner ?? bId;
+  const allowed = [
+    startOwner,
+    targetOwner,
+    ...startPlan.owners,
+    ...targetPlan.owners,
+  ];
+  const extra = (id) => id !== null && id !== startOwner && id !== targetOwner;
   let ok = a.component === b.component;
   const seen = new Set([a.component]),
     queue = [a.component];
@@ -375,16 +435,28 @@ for (const r of rooms.filter((r) => r.g322)) {
   if (parent)
     landmarks[r.id] = { via: rooms.find((s) => s.g322 === parent).id };
 }
+for (const [id, via] of corridorTargets)
+  landmarks[id] = { via, backup: landmarks[id]?.via };
 const navigationResolve = (from, to) => {
   const known = knownResolve(from, to);
   if (known || from === to) return known;
   const start = landmarks[from]?.via,
     end = landmarks[to]?.via;
-  for (const [a, b] of [
+  const oldStart = landmarks[from]?.backup,
+    oldEnd = landmarks[to]?.backup;
+  const candidates = [
     [null, end],
     [start, null],
-    [start, end],
-  ]) {
+  ];
+  if (oldStart) candidates.push([oldStart, null]);
+  if (oldEnd) candidates.push([null, oldEnd]);
+  if (start && end) {
+    candidates.push([start, end]);
+    if (oldEnd) candidates.push([start, oldEnd]);
+    if (oldStart) candidates.push([oldStart, end]);
+    if (oldStart && oldEnd) candidates.push([oldStart, oldEnd]);
+  }
+  for (const [a, b] of candidates) {
     if (!a && !b) continue;
     const origin = a || from,
       destination = b || to;
@@ -517,6 +589,8 @@ for (const r of rooms) {
       `Main reachability disagrees with Dijkstra: ${r.label} (${r.id})`,
     );
   if (result.ok) {
+    if (corridorTargets.has(r.id) && predicted.kind === "landmark-destination")
+      assert.equal(result.end.roomId, predicted.to, r.id);
     formed++;
     const route = findNavigationRoute(sourceGraph, main.id, r.id, {
       floors,
