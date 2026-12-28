@@ -18,6 +18,7 @@ import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
+import { altairPlan } from "./altair.js";
 import { polymerPlan } from "./pirogovskaya-machines.js";
 import { thresholdPlan } from "./pirogovskaya-thresholds.js";
 import { instrumentPlan } from "./stromynka-instruments.js";
@@ -2306,9 +2307,9 @@ export class AtlasScene {
           : []),
       ],
       stairPaths: this.plan
-        ? this.floor.stromynkaMain
+        ? this.floor.stromynkaMain || this.floor.altairStairs
           ? getStairRoutePaths(this.route, this.floor, this.floorHeight)
-              .filter((path) => path.status === "stromynka-main")
+              .filter((path) => path.status === "stromynka-main" || path.altair)
               .map((path) => ({
                 ...path,
                 points: path.points.map(([x, , z]) => [x, 0.335, z]),
@@ -3615,6 +3616,7 @@ export class AtlasScene {
         signalPlan,
         thresholdPlan,
         amphitheatrePlan,
+        altairPlan,
         polymerPlan,
         instrumentPlan,
         electronicsPlan,
@@ -4125,6 +4127,7 @@ export class AtlasScene {
         (!stairLayout?.entranceReturn ||
           this.registeredStairs?.has(stairLayout.sourceMarkerIds[0])) &&
         stairLayout?.levelRole === "upper-arrival" &&
+        !(stairLayout.altair && stairLayout.partialArrival) &&
         (stairLayout.pairedLayoutId ||
           (stairLayout.sourceMarkerIds?.length &&
             marker.shapeReviewStatus !== "user-confirmed-schematic"))
@@ -4142,7 +4145,9 @@ export class AtlasScene {
           schematicStairIcon(floor, marker, {
             relief: !this.plan && !this.stackDisplay,
           })) ||
-        (this.plan && !marker.stairDirection && !marker.stromynkaShaft
+        (this.plan &&
+        (stairLayout?.altair ||
+          (!marker.stairDirection && !marker.stromynkaShaft))
           ? null
           : createStaircase(marker, floor, this.assumptions, {
               layout: stairLayout,
@@ -4208,7 +4213,7 @@ export class AtlasScene {
       const stairLabel = this.addLabel(
         marker.shapeReviewStatus === "requires-correction"
           ? "Спуск · схема уточняется"
-          : marker.layoutId
+          : marker.layoutId && !stairLayout?.altair
             ? stairLayout?.layoutMode === "opposed-branches"
               ? "Главная лестница"
               : stairLayout?.building

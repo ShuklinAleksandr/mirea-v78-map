@@ -994,14 +994,18 @@ test("all photographed stairs produce finite batched geometry and unknown points
       );
       assert.ok(
         group.children.length <=
-          (layout.geometrySource === "iit-glass-stair"
-            ? layout.levelRole === "upper-arrival"
-              ? 5
-              : 6
-            : layout.enclosureWalls?.length ||
-                layout.landings.some((l) => l.overPassage)
-              ? 5
-              : 4),
+          (layout.altair
+            ? 4 +
+              Number(layout.flights.some((t) => t.yellowEdge)) +
+              Number(layout.flights.some((t) => t.aboveWalkway))
+            : layout.geometrySource === "iit-glass-stair"
+              ? layout.levelRole === "upper-arrival"
+                ? 5
+                : 6
+              : layout.enclosureWalls?.length ||
+                  layout.landings.some((l) => l.overPassage)
+                ? 5
+                : 4),
         "one merged batch per material, including an explicit rear wall or transparent overhead landing",
       );
       if (layout.sideProfile && layout.landings.some((l) => l.overPassage)) {

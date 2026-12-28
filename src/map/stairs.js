@@ -5,6 +5,7 @@ import {
   paradePath,
   paradeIdentity,
 } from "../data/stromynka-main.js";
+import { altairLayouts, matchesAltairStep } from "../data/altair.js";
 import { kStairLayouts, kStairPath } from "../data/k-vestibule.js";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -428,6 +429,7 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...remainingStairSchematicLayoutsForFloor(floor),
       ...paradeLayouts(floor),
       ...kStairLayouts(floor),
+      ...altairLayouts(floor),
       ...sportALayoutsForFloor(floor),
       ...lectureAddition(floor),
       ...dSideLayouts(floor),
@@ -686,12 +688,14 @@ export function getStairRoutePaths(
         item.sourceMarkerIds?.includes(transition.sourceEdgeId),
       ) ||
       layouts.find((item) => {
+        if (item.strictSourceMarkerMatch) return false;
         const anchor = departing ? transition.point : transition.targetPoint;
         const polygon = floor.polygons.find((p) => p.id === item.fitAreaId);
         return polygon && inRing(anchor, polygon.points);
       });
     if (
       !layout ||
+      (layout.altair && !matchesAltairStep(transition)) ||
       (layout.iMainProfile &&
         (transition.geometryStatus !== "schematic-i-main" ||
           !layout.branchLandings[transition.iBranch])) ||
@@ -818,6 +822,7 @@ export function getStairRoutePaths(
       floorId: floor.id,
       points,
       layoutId: layout.id,
+      ...(layout.altair ? { altair: true } : {}),
       partialArrival: layout.partialArrival,
       sectionAtLanding: layout.sectionAtLanding,
       behindCore: !!layout.dCore,
@@ -1124,7 +1129,11 @@ export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
 export function getMapStairMarkers(floor, cache = stairCacheFor(floor)) {
   if (cache.markers) return cache.markers;
   const layouts = displayLayoutsForFloor(floor, cache);
-  const photos = getPhotoStairMarkers(floor, layouts).map((marker) => ({
+  // Altair keeps its registered IDs, individual site labels and old URLs.
+  const photos = getPhotoStairMarkers(
+    floor,
+    layouts.filter((l) => !l.altair),
+  ).map((marker) => ({
     ...marker,
     sourceIds: [],
     graphAnchors: [],
@@ -1563,8 +1572,9 @@ export function createStaircase(
       : userConfirmed
         ? "user-confirmed-stair-approximate-geometry"
         : "photo-plan-layout-approximate-vertical";
-  group.name =
-    layout.shapeReviewStatus === "bti-plan"
+  group.name = layout.altair
+    ? layout.label + " · по панорамам Альтаира"
+    : layout.shapeReviewStatus === "bti-plan"
       ? layout.label + " · по поэтажному плану"
       : layout.kVestibule
         ? layout.label + " · по экскурсии ИТХТ"
@@ -1720,18 +1730,13 @@ export function createStaircase(
     geometry.translate(point[0], y, point[1]);
     add(geometry, key);
   }
-  function rod(a, b) {
+  function rod(a, b, radius = options.railRadius) {
     const start = new THREE.Vector3(...a),
       end = new THREE.Vector3(...b),
       delta = end.clone().sub(start),
       length = delta.length();
     if (length < 0.001) return;
-    const geometry = new THREE.CylinderGeometry(
-      options.railRadius,
-      options.railRadius,
-      length,
-      6,
-    );
+    const geometry = new THREE.CylinderGeometry(radius, radius, length, 6);
     const matrix = new THREE.Matrix4().compose(
       start.add(end).multiplyScalar(0.5),
       new THREE.Quaternion().setFromUnitVectors(
@@ -1789,6 +1794,16 @@ export function createStaircase(
           z = a[1] + ((b[1] - a[1]) * i) / count;
         rod([x, height, z], [x, h, z]);
       }
+    }
+    if (layout.altair) {
+      const count = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.33);
+      for (let i = 1; i < count; i++) {
+        const x = a[0] + ((b[0] - a[0]) * i) / count,
+          z = a[1] + ((b[1] - a[1]) * i) / count;
+        rod([x, height, z], [x, h, z]);
+      }
+      for (const gap of [0.22, 0.44, 0.66])
+        rod([a[0], h - gap, a[1]], [b[0], h - gap, b[1]], 0.011);
     }
     if (layout.glass) pane(a, b, height, height);
   }
@@ -1860,6 +1875,19 @@ export function createStaircase(
         flight.finish ? "railing" : "nosing",
       );
     }
+    if (flight.yellowEdge) {
+      const start = flight.yellowEdge === "first",
+        u = start ? 0.35 / n : 1 - 0.32 / n;
+      box(
+        0.068,
+        0.009,
+        width - 0.09,
+        [a[0] + dx * u, a[1] + dz * u],
+        (start ? y0 + dy : y1) + 0.018,
+        angle,
+        "contrast",
+      );
+    }
     if (flight.rails === false) continue;
     for (const sign of [-1, 1]) {
       if (layout.joinedRails) {
@@ -1920,6 +1948,24 @@ export function createStaircase(
           z = a[1] + (dz * distance) / run + side[1] * offset,
           y = y0 + (index + 1) * dy;
         rod([x, y, z], [x, y + options.railingHeight, z]);
+      }
+      if (layout.altair) {
+        for (const gap of [0.22, 0.44, 0.66]) {
+          const h = options.railingHeight - gap;
+          rod(
+            [
+              a[0] + (dx * 0.35) / n + side[0] * offset,
+              y0 + dy + h,
+              a[1] + (dz * 0.35) / n + side[1] * offset,
+            ],
+            [
+              b[0] - (dx * 0.65) / n + side[0] * offset,
+              y1 + h,
+              b[1] - (dz * 0.65) / n + side[1] * offset,
+            ],
+            0.011,
+          );
+        }
       }
       rod(
         [
@@ -2055,11 +2101,12 @@ export function createStaircase(
     }
   }
   for (const segment of layout.railSegments || [])
-    drawGuard(
-      world(segment.a),
-      world(segment.b),
-      base + rise * segment.elevationFraction,
-    );
+    if (!segment.upperRim || renderOptions.stack)
+      drawGuard(
+        world(segment.a),
+        world(segment.b),
+        base + rise * segment.elevationFraction,
+      );
   for (const [a, b] of layout.handrailJoints || []) {
     const place = ({ point, fraction }) => {
       const [x, z] = world(point);

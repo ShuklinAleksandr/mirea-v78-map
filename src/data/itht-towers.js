@@ -5,6 +5,7 @@ import {
   localTransition,
   localInstructions,
 } from "./itht-landings.js";
+import { altairMarker, altairPortal } from "./altair.js";
 import { siteMarker, siteTransition, siteDirections } from "./itht-links.js";
 import { galleryDirections } from "./k-gallery.js";
 import { planOutlineKey } from "./plan-guard.js";
@@ -256,7 +257,7 @@ export function towerMarker(floor, m) {
       here.key
   )
     return m;
-  if (link.site) return siteMarker(m, link, here, up);
+  if (link.site) return altairMarker(floor, siteMarker(m, link, here, up));
   if (link.group) return localMarker(m, link, here, there, up);
   const direction = up ? "Подъём" : "Спуск";
   const action = direction + " на " + there.level + " этаж";
@@ -319,8 +320,8 @@ export function towerTransition(graph, edge, from, to) {
     to.areaId !== there.areaId ||
     from.floorId !== here.floorId ||
     to.floorId !== there.floorId ||
-    !same(from.position, up ? link.start : link.end) ||
-    !same(to.position, up ? link.end : link.start)
+    !altairPortal(graph, link.number, from, up ? link.start : link.end) ||
+    !altairPortal(graph, link.number, to, up ? link.end : link.start)
   )
     return null;
   if (link.number === 5784) return null;
@@ -499,7 +500,7 @@ export function towerEndpoint(graph, node) {
         link.lower.floorId === node.floorId ? link.lower : link.upper;
       if (
         landing.areaId === node.areaId &&
-        same(node.position, landing.position)
+        altairPortal(graph, link.number, node, landing.position)
       ) {
         if (link.site) return link.site.at[landing === link.lower ? 0 : 1];
         return (

@@ -33,6 +33,7 @@ import { adminCue } from "./stromynka-gallery.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
+import { withAltairAccess, altairTurn } from "./altair.js";
 import { withKClassesAccess } from "./k-classes.js";
 import { galleryArrival } from "./k-gallery.js";
 import { approachDirections } from "./k-approaches.js";
@@ -161,7 +162,7 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
-  graph = withComputersAccess(graph);
+  graph = withComputersAccess(withAltairAccess(graph));
   graph = withCatalysisAccess(
     withTPairAccess(withBioAccess(withPhysicalAccess(graph))),
   );
@@ -451,7 +452,8 @@ function turnsForSegment(segment, graph) {
     if (segment.nodes[i]?.iitPart) continue;
     if (
       cumulative[i] - lastTurnDistance < minInterval &&
-      !iVestibuleTurn(graph, segment, i)
+      !iVestibuleTurn(graph, segment, i) &&
+      !altairTurn(graph, segment, i)
     )
       continue;
     let before = i - 1,

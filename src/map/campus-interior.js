@@ -1,3 +1,5 @@
+import { withAltairFloor } from "../data/altair.js";
+import { altairLobby } from "./altair.js";
 import { conferenceInterior } from "./conference.js";
 import { cosmosInterior } from "./cosmos.js";
 import { digitalInterior } from "./g302.js";
@@ -151,7 +153,7 @@ function furnish(kit, details, p, plan) {
 }
 
 export function createCampusInterior(floor, flatGeometry, shapes) {
-  floor = withStromynkaFloor(floor);
+  floor = withAltairFloor(withStromynkaFloor(floor));
   // The merged classroom on level 2 shortens the source polygon array.
   shapes ??= floor.polygons;
   floor = withCatalysisFloor(withComputersFloor(withAnalysisFloor(floor)));
@@ -189,6 +191,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   const rooms = [],
     lectures = [];
   const lab = dClassInterior(props, floor, tile);
+  altairLobby(kit, floor, tile, details);
   const museum = museumInterior(kit, floor, tile);
   const foliage = rGalleryInterior(kit, floor, tile);
   if (foliage) finishes.push(foliage);

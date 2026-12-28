@@ -4,6 +4,7 @@ import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
 import { withStromynkaFloor } from "../data/stromynka-towers.js";
+import { withAltairFloor } from "../data/altair.js";
 import { withIthtJambs } from "../data/itht-jambs.js";
 import { withOUpperFloor } from "../data/o-upper.js";
 import { withCatalysisFloor } from "../data/catalysis.js";
@@ -49,7 +50,9 @@ export function getObservedFloorView(floor) {
                         withBioFloor(
                           withPhysicalFloor(
                             withComputersFloor(
-                              withAnalysisFloor(withIthtJambs(floor)),
+                              withAnalysisFloor(
+                                withAltairFloor(withIthtJambs(floor)),
+                              ),
                             ),
                           ),
                         ),

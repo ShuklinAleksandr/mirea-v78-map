@@ -92,10 +92,16 @@ test("all 86 proven stair transitions survive marker normalization and point to 
       const marker = markers.find(
         (m) =>
           m.sourceIds.includes(transition.id) &&
-          JSON.stringify(m.center) === JSON.stringify(transition.position),
+          JSON.stringify(m.registeredCenter || m.center) ===
+            JSON.stringify(transition.position),
       );
       assert.ok(marker, transition.id);
-      assert.deepEqual(marker.center, transition.position);
+      assert.deepEqual(
+        marker.registeredCenter || marker.center,
+        transition.position,
+      );
+      if (marker.registeredCenter)
+        assert.ok([5786, 5795, 5796].includes(marker.siteId));
       assert.ok(
         marker.targets.some((t) => t.floorId === transition.targetFloorId),
       );

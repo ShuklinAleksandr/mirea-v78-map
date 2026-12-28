@@ -102,9 +102,30 @@ test("All four stair links still accept both archived landing URLs after registr
       const t = resolveStairTarget(m, f, other, m.targets[0]);
       assert.ok(t && m.id !== t.id && m.sourceId === t.sourceId);
       assert.deepEqual(t.center, m.targetPosition);
+      // Test registration on the two plan symbols. The photographed
+      // entrance and exit on opposite sides of the well are farther apart.
+      const raw = f.transitions.find((q) => q.id === m.sourceIds[0]);
+      const dest = other.transitions.find((q) => q.id === raw.id);
+      assert.deepEqual(raw.targetPosition, dest.position);
       assert.ok(
-        Math.hypot(m.center[0] - t.center[0], m.center[1] - t.center[1]) < 1.17,
+        Math.hypot(
+          raw.position[0] - dest.position[0],
+          raw.position[1] - dest.position[1],
+        ) < 1.17,
       );
+      assert.deepEqual(t.targetPosition, m.center);
+      if ([5795, 5796].includes(m.siteId)) {
+        const [low, high] = m.level === 1 ? [m, t] : [t, m];
+        assert.ok(
+          (low.center[0] - high.center[0]) * (m.siteId === 5795 ? 1 : -1) > 1.4,
+        );
+        const lip = m.siteId === 5795 ? 5.646 : 5.836;
+        assert.ok(
+          low.center[1] > 6.45 &&
+            lip - high.center[1] > 0.15 &&
+            lip - high.center[1] < 0.2,
+        );
+      }
       const run = route(saved, t);
       assert.deepEqual(
         run.transitions.map((v) => v.sourceEdgeId),

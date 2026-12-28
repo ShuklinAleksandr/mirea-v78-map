@@ -933,3 +933,17 @@
 | ![Рабочие места Б-115](screens/mp-printer-close-before.png) | ![Открытые рамы принтеров у компьютеров](screens/mp-printer-close-after.png) |
 | ![Б-105](screens/mp-extruder-before.png) | ![Жёлтая линия и оранжевая установка](screens/mp-extruder-after.png) |
 | ![Прежний маршрут А-110 — А-154](screens/mp-154-phone-before.png) | ![Подход через коридор до отметки на схеме](screens/mp-154-phone-after.png) |
+
+## Вернадского, 86, строение 2. Лестницы «Альтаира»
+
+[Планы и панорамы](altair.md) показывают открытые лестницы и спуск под правым маршем. Здесь и далее вырез верхнего этажа виден на белой кромке. Синяя линия на плане проходит по ступеням. Заглублённый участок до подземного коридора смоделирован только в видимой части.
+
+| До | После |
+| --- | --- |
+| ![Два условных знака](screens/air-source-before.png) | ![Правая лестница над спуском](screens/air-source-after.png) |
+| ![Метка возле 104](screens/air-from104-before.png) | ![Подъём и разворот у левого крыла](screens/air-from104-after.png) |
+| ![Закрытая ячейка](screens/air-reading-before.png) | ![Открытая площадка у синего дивана](screens/air-reading-after.png) |
+| ![Пустой холл](screens/air-game-before.png) | ![Ориентиры и колонны у 200](screens/air-game-after.png) |
+| ![Тамбур](screens/air-terminal-before.png) | ![Турникеты и тактильная полоса](screens/air-terminal-after.png) |
+| ![Выход в наружный марш](screens/air-zenith-before.png) | ![Два поворота от внутреннего марша к 200](screens/air-zenith-after.png) |
+| ![Подход оканчивался у знака](screens/an-plan-before.png) | ![Подъём из перехода и правый марш в плане](screens/an-plan-after.png) |

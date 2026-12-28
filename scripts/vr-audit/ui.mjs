@@ -258,6 +258,15 @@ const kGo = (center, eye, params = {}) => ({
   eye: eye || [0, 1, 1],
   ...params,
 });
+// Follow the same annex feature across the change in scale and origin.
+const airView = (floor, [x, y, z], eye, opts = {}) => {
+  const s = after ? 1 : 1 / 0.5499;
+  return kGo(
+    after ? [x, y, z] : [(x + 32.151) * s, y, (z - 5.003) * s],
+    eye && eye.map((v) => v * s),
+    { floor, ...opts, ...(opts.plan ? { plan: opts.plan * s } : {}) },
+  );
+};
 const entrance86 = "v-86--floor-3--2ni";
 const history86 = "v-86--floor-3--2n8";
 const coats86 = "v-86-hall-coats";
@@ -307,6 +316,32 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  "air-source": airView(1, [-75.27, 1.3, 4.35], [-5.21, 6.43, 8.48]),
+  "air-pair": airView(1, [-79.95, 1.28, 5.67], [0.2, 12.76, 14.01]),
+  "air-reading": airView(2, [-76.74, 0, 6.04], [2.43, 7.86, 8.7]),
+  "air-terminal": airView(1, [-80.42, 0.84, 10.43], [0.6, 4.35, -5.43]),
+  "air-wide": airView(1, [-75.26, 1.53, 4.14], [0.5, 4.92, 7.23]),
+  "air-low": airView(1, [-76, 0.62, 5.48], [-2.81, 2.77, 3.8]),
+  "air-right": airView(1, [-75.28, 0.97, 4.78], [1.05, 5.3, 5.1]),
+  "air-left": airView(1, [-84.4, 1.12, 4.25], [0.52, 4.1, 5.15]),
+  "air-above": airView(2, [-75.34, -0.67, 4.22], [-2.17, 5.57, 5.12]),
+  "air-last": airView(2, [-84.53, -0.42, 4.53], [1.3, 5.89, 5.23]),
+  "air-vestibule": airView(1, [-79.95, 1.1, 6.1], [1.1, 8.52, 12.7]),
+  "air-zenith": airView(2, [-79.9, 0.05, 4.1], null, {
+    plan: 17.2,
+    from: "v-86--floor-3--2xe",
+    to: "v-86--floor-4--4jx",
+  }),
+  "air-route": airView(1, [-75.3, 0.75, 5.15], [-3.4, 6.84, 5.12], {
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-4--4jx",
+  }),
+  "air-from104": airView(1, [-84.26, 1, 4.92], [-3, 5.4, 5.38], {
+    from: "v-86--floor-3--2xk",
+    to: "v-86--floor-4--4jx",
+  }),
+  "air-court": airView(1, [-79.92, 0.74, 9.33], [1, 4.32, -5.7]),
+  "air-game": airView(2, [-79.5, 0.75, 7.67], [0.2, 8.19, 10.03]),
   "mp-153-dial": kGo([33.194, 1.241, -13.21], [0.384, 2.104, 6.369], {
     campus: "mp-1",
     floor: 1,
