@@ -1,3 +1,4 @@
+import { withAdjacentDoorOptions } from "./adjacent-routes.js";
 import { withCheckpointCues } from "./checkpoint-cues.js";
 import { withRouteSections } from "./route-sections.js";
 import { loadRouting } from "./routing.js";
@@ -87,6 +88,13 @@ self.onmessage = async ({ data }) => {
       options,
       result,
       data.sectionId,
+    );
+    result = withAdjacentDoorOptions(
+      graph,
+      data.from,
+      data.to,
+      options,
+      result,
     );
     self.postMessage({
       id: data.id,

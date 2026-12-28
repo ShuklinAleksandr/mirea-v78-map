@@ -244,7 +244,7 @@ export function routeDistanceLabel(metres) {
 }
 export function routeEstimateLabel(route, partial = partialRouteInfo(route)) {
   const parts = [];
-  if (route?.durationMinutes != null)
+  if (route?.durationMinutes != null && !route.adjacentDoor)
     parts.push(`≈ ${route.durationMinutes} мин`);
   if (route?.distanceMeters != null)
     parts.push(routeDistanceLabel(route.distanceMeters));
@@ -446,7 +446,9 @@ export function nextRouteReadout({
           : locationHeld
             ? "Уточняем положение · показана последняя подтверждённая точка"
             : notes[status] || notes.waiting
-      : routePreviewInfo(route)?.note || "Расстояние и время приблизительные",
+      : routePreviewInfo(route)?.note ||
+        route?.adjacentNote ||
+        "Расстояние и время приблизительные",
     nextLabel: route?.sharedApproach
       ? "Понятно"
       : !guiding

@@ -230,6 +230,7 @@ import {
   disposeRouteLayer,
   routeBounds,
   updateRouteCues,
+  ROUTE_WAYPOINT_HEIGHT,
 } from "./route.js";
 
 const COLORS = {
@@ -2185,11 +2186,20 @@ export class AtlasScene {
     }
     const xs = sample.cameraPoints.map((point) => point[0]);
     const zs = sample.cameraPoints.map((point) => point[1]);
+    // The two pins can be only 28 cm apart across the partition.
+    // Keep them on their real thresholds and fit the space around them.
+    const adjacent =
+      this.route?.adjacentDoor &&
+      !this.route.partial &&
+      this.route.segments?.length === 1 &&
+      this.route.distanceMeters > 0;
+    const shared = adjacent && this.route.routeOptionId === "shared-door";
+    const margin = shared ? 0.7 : adjacent ? 1.25 : 2;
     const bounds = [
-      Math.min(...xs) - 2,
-      Math.min(...zs) - 2,
-      Math.max(...xs) + 2,
-      Math.max(...zs) + 2,
+      Math.min(...xs) - margin,
+      Math.min(...zs) - margin,
+      Math.max(...xs) + margin,
+      Math.max(...zs) + margin,
     ];
     const anchor = new THREE.Vector3(
       (bounds[0] + bounds[2]) / 2,
@@ -2242,19 +2252,24 @@ export class AtlasScene {
           )
         );
       });
-    const previewRadius =
-      sample.previewSection &&
-      !this.route?.schematic &&
-      Number.isFinite(metres) &&
-      (metres > 0 || landing)
-        ? THREE.MathUtils.clamp(metres / 2, single ? 4 : 5, 13)
-        : 13;
-    const halfWidth = sample.previewSection
-      ? Math.max(previewRadius, (bounds[2] - bounds[0]) / 2)
-      : halfSpan;
-    const halfDepth = sample.previewSection
-      ? Math.max(previewRadius, (bounds[3] - bounds[1]) / 2)
-      : halfSpan;
+    const previewRadius = shared
+      ? THREE.MathUtils.clamp(metres * 2.4, 1.05, 1.8)
+      : adjacent
+        ? 2.3
+        : sample.previewSection &&
+            !this.route?.schematic &&
+            Number.isFinite(metres) &&
+            (metres > 0 || landing)
+          ? THREE.MathUtils.clamp(metres / 2, single ? 4 : 5, 13)
+          : 13;
+    const halfWidth =
+      sample.previewSection || adjacent
+        ? Math.max(previewRadius, (bounds[2] - bounds[0]) / 2)
+        : halfSpan;
+    const halfDepth =
+      sample.previewSection || adjacent
+        ? Math.max(previewRadius, (bounds[3] - bounds[1]) / 2)
+        : halfSpan;
     const framingBounds = [
       anchor.x - halfWidth,
       anchor.z - halfDepth,
@@ -2295,6 +2310,12 @@ export class AtlasScene {
       if (destination)
         this.fitPublicStop(destination, animate, padding, sample.cameraPoints);
       else if (entry) this.fit(entry.bounds, animate, padding, entry.options);
+      else if (adjacent)
+        this.fit(framingBounds, animate, padding, {
+          doorView: true,
+          direction: [0.35, shared ? 4 : 2.1, 1],
+          verticalBounds: [0, 1.1],
+        });
       else this.fit(framingBounds, animate, padding);
     } else {
       // Keep the chosen zoom and angle during movement, including manual
@@ -2390,14 +2411,15 @@ export class AtlasScene {
       const element = this.addLabel(
         label.text,
         label.point,
-        0.55 + kOffset(this, label.point),
+        (this.route.adjacentDoor ? ROUTE_WAYPOINT_HEIGHT : 0.55) +
+          kOffset(this, label.point),
         "route",
         () => {},
         `route-${index}`,
       );
       element.style.pointerEvents = "none";
       element.setAttribute("aria-hidden", "true");
-      this.roomLabels.at(-1).offsetY = -24;
+      this.roomLabels.at(-1).offsetY = this.route.adjacentDoor ? -34 : -24;
       this.roomLabels.at(-1).routeTransition = label.type === "transition";
     }
     for (const { text, point, id } of requestedRoomLabels(
@@ -4768,8 +4790,8 @@ export class AtlasScene {
     bounds ??= this.allBounds();
     if (!bounds.every(Number.isFinite)) return;
     const [x, z, X, Z] = bounds,
-      width = Math.max(12, X - x),
-      depth = Math.max(12, Z - z),
+      width = Math.max(options?.doorView ? 2 : 12, X - x),
+      depth = Math.max(options?.doorView ? 2 : 12, Z - z),
       modelBox = new THREE.Box3().setFromObject(this.model);
     const modelMin = Number.isFinite(options?.verticalBounds?.[0])
       ? options.verticalBounds[0]
@@ -5694,6 +5716,22 @@ export class AtlasScene {
     );
     const currentPosition = this.updateUserLocationOverlay();
     const occupied = currentPosition ? [currentPosition] : [];
+    // Across a shared door a caption above the lower pin can cover
+    // the other pin. Reserve both before placing either caption.
+    if (this.route?.adjacentDoor && !this.routeOverview) {
+      for (const marker of this.routeLayer?.markers || []) {
+        const point = marker
+          .getWorldPosition(new THREE.Vector3())
+          .project(this.camera);
+        if (!marker.visible || Math.abs(point.z) >= 1) continue;
+        occupied.push({
+          x: ((1 + point.x) * width) / 2,
+          y: ((1 - point.y) * height) / 2,
+          w: 22,
+          h: 22,
+        });
+      }
+    }
     const hostRect = this.host.getBoundingClientRect();
     const hudHidden =
       globalThis.document?.body?.dataset?.mapHudHidden === "true";

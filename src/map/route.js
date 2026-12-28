@@ -155,7 +155,7 @@ const ROUTE_ARROW_SPACING = 44;
 const ROUTE_CHECKPOINT_SPACING = 26;
 const ROUTE_WAYPOINT_SPACING = 23;
 const ROUTE_ARROW_HEIGHT = 0.37;
-const ROUTE_WAYPOINT_HEIGHT = 0.38;
+export const ROUTE_WAYPOINT_HEIGHT = 0.38;
 const ROUTE_CUE_FLOOR_CLEARANCE = 0.18;
 
 function createRouteArrows(count, visibility, dark, highlight = false) {

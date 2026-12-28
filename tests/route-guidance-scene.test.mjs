@@ -804,3 +804,84 @@ for (const plan of [true, false])
       }
     },
   );
+
+for (const plan of [true, false])
+  test(
+    (plan ? "План" : "Объёмная карта") +
+      " · на телефоне различимы обе стороны двери и выходы в коридор",
+    (t) => {
+      const view = harness(plan);
+      t.after(() => {
+        view.setRouteGuidance(null);
+        view.model.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
+      });
+      const padding = { left: 16, right: 66, top: 92, bottom: 275 };
+      for (const [option, points] of [
+        [
+          "shared-door",
+          [
+            [-87.724815, 6.857679],
+            [-87.723185, 6.582729],
+          ],
+        ],
+        [
+          "shared-door",
+          [
+            [152.87132, -5.56077],
+            [152.63667, -4.90127],
+          ],
+        ],
+        [
+          "corridor",
+          [
+            [155.965995, -4.096275],
+            [156.08066, -4.42696],
+            [156.07118, -6.59745],
+            [155.834105, -6.676795],
+          ],
+        ],
+      ]) {
+        const length = points
+          .slice(1)
+          .reduce(
+            (d, [x, z], i) =>
+              d + Math.hypot(x - points[i][0], z - points[i][1]),
+            0,
+          );
+        const route = {
+          adjacentDoor: true,
+          routeOptionId: option,
+          segments: [{ floorId: "f1", points }],
+          steps: [],
+          distanceMeters: length,
+        };
+        const guide = createRouteGuidance(route);
+        view.route = route;
+        for (const previewSection of [true, false]) {
+          const sample = {
+            ...sampleRouteGuidance(guide, 0, 0),
+            previewSection,
+          };
+          assert.ok(view.setRouteGuidance(sample, { animate: true, padding }));
+          view.camera.updateMatrixWorld(true);
+          const projected = points.map(([x, z]) => {
+            const p = new THREE.Vector3(x, 0.38, z).project(view.camera);
+            const u = (p.x + 1) * 195,
+              v = (1 - p.y) * 422;
+            assert.ok(
+              u > padding.left + 12 &&
+                u < 390 - padding.right - 12 &&
+                v > padding.top + 48 &&
+                v < 844 - padding.bottom - 48,
+            );
+            return new THREE.Vector2(u, v);
+          });
+          const px = projected[0].distanceTo(projected.at(-1));
+          assert.ok(px >= 22, option + " · " + length + " m → " + px + "px");
+        }
+      }
+    },
+  );

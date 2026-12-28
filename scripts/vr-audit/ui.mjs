@@ -316,6 +316,50 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  "door-altair-phone": {
+    campus: "v-86", floor: 2, from: "v-86-floor2-area-225", to: "v-86-floor2-area-215",
+    full: true, mobile: true, adjacent: true, choice: "Через перегородку",
+  },
+  "door-b413-dialog": {
+    campus: "v-78", floor: 3, from: "v-78--floor-3--csi", to: "v-78--floor-3--csl",
+    full: true, mobile: true, adjacent: true, dialog: true, doorWarning: true,
+  },
+  "door-b413-hall": {
+    campus: "v-78", floor: 3, from: "v-78--floor-3--csi", to: "v-78--floor-3--csl",
+    full: true, mobile: true, adjacent: true, choice: "Через коридор", doorWarning: true,
+  },
+  "door-b414-link": {
+    campus: "v-78", floor: 3, from: "v-78--floor-3--csl", to: "v-78--floor-3--csi",
+    full: true, mobile: true, adjacent: true, choice: "Через общую дверь", doorWarning: true,
+  },
+  "door-g105-link": {
+    campus: "v-78", floor: 0, from: "v-78--floor-0--213", to: "v-78--floor-0--1zp",
+    full: true, adjacent: true, choice: "Через коридор",
+  },
+  "door-o203-link": {
+    campus: "v-86", floor: 2, from: "v-86--floor-4--4fb", to: "v-86--floor-4--4fg",
+    full: true, adjacent: true, choice: "Через общую дверь",
+  },
+  "door-o204-hall": {
+    campus: "v-86", floor: 2, from: "v-86--floor-4--4fg", to: "v-86--floor-4--4fb",
+    full: true, mobile: true, adjacent: true, choice: "Через коридор",
+  },
+  "door-altair-hall": {
+    campus: "v-86", floor: 2, from: "v-86-floor2-area-225", to: "v-86-floor2-area-215",
+    full: true, mobile: true, adjacent: true, choice: "Через холл",
+  },
+  "door-altair-link": {
+    campus: "v-86", floor: 2, from: "v-86-floor2-area-215", to: "v-86-floor2-area-225",
+    full: true, adjacent: true, choice: "Через перегородку",
+  },
+  "door-s225-hall": {
+    campus: "s-20", floor: 2, from: "s-20--floor-1--1xi", to: "s-20--floor-1--1zn",
+    full: true, mobile: true, adjacent: true, choice: "Через коридор",
+  },
+  "door-s225-link": {
+    campus: "s-20", floor: 2, from: "s-20--floor-1--1zn", to: "s-20--floor-1--1xi",
+    full: true, adjacent: true, choice: "Через общую дверь",
+  },
   ...Object.fromEntries(
     ["sh-23", "sg-22", "u-7", "stavropol", "fryazino"].map(
       (directory, i) => ["guide-" + directory, {
@@ -3687,11 +3731,22 @@ async function render(browser, name, c) {
   try {
     await page.goto(url + "#" + hash.toString());
     const showPicker = c.dialog && after;
+    if (c.adjacent && after) {
+      const dialog=page.locator("#route-choice-dialog[open]");
+      await dialog.waitFor({ timeout: 15000 });
+      const heading=await dialog.locator("#route-choice-title").innerText();
+      if (heading!=="Как пройти между помещениями?" ||
+        await dialog.locator(".route-choice").count()!==2 ||
+        await dialog.evaluate(el=>el.scrollWidth>el.clientWidth+1) ||
+        (c.doorWarning && !(await dialog.innerText()).includes("Проход не подтверждён")))
+        throw Error("Unexpected doorway choices");
+      if (await page.evaluate(()=>window.__atlas?.routes.getRoute()?.ok)) throw Error("Unrequested choice");
+    }
     if (showPicker) {
       const picker = page.locator("#route-choice-dialog[open]");
       await picker.waitFor({ timeout: 8000 });
       await page.evaluate(() => document.fonts.ready);
-      if (!/из корпуса И/.test(await picker.innerText()))
+      if (!c.adjacent && !/из корпуса И/.test(await picker.innerText()))
         throw Error("Reverse title");
       await page.screenshot({
         path: path.join(dir, name + ".png"),
@@ -3711,8 +3766,13 @@ async function render(browser, name, c) {
         .filter({ hasText: choice })
         .click();
     await page.waitForFunction(() => window.__atlas?.state.floorData.length);
-    if (after && c.backChoice) {
-      const option = c.backChoice === "По улице" ? "street" : "library";
+    if (after && c.adjacent && c.dialog) {
+      await page.waitForFunction(()=>document.querySelector("#route-status")?.textContent?.includes("Выберите вариант"));
+      if (await page.evaluate(()=>window.__atlas?.routes.getRoute()?.ok)) throw Error("Cancel picked a door");
+    }
+    if (after && (c.backChoice || (c.adjacent && c.choice))) {
+      const option = c.adjacent ? (/коридор|холл/.test(c.choice)?"corridor":"shared-door") :
+        c.backChoice === "По улице" ? "street" : "library";
       await page.waitForFunction(() => window.__atlas?.routes.getRoute()?.ok);
       const chosen = await page.evaluate(
         () => window.__atlas.routes.getRoute().routeOptionId,
@@ -3729,6 +3789,13 @@ async function render(browser, name, c) {
       );
       if (await page.locator("#route-choice-dialog[open]").count())
         throw Error("Choice repeated");
+      if (c.adjacent) {
+        const route = await page.evaluate(()=>window.__atlas.routes.getRoute());
+        if (!route.adjacentDoor || route.start.roomId!==c.from || route.end.roomId!==c.to ||
+          route.edges.filter(e=>e.kind==="door").length!==(option==="corridor"?2:1) ||
+          (c.doorWarning && option==="shared-door" && !route.steps[0].text.includes("Проход не подтверждён")))
+          throw Error("Door choice changed after reload");
+      }
     }
     const load = Math.round(performance.now() - start);
     const stats = await page.evaluate((c) => {
@@ -4149,6 +4216,29 @@ async function render(browser, name, c) {
     });
     const result = await page.evaluate(() => window.__atlas.getStats());
     if (!result.drawCalls) throw Error("Empty frame " + name);
+    if (after && c.adjacent && !c.dialog) {
+      await page.evaluate(() => {
+        const {scene,routes}=window.__atlas;
+        const route=routes.getRoute();
+        const rect=scene.host.getBoundingClientRect();
+        const pins=scene.routeLayer.markers.filter(m=>["start","end"].includes(m.userData.routeMarker)).map(m=>{
+          const p=m.getWorldPosition(m.position.clone()).project(scene.camera);
+          return [rect.left+(1+p.x)*rect.width/2,rect.top+(1-p.y)*rect.height/2];
+        });
+        if (pins.length!==2 || Math.hypot(pins[0][0]-pins[1][0],pins[0][1]-pins[1][1])<22)
+          throw Error("Pins overlap "+JSON.stringify(pins));
+        const badges=scene.roomLabels.filter(l=>l.kind==="route" && l.el.offsetWidth>0);
+        if (badges.length!==2) throw Error("Door captions: "+badges.length);
+        for (const {el} of badges) {
+          const box=el.getBoundingClientRect();
+          if (pins.some(([x,y])=>x>box.left-10 && x<box.right+10 && y>box.top-10 && y<box.bottom+10))
+            throw Error("Door caption overlaps pin "+el.innerText);
+        }
+        const note=document.querySelector("#route-dock-note");
+        const summary=document.querySelector("#route-summary");
+        if (!(note?.innerText.includes(route.adjacentNote) || summary?.innerText.includes(route.adjacentNote))) throw Error("Missing door note");
+      });
+    }
     const options = c.full
       ? {}
       : { clip: { x: 470, y: 140, width: 840, height: 660 } };

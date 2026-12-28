@@ -124,7 +124,13 @@ function passageVisit(route, segment) {
         : "Уровень " + n.sourceLevel;
     }
   }
-  if (!route?.routeOptionId || route.campusId !== "v-78" || !segment) return;
+  if (
+    !route?.routeOptionId ||
+    route.adjacentDoor ||
+    route.campusId !== "v-78" ||
+    !segment
+  )
+    return;
   if (segment.floorId === "v-78-floor1") {
     if (segment.nodes.some((n) => n.areaId === "v-78-floor1-area-604"))
       return route.leavingI ? "И → двор → А" : "А → двор → И";
@@ -1547,6 +1553,8 @@ export function bindRoutes({
       state.locationTracking?.enabled === false &&
       (["error", "stopped"].includes(state.locationTracking.status) ||
         state.userLocation?.source === "manual");
+    if (note && !guiding && !partial && route.adjacentNote)
+      note.textContent = route.adjacentNote;
     if (note && guiding) {
       const notes = {
         waiting: "Ждём GPS. Пока можно переключать шаги вручную.",
@@ -2082,7 +2090,7 @@ export function bindRoutes({
           ? '<p class="route-estimate">Начало привязано к проходу на открытом плане. GPS не определяет этаж.</p>'
           : "";
       $("#route-summary").innerHTML =
-        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.schematic ? "Маршрут по схеме" : result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape((!partial && numberedRouteTitle(a)) || result.start?.label || a.label)} → ${escape((!partial && numberedRouteTitle(b)) || result.end?.label || b.label)}${result.distanceMeters != null ? ` · ${routeDistanceLabel(result.distanceMeters)}` : ""}</small></div></div>${partial ? `<p class="route-estimate">${result.schematic && !result.partial && !result.sharedApproach ? "" : escape(partial.summary) + " · "}${escape(partial.note)}</p>` : ""}${originFloorNote}${result.schematic ? "" : `<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p>`}<div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
+        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.schematic ? "Маршрут по схеме" : result.adjacentDoor ? routeDistanceLabel(result.distanceMeters) : result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape((!partial && numberedRouteTitle(a)) || result.start?.label || a.label)} → ${escape((!partial && numberedRouteTitle(b)) || result.end?.label || b.label)}${result.distanceMeters != null && !result.adjacentDoor ? ` · ${routeDistanceLabel(result.distanceMeters)}` : ""}</small></div></div>${partial ? `<p class="route-estimate">${result.schematic && !result.partial && !result.sharedApproach ? "" : escape(partial.summary) + " · "}${escape(partial.note)}</p>` : ""}${originFloorNote}${result.schematic ? "" : `<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p>`}<div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
       if (result.routeOptionLabel) {
         const option = document.createElement(
           result.routeOptions?.length > 1 ? "button" : "p",
@@ -2098,6 +2106,10 @@ export function bindRoutes({
           option.onclick = build;
         }
         $("#route-summary").prepend(option);
+      }
+      if (result.adjacentNote && !partial) {
+        const estimate = $("#route-summary .route-estimate");
+        if (estimate) estimate.textContent = result.adjacentNote;
       }
       for (const key of ["route-summary", "route-steps", "route-actions"])
         $("#" + key).hidden = false;
