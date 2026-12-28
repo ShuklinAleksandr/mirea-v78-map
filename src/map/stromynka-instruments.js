@@ -10,6 +10,7 @@ import {
   iron,
   ink,
 } from "./interior-furniture.js";
+import { planFixture } from "./equipment-plan.js";
 import { fixtureFrame, labFixturesPlan } from "./lab-furniture.js";
 const frame = 0x9fa7ad,
   wire = 0x343a42,
@@ -28,6 +29,34 @@ export function instrumentPlan(f) {
         r.fixtures.filter((o) => !["seat", "bin"].includes(o.type)),
       ),
   );
+}
+
+export function instrumentDetail(floor) {
+  const lines = [];
+  for (const [i, r] of rooms.entries()) {
+    if (!active(r, floor)) continue;
+    for (const o of r.fixtures) {
+      if (o.type !== "rack") continue;
+      const { turn = 0, count } = o.index;
+      const { line, rect, monitor, w } = planFixture(
+        lines,
+        r,
+        o,
+        (turn * Math.PI) / 2,
+      );
+      for (let j = 0; j < count; j++) {
+        const u = ((j + 0.5 - count / 2) * w) / count;
+        if (!i) monitor(u, -0.09, 0.443, 0.259, 0.382, 0.148);
+        else {
+          const x = u + (j % 2 ? -0.118 : 0.118);
+          rect(u, -0.175, 0.296, 0.212);
+          line(u, -0.069, x, 0.19);
+          rect(x, 0.237, 0.129, 0.113);
+        }
+      }
+    }
+  }
+  return lines;
 }
 
 function bank({ box, beam, w, d }, count, extract) {

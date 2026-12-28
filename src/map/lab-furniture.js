@@ -8,11 +8,15 @@ const trim = 0xb3bfc9,
   pale = 0xe6edf2,
   blue = 0x284785,
   glass = 0x92b5c7;
-export function fixtureFrame(kit, r, point, angle, turn = 0) {
+export function fixturePose(r, point, angle, turn = 0) {
   const [x, z] = point([(r.x + r.u) / 2, (r.z + r.v) / 2]);
-  const frame = localFrame(kit, x, z, angle + turn);
   const swap = Math.abs(Math.sin(turn)) > 0.5;
   const [w, d] = swap ? [r.v - r.z, r.u - r.x] : [r.u - r.x, r.v - r.z];
+  return { x, z, w, d, a: angle + turn };
+}
+export function fixtureFrame(kit, r, point, angle, turn = 0) {
+  const { x, z, w, d, a } = fixturePose(r, point, angle, turn);
+  const frame = localFrame(kit, x, z, a);
   frame.shade(0, 0, w, d);
   return { ...frame, w, d };
 }

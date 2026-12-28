@@ -7,6 +7,7 @@ import {
   iron,
   ink,
 } from "./interior-furniture.js";
+import { planFixture } from "./equipment-plan.js";
 import { fixtureFrame, labFixturesPlan } from "./lab-furniture.js";
 const wood = 0xbe8049,
   ash = 0xd6a164,
@@ -21,6 +22,39 @@ export function forensicPlan(f) {
   return labFixturesPlan(
     r.fixtures.filter((o) => !["chair", "heat"].includes(o.type)),
   );
+}
+export function forensicDetail(floor) {
+  const lines = [];
+  if (!active(floor)) return lines;
+  for (const a of r.fixtures) {
+    const { w, d, monitor, rect, circle, line } = planFixture(
+      lines,
+      r,
+      a,
+      ((a.index || 0) * Math.PI) / 2,
+    );
+    switch (a.type) {
+      case "teacher":
+        monitor(-0.173, 0, 0.536, -0.174, 0.427, 0.136);
+        break;
+      case "scope":
+        for (const x of [-0.218, 0.218]) rect(x, 0, 0.243, 0.294);
+        break;
+      case "rack":
+        circle(0, 0, 0.187);
+        break;
+      case "files":
+        line(0, -d / 2, 0, d / 2);
+        break;
+      case "bench":
+        if (a.index === 1) rect(-w / 2 + 0.307, -0.012, 0.534, 0.437);
+        break;
+      case "lectern":
+        rect(-0.4, -0.053, 0.223, 0.173);
+        break;
+    }
+  }
+  return lines;
 }
 function desk({ w, d, box }, tone = ash) {
   box(0, 0.739, 0, w, 0.038, d, tone);

@@ -11,6 +11,7 @@ import {
   iron,
   ink,
 } from "./interior-furniture.js";
+import { planFixture } from "./equipment-plan.js";
 import { fixtureFrame, cupboard, labFixturesPlan } from "./lab-furniture.js";
 const steel = 0x9ca6ad,
   silver = 0xb6bfbf,
@@ -34,6 +35,40 @@ export function electronicsPlan(f) {
         ),
       ),
   );
+}
+
+export function electronicsDetail(floor) {
+  const lines = [];
+  for (const [i, r] of rooms.entries()) {
+    if (!active(r, floor)) continue;
+    for (const o of r.fixtures) {
+      if (!["scope", "motor", "operator"].includes(o.type)) continue;
+      const { turn = 0, count } = o.index || {};
+      const { rect, monitor, w } = planFixture(
+        lines,
+        r,
+        o,
+        (turn * Math.PI) / 2,
+      );
+      const screen = (x, wide = false) => {
+        const size = wide ? 0.48 : 0.389;
+        monitor(x, -0.146, size, 0.269, size - 0.045, 0.118);
+      };
+      const meter = (x) => rect(x, -0.081, 0.31, 0.251);
+      if (!count) {
+        screen(-0.295, true);
+        meter(0.273);
+        continue;
+      }
+      for (let j = 0; j < count; j++) {
+        const u = ((j + 0.5 - count / 2) * w) / count;
+        if (o.type === "motor" && j < 4) rect(u, -0.022, 0.429, 0.293);
+        else if (o.type === "motor" || j % 2) meter(u);
+        else screen(u, i === 2 && j === 0);
+      }
+    }
+  }
+  return lines;
 }
 
 function top({ box, w, d }) {

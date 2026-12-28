@@ -12,6 +12,7 @@ import {
   sLabFlight as stairs,
 } from "../data/stromynka-labs.js";
 import { localFrame, iron, ink } from "./interior-furniture.js";
+import { planFixture } from "./equipment-plan.js";
 import { fixtureFrame, labFixturesPlan } from "./lab-furniture.js";
 const visible = (f) =>
   f.stromynkaLabs
@@ -66,6 +67,36 @@ export function sLabPlan(f) {
     line(lowStep(0.129, 0), [cx, 8.448]);
     line([cx, 8.448], [cx, 10.974]);
     for (const k of [-1, 1]) line([cx, 10.974], [cx + k * 0.199, 10.628]);
+  }
+  return lines;
+}
+export function sLabDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor)) {
+    const west = r.id === westLab;
+    for (const a of r.fixtures) {
+      const instrument = a.type === "trainer" || a.type === "bench";
+      if (!instrument && a.type !== "teacher" && a.type !== "lectern") continue;
+      const { w, d, monitor, rect, line } = planFixture(
+        lines,
+        r,
+        a,
+        instrument ? (-a.index * Math.PI) / 2 : 0,
+      );
+      const screen = (x, z) => monitor(x, z, 0.443, 0.224, 0.346, 0.131);
+      if (a.type === "trainer") {
+        line(-0.4315, 0.177 - d / 2, 0.4635, 0.177 - d / 2);
+        rect(0.448, 0.083, 0.176, 0.31);
+        for (const x of [-0.171, 0.028]) rect(x, 0.052, 0.147, 0.214);
+      } else if (a.type === "bench") {
+        for (const x of [-0.26 * w, 0.26 * w]) rect(x, -0.104, 0.313, 0.184);
+        if (!west) screen(-0.087, -0.06);
+        else rect(-0.079, -0.029, 0.412, 0.212);
+      } else {
+        screen(west ? 0.243 : 0, -0.116);
+        if (west) screen(-0.309, 0.031);
+      }
+    }
   }
   return lines;
 }

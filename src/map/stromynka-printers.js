@@ -1,5 +1,6 @@
 // Visual landmarks in Stromynka 082–089. The lowered screen is fixed
 // in both views. The small flight is walkable and belongs to level 1.
+import { planFixture } from "./equipment-plan.js";
 import {
   printRoom as r,
   printerId,
@@ -55,6 +56,122 @@ export function printerPlan(f) {
     stroke([x, nose + 0.355], [x + k * 0.184, nose + 0.122]);
   return lines;
 }
+function fixtureTurn(a) {
+  switch (a.type) {
+    case "seat":
+      return (-a.index * Math.PI) / 2;
+    case "computers":
+      return a.index === 1 ? 0 : Math.PI;
+    case "teacher":
+    case "desk":
+    case "instructor":
+    case "sofa":
+      return Math.PI / 2;
+    case "display":
+    case "spools":
+      return -Math.PI / 2;
+    case "locker":
+      return Math.PI;
+    default:
+      return 0;
+  }
+}
+
+// The same centres and widths are used for top views and the cutaway.
+// Rows facing opposite aisles are visible in strominka-083, 087 and 088.
+const machineRows = {
+  black: [[0, 0, black, 1, 0.588]],
+  press: [
+    [0.511, -0.109, ink, 2, 1.05],
+    [-0.851, 0.117, steel, 2, 0.81],
+  ],
+  mill: [[-1.557, -0.211, white, 0, 0.55]],
+  resin: [
+    ...Array.from({ length: 6 }, (_, i) => [
+      -1.838 + 0.459 * i,
+      -0.583,
+      i % 3 ? 0xefaa28 : 0xd6741e,
+      3,
+      0.348,
+      -1,
+    ]),
+    ...Array.from({ length: 3 }, (_, i) => [
+      -1.172 + 0.962 * i,
+      0.453,
+      i === 1 ? fire : ink,
+      0,
+      0.55,
+    ]),
+    [1.644, 0.443, fire, 1, 0.608],
+    [1.31, -0.42, ink, 0, 0.55, -1],
+  ],
+  filament: Array.from({ length: 5 }, (_, i) => [
+    [
+      -1.698 + i * 0.846,
+      -0.702,
+      i === 1 ? ink : charcoal,
+      i === 1 ? 2 : 0,
+      i === 1 ? 0.613 : 0.528,
+      -1,
+    ],
+    [-1.684 + i * 0.834, 0.671, blue, 0, 0.654],
+  ]).flat(),
+};
+const openFrames = [-0.656, -0.118];
+
+export function printerDetail(f) {
+  const lines = [];
+  if (!active(f)) return lines;
+  for (const a of r.fixtures) {
+    const { w, d, rect, line } = planFixture(lines, r, a, fixtureTurn(a));
+    for (const [u, v, , kind, size, front = 1] of machineRows[a.type] || []) {
+      rect(u, v, size, size);
+      if (kind !== 3)
+        line(
+          u - size * 0.3,
+          v + front * size * 0.27,
+          u + size * 0.3,
+          v + front * size * 0.27,
+        );
+    }
+    const monitor = (u, v) => {
+      line(u - 0.248, v, u + 0.248, v);
+      rect(u, v + 0.27, 0.328, 0.132);
+    };
+    switch (a.type) {
+      case "mill":
+        for (const u of openFrames) rect(u, 0, 0.458, 0.409);
+        rect(1.029, 0, 1.581, 1.08);
+        line(1.237, -0.546, 1.237, 0.546);
+        break;
+      case "press":
+        for (const u of [-0.9, -0.357])
+          line(u - 0.248, -0.535, u + 0.248, -0.535);
+        break;
+      case "computers":
+        for (let j = 0; j < 6; j++) monitor(((j - 2.5) * w) / 6, -0.049);
+        break;
+      case "teacher":
+      case "instructor":
+      case "desk":
+      case "console":
+        monitor(-0.287, -0.095);
+        break;
+      case "cutter":
+        rect(-0.043, 0, w - 0.344, d - 0.269);
+        break;
+      case "spools":
+      case "display": {
+        const n = a.type === "spools" ? 2 : 5;
+        for (let j = 1; j < n; j++)
+          line(w * (j / n - 0.5), -d / 2, w * (j / n - 0.5), d / 2);
+        break;
+      }
+    }
+  }
+  return lines;
+}
+
 function entrance({ box }) {
   const dark = 0x403736;
   for (const [a, d, h] of [
@@ -198,16 +315,18 @@ function casework(fr, reels) {
       const y = [0.747, 1.202, 1.594][i];
       if (reels && i < 2) {
         for (let k = 0; k < 3; k++) {
-          box(
+          const level = y + 0.056 + 0.112 * k;
+          fr.round(
             u,
-            y + 0.05 + 0.112 * k,
+            level,
             0,
-            0.233,
-            0.107,
-            0.232,
+            0.103,
+            0.093,
             [black, blue, oak, fire][(j + i + k) % 4],
           );
-          box(u, y + 0.106 + 0.112 * k, 0, 0.265, 0.028, 0.261, ink);
+          for (const s of [-1, 1])
+            fr.round(u, level + s * 0.047, 0, 0.133, 0.015, black);
+          if (k === 2) fr.round(u, level + 0.055, 0, 0.033, 0.009, steel);
         }
       } else {
         const color = [fire, steel, brass, paper, blue, 0x538673][
@@ -220,7 +339,7 @@ function casework(fr, reels) {
     }
   }
 }
-function machine({ box }, u, v, color, k = 0, size = 0.55) {
+function machine({ box, dot, round }, u, v, color, k, size, front = 1) {
   const height = k === 2 ? 0.797 : k === 3 ? 0.445 : 0.594;
   const base = 0.778,
     y = base + height / 2;
@@ -249,6 +368,18 @@ function machine({ box }, u, v, color, k = 0, size = 0.55) {
       color,
     );
     box(u, y + 0.078, v - 0.027, size - 0.047, 0.044, 0.057, color);
+    box(
+      u,
+      base + height + 0.009,
+      v,
+      size - 0.01,
+      0.017,
+      size - 0.009,
+      color,
+      0,
+      "glass",
+    );
+    box(u, base + 0.049, v + (front * size) / 2, 0.117, 0.051, 0.016, 0x34639b);
     return;
   }
   for (const i of [-1, 1]) {
@@ -273,11 +404,95 @@ function machine({ box }, u, v, color, k = 0, size = 0.55) {
     box(u + i * (size / 2 - 0.078), y, v, 0.017, height - 0.093, 0.017, steel);
   box(u, base + height - 0.081, v, size - 0.091, 0.013, 0.043, steel);
   box(u, y + 0.083, v, 0.148, 0.108, 0.103, ink);
-  box(u, base + 0.074, v + size / 2, 0.176, 0.082, 0.021, blue);
-  box(u, base + 0.077, v + size / 2 + 0.011, 0.133, 0.046, 0.006, light);
+  const face = v + (front * size) / 2;
+  const roof = base + height;
+  box(u, base + 0.074, face, 0.176, 0.082, 0.021, blue);
+  box(u, base + 0.077, face + front * 0.011, 0.133, 0.046, 0.006, light);
   if (color === blue) {
+    // Five adjacent dark-blue casings have light vertical trim.
+    for (const s of [-1, 1])
+      box(u + s * (size * 0.5 - 0.01), y, face, 0.021, height, 0.016, paper);
+    box(
+      u,
+      y,
+      face + 0.009,
+      size - 0.096,
+      height - 0.16,
+      0.013,
+      black,
+      0,
+      "glass",
+    );
+    box(u + 0.218, y + 0.068, face + 0.015, 0.013, 0.158, 0.022, silver);
     box(u, base + height + 0.004, v, size - 0.09, 0.019, size - 0.14, 0x344962);
     box(u, base + height + 0.016, v, 0.257, 0.01, 0.238, ink);
+  } else if (k === 2 && size > 0.8) {
+    // Two sloping hoods at the end of the hall (strominka-088).
+    const slope = 0.66;
+    const rise = size * 0.272;
+    box(u, roof + rise / 2, v - size * 0.18, size, rise, size * 0.64, color);
+    for (const s of [-1, 1])
+      box(
+        u + s * size * 0.483,
+        roof + rise * 0.25,
+        v + size * 0.226,
+        size * 0.033,
+        rise * 0.55,
+        size * 0.17,
+        color,
+      );
+    box(
+      u,
+      roof + rise / 2,
+      v + size * 0.318,
+      size * 0.458,
+      0.041,
+      size,
+      color,
+      Math.PI / 2,
+      "stone",
+      slope,
+    );
+    box(
+      u,
+      roof + rise / 2 + 0.021,
+      v + size * 0.318 + 0.016,
+      size * 0.313,
+      0.018,
+      size * 0.611,
+      0x92acbc,
+      Math.PI / 2,
+      "stone",
+      slope,
+    );
+    box(u, roof - 0.048, face, size - 0.013, 0.101, 0.036, color);
+    dot(u - 0.17, roof - 0.052, face + 0.026, 0.029, fire);
+    dot(u - 0.066, roof - 0.052, face + 0.026, 0.024, steel);
+    box(u, roof + rise + 0.019, v, 0.081, 0.046, 0.031, black);
+  } else if (front < 0 && (color === charcoal || k === 2)) {
+    // Clear raised covers, side-mounted control displays facing
+    // the opposite aisle, and the red spools seen through the cases.
+    box(
+      u,
+      roof + 0.063,
+      v,
+      size - 0.024,
+      0.128,
+      size - 0.024,
+      0xaecdd8,
+      0,
+      "glass",
+    );
+    box(u - 0.161, y + 0.012, face, 0.118, 0.219, 0.031, black);
+    box(u - 0.161, y + 0.016, face - 0.018, 0.089, 0.155, 0.008, 0x59748f);
+    dot(u + 0.097, roof - 0.158, v + 0.139, 0.084, fire, 0, 0.059);
+    dot(u + 0.097, roof - 0.158, v + 0.102, 0.031, iron);
+  } else if (color === fire) {
+    // Round external holder on the red enclosures; a guide over the lid.
+    dot(u, y - 0.101, v - size / 2 - 0.034, 0.091, black, 0, 0.068);
+    dot(u, y - 0.101, v - size / 2 - 0.078, 0.04, steel);
+    round(u, roof + 0.018, v, 0.021, 0.054, ink);
+    box(u, roof + 0.009, v - 0.148, 0.013, 0.016, 0.299, paper);
   }
 }
 function islands(a, fr) {
@@ -287,51 +502,27 @@ function islands(a, fr) {
     const u = ((i + 0.5) / count - 0.5) * w;
     table(fr, u, w / count);
   }
+  for (const item of machineRows[a.type] || []) machine(fr, ...item);
   switch (a.type) {
-    case "black":
-      machine(fr, 0, 0, black, 1, 0.588);
-      break;
     case "press":
-      machine(fr, 0.511, -0.109, ink, 2, 1.05);
-      machine(fr, -0.851, 0.117, steel, 2, 0.81);
       for (const u of [-0.9, -0.357]) monitor(box, u, 0.771, -0.535, 0x739ab5);
       break;
-    case "resin":
-      for (let i = 0; i < 6; i++)
-        machine(
-          fr,
-          -1.838 + 0.459 * i,
-          -0.583,
-          i % 3 ? 0xefaa28 : 0xd6741e,
-          3,
-          0.348,
-        );
-      for (let i = 0; i < 3; i++)
-        machine(fr, -1.172 + 0.962 * i, 0.453, i === 1 ? fire : ink);
-      machine(fr, 1.644, 0.443, fire, 1, 0.608);
-      machine(fr, 1.31, -0.42, ink);
-      break;
-    case "filament":
-      for (let i = 0; i < 5; i++) {
-        machine(
-          fr,
-          -1.698 + i * 0.846,
-          -0.702,
-          i === 1 ? ink : charcoal,
-          i === 1 ? 2 : 0,
-          i === 1 ? 0.613 : 0.528,
-        );
-        machine(fr, -1.684 + i * 0.834, 0.671, blue, 0, 0.654);
-      }
-      break;
     case "mill":
-      machine(fr, -1.557, -0.211, white);
-      for (const u of [-0.656, -0.118]) {
+      for (const u of openFrames) {
         box(u, 0.802, 0, 0.458, 0.063, 0.409, ink);
         for (const k of [-1, 1])
           box(u + 0.188 * k, 1.021, -0.078, 0.049, 0.424, 0.052, black);
         box(u, 1.238, -0.078, 0.422, 0.061, 0.061, ink);
         box(u, 1.127, -0.078, 0.09, 0.19, 0.087, steel);
+        box(u, 0.864, 0.046, 0.344, 0.044, 0.264, steel);
+        box(u + 0.092, 0.855, -0.202, 0.155, 0.089, 0.062, black);
+        fr.dot(u + 0.143, 0.855, -0.239, 0.018, brass);
+        // Reels above the two open frames by the engraving bed.
+        box(u, 1.306, -0.092, 0.019, 0.119, 0.022, black);
+        fr.dot(u, 1.373, -0.078, 0.115, black, 0, 0.081);
+        fr.dot(u, 1.373, -0.128, 0.036, steel);
+        for (const s of [-1, 1])
+          fr.dot(u, 1.373, -0.078 + s * 0.052, 0.119, black, 0, 0.017);
       }
       for (const k of [-1, 1])
         box(1.029, 0.816, k * 0.546, 1.544, 0.075, 0.051, steel);
@@ -428,7 +619,26 @@ function furniture(a, fr) {
       box(0, 0.889, 0, w, 0.118, d, blue);
       box(0, 0.971, 0, w - 0.172, 0.091, d - 0.121, ink);
       box(0, 1.024, 0, w - 0.187, 0.031, d - 0.13, light, 0, "glass");
-      box(w * 0.454, 0.954, 0.117, 0.091, 0.068, 0.123, fire);
+      // Hinged blue lid, front handle, vents and two cabinet pulls (085).
+      for (const s of [-1, 1]) {
+        box(s * w * 0.434, 1.016, 0, 0.198, 0.07, d, blue);
+        box(0, 1.011, s * (d / 2 - 0.058), w - 0.37, 0.079, 0.121, blue);
+        box(s * 0.087, 1.068, d / 2 - 0.186, 0.02, 0.063, 0.019, black);
+        box(s * 0.067, 0.504, d / 2 + 0.026, 0.081, 0.028, 0.018, ink);
+        for (let i = 0; i < 8; i++)
+          box(
+            s * (0.087 + i * 0.058),
+            0.631,
+            d / 2 + 0.024,
+            0.03,
+            0.014,
+            0.008,
+            ink,
+          );
+      }
+      box(0, 1.095, d / 2 - 0.186, 0.195, 0.02, 0.019, black);
+      fr.round(w * 0.442, 1.059, 0.071, 0.046, 0.027, brass);
+      fr.round(w * 0.442, 1.084, 0.071, 0.03, 0.024, fire);
       break;
     case "bench":
       cupboard({ ...fr, w: w * 0.56 }, 0.774, 3, blue);
@@ -436,6 +646,9 @@ function furniture(a, fr) {
       box(0, 1.373, 0.062 - d / 2, w, 1.039, 0.098, blue);
       box(0, 1.893, 0.1 - d / 2, w, 0.065, d * 0.55, blue);
       box(0, 1.851, 0.088 - d / 2, w * 0.71, 0.016, 0.097, white, 0, "light");
+      box(-0.141, 0.863, 0.037, 0.487, 0.012, 0.314, 0x138975);
+      for (const s of [-1, 1])
+        box(s * w * 0.361, 1.325, 0.16 - d / 2, 0.419, 0.033, 0.192, iron);
       for (let j = 0; j < 10; j++) {
         const u = (j - 4) * 0.105;
         box(u, 1.306, 0.129 - d / 2, 0.021, 0.185 + j * 0.008, 0.031, silver);
@@ -466,19 +679,7 @@ export function printerInterior(kit, f, tile, details) {
   if (!active(f)) return [];
   const small = details.fittings();
   for (const a of r.fixtures) {
-    let turn = 0;
-    if (["seat", "computers"].includes(a.type))
-      turn =
-        a.type === "seat"
-          ? (-a.index * Math.PI) / 2
-          : a.index === 1
-            ? 0
-            : Math.PI;
-    if (["teacher", "desk", "instructor", "sofa"].includes(a.type))
-      turn = Math.PI / 2;
-    if (["display", "spools"].includes(a.type)) turn = -Math.PI / 2;
-    if (a.type === "locker") turn = Math.PI;
-    const fr = fixtureFrame(small, a, r.point, r.angle, turn);
+    const fr = fixtureFrame(small, a, r.point, r.angle, fixtureTurn(a));
     furniture(a, fr);
   }
   glazing(kit, small, false);

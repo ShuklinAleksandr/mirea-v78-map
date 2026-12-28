@@ -1,6 +1,7 @@
 // Stromynka 046–050. The two rows of rigs face different axes.
 // The floor channel follows the gaps between machines. It is flush,
 // never a curb and not an additional edge on the walking graph.
+import { planFixture } from "./equipment-plan.js";
 import { vrRoom as r, vrBay, vrGate, rigs } from "../data/stromynka-vr.js";
 import {
   localFrame,
@@ -48,6 +49,24 @@ function platform({ box, round, beam }) {
   box(0, 1.553, -0.356, 0.271, 0.126, 0.184, black);
   box(0, 1.561, -0.248, 0.215, 0.085, 0.044, 0x443c6e);
   box(0, 1.002, -0.116, 0.38, 0.096, 0.112, black);
+  // Narrow metal rim around the dark deck and the support harness,
+  // visible at ankle and waist level in strominka-046 and 049.
+  for (let j = 0; j < 20; j++) {
+    const a = (Math.PI * j) / 10,
+      b = (Math.PI * (j + 1)) / 10;
+    beam(
+      [0.561 * Math.cos(a), 0.178, 0.561 * Math.sin(a)],
+      [0.561 * Math.cos(b), 0.178, 0.561 * Math.sin(b)],
+      0.014,
+      metal,
+    );
+  }
+  for (const s of [-1, 1]) {
+    beam([0.172 * s, 1.008, -0.124], [0.219 * s, 1.006, 0.041], 0.054, coal);
+    beam([0.21 * s, 1.016, 0.031], [0.122 * s, 0.764, -0.027], 0.032, black);
+    box(s * 0.131, 1.018, 0.137, 0.085, 0.092, 0.033, black);
+    box(s * 0.094, 1.573, -0.234, 0.076, 0.049, 0.034, 0x293073);
+  }
 }
 function desk({ box, w, d }) {
   box(0, 0.732, 0, w, 0.054, d, oak);
@@ -75,21 +94,74 @@ function camera({ box, beam }) {
   box(0, 2.104, 0, 0.105, 0.112, 0.087, black);
   box(0, 2.114, 0.049, 0.067, 0.042, 0.016, coal);
 }
+function facing({ type, index: i }) {
+  return type === "platform"
+    ? Math.atan2(rigs[i][2], rigs[i][3])
+    : type === "console"
+      ? -Math.PI / 2
+      : type === "scale" || type === "cupboard"
+        ? Math.PI / 2
+        : type === "seat"
+          ? (i * Math.PI) / 2
+          : type === "pc" || type === "sample"
+            ? Math.PI
+            : 0;
+}
+export function vrBayDetail(floor) {
+  const lines = [];
+  if (!active(floor)) return lines;
+  for (const a of r.fixtures) {
+    const { w, line, circle, rect, monitor } = planFixture(
+      lines,
+      r,
+      a,
+      facing(a),
+    );
+    switch (a.type) {
+      case "platform":
+        circle(0, 0, 0.543);
+        // The upright is opposite the access step, different on each rig.
+        rect(0, -0.43, 0.284, 0.135);
+        for (const s of [-1, 1]) line(s * 0.089, -0.36, s * 0.32, 0.19);
+        break;
+      case "console":
+        for (let i = 0; i < 4; i++)
+          monitor(
+            w * ((i + 0.5) / 4 - 0.5),
+            -0.126,
+            0.925,
+            0.264,
+            0.371,
+            0.129,
+          );
+        break;
+      case "pc":
+        for (const s of [-1, 1]) {
+          monitor(s * 0.311, -0.22, 0.507, 0.257, 0.348, 0.122);
+          rect(s * 0.468, 0.386, 0.216, 0.331);
+        }
+        break;
+      case "work":
+      case "display":
+        monitor(0, -0.126, 0.507, 0.257, 0.348, 0.122);
+        break;
+      case "sample":
+        for (let j = -2; j <= 2; j++) {
+          circle(j * 0.191, 0.006, 0.062);
+          rect(j * 0.183, -0.131, 0.115, 0.091);
+        }
+        break;
+      case "scale":
+        monitor(-0.296, -0.143, 0.507, 0.257, 0.348, 0.122);
+        circle(0.277, 0.013, 0.234);
+        break;
+    }
+  }
+  return lines;
+}
 function furnish(kit, a) {
-  const { type, index: i } = a;
-  const turn =
-    type === "platform"
-      ? Math.atan2(rigs[i][2], rigs[i][3])
-      : type === "console"
-        ? -Math.PI / 2
-        : type === "scale" || type === "cupboard"
-          ? Math.PI / 2
-          : type === "seat"
-            ? (i * Math.PI) / 2
-            : type === "pc" || type === "sample"
-              ? Math.PI
-              : 0;
-  const f = fixtureFrame(kit, a, r.point, r.angle, turn);
+  const { type } = a;
+  const f = fixtureFrame(kit, a, r.point, r.angle, facing(a));
   const { box, w, d, round } = f;
   switch (type) {
     case "platform":

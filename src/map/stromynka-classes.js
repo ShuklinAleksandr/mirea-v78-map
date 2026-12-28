@@ -1,6 +1,7 @@
 // The camera sees two similar mint-green classrooms on opposite sides
 // of one gallery, and a yellow electronics lab. A low closed wall on the
 // window side keeps the walking boundary while exposing the blinds.
+import { planFixture } from "./equipment-plan.js";
 import { sClasses, classDoors } from "../data/stromynka-classes.js";
 import {
   localFrame,
@@ -166,21 +167,64 @@ function instruments(fr) {
   box(-0.125, 0.9, 0.742, 0.33, 0.222, 0.023, 0x61929e);
 }
 
+function facing(o, i) {
+  const n = o.type;
+  return n === "guest"
+    ? Math.PI
+    : n === "seat"
+      ? (o.index * Math.PI) / 2
+      : n === "right"
+        ? -Math.PI / 2
+        : n === "left" || n === "island"
+          ? Math.PI / 2
+          : n === "tutor" || (n === "lectern" && i === 0)
+            ? Math.PI
+            : 0;
+}
+export function classDetail(floor) {
+  const lines = [];
+  if (!active(floor)) return lines;
+  for (const [i, r] of sClasses.entries())
+    for (const o of r.fixtures) {
+      const { w, d, monitor, rect, circle } = planFixture(
+        lines,
+        r,
+        o,
+        facing(o, i),
+      );
+      const display = (u, v, s = 1) =>
+        monitor(u, s * v, 0.482, s * 0.239, 0.334, 0.123);
+      if (o.type === "lectern" || o.type === "tutor") {
+        display(-0.09, -0.139);
+        if (i === 2) rect(0.359, -0.01, 0.329, 0.234);
+        else if (!i) rect(0.466, 0.028, 0.28, 0.366);
+      }
+      if (o.type === "instrument") {
+        circle(0, -1.433, 0.375);
+        monitor(-0.313, -0.885, 0.272, 0.077, 0.21, 0.09);
+        monitor(0.276, 0.187, 0.272, 0.077, 0.21, 0.09);
+        rect(0.234, -0.51, 0.388, 0.296);
+        for (const x of [-0.408, 0.408]) rect(x, 1.273, 0.334, 0.577);
+        rect(-0.125, 0.628, 0.373, 0.21);
+      }
+      if (!["left", "right", "island"].includes(o.type)) continue;
+      for (let j = 0; j < o.index; j++) {
+        const u = w * ((j + 0.5) / o.index - 0.5);
+        if (o.type === "island") {
+          display(u, 0.139);
+          display(u, 0.139, -1);
+        } else display(u, -d * 0.5 + 0.108);
+        if (i === 1) {
+          rect(u - 0.381, -0.052, 0.171, 0.378);
+          rect(u + 0.364, -0.041, 0.19, 0.273);
+        }
+      }
+    }
+  return lines;
+}
 function furnish(kit, r, o, i) {
   const n = o.type;
-  const turn =
-    n === "guest"
-      ? Math.PI
-      : n === "seat"
-        ? (o.index * Math.PI) / 2
-        : n === "right"
-          ? -Math.PI / 2
-          : n === "left" || n === "island"
-            ? Math.PI / 2
-            : n === "tutor" || (n === "lectern" && i === 0)
-              ? Math.PI
-              : 0;
-  const f = fixtureFrame(kit, o, r.point, r.angle, turn);
+  const f = fixtureFrame(kit, o, r.point, r.angle, facing(o, i));
   const { box, round } = f;
   switch (n) {
     case "guest":

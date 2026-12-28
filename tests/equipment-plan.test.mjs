@@ -2,6 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { load } from "../scripts/vr-audit/maps.mjs";
+import { printRoom } from "../src/data/stromynka-printers.js";
+import {
+  printerDetail,
+  printerInterior,
+} from "../src/map/stromynka-printers.js";
+import { vrRoom } from "../src/data/stromynka-vr.js";
+import { vrBayDetail } from "../src/map/stromynka-vr.js";
+import { sClasses } from "../src/data/stromynka-classes.js";
+import { classDetail } from "../src/map/stromynka-classes.js";
+import { forensicRoom } from "../src/data/stromynka-399.js";
+import { forensicDetail } from "../src/map/stromynka-399.js";
+import { electronicsRooms } from "../src/data/stromynka-electronics.js";
+import { electronicsDetail } from "../src/map/stromynka-electronics.js";
+import { instrumentRooms } from "../src/data/stromynka-instruments.js";
+import { instrumentDetail } from "../src/map/stromynka-instruments.js";
+import { sLabRooms } from "../src/data/stromynka-labs.js";
+import { sLabDetail } from "../src/map/stromynka-labs.js";
+import { materialsRooms } from "../src/data/stromynka-materials.js";
+import { materialsDetail } from "../src/map/stromynka-materials.js";
 import { limitPlanDetail, planFrame } from "../src/map/equipment-plan.js";
 import {
   polymerDetail,
@@ -97,4 +116,104 @@ test("МП-1. Детали семи лабораторий не пересека
   );
   for (const other of floors)
     if (other.id !== floor.id) assert.deepEqual(polymerDetail(other), []);
+});
+
+function contains(points, x, z) {
+  // The footprint may be a rotated slab or a polygonal disc.
+  let sign = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [a, b] = points[i],
+      [c, d] = points[(i + 1) % points.length];
+    const cross = (x - a) * (d - b) - (z - b) * (c - a);
+    if (Math.abs(cross) < 1e-8) continue;
+    if (sign * cross < 0) return false;
+    sign = Math.sign(cross);
+  }
+  return !!sign;
+}
+
+test("Стромынка. На четырёх этажах детали ограничены контурами оборудования в 19 залах", () => {
+  const { floors } = load("s-20");
+  const areas = [
+    [printerDetail, [printRoom]],
+    [vrBayDetail, [vrRoom]],
+    [classDetail, sClasses],
+    [forensicDetail, [forensicRoom]],
+    [electronicsDetail, electronicsRooms],
+    [instrumentDetail, instrumentRooms],
+    [sLabDetail, sLabRooms],
+    [materialsDetail, materialsRooms],
+  ];
+  const covered = new Set();
+  for (const [get, rooms] of areas)
+    for (const floor of floors) {
+      assert.deepEqual(get({ ...floor, polygons: [] }), []);
+      const strokes = get(floor);
+      const present = rooms.filter((r) =>
+        floor.polygons.some((p) => p.id === r.id),
+      );
+      if (!present.length) assert.deepEqual(strokes, []);
+      const fixtures = present
+        .flatMap((r) => r.fixtures)
+        .filter((o) => o.type !== "heat");
+      assert.equal(strokes.length % 6, 0, get.name);
+      for (let i = 0; i < strokes.length; i += 6) {
+        const [x, y, z, u, h, v] = strokes.slice(i, i + 6);
+        assert.equal(y, 0.146);
+        assert.equal(h, 0.146);
+        assert.ok(Math.hypot(u - x, v - z) > 0.01, get.name);
+        const owners = fixtures.filter(
+          (a) => contains(a.points, x, z) && contains(a.points, u, v),
+        );
+        assert.equal(owners.length, 1, [get.name, x, z, u, v].join(" "));
+        covered.add(owners[0].areaId);
+      }
+      for (const r of present) assert.ok(covered.has(r.id), r.id);
+    }
+  assert.equal(covered.size, 19);
+});
+
+test("185. Корпуса, направляющие и катушки 3D-принтеров остаются над рабочими островками", () => {
+  const { floors } = load("s-20");
+  const groups = new Set(["press", "mill", "resin", "filament", "black"]);
+  const items = printRoom.fixtures.filter((o) => groups.has(o.type));
+  const checked = new Set();
+  let owner;
+  function inside(x, z) {
+    if (!owner) return;
+    assert.ok(contains(owner.points, x, z), [owner.type, x, z].join(" "));
+    checked.add(owner.type);
+  }
+  function corners(x, z, w, d, a) {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    for (const i of [-w / 2, w / 2])
+      for (const j of [-d / 2, d / 2])
+        inside(x + i * c + j * s, z + j * c - i * s);
+  }
+  // The actual instance transforms, including rotated spools. Assign boxes
+  // only after fixtureFrame registers the matching worktop centre.
+  const kit = { shade() {}, box() {}, dot() {}, round() {}, beam() {} };
+  const fittings = {
+    shade(x, z) {
+      owner = items.find((o) => {
+        const [u, v] = printRoom.point([(o.x + o.u) / 2, (o.z + o.v) / 2]);
+        return Math.hypot(u - x, v - z) < 1e-5;
+      });
+    },
+    box(x, y, z, w, h, d, color, angle) {
+      corners(x, z, w, d, angle);
+    },
+    round(x, y, z, r) {
+      corners(x, z, r * 2, r * 2, printRoom.angle);
+    },
+    dot(x, y, z, r, color, angle, depth) {
+      corners(x, z, 2 * r, depth, angle);
+    },
+    beam(a, b, w) {
+      for (const [x, , z] of [a, b]) corners(x, z, w, w, printRoom.angle);
+    },
+  };
+  printerInterior(kit, floors[0], () => {}, { fittings: () => fittings });
+  assert.deepEqual(checked, groups);
 });

@@ -1,5 +1,6 @@
 // Different benches, glazing and finishes for each of the five surveyed labs.
 // Draw the same rectangular footprints that keep a start out of a workbench.
+import { planFixture } from "./equipment-plan.js";
 import { materialsRooms as rooms } from "../data/stromynka-materials.js";
 import {
   localFrame,
@@ -36,6 +37,75 @@ export function materialsPlan(f) {
   );
 }
 
+// Project the alternating instruments in bench() in its own worktop
+// frame. The long microscope and process benches are not PC rows.
+export function materialsDetail(floor) {
+  const lines = [];
+  for (const r of rooms) {
+    if (!active(r, floor)) continue;
+    for (const o of r.fixtures) {
+      const { turn = 0, count = 1 } = o.index || {};
+      const { w, d, rect, monitor, circle } = planFixture(
+        lines,
+        r,
+        o,
+        (turn * Math.PI) / 2,
+      );
+      const screen = (x) => monitor(x, -0.094, 0.461, 0.21, 0.371, 0.131);
+      for (let j = 0; j < count; j++) {
+        const x = (j + 0.5 - count / 2) * (w / count);
+        switch (o.type) {
+          case "operator":
+            screen(-0.118);
+            break;
+          case "blue":
+            screen(x);
+            break;
+          case "white":
+            if (!(j % 2)) screen(x);
+            break;
+          case "test":
+          case "desk":
+            if ((o.type === "test") === (j === 1)) screen(x);
+            else rect(x, 0.017, 0.217, 0.261);
+            break;
+          case "micros":
+            if (turn === -1) rect(x, 0, 0.345, 0.204);
+            else rect(x, 0.017, 0.217, 0.261);
+            break;
+          case "microscope":
+            rect(x, -0.04, 0.358, 0.295);
+            break;
+          case "samples":
+            circle(x, 0.026, 0.13);
+            break;
+          case "meter":
+            if (!j) monitor(x, -0.048, 0.272, 0.077, 0.21, 0.09);
+            else if (j === count - 1) screen(x);
+            else rect(x, -0.014, 0.442, 0.324);
+            break;
+          case "process":
+            rect(x, -0.066, 0.477, 0.31);
+            if (!j) circle(x, 0, 0.146);
+            break;
+          case "vertical":
+            if (!j) monitor(x, -0.077, 0.272, 0.077, 0.21, 0.09);
+            if (j === 1) rect(x, -0.014, 0.442, 0.324);
+            if (j === 2) circle(x, 0, 0.164);
+            break;
+          case "oven":
+          case "machine":
+            rect(0, -0.071, 0.524, 0.393);
+            break;
+          case "sink":
+            rect(0, 0, w - 0.093, d - 0.088);
+            break;
+        }
+      }
+    }
+  }
+  return lines;
+}
 function scope({ box, beam, round }, x) {
   box(x, 0.801, 0.017, 0.217, 0.06, 0.261, light);
   box(x, 0.963, -0.073, 0.089, 0.279, 0.079, ash);

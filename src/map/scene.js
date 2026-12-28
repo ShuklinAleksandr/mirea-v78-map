@@ -15,7 +15,7 @@ import { oUpperPlan } from "./o-upper.js";
 import { catalysisPlan } from "./catalysis.js";
 import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
-import { materialsPlan } from "./stromynka-materials.js";
+import { materialsPlan, materialsDetail } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
 import { altairClassPlan } from "./altair-classes.js";
@@ -24,13 +24,13 @@ import { altairPlan } from "./altair.js";
 import { polymerPlan, polymerDetail } from "./pirogovskaya-machines.js";
 import { limitPlanDetail } from "./equipment-plan.js";
 import { thresholdPlan } from "./pirogovskaya-thresholds.js";
-import { instrumentPlan } from "./stromynka-instruments.js";
-import { electronicsPlan } from "./stromynka-electronics.js";
-import { forensicPlan } from "./stromynka-399.js";
-import { vrBayPlan } from "./stromynka-vr.js";
-import { classPlan } from "./stromynka-classes.js";
-import { printerPlan } from "./stromynka-printers.js";
-import { sLabPlan } from "./stromynka-labs.js";
+import { instrumentPlan, instrumentDetail } from "./stromynka-instruments.js";
+import { electronicsPlan, electronicsDetail } from "./stromynka-electronics.js";
+import { forensicPlan, forensicDetail } from "./stromynka-399.js";
+import { vrBayPlan, vrBayDetail } from "./stromynka-vr.js";
+import { classPlan, classDetail } from "./stromynka-classes.js";
+import { printerPlan, printerDetail } from "./stromynka-printers.js";
+import { sLabPlan, sLabDetail } from "./stromynka-labs.js";
 import { tPairPlan } from "./t-pair.js";
 import { bioPlan } from "./t119.js";
 import { physicalPlan } from "./o-physical.js";
@@ -3611,7 +3611,17 @@ export class AtlasScene {
       if (feet) this.model.add(feet);
     }
     if (this.plan) {
-      const strokes = polymerDetail(renderFloor);
+      const strokes = [
+        polymerDetail,
+        printerDetail,
+        vrBayDetail,
+        materialsDetail,
+        forensicDetail,
+        classDetail,
+        electronicsDetail,
+        instrumentDetail,
+        sLabDetail,
+      ].flatMap((draw) => draw(renderFloor));
       if (strokes.length) {
         const details = planOutline(strokes);
         details.name = "Оборудование вблизи";

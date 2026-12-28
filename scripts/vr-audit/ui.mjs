@@ -1025,6 +1025,50 @@ const cases = {
     floor: 3,
     showLast: true,
   }),
+  "st-platforms-detail": kGo([47.25, 1.1, -15.197], [4, 3.8, 3], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "st-platforms-close": kGo([47.2, 0, -15.2], null, {
+    campus: "s-20",
+    floor: 2,
+    plan: 12.3,
+  }),
+  "st-classes-close": kGo([24, 0, 66.96], null, {
+    campus: "s-20",
+    floor: 2,
+    plan: 18.7,
+  }),
+  "st-instruments-close": kGo([-45.676, 0, -29.66], null, {
+    campus: "s-20",
+    floor: 1,
+    plan: 15.1,
+  }),
+  "st-labs-close": kGo([49.5, 0, 66.27], null, {
+    campus: "s-20",
+    floor: 1,
+    plan: 19.1,
+  }),
+  "st-electronics-close": kGo([-32.6432, 0, -62.59], null, {
+    campus: "s-20",
+    floor: 3,
+    plan: 19.3,
+  }),
+  "st-forensic-close": kGo([24.58, 0, 68.39], null, {
+    campus: "s-20",
+    floor: 3,
+    plan: 10.6,
+  }),
+  "st-materials-close": kGo([46.8, 0, -42.25], null, {
+    campus: "s-20",
+    floor: 2,
+    plan: 15.2,
+  }),
+  "st-materials-top": kGo([-31.04, 0, -51.38], null, {
+    campus: "s-20",
+    floor: 4,
+    plan: 10.2,
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
@@ -1110,6 +1154,18 @@ const cases = {
     campus: "s-20",
     floor: 2,
     showLast: true,
+  }),
+  "st-185-filament": kGo([45.72, 1.169, -31.831], [1.052, 1.627, 4.084], {
+    campus:"s-20", floor:1,
+  }),
+  "st-185-presses": kGo([45.576, 1.36, -40.399], [1.172, 2.26, 4.704], {
+    campus:"s-20", floor:1,
+  }),
+  "st-185-cutter": kGo([47.379, 1.063, -43.151], [-1.714, 2.803, 3.071], {
+    campus:"s-20", floor:1,
+  }),
+  "st-185-machines": kGo([45.88, 0, -33.913], null, {
+    campus:"s-20", floor:1, plan:17.2,
   }),
   "s20-185-glass": kGo([48.506, 1.323, -37.863], [-5.58, 2.44, -1.31], {
     campus: "s-20",

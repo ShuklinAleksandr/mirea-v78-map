@@ -1,3 +1,10 @@
+import { fixturePose } from "./lab-furniture.js";
+
+export function planFixture(lines, room, item, turn = 0) {
+  const { x, z, w, d, a } = fixturePose(item, room.point, room.angle, turn);
+  return { ...planFrame(lines, x, z, a), w, d };
+}
+
 // Fine strokes are a separate batch. At building scale each workstation
 // keeps its original outline. Switch on the extra strokes only once a
 // 0.1-unit gap is at least two CSS pixels, independent of pixel ratio.
@@ -45,5 +52,9 @@ export function planFrame(lines, x, z, angle = 0) {
       );
     }
   };
-  return { line, rect, circle };
+  const monitor = (u, v, width, offset, keys, depth) => {
+    line(u - width / 2, v, u + width / 2, v);
+    rect(u, v + offset, keys, depth);
+  };
+  return { line, rect, circle, monitor };
 }
