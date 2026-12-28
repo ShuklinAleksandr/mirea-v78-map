@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { findRoute, withCampusAccess } from "../src/data/routing.js";
 import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { makeCurrentRouteEndpoint } from "../src/data/current-route-origin.js";
+import { diagnosticRoom } from "../src/data/g-labs.js";
 import { entranceHint } from "../src/data/entrance-hints.js";
 import { entranceChain } from "../src/data/plan-entrances.js";
 import {
@@ -267,7 +268,7 @@ test("Closed doors, stale markers and changes in the room outline cannot create 
 });
 
 test("Manual positions in the suite never go back to the public door for Г-424.5", () => {
-  const pin = (room) => {
+  const pin = (room, point = conditions.get(room).center) => {
     const { ok, endpoint } = makeCurrentRouteEndpoint(
       {
         source: "manual",
@@ -276,7 +277,7 @@ test("Manual positions in the suite never go back to the public door for Г-424.
         building: "Г",
         physicalLevel: 4,
         floorEvidence: "manual",
-        point: conditions.get(room).center,
+        point,
         timestamp: 1000,
       },
       { now: 1000 },
@@ -292,7 +293,23 @@ test("Manual positions in the suite never go back to the public door for Г-424.
   assert.equal(local.steps.length, 1);
   assert.match(local.steps[0].text, /^Вы в Г-424\./);
   for (const room of children) {
-    const interior = pin(room);
+    // Г-424-1's label sits on a seat. A manual pin there must be refused.
+    // Use the aisle between the window row and the central benches instead.
+    let interior = pin(room);
+    if (room === diagnosticRoom.id) {
+      assert.ok(
+        diagnosticRoom.fixtures.some(
+          (o) =>
+            o.type === "orange-seat" &&
+            inside(conditions.get(room).center, { points: o.points }),
+        ),
+      );
+      assert.equal(
+        route(interior, unknown).code,
+        "location-connector-unavailable",
+      );
+      interior = pin(room, diagnosticRoom.point([2.14, 5.75]));
+    }
     const partial = route(interior, unknown);
     assert.ok(partial.partial && partial.lastLeg.kind === "inside-parent");
     const { a, b } = opening(room);
