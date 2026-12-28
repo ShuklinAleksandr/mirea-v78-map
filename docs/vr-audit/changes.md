@@ -3135,3 +3135,59 @@
 **Проверка.** 7 тестов блока, общие маршруты, 15 148 точек, проверка 2D и 3D.
 
 **Границы проверки.** Снимка самого коридора нет.
+
+## S20-185-STEP · s-20 · Основной · 1 · A
+
+`s-20:edge:951` · `s-20-floor1-door-37`
+
+**До.** Проём изображён на уровне пола. Линии пересекают ступени наискосок.
+
+**Изменение.** Показаны две ступени вверх к порогу, ниша и площадка. Вход и выход идут вдоль оси.
+
+**Основания.** В двух ракурсах видны обе кромки, площадка и тёмная двустворчатая дверь. [strominka-082](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14508) [strominka-083](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15196)
+
+**Проверка.** vr-stromynka-printers · один подход к 37 из зала, исходное ребро и этаж сохранены.
+
+**Границы проверки.** Размеры ориентировочные, продолжение за дверью неизвестно.
+
+## S20-185-WINDOW · s-20 · Основной · 1 · B
+
+`s-20-floor1-door-43`
+
+**До.** Обозначен лишний выход посреди длинной стены.
+
+**Изменение.** Убрана дверь 43, восстановлен сплошной подоконник в ряду из десяти окон.
+
+**Основания.** Радиатор под жалюзи, в восьми повторных расчётах центр символа внутри окна. Граф выхода не содержит. [strominka-082](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14508) [strominka-083](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15196) [strominka-084](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15068) [strominka-085](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15030) [strominka-086](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14836) [strominka-087](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_7280b393-5810-4a88-84cf-86b1aabc183a) [strominka-088](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_d4413651-1e6e-47a4-9d8c-6ae3f842664e)
+
+**Проверка.** vr-stromynka-printers · обе части стены соединены. Проверен план и фасад со стороны зала.
+
+**Границы проверки.** Возможна смена назначения проёма после съёмки.
+
+## S20-185-SCREEN · s-20 · Основной · 1 · B
+
+`s-20--floor-0--12a` · `s-20:edge:556` · `s-20:edge:559`
+
+**До.** Одинаковые парты в обеих частях. Прямая через перегородку и экран.
+
+**Изменение.** Сохранён общий номер. Путь огибает экран, открытую створку и столы с принтерами. Добавлены поиск по профилю и подсказка.
+
+**Основания.** На двух сферах встречные стрелки ведут к светлой двери и краю экрана. Совпадает сторона прохода на исходном плане. [strominka-082](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14508) [strominka-083](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15196) [strominka-084](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15068) [strominka-085](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15030) [strominka-086](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14836) [strominka-087](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_7280b393-5810-4a88-84cf-86b1aabc183a) [strominka-088](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_d4413651-1e6e-47a4-9d8c-6ae3f842664e) [strominka-089](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14768)
+
+**Проверка.** 109 связанных точек, 96 препятствий, 16 927 стартов в обеих частях. Проверены и исходные линии и упрощённые.
+
+**Границы проверки.** За экраном нижняя часть проёма видна лишь частично. Положение перегородки приблизительное.
+
+## S20-185-183 · s-20 · Основной · 1 · B
+
+`s-20--floor-0--12a` · `s-20--floor-0--11s`
+
+**До.** Ориентир у 183 предлагался в обход здания, у дальнего торца в 30 м от известного входа.
+
+**Изменение.** Исключён ложный ориентир в обоих направлениях. В карточке объяснено положение ступеней.
+
+**Основания.** Привязка к углу, а не к двери. У дальнего торца верстак, станок и витрина. [strominka-082](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14508) [strominka-084](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15068) [strominka-086](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14836)
+
+**Проверка.** Два направления из трёх точек, включая главный вход и дверь 183. Проверен мобильный экран.
+
+**Границы проверки.** Нужно установить, куда выходит тамбур 54.

@@ -4,6 +4,7 @@ import {
   landmarkEndpoint,
   landingGap,
 } from "./route-landmark.js";
+import { printerGap } from "./stromynka-printers.js";
 import { galleryGap } from "./k-gallery.js";
 import { towerGap } from "./itht-towers.js";
 import { withCosmosAccess } from "./cosmos.js";
@@ -412,7 +413,8 @@ export function findNavigationRoute(graph, from, to, options = {}) {
   const message =
     unavailableEndpoints.length === 2
       ? "На плане нет непрерывного пути между выбранными точками. Для обеих точек не подтверждён проход к главному входу. Уточните проходы на месте."
-      : (towerGap(graph, graph.rooms[roomKey(place)], name, origin) ??
+      : (printerGap(graph, roomKey(place), origin) ??
+        towerGap(graph, graph.rooms[roomKey(place)], name, origin) ??
         galleryGap(
           graph,
           graph.rooms[roomKey(place)],

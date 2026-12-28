@@ -19,6 +19,7 @@ import { analysisInterior } from "./o-analysis.js";
 import { withComputersFloor } from "../data/o-computers.js";
 import { computersInterior } from "./o-computers.js";
 import { withTPairFloor } from "../data/t-pair.js";
+import { printerInterior } from "./stromynka-printers.js";
 import { sLabInterior } from "./stromynka-labs.js";
 import { tPairInterior } from "./t-pair.js";
 import { withBioFloor } from "../data/t119.js";
@@ -191,6 +192,7 @@ export function createCampusInterior(
     ...bioInterior(kit, floor, tile, details),
     ...tPairInterior(kit, floor, tile, details),
     ...sLabInterior(kit, floor, tile, details, finishes),
+    ...printerInterior(kit, floor, tile, details),
     ...computersInterior(kit, floor, tile, details),
     ...analysisInterior(kit, floor, tile, details),
     ...catalysisInterior(kit, floor, tile, details),

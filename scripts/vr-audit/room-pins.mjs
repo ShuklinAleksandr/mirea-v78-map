@@ -17,6 +17,14 @@ import {
 import { availableParallelism } from "node:os";
 
 const cases = {
+  s185: {
+    campus: "s-20",
+    level: 1,
+    rooms: ["12a"],
+    target: "s-20--floor-0--12a",
+    counts: [11020, 5603, 304],
+    step: 0.12,
+  },
   sAdmin: {
     campus: "s-20",
     level: 3,

@@ -274,6 +274,69 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "s20-185-glass": kGo([48.506, 1.323, -37.863], [-5.58, 2.44, -1.31], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-distal": kGo([45.652, 1.096, -40.572], [1.658, 5.579, 8.739], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-long": kGo([46.849, 0.829, -31.856], [4.041, 32.031, 26.759], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-pc": kGo([54.566, 0.855, -23.085], [-8.964, 7.521, 2.278], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-door": kGo([49.587, 1.15, -22.466], [-6.674, 4.87, 1.539], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-case": kGo([48.317, 0.544, -31.863], null, {
+    campus: "s-20",
+    floor: 1,
+    plan: 41.5,
+  }),
+  "s20-185-mobile": kMobile("s-20--floor-0--11j", "s-20--floor-0--12a", {
+    campus: "s-20",
+    floor: 1,
+    ...(after ? { gap: "Подход к 185", details: false } : { showLast: true }),
+  }),
+  "s20-185-search": {
+    campus: "s-20",
+    floor: 1,
+    mobile: true,
+    full: true,
+    query: "Аддитивные технологии",
+    emptyBefore: true,
+  },
+  "s20-185-room": kGo([45.783, 0.92, -31.28], [2.12, 23.2, 21.03], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-step": kGo([46.14, 1.173, -20.765], [-1.85, 3.8, -6.84], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-section": kGo([48.513, 0.647, -22.81], [0.22, 10.73, -7.88], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-work": kGo([45.72, 1.04, -34.54], [0.62, 8.7, 10.36], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-screen": kGo([53.628, 0.87, -23.042], [6.02, 6.53, 1.49], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-185-plan": kGo([49.213, 0.86, -32.175], null, {
+    campus: "s-20",
+    floor: 1,
+    plan: 15,
+  }),
   "s20-lab-steps": kGo([51.957, 1.428, 69.071], [-3.022, 6.734, -10.392], {
     campus: "s-20",
     floor: 1,

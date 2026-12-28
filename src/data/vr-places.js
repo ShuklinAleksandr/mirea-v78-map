@@ -117,6 +117,31 @@ function stromynkaOffice(
 }
 
 const observations = {
+  "s-20--floor-0--12a": {
+    campusId: "s-20",
+    building: "Основной",
+    floorId: "s-20-floor1",
+    level: 1,
+    physicalLevel: 1,
+    label: "185",
+    kind: "room",
+    center: [46.756, -23.544],
+    nodeId: "s-20:floor-0:12a:anchor",
+    typeLabel: "Мегалаборатория цифровых и аддитивных технологий",
+    aliases: [
+      "Аддитивные технологии в машиностроении",
+      "3D-печать",
+      "3D-принтеры",
+      "Мегалаборатория цифровых и аддитивных технологий в машиностроении",
+    ],
+    description:
+      "В торце зала с 3D-принтерами две ступени ведут к тёмной двери. Светлая боковая дверь со стороны компьютерного класса скрыта за экраном. Подход от главного входа уточните на месте.",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "strominka-082",
+    },
+  },
   "s-20--floor-0--108": {
     campusId: "s-20",
     building: "Основной",

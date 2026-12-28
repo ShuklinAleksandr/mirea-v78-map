@@ -15,6 +15,7 @@ import { oUpperPlan } from "./o-upper.js";
 import { catalysisPlan } from "./catalysis.js";
 import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
+import { printerPlan } from "./stromynka-printers.js";
 import { sLabPlan } from "./stromynka-labs.js";
 import { tPairPlan } from "./t-pair.js";
 import { bioPlan } from "./t119.js";
@@ -3598,6 +3599,7 @@ export class AtlasScene {
         oLabPlan,
         tPairPlan,
         sLabPlan,
+        printerPlan,
         computersPlan,
         analysisPlan,
         catalysisPlan,
@@ -3935,6 +3937,7 @@ export class AtlasScene {
           wall.bioSill ||
           wall.tPairSill ||
           wall.sLabSill ||
+          wall.printerSill ||
           wall.computerSill ||
           wall.analysisSill ||
           wall.catalysisSill)

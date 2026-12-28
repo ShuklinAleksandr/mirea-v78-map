@@ -250,6 +250,11 @@ def adjacent_doors(campus):
         # stop on the corridor side, independent of that door.
         if campus == "s-20" and key in {"s-20--floor-0--10m", "s-20--floor-0--11c", "s-20--floor-0--14a"}:
             continue
+        # Door 183 is near the far corner of the outline of 185. The
+        # only confirmed entrance (Stromynka 082) is ~30 m away by the
+        # two steps. The vestibule does not lead to the campus graph.
+        if campus == "s-20" and key == "s-20--floor-0--12a":
+            continue
         best = min(candidates(key, room), default=None)
         if not best:
             continue

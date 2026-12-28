@@ -8,6 +8,7 @@ import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
+import { withPrinterAccess } from "./stromynka-printers.js";
 import { withSLabAccess, sLabCue } from "./stromynka-labs.js";
 import {
   fromStromynkaGates,
@@ -176,7 +177,7 @@ export function withCampusAccess(graph) {
   graph = withEStairAccess(graph);
   graph = withEPath(graph);
   graph = withAnalysisAccess(withOUpperAccess(withInnerApproaches(graph)));
-  graph = withDClassAccess(withSLabAccess(graph));
+  graph = withDClassAccess(withPrinterAccess(withSLabAccess(graph)));
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }

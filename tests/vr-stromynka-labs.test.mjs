@@ -210,7 +210,13 @@ test("The model preserves the separate paired rows, side equipment, window count
     assert.equal(count("pair"), [8, 0, 7][i]);
     assert.equal(count("internal-steps"), i === 1 ? 1 : 0);
   }
-  assert.equal(group.getObjectByName("box-glass").count, 5);
+  const panes = group.getObjectByName("box-glass");
+  // Count this block only. The glazed shelves in 185 use the same material.
+  const behind = Array.from(
+    { length: panes.count },
+    (_, i) => panes.instanceMatrix.array[16 * i + 14],
+  ).filter((z) => z > 58.26);
+  assert.equal(behind.length, 5);
 });
 test("A classroom step cannot be used as an inter-floor link. Both contested room numbers retain a warning.", () => {
   const items = places.map((p) => presentPlaceIdentity(p));
