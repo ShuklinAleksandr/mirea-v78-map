@@ -1,3 +1,4 @@
+import { planFrame } from "./equipment-plan.js";
 import {
   digitalFrame,
   digitalPoint,
@@ -19,6 +20,24 @@ const half = Math.PI / 2,
   black = 0x252731;
 const visible = (f) =>
   f.g302 && f.polygons.some((p) => p.id === digitalRoom && p.g302);
+export function digitalDetail(floor) {
+  const lines = [];
+  if (!visible(floor)) return lines;
+  for (const { x, z, r, angle, display } of sectors) {
+    const { line, rect } = planFrame(
+      lines,
+      ...digitalPoint([x, z]),
+      yaw + angle,
+    );
+    // MIREA: the white sector beside the first blue column is bare.
+    if (display) {
+      line(-0.234, 0.452, 0.234, 0.452);
+      rect(-0.039, 0.65, 0.306, 0.119);
+    }
+    rect(0, 0.866 * r + 0.075, 0.371, 0.328);
+  }
+  return lines;
+}
 export function digitalPlan(floor) {
   if (!visible(floor)) return null;
   const lines = [];

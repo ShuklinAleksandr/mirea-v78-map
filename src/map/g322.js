@@ -1,3 +1,4 @@
+import { planFrame } from "./equipment-plan.js";
 import {
   gFrame,
   gIds,
@@ -24,6 +25,79 @@ const visible = (floor) =>
       .filter((p) => p.g322 && gIds[p.g322] === p.id)
       .map((p) => p.g322),
   );
+// The same classrooms, waiting area and adjoining labs as in 3D.
+// A1 and the passage outside the suite have no surveyed equipment.
+export function g322Detail(floor) {
+  const lines = [];
+  if (!floor.g322) return lines;
+  const keys = visible(floor);
+  const pc = ({ line, rect }, x, z) => {
+    line(x - 0.234, z, x + 0.234, z);
+    rect(x - 0.021, z + 0.242, 0.322, 0.107);
+  };
+  for (const [k, items] of Object.entries(gFixtures)) {
+    if (!keys.has(k)) continue;
+    for (const { type, u, v, x, z, side, count } of items) {
+      const swap = side === 2 || side === 3 || type === "hood";
+      const w = swap ? z - v : x - u,
+        d = swap ? x - u : z - v;
+      const frame = planFrame(
+        lines,
+        ...gPoint([(x + u) / 2, (z + v) / 2]),
+        turn + (swap ? (side === 3 ? -half : half) : 0),
+      );
+      const { rect, subframe, circle } = frame;
+      const seat = (x, z) => rect(x, z, 0.407, 0.401);
+      if (type === "console") {
+        pc(subframe(0.431, -0.285, -half), 0, -0.093);
+        pc(subframe(-0.056, 0.647, Math.PI), 0, -0.118);
+        rect(0.452, -0.757, 0.396, 0.219);
+        rect(-0.277, -0.02, 0.401, 0.407);
+      } else if (type === "waiting") {
+        for (const s of [-1, 1]) {
+          rect(s * 0.289, 0, 0.556, d - 0.09);
+          rect(s * (w / 2 - 0.224), 0, 0.401, 0.407);
+        }
+      } else if (type === "paired") {
+        for (const s of [-1, 1]) {
+          rect(0, s * 0.369, w - 0.045, 0.656);
+          for (let j = 0; j < count; j++)
+            seat(w * ((j + 0.5) / count - 0.5), s * (d / 2 - 0.241));
+        }
+      } else if (["pc", "spare", "desk"].includes(type)) {
+        const top = d - (d < 1 ? 0.327 : 0.446);
+        for (let i = 0; i < count; i++) {
+          const a = w * ((i + 0.5) / count - 0.5),
+            b = d / 2 - 0.219;
+          if (type === "desk") seat(a, b);
+          else {
+            for (const s of [-1, 1]) seat(a + s * 0.242, b);
+            if (type === "pc") pc(frame, a, -(d - top) / 2 - 0.094);
+          }
+        }
+      } else if (type === "bench") {
+        if (!side) {
+          for (const a of [0, Math.PI]) {
+            const shelf = subframe(0, 0, a);
+            pc(shelf, 0, d * 0.207);
+            shelf.rect(0.638, d * 0.183, 0.436, 0.539);
+          }
+        } else
+          for (let i = 0; i < count; i++) {
+            const a = w * ((i + 0.5) / count - 0.5);
+            if (i % 2 === 0) pc(frame, a, -0.097);
+            else rect(a, 0, 0.36, 0.347);
+          }
+      } else if (type === "treadmill") {
+        rect(0, 0, w * 0.74, d - 0.121);
+        rect(0, -d * 0.268, w * 0.754, 0.417);
+      } else if (type === "platform") circle(0, 0, 0.402);
+      else if (type === "cot") rect(w * 0.328, 0, w * 0.294, d - 0.027);
+      else if (type === "hood") circle(0, 0, 0.103);
+    }
+  }
+  return lines;
+}
 export function g322Plan(floor) {
   if (!floor.g322) return null;
   const keys = visible(floor);

@@ -1172,6 +1172,36 @@ const cases = {
     floor: 2,
     plan: 12.2,
   }),
+  "v78-313-desks": kGo([222.72, 0, 17.41], null, {
+    floor: 2,
+    plan: 13.9,
+    campus: "v-78",
+  }),
+  "v78-302-pc": kGo([9.92, 0, -74.7], null, {
+    floor: 2,
+    plan: 12.39,
+    campus: "v-78",
+  }),
+  "v78-322a-pc": kGo([-31.21, 0, -59.61], null, {
+    floor: 2,
+    plan: 10.6,
+    campus: "v-78",
+  }),
+  "v78-322b-lab": kGo([-23.44, 0, -66.1], null, {
+    floor: 2,
+    plan: 11.34,
+    campus: "v-78",
+  }),
+  "v78-322v-desks": kGo([-14.28, 0, -65.91], null, {
+    floor: 2,
+    plan: 14.22,
+    campus: "v-78",
+  }),
+  "v78-316-laser": kGo([89.96, 0, -25.29], null, {
+    floor: 2,
+    plan: 10.22,
+    campus: "v-78",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,

@@ -39,16 +39,16 @@ import { kClassesPlan, kClassesDetail } from "./k-classes.js";
 import { t310Plan, t310Detail } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
-import { laserPlan } from "./v316.js";
-import { digitalPlan } from "./g302.js";
-import { g322Plan } from "./g322.js";
+import { laserPlan, laserDetail } from "./v316.js";
+import { digitalPlan, digitalDetail } from "./g302.js";
+import { g322Plan, g322Detail } from "./g322.js";
 import {
   adminPlan,
   adminFootprints,
   updateAdminView,
 } from "./stromynka-gallery.js";
 import { paradePlan } from "./stromynka-interior.js";
-import { dClassPlan } from "./d-class.js";
+import { dClassPlan, dClassDetail } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
 import {
   kGeometry,
@@ -3613,6 +3613,10 @@ export class AtlasScene {
     if (this.plan) {
       const strokes = [
         polymerDetail,
+        digitalDetail,
+        laserDetail,
+        dClassDetail,
+        g322Detail,
         bioDetail,
         t310Detail,
         tPairDetail,

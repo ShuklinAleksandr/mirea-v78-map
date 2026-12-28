@@ -13,6 +13,16 @@ import { t310Detail } from "../src/map/t310.js";
 import { tPairDetail } from "../src/map/t-pair.js";
 import { kClassesDetail } from "../src/map/k-classes.js";
 import { catalysisDetail } from "../src/map/catalysis.js";
+import { laserRoom } from "../src/data/v316.js";
+import { gIds } from "../src/data/g322.js";
+import { gFixtures } from "../src/data/g322-furniture.js";
+import { digitalObstacles, digitalRoom, sectors } from "../src/data/g302.js";
+import { lab313 } from "../src/data/d-class.js";
+import { digitalDetail } from "../src/map/g302.js";
+import { g322Detail } from "../src/map/g322.js";
+import { dClassDetail } from "../src/map/d-class.js";
+import { laserDetail } from "../src/map/v316.js";
+import { pointInLocationPolygon as inside } from "../src/location.js";
 import { physicalRooms } from "../src/data/o-physical.js";
 import { analysisRooms } from "../src/data/o-analysis.js";
 import { oUpperRooms } from "../src/data/o-upper.js";
@@ -367,4 +377,56 @@ test("Корпуса Т, К, С. Проверка рабочих мест по �
   const [a, b] = kClasses;
   assert.equal(a.desks.filter((p) => p.pc).length, 0);
   assert.equal(b.desks.filter((p) => p.pc).length, 10);
+});
+test("Вернадского, 78. Приборы В-316, рабочие места Д-313 и семи участков Г-322 остаются внутри своих групп", () => {
+  const { floors } = load("v-78");
+  const floor = floors.find((f) => f.id === "v-78-floor2");
+  const area = (id) => ({
+    id,
+    fixtures: floor.fixedObstacles.filter((a) => a.areaId === id),
+  });
+  const parts = Object.keys(gFixtures).map((k) => area(gIds[k]));
+  assert.equal(parts.length, 7);
+  assert.ok(checkPlans(floors, laserDetail, [laserRoom]) >= 108);
+  assert.equal(
+    checkPlans(floors, dClassDetail, [area(lab313)]),
+    25 * 5 + 28 * 4,
+  );
+  assert.ok(checkPlans(floors, g322Detail, parts) >= 663);
+  assert.deepEqual(
+    g322Detail({
+      ...floor,
+      polygons: floor.polygons.filter((p) => p.id === gIds.A1),
+    }),
+    [],
+  );
+});
+
+test("Г-302. Один сектор без монитора, каждый стул в своей группе и проходы вдоль колонн свободны", () => {
+  const { floors } = load("v-78");
+  const floor = floors.find((f) => f.id === "v-78-floor2");
+  const strokes = digitalDetail(floor);
+  assert.equal(sectors.length, 24);
+  assert.equal(sectors.filter((a) => a.display).length, 23);
+  assert.equal(strokes.length / 6, 24 * 4 + 23 * 5);
+  assert.deepEqual(digitalDetail({ ...floor, polygons: [] }), []);
+  assert.deepEqual(digitalDetail({ ...floor, g302: false }), []);
+  const groups = digitalObstacles.filter((p) =>
+    ["cluster", "bay"].includes(p.type),
+  );
+  const counts = groups.map(() => 0);
+  // These are concave. Sample along the line, not just its end points.
+  for (let i = 0; i < strokes.length; i += 6) {
+    const [x, y, z, u, h, v] = strokes.slice(i, i + 6);
+    assert.equal(y, 0.146);
+    assert.equal(h, 0.146);
+    const fitted = groups.filter((p) =>
+      [0, 0.25, 0.5, 0.75, 1].every((t) =>
+        inside([x + (u - x) * t, z + (v - z) * t], p),
+      ),
+    );
+    assert.equal(fitted.length, 1);
+    counts[groups.indexOf(fitted[0])]++;
+  }
+  assert.deepEqual(counts, [54, 54, 54, 22, 27]);
 });

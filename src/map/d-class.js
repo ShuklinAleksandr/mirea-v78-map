@@ -1,3 +1,4 @@
+import { planFrame } from "./equipment-plan.js";
 import {
   dClassFrame as frame,
   lab313,
@@ -21,6 +22,27 @@ const active = (f) =>
 
 // Light outlines below the route mark groups of furniture without hiding
 // the aisles. No interactive surfaces or room labels in the furniture.
+export function dClassDetail(floor) {
+  const lines = [];
+  if (!active(floor)) return lines;
+  const room = planFrame(lines, ...frame.origin, turn);
+  const pc = ({ line, rect }, x) => {
+    line(x - 0.2615, 0, x + 0.2615, 0);
+    rect(x - 0.036, 0.26, 0.388, 0.147);
+  };
+  for (const { x, z, turn: angle, pitch } of dRows) {
+    const row = room.subframe(x, z, angle);
+    for (let i = -3.5; i < 4; i++) {
+      pc(row, i * pitch);
+      row.rect(i * pitch, 0.682, 0.399, 0.392);
+    }
+  }
+  pc(room.subframe(0.933, 6.917, -half), 0);
+  for (const x of [0.834, 1.72]) room.rect(x, 6.217, 0.399, 0.392);
+  room.rect(0.412, 6.98, 0.392, 0.399);
+  room.rect(1.79, 7.221, 0.399, 0.392);
+  return lines;
+}
 export function dClassPlan(floor) {
   if (!active(floor)) return null;
   const vertices = [];

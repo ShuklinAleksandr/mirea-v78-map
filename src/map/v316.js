@@ -1,3 +1,4 @@
+import { planFixture } from "./equipment-plan.js";
 import { laserRoom } from "../data/v316.js";
 import {
   localFrame,
@@ -22,6 +23,30 @@ const steel = 0xa2adb7,
 const visible = (floor) =>
   floor.v316 && floor.polygons.find((p) => p.id === laserRoom.id && p.v316);
 
+export function laserDetail(floor) {
+  const lines = [];
+  if (!visible(floor)) return lines;
+  for (const p of laserRoom.fixtures) {
+    const { w, d, rect, line } = planFixture(lines, laserRoom, p, p.index);
+    const pc = (x, z, width) => {
+      line(x - width / 2, z, x + width / 2, z);
+      rect(x - 0.039, z + 0.214, 0.274, 0.108);
+    };
+    if (p.type === "pair")
+      for (const s of [-1, 1]) pc((s * w) / 4, d / 2 - 0.349, 0.468);
+    else if (p.type === "monitor") pc(0, -0.072, 0.517);
+    else if (["tabletop", "small", "console"].includes(p.type)) {
+      const z = d / 2 - 0.36,
+        span = p.type === "tabletop" ? 0.554 : 0.396;
+      pc(0.323 - w / 2, z, 0.503);
+      rect(0.688 - w / 2, z, 0.138, 0.361);
+      rect(w / 2 - span / 2 - 0.061, z, span, 0.531);
+    } else if (p.type === "double") line(0, 0.05 - d / 2, 0, d / 2 - 0.05);
+    else if (p.type === "laser") rect(0, 0, w - 0.048, d - 0.121);
+    else if (p.type === "stand") line(0.059 - w / 2, 0, w / 2 - 0.059, 0);
+  }
+  return lines;
+}
 export function laserPlan(floor) {
   return visible(floor) ? labFixturesPlan(laserRoom.fixtures) : null;
 }
