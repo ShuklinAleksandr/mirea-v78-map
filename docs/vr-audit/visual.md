@@ -635,3 +635,13 @@
 | ![Старая отметка внутренней двери](screens/analysis-door-before.png) | ![Путь к О-225а по ближнему проходу](screens/analysis-door-after.png) |
 | ![Прежний последний ориентир при подходе](screens/analysis-approach-before.png) | ![Через О-225 до застеклённой двери](screens/analysis-approach-after.png) |
 | ![Прежняя начальная точка](screens/analysis-from-before.png) | ![Возвращение к лестнице О из малой комнаты](screens/analysis-from-after.png) |
+
+## Вернадского, 86 · окончания стен у семи дверей
+
+Зелёные отметки относятся к отдельным проходам. Проекции графа сохранены. Фактическая ширина в натуре по условному знаку «Пульса» неизвестна.
+
+| До | После |
+| --- | --- |
+| ![Т-217, полоса выходит к соседним помещениям](screens/corner-t217-before.png) | ![Т-217, рамка в границах прохода](screens/corner-t217-after.png) |
+| ![О3, сплошной знак](screens/corner-three-before.png) | ![О3, три раздельные отметки](screens/corner-three-after.png) |
+| ![О3, совпадающие рамки и накладки](screens/corner-posts-before.png) | ![О3, короткий простенок и одна общая стойка](screens/corner-posts-after.png) |

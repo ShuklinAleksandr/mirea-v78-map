@@ -3777,9 +3777,12 @@ export class AtlasScene {
         dz = d.b[1] - d.a[1],
         len = Math.hypot(dx, dz);
       if (len < 0.05 || len > 8) continue;
+      // Leave a visible break between independent entrances that share
+      // one return. Only the coloured mark is inset, never the walkable edge.
+      const stripe = d.sharedJamb ? len - 0.09 : len;
       const g = this.plan
-        ? new THREE.PlaneGeometry(len, 0.25).rotateX(-Math.PI / 2)
-        : new THREE.BoxGeometry(len, 0.045, 0.25);
+        ? new THREE.PlaneGeometry(stripe, 0.25).rotateX(-Math.PI / 2)
+        : new THREE.BoxGeometry(stripe, 0.045, 0.25);
       g.rotateY(-Math.atan2(dz, dx));
       g.translate(
         (d.a[0] + d.b[0]) / 2,
@@ -3966,16 +3969,28 @@ export class AtlasScene {
     // A slim reveal reads as a door without adding a leaf across the path.
     const trim = new THREE.Color(wood ? 0x94674e : 0x70869a);
     let next = valid.length;
-    for (const { a, b, baseY = 0 } of framed) {
+    const shared = new Set();
+    for (const { a, b, baseY = 0, sharedJamb, slimJamb } of framed) {
       dummy.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-      dummy.scale.set(0.065, wallHeight + 0.012, 0.198);
       for (const p of [a, b]) {
+        const end = p === a ? "a" : "b";
+        if (end === sharedJamb) {
+          const key = [p[0], p[1], baseY].join("/");
+          if (shared.has(key)) continue;
+          shared.add(key);
+        }
+        dummy.scale.set(
+          end === slimJamb ? 0.04 : 0.065,
+          wallHeight + 0.012,
+          0.198,
+        );
         dummy.position.set(p[0], wallHeight / 2 + 0.13 + baseY, p[1]);
         dummy.updateMatrix();
         mesh.setMatrixAt(next, dummy.matrix);
         mesh.setColorAt(next++, trim);
       }
     }
+    mesh.count = next;
     if (!this.stackDisplay && valid.length)
       this.model.add(wallContactShade(valid, this.assumptions?.wallThickness));
     mesh.castShadow = true;

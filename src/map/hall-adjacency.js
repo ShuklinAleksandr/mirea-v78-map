@@ -2,6 +2,7 @@ import polygonClipping from "polygon-clipping";
 import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
+import { withIthtJambs } from "../data/itht-jambs.js";
 import { withOUpperFloor } from "../data/o-upper.js";
 import { withCatalysisFloor } from "../data/catalysis.js";
 import { withComputersFloor } from "../data/o-computers.js";
@@ -43,7 +44,9 @@ export function getObservedFloorView(floor) {
                       withTPairFloor(
                         withBioFloor(
                           withPhysicalFloor(
-                            withComputersFloor(withAnalysisFloor(floor)),
+                            withComputersFloor(
+                              withAnalysisFloor(withIthtJambs(floor)),
+                            ),
                           ),
                         ),
                       ),

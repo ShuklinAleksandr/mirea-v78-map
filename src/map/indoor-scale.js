@@ -56,6 +56,7 @@ export function indoorOpenings(walls, doors, floorId) {
   const adjusted = doors.map((door) => {
     if (
       !isFramedDoor(door) ||
+      door.cornerJamb ||
       door.cosmosDoor ||
       door.rFrame ||
       door.kClass ||

@@ -94,10 +94,18 @@ test("Room registration requires a matched room, a matched hall, both wall stubs
 
 test("Only opening 99 shifts along the original shared boundary, repricing its two sides and preserving the gallery walk", () => {
   assert.ok(near(t310Door.centre, [89.7496072, 7.6807]));
-  assert.equal(f.walls.length, raw.walls.length);
-  assert.equal(f.doors.length, raw.doors.length);
-  assert.equal(f.walls.filter((w, i) => w !== raw.walls[i]).length, 2);
-  assert.equal(f.doors.filter((d, i) => d !== raw.doors[i]).length, 1);
+  // The independent returns beside О-316 are on the same sheet.
+  // Check this registration in isolation and again in the complete plan.
+  const onlyT = withT310Floor(raw);
+  assert.equal(onlyT.walls.length, raw.walls.length);
+  assert.equal(onlyT.doors.length, raw.doors.length);
+  const moved = onlyT.walls.filter((w, i) => w !== raw.walls[i]);
+  assert.equal(moved.length, 2);
+  assert.deepEqual(
+    onlyT.doors.filter((d, i) => d !== raw.doors[i]),
+    [door],
+  );
+  for (const w of moved) assert.deepEqual(f.walls[onlyT.walls.indexOf(w)], w);
   assert.deepEqual(area.points, raw.polygons.find((a) => a.id === t310).points);
   assert.ok(door.gFrame);
   assert.ok(
