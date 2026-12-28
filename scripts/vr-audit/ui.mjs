@@ -274,6 +274,72 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "m127-plan": kGo([-39.463, 0.176, -3.275], null, {
+    floor: 1,
+    plan: 39.71,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-3--2uc",
+    ...(!after ? { gap: true, details: false } : {}),
+  }),
+  "m126-pair": kMobile("v-86--floor-3--2vd", "v-86--floor-3--2w8", {
+    showLast: true,
+    floor: 1,
+    ...(!after ? { gap: true, details: false } : {}),
+  }),
+  "m127-reverse": kMobile("v-86--floor-3--2uc", "v-86--floor-3--2ni", {
+    showLast: true,
+    floor: 1,
+    ...(!after ? { gap: true, details: false } : {}),
+  }),
+  "t405-route": kMobile("v-86--floor-3--2ni", "v-86--floor-6--5xn", {
+    showLast: true,
+    floor: 1,
+  }),
+  "t405-plan": kGo([64.565, 0.175, 6.927], null, {
+    floor: 4,
+    plan: 10.2,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-6--5xn",
+  }),
+  "l101a-route": kMobile("v-86--floor-3--2ni", "v-86--floor-3--2nk", {
+    showLast: true,
+    floor: 1,
+  }),
+  "m127-route": kMobile("v-86--floor-3--2ni", "v-86--floor-3--2uc", {
+    showLast: true,
+    floor: 1,
+    ...(!after ? { gap: true, details: false } : {}),
+  }),
+  "m126-route": kMobile("v-86--floor-3--2ni", "v-86--floor-3--2wi", {
+    showLast: true,
+    floor: 1,
+  }),
+  "o135-route": kMobile("v-86--floor-3--2ni", "v-86--floor-3--2u2", {
+    showLast: true,
+    floor: 1,
+  }),
+  "o112-route": kMobile("v-86--floor-3--2ni", "v-86--floor-3--2t7", {
+    showLast: true,
+    floor: 1,
+  }),
+  "l101a-plan": kGo([31.267, 0.236, 70.977], null, {
+    floor: 1,
+    plan: 35.028,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-3--2nk",
+  }),
+  "o112-plan": kGo([-87.75, 0.194, 51.61], null, {
+    floor: 1,
+    plan: 11.92,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-3--2tw",
+  }),
+  "m126-plan": kGo([-32.78, 0.174, 7.953], null, {
+    floor: 1,
+    plan: 13.9,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-3--2wi",
+  }),
   "s607-pair": kMobile("v-86--floor-8--6v1", "v-86--floor-8--6vd", {
     showLast: true,
     floor: 6,

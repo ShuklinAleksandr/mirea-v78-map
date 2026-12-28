@@ -18,6 +18,39 @@ from source import ROOT, read
 # from outside to inside and scoped to the current endpoint. Columns:
 # parent (area number if unlabelled), child, source edge, source SVG opening.
 ENTRIES = {
+    ("v-86", 1): [
+        [(31, "2ob", 2605, 19), ("2ob", "2nk", 2609, 27)],
+        [(276, "2t9", 2693, 114), ("2t9", "2t0", 2681, 109)],
+        [(276, "2tq", 2717, 122), ("2tq", "2t5", 2689, 135)],
+        [(276, "2tl", 2714, 143), ("2tl", "2t6", 2690, 136)],
+        [(276, "2tu", 2722, 144), ("2tu", "2t7", 2691, 140), ("2tu", "2tw", 2721, 127)],
+        [(276, "2tm", 2715, 112), ("2tm", "2tk", 2713, 155)],
+        [(276, "2t4", 2688, 150), ("2t4", "2tv", 2687, 113)],
+        [(248, "2ts", 2704, 134), ("2ts", "2u1", 2719, 132)],
+        [(248, "2tx", 2705, 123), ("2tx", "2u2", 2723, 138)],
+        [(276, "2ti", 2710, 145), ("2ti", "2u6", 2709, 157)],
+        [(248, "2t1", 2682, 125), ("2t1", "2u7", 2684, 141)],
+        [(248, "2to", 2701, 118), ("2to", "2u8", 2716, 139)],
+        [
+            (354, "2ud", 2734, 200),
+            ("2ud", "2ug", 2729, 165),
+            ("2ug", "2uc", 2728, 206),
+            ("2ud", "2uo", 2730, 194),
+            ("2ud", "2v5", 2731, 193),
+            ("2ud", "2va", 2732, 221),
+            ("2ud", "2vn", 2733, 185),
+            ("2ug", "2vw", 2737, 214),
+            ("2ug", "2vx", 2738, 210),
+            ("2ud", "2wo", 2735, 182),
+        ],
+        [
+            (354, "2vy", 2779, 177),
+            ("2vy", "2vh", 2771, 201),
+            ("2vy", "2w8", 2778, 190),
+            ("2vy", "2wi", 2780, 169),
+        ],
+        [(194, "2s0", 2649, 95), ("2s0", "2sh", 2651, 77)],
+    ],
     # Two distinct polygons bearing the same number. 51 leads in from
     # gallery 66 and 21 is the only door into the small side room.
     ("v-86", 2): [
@@ -45,6 +78,7 @@ ENTRIES = {
         [(75, "5a3", 4503, 63), ("5a3", "5av", 4504, 14)],
     ],
     ("v-86", 4): [
+        [(82, "5xj", 4995, 92), ("5xj", 86, 4996, 84), (86, "5xn", 5006, 79)],
         [(14, "5vs", 4932, 9), ("5vs", "5vy", 4938, 1)],
         [(14, "5vw", 4933, 6), ("5vw", "5w3", 4941, 30)],
         [(43, "5wj", 4958, 42), ("5wj", "5wq", 4972, 58)],
@@ -90,7 +124,14 @@ ENTRIES = {
 
 # A second independently drawn entrance serves the same outer room of С-607.
 # Keep the one nearest the inner door as the public landmark.
-ALTERNATIVES = {("v-86", 6, "6v1"): [(37, "6v1", 5666, 23)]}
+# Named neighbours are usable only when the neighbour itself is an
+# endpoint. Never invite general traffic through К-109 or О-106.
+ALTERNATIVES = {
+    ("v-86", 6, "6v1"): [(37, "6v1", 5666, 23)],
+    ("v-86", 1, "2tx"): [(248, "2tx", 2706, 156)],
+    ("v-86", 1, "2vy"): [("2vd", "2vy", 2764, 174)],
+    ("v-86", 1, "2t1"): [("2tn", "2t1", 2683, 151)],
+}
 
 
 def span(d):
@@ -131,8 +172,12 @@ def compile_sets():
                 a, b = key(parent), key(child)
                 other = (parent, child, num, opening) in alternative
                 if other:
-                    assert (parent, child) == rows[0][:2] and num != rows[0][2]
-                    assert b in visited and a in visited
+                    assert child == rows[0][1] and num != rows[0][2] and b in visited
+                    if isinstance(parent, str):
+                        assert a not in visited and rooms[a]["kind"] == "room"
+                        assert rooms[a]["floorId"] == floor_id
+                    else:
+                        assert parent == rows[0][0] and a in visited
                 else:
                     assert a in visited and b not in visited
                 visited.add(b)
@@ -191,6 +236,8 @@ def compile_sets():
                         points=[p["position"], q["position"]],
                     )
                 )
+                if other and isinstance(parent, str):
+                    links[-1]["outerLabel"] = rooms[a]["label"]
             groups.append(group)
     return groups
 

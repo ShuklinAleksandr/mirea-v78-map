@@ -2,6 +2,7 @@
 // separate entry in the room catalogue. Validate the entire branch against
 // the source graph. The generator checks both sides of every mapped opening.
 import entries from "./inner-approaches.json" with { type: "json" };
+import { branchCrossing } from "./itht-branches.js";
 import { ithtSuiteCue } from "./itht-suites.js";
 const views = new WeakMap();
 
@@ -40,6 +41,15 @@ export function withInnerApproaches(graph) {
       continue;
     if (
       ![...group.links, ...(group.alternatives || [])].every((link) => {
+        if (link.outerLabel) {
+          const adjacent = graph.rooms[link.outer];
+          if (
+            adjacent?.label !== link.outerLabel ||
+            adjacent.kind !== "room" ||
+            adjacent.floorId !== group.floor
+          )
+            return false;
+        }
         const edge = edges.get(link.edge);
         if (
           edge?.kind !== "door" ||
@@ -173,12 +183,22 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
     const options = entrance.alternatives
       ? [entrance, ...entrance.alternatives]
       : [entrance];
-    const at = nodes.findIndex((n, i) =>
-      options.some(
+    // When the adjoining room is an endpoint, that side of its door
+    // has been clipped to the midpoint. Require both original identifiers.
+    const match = (n, side, other) =>
+      n?.id === side ||
+      (n?.kind === "door" &&
+        n.sourceNodeIds?.includes(side) &&
+        n.sourceNodeIds.includes(other));
+    let crossing;
+    const at = nodes.findIndex((n, i) => {
+      crossing = options.find(
         ({ nodes: [a, b] }) =>
-          n.id === (arrive ? a : b) && nodes[i + 1]?.id === (arrive ? b : a),
-      ),
-    );
+          match(n, arrive ? a : b, arrive ? b : a) &&
+          match(nodes[i + 1], arrive ? b : a, arrive ? a : b),
+      );
+      return !!crossing;
+    });
     if (at < 0) continue;
     // From inside, announce the outer room on entering it, not after
     // leaving. A door already passed cannot be used as a turn cue.
@@ -197,9 +217,6 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
     let text = arrive
       ? "войдите в " + room.label
       : "пройдите через " + room.label + " в общий коридор";
-    const crossing = options.find(({ nodes: pair }) =>
-      pair.includes(nodes[at].id),
-    );
     text = ithtSuiteCue(area, room.label, arrive, crossing?.edge) || text;
     if (turn && graph.campusId === "v-86") {
       const pivot = arrive ? index : index + 1;
@@ -225,9 +242,10 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
         position,
         text: text[0].toUpperCase() + text.slice(1),
       });
-    if (!arrive && graph.campusId === "v-86")
+    if (!arrive && graph.campusId === "v-86" && !crossing.outerLabel)
       corridorExit(steps, segment, at + 1);
   }
+  branchCrossing(graph, segment, steps, fromId, toId);
   return steps.sort(
     (a, b) => points.indexOf(a.position) - points.indexOf(b.position),
   );

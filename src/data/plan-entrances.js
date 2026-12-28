@@ -34,7 +34,16 @@ export function planEntranceAccess(graph, fromId, toId) {
     return (
       !outside ||
       edge.id === outside.edge ||
-      outside.alternatives?.some((e) => e.edge === edge.id) === true
+      outside.alternatives?.some((e) => !e.outerLabel && e.edge === edge.id) ===
+        true
+    );
+  }
+  function adjacent(id, other, edge) {
+    return (
+      graph.campusId === "v-86" &&
+      graph.innerApproaches?.exits[id]?.alternatives?.some(
+        (d) => d.outerLabel && d.outer === other && d.edge === edge.id,
+      )
     );
   }
   return {
@@ -44,6 +53,8 @@ export function planEntranceAccess(graph, fromId, toId) {
       if (a === null) return b === to.at(-1) && registered(b, edge);
       if (b === null) return a === from.at(-1) && registered(a, edge);
       return (
+        (a === fromId && b === to.at(-1) && adjacent(b, a, edge)) ||
+        (b === toId && a === from.at(-1) && adjacent(a, b, edge)) ||
         (departing.has(edge.id) && rule(graph, a)?.entranceVia === b) ||
         (arriving.has(edge.id) && rule(graph, b)?.entranceVia === a)
       );

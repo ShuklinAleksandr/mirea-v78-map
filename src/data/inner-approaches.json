@@ -1,6 +1,659 @@
 [
   {
     "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": { "v-86--floor-3--2ob": "Л-101", "v-86--floor-3--2nk": "Л-101а" },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-31",
+        "inner": "v-86--floor-3--2ob",
+        "edge": "v-86:edge:2605",
+        "opening": 19,
+        "nodes": ["v-86:floor-3:2ng:door:2fz", "v-86:floor-3:2ob:door:2fz"],
+        "points": [
+          [28.94826, 62.57296],
+          [28.94265, 63.07293]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ob",
+        "inner": "v-86--floor-3--2nk",
+        "edge": "v-86:edge:2609",
+        "opening": 27,
+        "nodes": ["v-86:floor-3:2ob:door:2g7", "v-86:floor-3:2nk:door:2g7"],
+        "points": [
+          [31.82188, 79.46058],
+          [32.32187, 79.45688]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": { "v-86--floor-3--2t9": "О-117", "v-86--floor-3--2t0": "О-118" },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2t9",
+        "edge": "v-86:edge:2693",
+        "opening": 114,
+        "nodes": ["v-86:floor-3:2u9:door:2im", "v-86:floor-3:2t9:door:2im"],
+        "points": [
+          [-109.50252, 49.05972],
+          [-109.51392, 49.55959]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2t9",
+        "inner": "v-86--floor-3--2t0",
+        "edge": "v-86:edge:2681",
+        "opening": 109,
+        "nodes": ["v-86:floor-3:2t9:door:2ih", "v-86:floor-3:2t0:door:2ih"],
+        "points": [
+          [-110.20968, 50.95623],
+          [-110.70962, 50.94897]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2tq": "О-127-128",
+      "v-86--floor-3--2t5": "О-127-128"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2tq",
+        "edge": "v-86:edge:2717",
+        "opening": 122,
+        "nodes": ["v-86:floor-3:2u9:door:2iu", "v-86:floor-3:2tq:door:2iu"],
+        "points": [
+          [-84.97076, 46.36328],
+          [-84.96514, 45.86331]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2tq",
+        "inner": "v-86--floor-3--2t5",
+        "edge": "v-86:edge:2689",
+        "opening": 135,
+        "nodes": ["v-86:floor-3:2tq:door:2j7", "v-86:floor-3:2t5:door:2j7"],
+        "points": [
+          [-80.65026, 41.53304],
+          [-80.15037, 41.54365]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": { "v-86--floor-3--2tl": "О-121", "v-86--floor-3--2t6": "О-122" },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2tl",
+        "edge": "v-86:edge:2714",
+        "opening": 143,
+        "nodes": ["v-86:floor-3:2u9:door:2jf", "v-86:floor-3:2tl:door:2jf"],
+        "points": [
+          [-106.45555, 45.91188],
+          [-106.44965, 45.41192]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2tl",
+        "inner": "v-86--floor-3--2t6",
+        "edge": "v-86:edge:2690",
+        "opening": 136,
+        "nodes": ["v-86:floor-3:2tl:door:2j8", "v-86:floor-3:2t6:door:2j8"],
+        "points": [
+          [-105.33424, 41.04599],
+          [-104.83444, 41.06017]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2tu": "О-112-113",
+      "v-86--floor-3--2t7": "О-112-113",
+      "v-86--floor-3--2tw": "О-112-113"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2tu",
+        "edge": "v-86:edge:2722",
+        "opening": 144,
+        "nodes": ["v-86:floor-3:2u9:door:2jg", "v-86:floor-3:2tu:door:2jg"],
+        "points": [
+          [-87.71691, 49.51542],
+          [-87.7278, 50.0153]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2tu",
+        "inner": "v-86--floor-3--2t7",
+        "edge": "v-86:edge:2691",
+        "opening": 140,
+        "nodes": ["v-86:floor-3:2tu:door:2jc", "v-86:floor-3:2t7:door:2jc"],
+        "points": [
+          [-87.4842, 50.93559],
+          [-87.48729, 51.43558]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2tu",
+        "inner": "v-86--floor-3--2tw",
+        "edge": "v-86:edge:2721",
+        "opening": 127,
+        "nodes": ["v-86:floor-3:2tu:door:2iz", "v-86:floor-3:2tw:door:2iz"],
+        "points": [
+          [-86.12995, 50.42568],
+          [-85.62995, 50.42604]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2tm": "О-110-111",
+      "v-86--floor-3--2tk": "О-110-111"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2tm",
+        "edge": "v-86:edge:2715",
+        "opening": 112,
+        "nodes": ["v-86:floor-3:2u9:door:2ik", "v-86:floor-3:2tm:door:2ik"],
+        "points": [
+          [-79.14757, 49.62275],
+          [-79.15584, 50.12268]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2tm",
+        "inner": "v-86--floor-3--2tk",
+        "edge": "v-86:edge:2713",
+        "opening": 155,
+        "nodes": ["v-86:floor-3:2tm:door:2jr", "v-86:floor-3:2tk:door:2jr"],
+        "points": [
+          [-80.57017, 54.2786],
+          [-81.07007, 54.26904]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2t4": "О-124-125",
+      "v-86--floor-3--2tv": "О-124-125"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2t4",
+        "edge": "v-86:edge:2688",
+        "opening": 150,
+        "nodes": ["v-86:floor-3:2u9:door:2jm", "v-86:floor-3:2t4:door:2jm"],
+        "points": [
+          [-93.00384, 46.24852],
+          [-92.98874, 45.74875]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2t4",
+        "inner": "v-86--floor-3--2tv",
+        "edge": "v-86:edge:2687",
+        "opening": 113,
+        "nodes": ["v-86:floor-3:2t4:door:2il", "v-86:floor-3:2tv:door:2il"],
+        "points": [
+          [-94.50611, 41.25937],
+          [-95.00601, 41.24898]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2ts": "О-131-132",
+      "v-86--floor-3--2u1": "О-131-132"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-248",
+        "inner": "v-86--floor-3--2ts",
+        "edge": "v-86:edge:2704",
+        "opening": 134,
+        "nodes": ["v-86:floor-3:2th:door:2j6", "v-86:floor-3:2ts:door:2j6"],
+        "points": [
+          [-68.14499, 46.70301],
+          [-68.12977, 46.20324]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ts",
+        "inner": "v-86--floor-3--2u1",
+        "edge": "v-86:edge:2719",
+        "opening": 132,
+        "nodes": ["v-86:floor-3:2ts:door:2j4", "v-86:floor-3:2u1:door:2j4"],
+        "points": [
+          [-66.8517, 45.43387],
+          [-66.35174, 45.43988]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": { "v-86--floor-3--2tx": "О-136", "v-86--floor-3--2u2": "О-135" },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-248",
+        "inner": "v-86--floor-3--2tx",
+        "edge": "v-86:edge:2705",
+        "opening": 123,
+        "nodes": ["v-86:floor-3:2th:door:2iv", "v-86:floor-3:2tx:door:2iv"],
+        "points": [
+          [-57.97512, 46.83341],
+          [-57.96436, 46.33352]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2tx",
+        "inner": "v-86--floor-3--2u2",
+        "edge": "v-86:edge:2723",
+        "opening": 138,
+        "nodes": ["v-86:floor-3:2tx:door:2ja", "v-86:floor-3:2u2:door:2ja"],
+        "points": [
+          [-55.87095, 43.23976],
+          [-56.37086, 43.23061]
+        ]
+      }
+    ],
+    "alternatives": [
+      {
+        "outer": "v-86-floor1-area-248",
+        "inner": "v-86--floor-3--2tx",
+        "edge": "v-86:edge:2706",
+        "opening": 156,
+        "nodes": ["v-86:floor-3:2th:door:2js", "v-86:floor-3:2tx:door:2js"],
+        "points": [
+          [-49.17218, 47.02274],
+          [-49.16143, 46.52286]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2ti": "О-114 - О-115",
+      "v-86--floor-3--2u6": "О-114 - О-115"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-276",
+        "inner": "v-86--floor-3--2ti",
+        "edge": "v-86:edge:2710",
+        "opening": 145,
+        "nodes": ["v-86:floor-3:2u9:door:2jh", "v-86:floor-3:2ti:door:2jh"],
+        "points": [
+          [-93.54652, 49.41182],
+          [-93.54865, 49.91182]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ti",
+        "inner": "v-86--floor-3--2u6",
+        "edge": "v-86:edge:2709",
+        "opening": 157,
+        "nodes": ["v-86:floor-3:2ti:door:2jt", "v-86:floor-3:2u6:door:2jt"],
+        "points": [
+          [-94.5547, 50.28952],
+          [-95.05466, 50.28302]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": { "v-86--floor-3--2t1": "О-107", "v-86--floor-3--2u7": "О-108" },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-248",
+        "inner": "v-86--floor-3--2t1",
+        "edge": "v-86:edge:2682",
+        "opening": 125,
+        "nodes": ["v-86:floor-3:2th:door:2ix", "v-86:floor-3:2t1:door:2ix"],
+        "points": [
+          [-71.92071, 49.79124],
+          [-71.92748, 50.2912]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2t1",
+        "inner": "v-86--floor-3--2u7",
+        "edge": "v-86:edge:2684",
+        "opening": 141,
+        "nodes": ["v-86:floor-3:2t1:door:2jd", "v-86:floor-3:2u7:door:2jd"],
+        "points": [
+          [-72.824, 54.56163],
+          [-73.324, 54.56279]
+        ]
+      }
+    ],
+    "alternatives": [
+      {
+        "outer": "v-86--floor-3--2tn",
+        "inner": "v-86--floor-3--2t1",
+        "edge": "v-86:edge:2683",
+        "opening": 151,
+        "nodes": ["v-86:floor-3:2tn:door:2jn", "v-86:floor-3:2t1:door:2jn"],
+        "points": [
+          [-70.13484, 52.48967],
+          [-70.63479, 52.48321]
+        ],
+        "outerLabel": "О-106"
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2to": "О-102-103",
+      "v-86--floor-3--2u8": "О-102-103"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-248",
+        "inner": "v-86--floor-3--2to",
+        "edge": "v-86:edge:2701",
+        "opening": 118,
+        "nodes": ["v-86:floor-3:2th:door:2iq", "v-86:floor-3:2to:door:2iq"],
+        "points": [
+          [-50.28939, 50.21096],
+          [-50.30179, 50.71081]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2to",
+        "inner": "v-86--floor-3--2u8",
+        "edge": "v-86:edge:2716",
+        "opening": 139,
+        "nodes": ["v-86:floor-3:2to:door:2jb", "v-86:floor-3:2u8:door:2jb"],
+        "points": [
+          [-50.76619, 51.58842],
+          [-51.26611, 51.57981]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2ud": "М-127/16",
+      "v-86--floor-3--2ug": "М-127/16",
+      "v-86--floor-3--2uc": "М-127/9",
+      "v-86--floor-3--2uo": "М-127/1",
+      "v-86--floor-3--2v5": "М-127/14",
+      "v-86--floor-3--2va": "М-127/6",
+      "v-86--floor-3--2vn": "М-127/15",
+      "v-86--floor-3--2vw": "М-127/7",
+      "v-86--floor-3--2vx": "М-127/10",
+      "v-86--floor-3--2wo": "М-127/13"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-354",
+        "inner": "v-86--floor-3--2ud",
+        "edge": "v-86:edge:2734",
+        "opening": 200,
+        "nodes": ["v-86:floor-3:2wf:door:2l0", "v-86:floor-3:2ud:door:2l0"],
+        "points": [
+          [-40.73124, 6.06103],
+          [-40.70784, 5.56158]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ud",
+        "inner": "v-86--floor-3--2ug",
+        "edge": "v-86:edge:2729",
+        "opening": 165,
+        "nodes": ["v-86:floor-3:2ud:door:2k1", "v-86:floor-3:2ug:door:2k1"],
+        "points": [
+          [-40.8534, -9.05609],
+          [-40.8589, -9.55605]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ug",
+        "inner": "v-86--floor-3--2uc",
+        "edge": "v-86:edge:2728",
+        "opening": 206,
+        "nodes": ["v-86:floor-3:2ug:door:2l6", "v-86:floor-3:2uc:door:2l6"],
+        "points": [
+          [-38.98291, -12.9944],
+          [-38.9684, -13.49419]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ud",
+        "inner": "v-86--floor-3--2uo",
+        "edge": "v-86:edge:2730",
+        "opening": 194,
+        "nodes": ["v-86:floor-3:2ud:door:2ku", "v-86:floor-3:2uo:door:2ku"],
+        "points": [
+          [-42.121, -0.28093],
+          [-42.62099, -0.28358]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ud",
+        "inner": "v-86--floor-3--2v5",
+        "edge": "v-86:edge:2731",
+        "opening": 193,
+        "nodes": ["v-86:floor-3:2ud:door:2kt", "v-86:floor-3:2v5:door:2kt"],
+        "points": [
+          [-39.7879, -3.07585],
+          [-39.2879, -3.07638]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ud",
+        "inner": "v-86--floor-3--2va",
+        "edge": "v-86:edge:2732",
+        "opening": 221,
+        "nodes": ["v-86:floor-3:2ud:door:2ll", "v-86:floor-3:2va:door:2ll"],
+        "points": [
+          [-42.04515, -8.20079],
+          [-42.54504, -8.2112]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ud",
+        "inner": "v-86--floor-3--2vn",
+        "edge": "v-86:edge:2733",
+        "opening": 185,
+        "nodes": ["v-86:floor-3:2ud:door:2kl", "v-86:floor-3:2vn:door:2kl"],
+        "points": [
+          [-39.79469, -0.86129],
+          [-39.29471, -0.85667]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ug",
+        "inner": "v-86--floor-3--2vw",
+        "edge": "v-86:edge:2737",
+        "opening": 214,
+        "nodes": ["v-86:floor-3:2ug:door:2le", "v-86:floor-3:2vw:door:2le"],
+        "points": [
+          [-42.01712, -10.4356],
+          [-42.51712, -10.43795]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ug",
+        "inner": "v-86--floor-3--2vx",
+        "edge": "v-86:edge:2738",
+        "opening": 210,
+        "nodes": ["v-86:floor-3:2ug:door:2la", "v-86:floor-3:2vx:door:2la"],
+        "points": [
+          [-37.76742, -11.32034],
+          [-37.26744, -11.32541]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2ud",
+        "inner": "v-86--floor-3--2wo",
+        "edge": "v-86:edge:2735",
+        "opening": 182,
+        "nodes": ["v-86:floor-3:2ud:door:2ki", "v-86:floor-3:2wo:door:2ki"],
+        "points": [
+          [-39.79123, -6.45619],
+          [-39.29123, -6.45659]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2vy": "К-109, М-126/5",
+      "v-86--floor-3--2vh": "М-126/3",
+      "v-86--floor-3--2w8": "М-126/4",
+      "v-86--floor-3--2wi": "М-126/2"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-354",
+        "inner": "v-86--floor-3--2vy",
+        "edge": "v-86:edge:2779",
+        "opening": 177,
+        "nodes": ["v-86:floor-3:2wf:door:2kd", "v-86:floor-3:2vy:door:2kd"],
+        "points": [
+          [-35.42824, 7.28799],
+          [-34.92825, 7.28431]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2vy",
+        "inner": "v-86--floor-3--2vh",
+        "edge": "v-86:edge:2771",
+        "opening": 201,
+        "nodes": ["v-86:floor-3:2vy:door:2l1", "v-86:floor-3:2vh:door:2l1"],
+        "points": [
+          [-31.59517, 6.36577],
+          [-31.58678, 5.86584]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2vy",
+        "inner": "v-86--floor-3--2w8",
+        "edge": "v-86:edge:2778",
+        "opening": 190,
+        "nodes": ["v-86:floor-3:2vy:door:2kq", "v-86:floor-3:2w8:door:2kq"],
+        "points": [
+          [-28.78165, 6.39585],
+          [-28.77869, 5.89586]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2vy",
+        "inner": "v-86--floor-3--2wi",
+        "edge": "v-86:edge:2780",
+        "opening": 169,
+        "nodes": ["v-86:floor-3:2vy:door:2k5", "v-86:floor-3:2wi:door:2k5"],
+        "points": [
+          [-33.92149, 6.31232],
+          [-33.90778, 5.81251]
+        ]
+      }
+    ],
+    "alternatives": [
+      {
+        "outer": "v-86--floor-3--2vd",
+        "inner": "v-86--floor-3--2vy",
+        "edge": "v-86:edge:2764",
+        "opening": 174,
+        "nodes": ["v-86:floor-3:2vd:door:2ka", "v-86:floor-3:2vy:door:2ka"],
+        "points": [
+          [-27.09649, 7.23985],
+          [-27.59635, 7.22831]
+        ],
+        "outerLabel": "К-109"
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor1",
+    "geometry": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
+    "labels": {
+      "v-86--floor-3--2s0": "Химический склад",
+      "v-86--floor-3--2sh": "Химический склад"
+    },
+    "links": [
+      {
+        "outer": "v-86-floor1-area-194",
+        "inner": "v-86--floor-3--2s0",
+        "edge": "v-86:edge:2649",
+        "opening": 95,
+        "nodes": ["v-86:floor-3:2rz:door:2i3", "v-86:floor-3:2s0:door:2i3"],
+        "points": [
+          [-16.5148, -4.49985],
+          [-16.01483, -4.49431]
+        ]
+      },
+      {
+        "outer": "v-86--floor-3--2s0",
+        "inner": "v-86--floor-3--2sh",
+        "edge": "v-86:edge:2651",
+        "opening": 77,
+        "nodes": ["v-86:floor-3:2s0:door:2hl", "v-86:floor-3:2sh:door:2hl"],
+        "points": [
+          [-14.64647, -4.46735],
+          [-14.1465, -4.46214]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
     "floor": "v-86-floor2",
     "geometry": "1b2f8fa760f57481380fb08a3adcfc003e94072bdbe2ad4f3de0fd7a7bc3a383",
     "labels": { "v-86--floor-4--4fi": "О-201", "v-86--floor-4--4f8": "О-201" },
@@ -490,6 +1143,47 @@
         "points": [
           [-23.61105, -38.10826],
           [-23.60305, -38.60819]
+        ]
+      }
+    ]
+  },
+  {
+    "campus": "v-86",
+    "floor": "v-86-floor4",
+    "geometry": "81fd2b9c35bbdaaf7c501b7e65c84b981193287de8dc6ae8fdc3982e791d6ef5",
+    "labels": { "v-86--floor-6--5xj": "Т-403", "v-86--floor-6--5xn": "Т-405" },
+    "links": [
+      {
+        "outer": "v-86-floor4-area-82",
+        "inner": "v-86--floor-6--5xj",
+        "edge": "v-86:edge:4995",
+        "opening": 92,
+        "nodes": ["v-86:floor-6:5xk:door:5v3", "v-86:floor-6:5xj:door:5v3"],
+        "points": [
+          [62.32718, 7.81508],
+          [62.33253, 7.31511]
+        ]
+      },
+      {
+        "outer": "v-86--floor-6--5xj",
+        "inner": "v-86-floor4-area-86",
+        "edge": "v-86:edge:4996",
+        "opening": 84,
+        "nodes": ["v-86:floor-6:5xj:door:5uv", "v-86:floor-6:5xo:door:5uv"],
+        "points": [
+          [63.61912, 6.72912],
+          [64.1191, 6.73301]
+        ]
+      },
+      {
+        "outer": "v-86-floor4-area-86",
+        "inner": "v-86--floor-6--5xn",
+        "edge": "v-86:edge:5006",
+        "opening": 79,
+        "nodes": ["v-86:floor-6:5xo:door:5uq", "v-86:floor-6:5xn:door:5uq"],
+        "points": [
+          [65.95804, 6.66367],
+          [66.45803, 6.66725]
         ]
       }
     ]

@@ -1017,13 +1017,15 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     iUnderpassCue(graph, segment, segmentSteps);
     eStairCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
+    // The entrance staircase replaces the introductory walk. Attach
+    // individual first-floor room directions after that replacement.
+    kInstructions(graph, segment, segmentSteps, toId);
     innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
     g322Directions(graph, segment, segmentSteps);
     digitalDirections(graph, segment, segmentSteps);
     cosmosDirections(graph, segment, segmentSteps);
     lectureStepDirections(graph, segment, segmentSteps);
     wingDirections(graph, segment, segmentSteps, edges);
-    kInstructions(graph, segment, segmentSteps, toId);
     approachDirections(graph, segment, segmentSteps);
     tSuiteDirections(graph, segment, segmentSteps, fromId, toId);
     rDirections(graph, segment, segmentSteps);

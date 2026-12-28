@@ -1,39 +1,39 @@
 {
   "effective": {
-    "links": 289,
-    "envelopes": 605,
+    "links": 319,
+    "envelopes": 698,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 94,
+    "rooms": 108,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "effective-raw": {
-    "links": 289,
-    "envelopes": 606,
+    "links": 319,
+    "envelopes": 699,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 94,
+    "rooms": 108,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "original": {
-    "links": 289,
-    "envelopes": 746,
-    "crossing": 92,
-    "insideMargin": 151,
-    "rooms": 94,
-    "roomsCrossed": 43,
-    "roomsInsideMargin": 54
+    "links": 319,
+    "envelopes": 863,
+    "crossing": 107,
+    "insideMargin": 180,
+    "rooms": 108,
+    "roomsCrossed": 51,
+    "roomsInsideMargin": 62
   },
   "original-raw": {
-    "links": 289,
-    "envelopes": 748,
-    "crossing": 98,
-    "insideMargin": 159,
-    "rooms": 94,
-    "roomsCrossed": 44,
-    "roomsInsideMargin": 55
+    "links": 319,
+    "envelopes": 865,
+    "crossing": 113,
+    "insideMargin": 188,
+    "rooms": 108,
+    "roomsCrossed": 52,
+    "roomsInsideMargin": 63
   },
   "cutaway": [
     {
@@ -573,6 +573,110 @@
       "minimumAfter": 0.9722
     },
     {
+      "room": "v-86--floor-3--2ob",
+      "label": "Л-101",
+      "links": 1,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.7597
+    },
+    {
+      "room": "v-86--floor-3--2t1",
+      "label": "О-107",
+      "links": 3,
+      "before": 2,
+      "after": 0,
+      "minimumAfter": 0.7145
+    },
+    {
+      "room": "v-86--floor-3--2t4",
+      "label": "О-124-125",
+      "links": 1,
+      "before": 2,
+      "after": 0,
+      "minimumAfter": 0.594
+    },
+    {
+      "room": "v-86--floor-3--2t9",
+      "label": "О-117",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 1.0448
+    },
+    {
+      "room": "v-86--floor-3--2ti",
+      "label": "О-114 - О-115",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 0.7675
+    },
+    {
+      "room": "v-86--floor-3--2tl",
+      "label": "О-121",
+      "links": 1,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.561
+    },
+    {
+      "room": "v-86--floor-3--2tm",
+      "label": "О-110-111",
+      "links": 1,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.6684
+    },
+    {
+      "room": "v-86--floor-3--2to",
+      "label": "О-102-103",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 0.7379
+    },
+    {
+      "room": "v-86--floor-3--2tq",
+      "label": "О-127-128",
+      "links": 1,
+      "before": 3,
+      "after": 0,
+      "minimumAfter": 0.7613
+    },
+    {
+      "room": "v-86--floor-3--2ts",
+      "label": "О-131-132",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 0.6393
+    },
+    {
+      "room": "v-86--floor-3--2tu",
+      "label": "О-112-113",
+      "links": 3,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 0.766
+    },
+    {
+      "room": "v-86--floor-3--2tx",
+      "label": "О-136",
+      "links": 4,
+      "before": 4,
+      "after": 0,
+      "minimumAfter": 0.5774
+    },
+    {
+      "room": "v-86--floor-3--2vy",
+      "label": "К-109, М-126/5",
+      "links": 10,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.504
+    },
+    {
       "room": "v-86--floor-4--4et",
       "label": "О-213",
       "links": 1,
@@ -715,6 +819,14 @@
       "before": 0,
       "after": 0,
       "minimumAfter": 0.4823
+    },
+    {
+      "room": "v-86--floor-6--5xj",
+      "label": "Т-403",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 1.0838
     },
     {
       "room": "v-86--floor-6--5xt",

@@ -22,7 +22,8 @@ const clinic = "v-86--floor-0--hz";
 test("missing access identifies the correct side even when the other room uses a landmark", () => {
   const stromynka = read("routing/s-20");
   for (const [graph, entrance, marker, expected] of [
-    [chemistry, entry, clinic, 124],
+    // Eight previously isolated places in М-126 and М-127 now have a path.
+    [chemistry, entry, clinic, 116],
     [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 47],
   ]) {
     assert.equal(findNavigationRoute(graph, entrance, marker).partial, true);
@@ -63,7 +64,8 @@ test("failure diagnostics preserve paths within a detached wing and respect bloc
 });
 
 for (const [campus, expected] of [
-  ["v-86", 99],
+  // Л-101а, the stockroom and М-126/2 no longer point to unrelated doors.
+  ["v-86", 96],
   ["s-20", 112],
 ]) {
   test(

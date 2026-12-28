@@ -1,5 +1,6 @@
 // The SVG gives door locations, not public access or the current use
 // of a room. Left/right below is relative to entering the outer door.
+import { describeBranches, branchCue } from "./itht-branches.js";
 import entries from "./inner-approaches.json" with { type: "json" };
 
 const titles = new Map(),
@@ -192,6 +193,7 @@ for (const group of entries) {
     add213(group);
     continue;
   }
+  if (describeBranches(group, describe, titles, notes)) continue;
   if (special(group, outer, inner)) continue;
   if (group.links.length !== 2 || !sides[inner.inner]) continue;
   const label = plate(group.labels[outer.inner]);
@@ -278,6 +280,8 @@ export function ithtSuiteLabel(graph, id) {
   return titles.get(id) || notes[id]?.label;
 }
 export function ithtSuiteCue(id, via, arrive, edge) {
+  const prompt = branchCue(id, via, arrive, edge);
+  if (prompt) return prompt;
   if (order308.has(id))
     return arrive
       ? "войдите в О-308. Вам нужна " +
