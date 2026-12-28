@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "../scripts/vr-audit/maps.mjs";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
+import { withRouteSections } from "../src/data/route-sections.js";
+import { routePreviewInfo } from "../src/ui/next-route.js";
 import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { withCampusAccess } from "../src/data/routing.js";
 import { findPlaces } from "../src/data/place-search.js";
@@ -228,4 +231,92 @@ test("185 · plan and model replace generic desks only inside the reviewed conto
     assert.equal(withPrinterAccess(h), h);
     assert.ok(!withCampusAccess(h).printerLab);
   }
+});
+
+test("185 · show the room side only on explicit selection, in both directions", () => {
+  const size = Object.keys(graph.rooms).length;
+  for (const leaving of [true, false]) {
+    const [a, b] = leaving ? [id, main] : [main, id];
+    const failure = path(a, b);
+    const choose = (selection, extra, source = graph) =>
+      withRouteSections(
+        source,
+        a,
+        b,
+        { floors: [], walkingFloors: [raw], ...extra },
+        failure,
+        selection,
+      );
+    for (const choice of [undefined, "reference", "hall", "invalid"]) {
+      const initial = choose(choice);
+      assert.equal(initial.code, "no-path");
+      assert.ok(!initial.ok && !initial.segments);
+      assert.deepEqual(
+        initial.sectionChoices.map((p) => p.id),
+        ["classroom", "workbench"],
+      );
+    }
+    for (const [choice, local, cue, length] of [
+      ["classroom", "n5", /кра[яй] экрана/, 10],
+      ["workbench", "aisle:93", /вдоль принтеров/, 27],
+    ]) {
+      const route = withCheckpointCues(choose(choice), graph, [raw]);
+      assert.ok(route.ok && route.partial);
+      assert.equal(route.routeSection.id, choice);
+      assert.equal(
+        route.graphNodes.at(leaving ? -1 : 0).id,
+        threshold.ends[1][0],
+      );
+      assert.equal(route.graphNodes.at(leaving ? 0 : -1).id, prefix + local);
+      assert.ok(route.graphNodes.every((n) => n.areaId === id));
+      assert.ok(route.edges.every((e) => e.eligible && e.kind === "corridor"));
+      assert.equal(route.transitions.length, 0);
+      assert.equal(route.segments.length, 1);
+      assert.equal(Math.round(route.distanceMeters), length);
+      assert.match(
+        routePreviewInfo(route).note,
+        leaving ? /ступени вверх/ : /ступени вниз/,
+      );
+      assert.match(routePreviewInfo(route).note, /не подтверждён/);
+      assert.match(route.steps[0].text, cue);
+      assert.doesNotMatch(
+        JSON.stringify(route),
+        /Моё местоположение|user-location/,
+      );
+      const points = route.segments[0].points;
+      for (let i = 1; i < points.length; i++) {
+        assert.ok(
+          !r.fixtures.some((o) => crosses(points[i - 1], points[i], o.points)),
+        );
+      }
+      for (const extra of [
+        { walkingFloors: [] },
+        { walkingFloors: [{ ...raw, doors: [] }] },
+        { withoutStairs: true },
+        { accessible: true },
+        { blockedEdgeIds: [threshold.edge] },
+        { blockedEdgeIds: [route.edges.at(leaving ? -1 : 0).id] },
+      ]) {
+        assert.equal(choose(choice, extra), failure);
+      }
+      const moved = {
+        ...graph,
+        nodes: graph.nodes.map((n) =>
+          n.id === prefix + local ? { ...n, position: [0, 0] } : n,
+        ),
+      };
+      const stale = choose(choice, {}, moved);
+      assert.ok(
+        !stale.ok && !stale.sectionChoices.some((c) => c.id === choice),
+      );
+    }
+  }
+  assert.equal(Object.keys(graph.rooms).length, size);
+  assert.equal(JSON.stringify(raw), before);
+  const local = pin(r.point([10.322, 22.07]));
+  const complete = path(local, id);
+  assert.equal(
+    withRouteSections(graph, local, id, opts, complete, "workbench"),
+    complete,
+  );
 });

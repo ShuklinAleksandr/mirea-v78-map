@@ -1404,6 +1404,16 @@ const cases = {
     floor: 1,
     plan: 41.5,
   }),
+  "s20-185-class": kMobile("s-20--floor-0--11j", "s-20--floor-0--12a", {
+    campus:"s-20", details:false, gap:"Подход к 185", printerSection:"classroom",
+  }),
+  "s20-185-return": kMobile("s-20--floor-0--12a", "s-20--floor-0--11j", {
+    campus:"s-20", details:false, gap:"Из зала 185", printerSection:"workbench",
+    viewport:{width:320,height:568},
+  }),
+  "s20-185-walk": kMobile("s-20--floor-0--11j", "s-20--floor-0--12a", {
+    campus:"s-20", details:false, gap:"Подход к 185", printerSection:"workbench", mobile:false,
+  }),
   "s20-185-mobile": kMobile("s-20--floor-0--11j", "s-20--floor-0--12a", {
     campus: "s-20",
     floor: 1,
@@ -3683,6 +3693,36 @@ async function render(browser, name, c) {
         (await page.locator("#results button.guide-area").count()) !== 1 ||
         (await page.locator("#results button[data-id]").count()) !== 0)
         throw Error("Unverified room used as a pin or guide missing: " + shown);
+    }
+    if (after && c.printerSection) {
+      const first=page.locator("#route-section-first");
+      const second=page.locator("#route-section-second");
+      await second.waitFor({state:"visible",timeout:6000});
+      if (!(await first.innerText()).includes("класс") ||
+          !(await second.innerText()).includes("верстак") ||
+          await page.evaluate(()=>!!window.__atlas.routes.getRoute()))
+        throw Error("Unexpected route before selecting a part of 185");
+      const verify=async ()=>{
+        await page.waitForFunction(({from,to,printerSection})=>{
+          const route=window.__atlas?.routes.getRoute();
+          const p=new URLSearchParams(location.hash.slice(1));
+          return route?.partial && route.routeSection?.id===printerSection &&
+            route.nodes.every(n=>n.areaId==="s-20--floor-0--12a") &&
+            p.get("routeOption")===printerSection && p.get("from")===from && p.get("to")===to;
+        },c,{timeout:8500});
+        if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
+          throw Error("Auto-start inside 185");
+      };
+      await (c.printerSection==="classroom"?first:second).click({timeout:5000});
+      await verify();
+      await page.reload();
+      await verify();
+      if (!c.mobile) {
+        await page.locator("#route-dock-next").click({timeout:5000});
+        await page.locator("#route-steps").waitFor({state:"visible",timeout:4500});
+        if (!(await page.locator("#route-steps").innerText()).includes("вдоль принтеров"))
+          throw Error("Indoor cue missing after reload");
+      }
     }
     if (after && c.checkReference) {
       const button = page.locator("#route-section-first");

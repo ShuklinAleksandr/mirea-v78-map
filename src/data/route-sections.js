@@ -4,6 +4,7 @@ import {
   referenceBreak,
   sectionEndpointMatches,
 } from "./local-sections.js";
+import { printerBreak } from "./printer-sections.js";
 import { towerBreak } from "./tower-breaks.js";
 
 const key = (v) => (typeof v === "string" ? v : v?.roomId || v?.id);
@@ -58,6 +59,7 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
   const target = key(leaving ? from : to);
   const room = graph.rooms[target];
   const info =
+    printerBreak(graph, target, leaving, options) ||
     towerPieces(graph, room, leaving) ||
     localBreak(graph, target, leaving) ||
     referenceBreak(graph, target, leaving);
@@ -68,15 +70,16 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
   for (const piece of pieces) {
     const { id, point, atStart, label } = piece;
     const route = findIRouteOptions(
-      graph,
-      atStart ? point : from,
-      atStart ? to : point,
+      info.graph || graph,
+      atStart ? point : piece.inner || from,
+      atStart ? piece.inner || to : point,
       options,
     );
     if (
       !route.ok ||
       !route.edges.length ||
-      !sectionEndpointMatches(route, piece)
+      !sectionEndpointMatches(route, piece) ||
+      (info.valid && !info.valid(route, piece))
     )
       continue;
     // The local path must stay entirely on the requested floor.
@@ -93,7 +96,7 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
   if (!chosen) return { ...failure, sectionChoices: choices };
   const {
     route,
-    piece: { point, atStart, label, location },
+    piece: { point, atStart, label, location, walk },
   } = chosen;
   const requested = atStart ? from : to;
   const place = graph.rooms[key(requested)] || requested;
@@ -109,10 +112,13 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
     directions: gap,
   };
   const boundary = atStart ? route.start : route.end;
+  const guided = route.steps.map((s, i) =>
+    i === 0 && (walk || atStart) ? { ...s, text: walk || message } : s,
+  );
   const steps = atStart
-    ? route.steps.map((s, i) => (i === 0 ? { ...s, text: message } : s))
+    ? guided
     : [
-        ...route.steps.filter((s) => s.kind !== "arrive"),
+        ...guided.filter((s) => s.kind !== "arrive"),
         {
           kind: "manual-entry",
           text: message,
