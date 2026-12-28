@@ -126,7 +126,7 @@ export function bindSearch({
     const floor = campus?.floors.find((floor) => floor.id === room.floorId);
     const identity = presentPlaceIdentity(room, floor);
     const location = placeLocation(identity, floor, placeLandmarks.hints);
-    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : room.kind === "vending" ? "vending" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(room.searchSummary || location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
+    button.innerHTML = `<span class="result-icon">${icon(room.kind === "stairs" ? "stair" : room.kind === "vending" ? "vending" : "pin", 17)}</span><span><b>${escape(identity.label)}</b>${identity.placeEvidence?.inventoryRows ? `<small>${escape(identity.placeType)}</small>` : ""}<small>${escape(room.searchSummary || location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}${entry ? `<small class="nearby-distance">${escape(nearbyDistanceLabel(entry, { compact: nextInterface }))}</small>` : ""}</span>${icon("arrow", 14)}`;
     button.onclick = () => {
       close();
       if (!onFinishEditing?.()) $("#search").blur();

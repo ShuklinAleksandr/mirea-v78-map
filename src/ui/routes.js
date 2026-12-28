@@ -904,9 +904,9 @@ export function bindRoutes({
             if (nextInterface) {
               const identity = presentPlaceIdentity(r, f);
               const location = placeLocation(identity, f, placeLandmarks.hints);
-              return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b><small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
+              return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b>${identity.placeEvidence?.inventoryRows ? `<small>${escape(identity.placeType)}</small>` : ""}<small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
             }
-            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
+            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b>${r.placeEvidence?.inventoryRows ? `<small>${escape(r.placeType)}</small>` : ""}<small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
           })
           .join("")
       : area?.survey

@@ -3557,6 +3557,25 @@ const cases = {
     campus: "v-78", floor: 1, room: "v-78--floor-1--6cw",
     full: true, mobile: true, expandPlace: true,
   },
+  "inventory-radios": {
+    campus:"v-78", floor:1, query:"Радиоволновые технологии", expectInventory:["v-78--floor-1--6ce","v-78--floor-1--6bw"],
+    full:true, mobile:true,
+  },
+  "inventory-v86": {
+    campus:"v-86", floor:1, query:"Масс спектрометрия", expectInventory:["v-86--floor-4--4fl"],
+    subject:"Масс-спектрометрия", full:true, mobile:true, viewport:{width:320,height:640},
+  },
+  "inventory-s20": {
+    campus:"s-20", floor:1, query:"Безопасность сетей ЭВМ", expectInventory:["s-20--floor-1--1zs"],
+    subject:"Управление информационной безопасностью", full:true, mobile:true, viewport:{width:280,height:653},
+  },
+  "inventory-mp1": {
+    campus:"mp-1", floor:1, query:"Термокатализ углеводородов А-502", expectInventory:["mp-1-floor5--room--c2ef4529b8ca18af"],
+    subject:"Термокатализ углеводородов", full:true,
+  },
+  "inventory-route": {
+    campus:"v-78", floor:2, full:true, mobile:true, inventoryRoute:true,
+  },
   "radio-202-card": {
     campus:"v-78", floor:1, room:"v-78--floor-1--6bx",
     full:true, mobile:true,expandPlace:true,
@@ -3871,6 +3890,40 @@ async function render(browser, name, c) {
         .first()
         .waitFor({ state: "visible", timeout: 6000 });
     }
+    if (after && c.expectInventory) {
+      for (const id of c.expectInventory) {
+        const button=page.locator(`#results button[data-id="${id}"]`);
+        await button.waitFor({state:"visible",timeout:6000});
+        if (!(await button.innerText()).includes(c.subject || c.query)) throw Error("Missing subject in results");
+        if (c.subject) {
+          await button.click();
+          await page.waitForFunction(id=>window.__atlas.state.selected?.id===id,id,{timeout:8000});
+          const card=page.locator("#room-card");
+          if ((await card.locator(".eyebrow").innerText()).toLowerCase() !== c.subject.toLowerCase() ||
+            !(await card.locator(".source-status").innerText()).includes("перечню"))
+            throw Error("Missing inventory source in card");
+        }
+      }
+    }
+    if (after && c.inventoryRoute) {
+      await page.locator("#route-open").click();
+      for (const [field,q,id,label] of [
+        ["from","Д-203",null,"Д-203"],
+        ["to","Робототехника","v-78--floor-1--6e0","Г-210"]
+      ]) {
+        const input = page.locator("#route-"+field);
+        await input.fill(q);
+        const item = page.locator(id ? `#route-results [data-id="${id}"]` : "#route-results [data-id]").first();
+        if (id && !(await item.innerText()).includes("Мобильная робототехника"))
+          throw Error("Missing subject in route search");
+        await item.click();
+        if (await input.inputValue() !== label) throw Error("Wrong inventory destination");
+      }
+      await page.locator("#route-build").click();
+      await page.waitForFunction(()=>window.__atlas.routes.getRoute()?.ok,undefined,{timeout:10000});
+      if (new URLSearchParams(new URL(page.url()).hash.slice(1)).get("to")!=="v-78--floor-1--6e0")
+        throw Error("Route chose a different room");
+    }
     if (c.checkGuide && after) {
       const shown = await page.locator("#results .search-empty").innerText();
       if (!shown.includes(c.checkGuide) ||
@@ -3985,9 +4038,9 @@ async function render(browser, name, c) {
           throw Error("Auto-start after switching rooms");
       }
     }
-    if (c.expandPlace && after) {
+    if ((c.expandPlace || c.subject) && after) {
       const card = page.locator("#room-card");
-      await card.locator(".place-details summary").click();
+      if (c.expandPlace) await card.locator(".place-details summary").click();
       const clipped = await card.evaluate(el => {
         const range = document.createRange();
         range.selectNodeContents(el.querySelector(".eyebrow"));
@@ -4336,7 +4389,10 @@ async function render(browser, name, c) {
 }
 let browser;
 try {
-  browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  browser = await chromium.launch({
+    args: process.platform === "darwin" && process.env.UI_TEST_METAL==="1"
+      ? ["--enable-gpu", "--use-angle=metal"] : ["--enable-unsafe-swiftshader"]
+  });
   for (const name of names.length ? names : Object.keys(cases)) {
     if (!cases[name]) throw new Error("Unknown view " + name);
     await render(browser, name, cases[name]);

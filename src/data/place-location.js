@@ -29,6 +29,7 @@ import {
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
 import { sportsHallLevel } from "./entrance-hints.js";
+import { withRoomSubject } from "./room-subjects.js";
 
 const amenityKinds = new Set([
   "cafeteria",
@@ -237,7 +238,7 @@ export function presentPlaceIdentity(room, floor = null) {
   const observation = v86Observation(room, floor);
   if (observation) return v86DisplayPlace(room, observation);
   const correction = confirmedHallPlace(room, floor);
-  if (!correction) return room;
+  if (!correction) return withRoomSubject(room, floor);
   return {
     ...room,
     floorId: floor?.id || room.floorId,

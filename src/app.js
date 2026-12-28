@@ -1563,7 +1563,7 @@ function selectRoom(room, focus = true) {
         placeDescription(room, { generic: room.kind !== "room" }));
   const description =
     details === landmarkNote || (caution && !room.photoHint) ? "" : details;
-  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${landmarkNote ? `<p class="room-note">${escape(landmarkNote)}</p>` : ""}${caution ? `<p class="room-note place-caution">${escape(caution)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
+  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${room.placeEvidence?.inventoryRows ? `<p class="source-status">${escape(evidence)}</p>` : ""}${landmarkNote ? `<p class="room-note">${escape(landmarkNote)}</p>` : ""}${caution ? `<p class="room-note place-caution">${escape(caution)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
     availableTargets.length
       ? `<div class="stair-targets">${availableTargets
           .map(
