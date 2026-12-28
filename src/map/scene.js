@@ -21,7 +21,8 @@ import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
 import { altairClassPlan } from "./altair-classes.js";
 import { altairLabPlan } from "./altair-labs.js";
 import { altairPlan } from "./altair.js";
-import { polymerPlan } from "./pirogovskaya-machines.js";
+import { polymerPlan, polymerDetail } from "./pirogovskaya-machines.js";
+import { limitPlanDetail } from "./equipment-plan.js";
 import { thresholdPlan } from "./pirogovskaya-thresholds.js";
 import { instrumentPlan } from "./stromynka-instruments.js";
 import { electronicsPlan } from "./stromynka-electronics.js";
@@ -3608,6 +3609,17 @@ export class AtlasScene {
     if (this.plan && renderFloor.adminGallery) {
       const feet = adminFootprints(renderFloor);
       if (feet) this.model.add(feet);
+    }
+    if (this.plan) {
+      const strokes = polymerDetail(renderFloor);
+      if (strokes.length) {
+        const details = planOutline(strokes);
+        details.name = "Оборудование вблизи";
+        details.material.color.setHex(0x66849a);
+        details.material.userData.darkColor = 0xa2c8d8;
+        details.onBeforeRender = limitPlanDetail;
+        this.model.add(details);
+      }
     }
     if (this.plan && renderFloor.kVestibule)
       this.model.add(planOutline(kPlan(renderFloor)));

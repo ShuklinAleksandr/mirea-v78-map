@@ -1,3 +1,4 @@
+import { planFrame } from "./equipment-plan.js";
 import { localFrame, iron, ink, porcelain } from "./interior-furniture.js";
 import { cupboard, hood, labFixturesPlan, table } from "./lab-furniture.js";
 import { pirogovskayaRoom } from "../data/pirogovskaya-labs.js";
@@ -122,7 +123,7 @@ export function polymerLayouts(floor) {
         at("line", 0.24, 1.904, 6.812, 0.856);
         at("drive", -2.371, 0.188, 2.415, 1.199);
         at("drive", 3.38, -0.137, 1.962, 1.02, Math.PI, 1);
-        at("drive", 4.498, 2.026, 1.617, 0.943, -half, 1);
+        at("drive", 4.498, 2.026, 1.617, 0.943, -half, 2);
         at("sink", -4.48, 2.441, 1.239, 0.733, half);
         at("counter", -1.124, -2.719, 2.744, 0.652, Math.PI);
         break;
@@ -152,6 +153,114 @@ export function polymerPlan(floor) {
     r.places.filter((p) => p.type !== "blinds" && p.type !== "panes"),
   );
   return rows.length ? labFixturesPlan(rows) : null;
+}
+
+const redInstruments = [
+  [-1.765, 0.585, 0.324],
+  [-1.037, 0.52, 0.23],
+  [-0.385, 0.634, 0.348],
+  [0.328, 0.486, 0.201],
+  [1.046, 0.776, 0.521],
+  [1.777, 0.604, 0.866],
+];
+
+function computerPositions(w) {
+  const count = w > 2.5 ? 3 : 2;
+  return Array.from({ length: count }, (_, j) => w * ((j + 0.5) / count - 0.5));
+}
+
+// Top views of the principal parts in the model below. Keep the two
+// undivided teaching tables and the blind strips visually quiet.
+function instrumentPlan(lines, { x, z, a, type, w, d, arg }) {
+  const { line, rect, circle } = planFrame(lines, x, z, a);
+  const pc = (u, width = 0.532) => {
+    line(u - width / 2, -0.134, u + width / 2, -0.134);
+    rect(u, 0.145, width * 0.792, 0.137);
+  };
+  switch (type) {
+    case "printer":
+      pc(-0.347, 0.58);
+      rect(0.374, 0, 0.619, 0.576);
+      rect(0.374, 0, 0.466, 0.433);
+      break;
+    case "computers":
+      for (const u of computerPositions(w)) pc(u);
+      break;
+    case "scales":
+      pc(-w * 0.238);
+      rect(w * 0.238, 0, 0.454, 0.442);
+      break;
+    case "sink":
+      rect(0, 0, 0.623, 0.417);
+      line(0, -0.253, 0, -0.084);
+      break;
+    case "redLine":
+      for (const [u, span] of redInstruments) rect(u, -0.007, span, 0.579);
+      break;
+    case "testing":
+      for (const s of sides) rect(s * 0.48, 0, 0.612, 0.459);
+      break;
+    case "barrels":
+      for (const s of sides) rect(s * 0.62, 0, 0.803, 0.473);
+      break;
+    case "green":
+      for (const s of sides) {
+        rect(s * 0.542, -0.037, 0.882, 0.58);
+        rect(s * 0.542, 0.009, 0.335, 0.496);
+      }
+      break;
+    case "smallPress":
+      rect(0, 0, 0.861, 0.484);
+      rect(0, -0.041, 0.31, 0.256);
+      break;
+    case "hood":
+      for (const s of sides) rect(s * w * 0.25, 0, w * 0.5 - 0.192, d - 0.22);
+      break;
+    case "island":
+      if (!arg) rect(w * 0.372, 0, 1.941, 0.658);
+      break;
+    case "dial":
+      rect(-0.052, -0.038, 0.672, 0.492);
+      line(-0.453, 0.251, 0.151, 0.251);
+      break;
+    case "tower":
+      rect(0, -0.035, 0.689, 0.304);
+      break;
+    case "mill":
+      for (const v of [-0.205, 0.203]) rect(0, v, w * 0.58, 0.376);
+      for (const s of sides) rect(s * w * 0.369, 0, w * 0.201, d * 0.803);
+      break;
+    case "hydraulic":
+      rect(0, -0.098, w * 0.709, d * 0.502);
+      rect(0, d * 0.295, w * 0.486, d * 0.272);
+      break;
+    case "mixer":
+      rect(0, 0.221, 0.518, 1.265);
+      circle(0, 0.172, 0.158);
+      break;
+    case "blue":
+    case "furnace":
+      rect(0, 0, w * 0.759, d * 0.86);
+      break;
+    case "line":
+      rect(0, 0, w * 0.908, d * 0.473);
+      for (let j = 0; j < 12; j++) {
+        const u = (j - 5.5) * 0.484;
+        line(u, -0.3065 * d, u, 0.3065 * d);
+      }
+      break;
+    case "drive":
+      rect(0, 0, w * 0.69, 0.414);
+      if (arg !== 1) circle(w * 0.345, 0, 0.128);
+      break;
+  }
+}
+
+export function polymerDetail(floor) {
+  const lines = [];
+  for (const r of polymerLayouts(floor))
+    for (const item of r.places) instrumentPlan(lines, item);
+  return lines;
 }
 
 function computer(f, x, y = 0.766, z = 0, width = 0.532) {
@@ -201,9 +310,7 @@ function consoleBench(f) {
       box(0, 1.021, -0.177, 0.043, 0.038, 0.185, steel);
       break;
     case "computers": {
-      const count = w > 2.5 ? 3 : 2;
-      for (let j = 0; j < count; j++)
-        computer(f, w * ((j + 0.5) / count - 0.5));
+      for (const u of computerPositions(w)) computer(f, u);
       break;
     }
     case "testing":
@@ -248,15 +355,7 @@ function consoleBench(f) {
       }
       break;
     case "redLine":
-      for (const [x, w, h] of [
-        [-1.765, 0.585, 0.324],
-        [-1.037, 0.52, 0.23],
-        [-0.385, 0.634, 0.348],
-        [0.328, 0.486, 0.201],
-        [1.046, 0.776, 0.521],
-        [1.777, 0.604, 0.866],
-      ])
-        instrument(f, x, w, h);
+      for (const [x, w, h] of redInstruments) instrument(f, x, w, h);
       break;
     case "scales":
       computer(f, -w * 0.238);
@@ -418,6 +517,65 @@ function rubber(f) {
   }
 }
 
+// The foil hoses in itht-067, 068, 070 and 071 are visible over two
+// heads only. Stop at ceiling level, without inferring an overhead run.
+function extractionHose({ round, w, arg }) {
+  const x = w * 0.345;
+  round(x, 1.343, 0, 0.128, 0.069, iron);
+  const count = 21;
+  for (let j = 0; j < count; j++) {
+    const t = j / (count - 1);
+    const u = x - (arg ? 0.316 : 0.138) * t * t * (3 - 2 * t);
+    const y = 1.407 + 1.444 * t;
+    round(u, y, 0, 0.098, 0.081, j % 2 ? edge : steel);
+    round(u, y - 0.017, 0, 0.105, 0.014, j % 3 ? steel : slate);
+  }
+  round(x - (arg ? 0.316 : 0.138), 2.9, 0, 0.119, 0.058, iron);
+}
+
+function driveControls({ box, dot, arg }, x) {
+  if (arg) {
+    // Freestanding yellow-backed panel on the short line.
+    box(x, 1.753, -0.202, 0.549, 0.435, 0.116, yellow);
+    box(x, 1.754, -0.047, 0.429, 0.258, 0.02, chalk);
+    for (const [j, colour] of [teal, red, black, red].entries())
+      dot(
+        x + (j % 2 ? 0.077 : -0.077),
+        1.815 - Math.floor(j / 2) * 0.094,
+        -0.029,
+        0.025,
+        colour,
+      );
+    return;
+  }
+  // The ten dark readouts and the key bank are distinguishable in
+  // itht-068. No text or simulated operating values.
+  box(x, 1.753, -0.065, 0.553, 0.427, 0.047, chalk);
+  for (let j = 0; j < 10; j++) {
+    const u = x + (j - 4.5) * 0.046 + (j < 8 ? -0.013 : 0.013);
+    box(u, 1.847, -0.035, 0.042, 0.091, 0.02, black);
+    for (const h of [1.86, 1.877])
+      box(u, h, -0.023, 0.032, 0.009, 0.008, 0xed3952);
+  }
+  box(x, 1.665, -0.035, 0.51, 0.151, 0.019, iron);
+  for (let j = 0; j < 3; j++) {
+    for (const u of [-0.173, -0.056])
+      box(x + u, 1.664 + (j - 1) * 0.044, -0.024, 0.094, 0.028, 0.013, black);
+    for (let k = 0; k < 4; k++)
+      box(
+        x + 0.025 + k * 0.031,
+        1.665 + (j - 1) * 0.031,
+        -0.023,
+        0.024,
+        0.024,
+        0.012,
+        steel,
+      );
+  }
+  dot(x + 0.196, 1.64, -0.017, 0.043, yellow);
+  dot(x + 0.196, 1.64, 0, 0.031, red, 0, 0.026);
+}
+
 function extrusion(f) {
   const { w, d, box, arg, type } = f;
   const body = arg || type === "line" ? yellow : tangerine;
@@ -435,25 +593,36 @@ function extrusion(f) {
   f.roller(0, 1.02, 0, 0.207, w * 0.69, steel);
   for (let j = -3; j <= 3; j++)
     box(j * w * 0.08, 1.048, 0, 0.034, 0.488, 0.455, iron);
-  box(-w * 0.341, 1.447, -0.216, 0.056, 0.63, 0.057, iron);
-  box(-w * 0.34, 1.753, -0.182, 0.552, 0.424, 0.134, steel);
-  box(-w * 0.34, 1.756, -0.103, 0.478, 0.303, 0.041, ink);
-  for (let j = 0; j < 5; j++)
-    box(
-      -w * 0.34 + (j - 2) * 0.077,
-      1.807,
-      -0.074,
-      0.042,
-      0.044,
-      0.017,
-      j % 2 ? red : yellow,
-    );
+  const x = -Math.min(w * 0.34, w / 2 - 0.278);
+  box(x, 1.447, -0.216, 0.056, 0.63, 0.057, iron);
+  box(x, 1.753, -0.182, 0.552, 0.424, 0.134, steel);
+  box(x, 1.756, -0.103, 0.478, 0.303, 0.041, ink);
+  driveControls(f, x);
+  if (arg !== 1) extractionHose(f);
+  if (!arg) {
+    // Metallic ties and cables from the head, orange motor and rails.
+    for (const s of sides)
+      f.roller(0, 0.859, s * d * 0.312, 0.047, w * 0.804, steel);
+    f.roller(-w * 0.34, 1.175, 0.294, 0.157, 0.634, tangerine);
+    f.roller(-w * 0.455, 1.175, 0.294, 0.172, 0.047, slate);
+    for (let i = 0; i < 6; i++) {
+      const u = (i - 2.5) * w * 0.08;
+      box(u, 1.241, 0.105, 0.115, 0.056, 0.28, steel);
+      f.beam([u, 1.249, 0.224], [u, 0.968, 0.421], 0.013, black);
+      f.beam([u, 0.968, 0.421], [u - 0.092, 0.78, 0.316], 0.014, slate);
+    }
+  }
 }
 function printer(f) {
   const { box, arg } = f;
   cupboard(f, 0.678, 2, chalk);
   box(0, 0.714, 0, 1.531, 0.069, 0.732, steel);
   computer(f, -0.347, 0.75, 0, 0.58);
+  box(-0.347, 0.759, -0.118, 0.196, 0.021, 0.153, black);
+  for (let j = 0; j < 4; j++) {
+    box(-0.387, 0.792, 0.102 + j * 0.029, 0.347, 0.01, 0.022, iron);
+    box(-0.166, 0.792, 0.102 + j * 0.029, 0.074, 0.01, 0.022, iron);
+  }
   const x = 0.374;
   box(x, 0.789, 0, 0.619, 0.099, 0.576, black);
   for (const a of sides)
@@ -463,7 +632,26 @@ function printer(f) {
   box(x, 1.004, 0, 0.466, 0.033, 0.433, steel);
   box(x, 1.297, 0, 0.584, 0.054, 0.072, iron);
   box(x + 0.047, 1.23, 0, 0.085, 0.134, 0.108, tangerine);
-  box(x, 1.421, 0.288, 0.184, 0.076, 0.029, 0x356aa2);
+  // Printer and PC share a bench (itht-065/066). A double-flanged
+  // spool feeds the frame from the side facing the monitor.
+  box(0.097, 1.322, 0, 0.033, 0.043, 0.475, black);
+  f.roller(0.034, 1.322, 0.056, 0.02, 0.136, iron);
+  f.roller(0.004, 1.322, 0.056, 0.079, 0.082, 0xeee7c6);
+  for (const s of sides) {
+    f.roller(0.004 + s * 0.044, 1.322, 0.056, 0.105, 0.009, black);
+    box(x + s * 0.264, 1.209, 0, 0.022, 0.022, 0.505, steel);
+    box(x + s * 0.222, 1.154, -0.213, 0.014, 0.598, 0.014, steel);
+  }
+  f.roller(-0.044, 1.322, 0.056, 0.035, 0.014, slate);
+  f.beam([0.004, 1.396, 0.086], [0.105, 1.493, 0.016], 0.009, porcelain);
+  f.taper(x, 1.504, 0, 0.577, 0.047, 0.521, steel);
+  box(x, 1.421, 0.278, 0.252, 0.127, 0.038, black);
+  box(x, 1.421, 0.298, 0.132, 0.076, 0.01, 0x3458e3);
+  f.dot(x + 0.091, 1.394, 0.302, 0.019, porcelain);
+  box(x - 0.149, 1.372, 0.282, 0.058, 0.012, 0.015, 0x4561c4);
+  box(-0.055, 0.768, 0.14, 0.061, 0.036, 0.092, black);
+  box(-0.696, 0.899, -0.041, 0.078, 0.3, 0.297, black);
+  box(-0.696, 0.986, 0.11, 0.049, 0.011, 0.012, iron);
   for (let j = 0; j < 3; j++)
     box(
       x,

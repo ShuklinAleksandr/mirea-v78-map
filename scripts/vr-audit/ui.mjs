@@ -502,6 +502,29 @@ const cases = {
     campus: "mp-1",
     floor: 1,
   }),
+  "mp-printer-spools": kGo([-34.49, 1.11, 3.456], [2.4, 1.29, -1.32], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-extruder-control": kGo([-31.46, 1.299, 51.181], [1.681, 1.606, 3.064], {
+    campus: "mp-1",
+    floor: 1,
+  }),
+  "mp-print-plan": kGo([-33.575, 0, 3.745], null, {
+    campus: "mp-1",
+    floor: 1,
+    plan: 9.5,
+  }),
+  "mp-testing-plan": kGo([32.228, 0, -14.692], null, {
+    campus: "mp-1",
+    floor: 1,
+    plan: 16,
+  }),
+  "mp-rubber-plan": kGo([32.228, 0, -29.312], null, {
+    campus: "mp-1",
+    floor: 1,
+    plan: 27,
+  }),
   "mp-153-plan": kGo([31.26, 0, -18.201], null, {
     campus: "mp-1",
     floor: 1,
