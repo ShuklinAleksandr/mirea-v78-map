@@ -28,6 +28,8 @@ const stops = [
     5792,
   ]),
   ["v-86", 0, "ii", "площадки у Л-021", 5787],
+  ["v-86", 4, "4gk", "двери актового зала", 3859],
+  ["v-86", 4, "4gz", "двери актового зала", 3859],
   ["s-20", 3, "3di", "401 в торце холла", 2666],
   ["s-20", 0, "112", "коридора у 2.3", 366],
 ];
@@ -159,3 +161,38 @@ for (const campus of ["v-86", "s-20"]) {
     );
   }
 }
+
+test("З-08 и З-09 · только к двери зала из коридора 96, без маршрута насквозь", () => {
+  const { graph: g, floors, rawFloors } = load("v-86");
+  const from = "v-86--floor-4--4gk",
+    to = "v-86--floor-4--4gz",
+    hall = "v-86--floor-4--4gb";
+  const opts = { floors: rawFloors, walkingFloors: floors };
+  const failure = findIRouteOptions(g, from, to, opts);
+  assert.equal(failure.code, "no-path");
+  for (const option of [undefined, "between", "reference"]) {
+    const r = withRouteSections(g, from, to, opts, failure, option);
+    assert.ok(!r.ok && !r.segments && !r.sectionChoices);
+  }
+  for (const patch of [
+    { building: "З" },
+    { physicalLevel: 2 },
+    { nodeId: g.rooms[from].nodeId },
+    { label: "Другая дверь" },
+  ])
+    assert.equal(
+      referenceBreak(
+        { ...g, rooms: { ...g.rooms, [hall]: { ...g.rooms[hall], ...patch } } },
+        from,
+        false,
+      ),
+      undefined,
+    );
+  const opening = g.edges.find((e) => e.id === "v-86:edge:3859");
+  const nodes = g.nodes.map((n) =>
+    [opening.from, opening.to].includes(n.id) && n.areaId !== hall
+      ? { ...n, areaId: "other" }
+      : n,
+  );
+  assert.equal(referenceBreak({ ...g, nodes }, to, true), undefined);
+});

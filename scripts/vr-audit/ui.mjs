@@ -3653,6 +3653,8 @@ const cases = {
     ["s22","s-20--floor-0--112","коридора у 2.3"],
     ["06a-back","s-20--floor-3--3di","двери 401 в торце холла",true],
     ["k115","v-86--floor-3--2qq","двери К-116"],
+    ["z08","v-86--floor-4--4gk","двери актового зала"],
+    ["z09-back","v-86--floor-4--4gz","двери актового зала",true],
   ].map(([name,target,checkReference,reverse=false,selectReference=true])=>{
     const campus=target.slice(0,4);
     const gate=campus==="v-86"?entrance86:"s-20--floor-0--11j";

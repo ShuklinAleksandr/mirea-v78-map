@@ -253,6 +253,13 @@ group(
   ["4e7", "4eb", "4ee", "4ef"].map((key) => [key, "К-205", 5792]),
 );
 group("v-86", 0, 0, "Л", [["ii", "Л-036.1", 5787]]);
+// Both rooms share the rear wall with the assembly hall. Only its public
+// entrance is registered. There is no evidence for a walk through the hall.
+const assemblyHall = "v-86--floor-4--4gb";
+group("v-86", 4, 2, "З", [
+  ["4gk", "З-08", "4gb", "Актовый зал", 3859, [11.418095, 55.90985]],
+  ["4gz", "З-09", "4gb", "Актовый зал", 3859, [11.418095, 55.90985]],
+]);
 group("s-20", 3, 4, "Основной", [
   ["3di", "06а", "3cl", "401", 2666, [-51.520015, 13.4128], " в торце холла"],
 ]);
@@ -262,7 +269,18 @@ function doorReference(g, d, leaving) {
   const { ref, name, door, position, detail } = d;
   const target = g.rooms[ref];
   const opening = edge(g, door, "door");
-  if (!opening || !sameWing(target, d) || target.label !== name) return;
+  // The source doesn't assign a building or a physical floor to the hall.
+  // Match that record exactly, without inferring the missing fields from З.
+  const assembly = ref === assemblyHall;
+  const matches = assembly
+    ? target?.kind === "room" &&
+      target.floorId === d.floorId &&
+      target.nodeId === "v-86:floor-4:4gb:anchor" &&
+      target.building === null &&
+      target.physicalLevel === null
+    : sameWing(target, d);
+  if (!opening || !matches || target.label !== name) return;
+  const display = assembly ? "актового зала" : name;
   const [a, b] = [opening.from, opening.to].map((q) =>
     g.nodes.find((n) => n.id === q),
   );
@@ -270,6 +288,7 @@ function doorReference(g, d, leaving) {
     ![a, b].every((n) => n?.kind === "door" && n.floorId === d.floorId) ||
     a.areaId === b.areaId ||
     ![a.areaId, b.areaId].includes(ref) ||
+    (assembly && ![a.areaId, b.areaId].includes("v-86-floor2-area-96")) ||
     !samePosition(
       a.position.map((v, i) => (v + b.position[i]) / 2),
       position,
@@ -281,12 +300,12 @@ function doorReference(g, d, leaving) {
       id: ref,
       kind: "room",
       label: name,
-      approachLabel: "Дверь " + name + detail,
+      approachLabel: "Дверь " + display + detail,
     },
     position,
     opening,
-    label: (leaving ? "От двери " : "До двери ") + name + detail,
-    location: "у двери " + name + detail,
+    label: (leaving ? "От двери " : "До двери ") + display + detail,
+    location: "у двери " + display + detail,
   };
 }
 
