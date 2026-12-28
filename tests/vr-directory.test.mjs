@@ -48,3 +48,18 @@ test("Address cards give offline wayfinding cues without enabling invented routi
     assert.equal(entry.entranceId, undefined);
   }
 });
+
+test("The two museums have different addresses and floor instructions", () => {
+  for (const [campus, slug, floor] of [
+    ["v-78", "museum", "корпус И, 2 этаж"],
+    ["v-86", "museum-itht", "корпус К, 1 этаж"],
+  ]) {
+    const links = campusDirectory
+      .find((r) => r.id === campus)
+      .tours.filter(
+        ([url]) => new URL(url).pathname === "/" + slug + "/index.html",
+      );
+    assert.equal(links.length, 1);
+    assert.ok(links[0][1].endsWith(floor));
+  }
+});

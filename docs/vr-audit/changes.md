@@ -5137,3 +5137,17 @@
 **Проверка.** tests/vr-directory.test.mjs, адресное открытие и первое изображение в Chromium, скриншоты карточек.
 
 **Границы проверки.** Ориентиры по съёмке, без новых рёбер или предположений о режиме доступа.
+
+## V78-I-MUSEUM · v-78 · И · 2 · B
+
+`v-78` · `museum-001`
+
+**До.** Ссылка из карточки кампуса указывала только на корпус. Номер зала не подтверждён.
+
+**Изменение.** Указал 2 этаж для музея университета и 1 этаж для музея ИТХТ в отдельной карточке Вернадского, 86.
+
+**Основания.** [Объявление университета, сравнение пропорций и ограничений планов](addresses.md) и [два зала ИТХТ](museum-itht.md). [museum-001](https://virtual-excursions.mirea.ru/museum/31-10-2026/index.html#state_19616) [museum-003](https://virtual-excursions.mirea.ru/museum/31-10-2026/index.html#state_19564) [museum-008](https://virtual-excursions.mirea.ru/museum/31-10-2026/index.html#state_19514) [museum-011](https://virtual-excursions.mirea.ru/museum/31-10-2026/index.html#state_19534)
+
+**Проверка.** tests/vr-directory.test.mjs и просмотр материалов обоих адресов в Chromium.
+
+**Границы проверки.** Не установлена привязка музея в И к двери с номером.

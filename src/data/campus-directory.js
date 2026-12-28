@@ -15,7 +15,7 @@ export const campusDirectory = [
       ],
       [
         "https://virtual-excursions.mirea.ru/museum/index.html",
-        "Музей РТУ МИРЭА в корпусе И",
+        "Музей РТУ МИРЭА, корпус И, 2 этаж",
       ],
     ],
     code: "В-78",
@@ -42,7 +42,7 @@ export const campusDirectory = [
       ],
       [
         "https://virtual-excursions.mirea.ru/museum-itht/index.html",
-        "Музей ИТХТ в корпусе К",
+        "Музей ИТХТ, корпус К, 1 этаж",
       ],
     ],
     code: "В-86",
