@@ -1,0 +1,167 @@
+"""Reproduce the reviewed corridor stops. No network, photos or edits to plans.
+
+Each control specifies a *fraction of an existing bidirectional corridor
+edge*, never a point inside a room. Both edges of the shared wall must
+match. Do not select candidates automatically from nearby polygons.
+"""
+
+import argparse
+import json
+from pathlib import Path
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import nearest_points
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "public/data"
+OUT = ROOT / "src/data/corridor-controls.json"
+# Campus, source sheet, room suffix, parent edge, stop fraction.
+# Т1 is on the third numbered drawing, К2 on the fourth.
+SECTIONS = {
+    "v-86": {
+        3: [
+            (837, {"2pa": 0.154, "2ow": 0.343, "2p7": 0.69, "2p9": 0.848}),
+            (838, {"2ok": 0.5}),
+            (
+                840,
+                {
+                    "2or": 0.239,
+                    "2ov": 0.303,
+                    "2oj": 0.486,
+                    "2p0": 0.6,
+                    "2ol": 0.812,
+                    "2pd": 0.889,
+                },
+            ),
+            (
+                841,
+                {
+                    "2ot": 0.054,
+                    "2od": 0.093,
+                    "2os": 0.189,
+                    "2p1": 0.259,
+                    "2ox": 0.285,
+                    "2p2": 0.419,
+                },
+            ),
+        ],
+        4: [(2838, {"4e8": 0.22, "4eg": 0.85}), (2839, {"4e3": 0.62})],
+    },
+    "v-78": {
+        0: [
+            (1265, {"207": 0.67, "20n": 0.84}),
+            (1266, {"1zx": 0.22}),
+            (1267, {"208": 0.59}),
+            (1644, {"21h": 0.056}),
+        ],
+        1: [(8567, {"6ko": 0.44}), (8568, {"6kr": 0.84})],
+        2: [(13335, {"a5x": 0.17})],
+        3: [(18952, {"cwv": 0.17}), (18955, {"cwu": 0.38})],
+    },
+}
+
+
+def read(name):
+    return json.loads((DATA / (name + ".json")).read_text(encoding="utf-8"))
+
+
+def polygon(p):
+    shape = Polygon(p["points"], p.get("holes", []))
+    assert shape.is_valid
+    return shape
+
+
+def compile_campus(campus, levels):
+    graph = read("routing/" + campus)
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    edges = {e["id"]: e for e in graph["edges"]}
+    assert graph["units"] == "meters"
+    out = {"graph": graph["source"]["sha256"], "geometry": {}, "sections": []}
+    for sheet, rows in levels.items():
+        for code, controls in rows:
+            edge = edges[campus + ":edge:" + str(code)]
+            a, b = (nodes[edge[k]] for k in ("from", "to"))
+            fid = a["floorId"]
+            assert b["floorId"] == fid and b["areaId"] == a["areaId"]
+            assert a["areaId"] not in graph["rooms"]
+            assert (
+                edge["eligible"]
+                and edge["bidirectional"]
+                and edge["kind"] == "corridor"
+            )
+            assert all(p["kind"] == "waypoint" and not p.get("roomId") for p in (a, b))
+            floor = read("campuses/" + campus + "/" + fid)
+            polygons = {p["id"]: p for p in floor["polygons"]}
+            public = polygon(polygons[a["areaId"]])
+            line = LineString([a["position"], b["position"]])
+            assert (
+                public.contains(line)
+                and abs(edge["distanceMeters"] - line.length) < 0.001
+            )
+            out["geometry"][fid] = graph["source"]["geometrySha256"][fid]
+            section = dict(
+                edge=edge["id"],
+                floor=fid,
+                area=a["areaId"],
+                ends=[[p["id"], p["position"]] for p in (a, b)],
+                targets=[],
+            )
+            for suffix, fraction in controls.items():
+                rid = campus + "--floor-" + str(sheet) + "--" + suffix
+                room = graph["rooms"][rid]
+                assert (
+                    room["floorId"] == fid
+                    and room["label"] == polygons[rid]["label"]
+                    and room["kind"] == "room"
+                )
+                assert 0 < fraction < 1
+                shape = polygon(polygons[rid])
+                boundary = shape.boundary.intersection(public.boundary)
+                assert boundary.length > 0.85 and public.intersection(shape).area < 1e-6
+                pt = line.interpolate(fraction, normalized=True)
+                wall = nearest_points(pt, boundary)[1]
+                # The perpendicular ends at the *shared wall* before any other area.
+                # This separation is for the user's orientation, never traversable.
+                normal = LineString([pt, wall])
+                assert public.buffer(0.00001).covers(normal)
+                assert (
+                    normal.length < 1.7
+                    and abs(shape.distance(pt) - normal.length) < 0.0001
+                )
+                section["targets"].append(
+                    [
+                        rid,
+                        room["nodeId"],
+                        room["label"],
+                        room.get("building"),
+                        room.get("physicalLevel"),
+                        fraction,
+                        [round(v, 5) for v in wall.coords[0]],
+                    ]
+                )
+            out["sections"].append(section)
+    return out
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--write", action="store_true", help="update only the derived control list"
+    )
+    args = parser.parse_args()
+    result = {c: compile_campus(c, levels) for c, levels in SECTIONS.items()}
+    if args.write:
+        OUT.write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    elif result != json.loads(OUT.read_text(encoding="utf-8")):
+        raise SystemExit(
+            "Corridor control list differs. Review the source sheet and graph."
+        )
+    for c, records in result.items():
+        print(
+            c,
+            len(records["sections"]),
+            "edges,",
+            sum(len(s["targets"]) for s in records["sections"]),
+            "stops",
+        )

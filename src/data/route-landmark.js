@@ -1,3 +1,4 @@
+import { corridorApproach, corridorText } from "./corridor-approaches.js";
 import { iCorridorApproach, iCorridorText } from "./i-corridor-landmarks.js";
 import { entryForPart } from "./numbered-rooms.js";
 import { paradeApproach, underParade } from "./stromynka-main.js";
@@ -45,6 +46,11 @@ function medicalLanding(graph, room) {
 }
 
 export function routeLandmark(graph, id) {
+  const previous = originalLandmark(graph, id);
+  return corridorApproach(graph, id, previous) || previous;
+}
+
+function originalLandmark(graph, id) {
   const room = graph.rooms?.[id];
   const plan =
     graph.campusId === "v-78" ? reference : campusPlans[graph.campusId];
@@ -118,11 +124,13 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
   const node = atStart ? route.nodes[0] : route.nodes.at(-1);
   if (!via || end.roomId !== landmark.via) return null;
   const iStop = landmark.corridor && iCorridorApproach(graph, id);
+  const section = landmark.corridor && corridorApproach(graph, id);
   if (landmark.corridor) {
     if (
       (id !== t119 &&
         !underParade.includes(id) &&
-        iStop?.via !== landmark.via) ||
+        iStop?.via !== landmark.via &&
+        section?.via !== landmark.via) ||
       node.id !== via.nodeId ||
       node.kind !== "waypoint" ||
       end.floorId !== room.floorId
@@ -158,7 +166,9 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     room.label;
   const locker = lockerPosition({ ...room, id });
   let directions, message;
-  if (iStop) {
+  if (section) {
+    ({ directions, message } = corridorText(route, id, atStart));
+  } else if (iStop) {
     ({ directions, message } = iCorridorText(iStop, label, atStart, route));
   } else if (landmark.corridor && underParade.includes(id)) {
     directions = atStart

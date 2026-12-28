@@ -33,7 +33,21 @@ test("missing access identifies the correct side even when the other room uses a
     const isolated = Object.keys(graph.rooms).filter(
       (id) => findNavigationRoute(graph, entrance, id).code === "no-path",
     );
-    assert.equal(isolated.length, expected);
+    // Keep the original population in the accounting. Seventeen of
+    // the 115 places now have a stop on the adjoining corridor itself.
+    const newStops = Object.keys(graph.rooms).filter((id) => {
+      const marker = routeLandmark(graph, id);
+      return marker?.via.startsWith("corridor:") && !marker.previous;
+    });
+    assert.equal(newStops.length, graph.campusId === "v-86" ? 17 : 0);
+    for (const id of newStops) {
+      assert.equal(findRoute(graph, entrance, id).code, "no-path");
+      assert.equal(
+        findNavigationRoute(graph, entrance, id).end.endpointKind,
+        "corridor",
+      );
+    }
+    assert.equal(isolated.length + newStops.length, expected);
     for (const id of isolated) {
       for (const other of [entrance, marker]) {
         const out = findNavigationRoute(graph, id, other);
@@ -109,7 +123,20 @@ for (const [campus, expected] of [
         const conditional = view.observedDoorAccess?.includes(id)
           ? "edge:observed-door:" + id
           : suite?.entranceEdge;
-        const closure = conditional ? { blockedEdgeIds: [conditional] } : {};
+        // The native numbered door is still required if the closer
+        // surveyed stretch of corridor is unavailable for this trip.
+        const preferred = routeLandmark(graph, id);
+        const blocked = [
+          conditional,
+          preferred?.previous && preferred.edge,
+        ].filter(Boolean);
+        if (preferred?.previous) {
+          const close = findNavigationRoute(graph, main, id);
+          assert.equal(close.end.roomId, preferred.via);
+          assert.ok(close.lastLeg.proximityMeters < marker.meters);
+          assert.equal(preferred.previous.via, marker.via);
+        }
+        const closure = blocked.length ? { blockedEdgeIds: blocked } : {};
         if (conditional && !suite) {
           assert.ok(
             findRoute(graph, main, id).ok && findRoute(graph, id, main).ok,

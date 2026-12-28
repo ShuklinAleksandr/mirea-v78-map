@@ -25,6 +25,7 @@ import { withT310Floor } from "../src/data/t310.js";
 import { withTCorridorFloor } from "../src/data/t-corridor.js";
 import { withMuseumFloor } from "../src/data/itht-museum.js";
 import { withCosmosFloor } from "../src/data/cosmos.js";
+import { withLaserFloor } from "../src/data/v316.js";
 import { withDigitalFloor } from "../src/data/g302.js";
 import { withG322Floor } from "../src/data/g322.js";
 import { withConferenceFloor } from "../src/data/conference.js";
@@ -81,6 +82,7 @@ import {
   resolveRouteFloorContext,
 } from "../src/data/floor-context.js";
 import {
+  placeCaution,
   placeDescription,
   placeLocation,
   presentPlaceIdentity,
@@ -296,6 +298,7 @@ function harness({
       },
     },
     resolveRoom,
+    placeCaution,
     placeDescription,
     placeLocation,
     presentPlaceIdentity,
@@ -375,6 +378,7 @@ function harness({
     withDClassFloor,
     withG322Floor,
     withGalleryFloor,
+    withLaserFloor,
     withDigitalFloor,
     withCosmosFloor,
     withMuseumFloor,

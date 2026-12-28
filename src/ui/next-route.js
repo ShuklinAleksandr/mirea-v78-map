@@ -181,7 +181,10 @@ export function routePreviewInfo(route) {
   )
     return {
       summary: `Общий ориентир — «${via}»`,
-      note: `Путь между ${requested} и ${end.destination} не подтверждён. Уточните проход на месте.`,
+      note:
+        requested === end.destination
+          ? `Путь между выбранными частями ${requested} не подтверждён. Уточните проход на месте.`
+          : `Путь между ${requested} и ${end.destination} не подтверждён. Уточните проход на месте.`,
     };
   if (first.kind === "hall-landmark")
     return {

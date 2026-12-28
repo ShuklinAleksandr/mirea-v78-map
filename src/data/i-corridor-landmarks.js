@@ -2,6 +2,7 @@
 // The first three sections share a wall with the corridor on sheet 1.
 // The far ends are separated from the rooms by other spaces. Name the
 // last known junction there, never an entrance to the requested outline.
+import { adjacentDirections } from "./corridor-side.js";
 import { nearPortal } from "./standard-stairs.js";
 import { LIBRARY_I_PASSAGE } from "./library-passage.js";
 import { floorId, areaId } from "./v78-first-floor.js";
@@ -149,31 +150,12 @@ export function iCorridorEndpoint(graph, value) {
   return [entry.point];
 }
 
-// All three rooms are on the same side of this straight passage. Compute
-// left/right using the direction of arrival (opposite for the two entries).
-// Skip short snaps and transverse approaches with no reliable heading.
-function wallSide(route) {
-  const segment = route.segments.at(-1),
-    [x, z] = route.end.point;
-  for (let i = segment.points.length - 2; i >= 0; i--) {
-    if (segment.nodes[i].areaId !== areaId(440)) break;
-    const dx = x - segment.points[i][0],
-      dz = z - segment.points[i][1];
-    const d = Math.hypot(dx, dz);
-    if (d < 1) continue;
-    // Unit normal of the long wall into the rooms (source sheet 1).
-    const turn = (dx * 0.955 - dz * 0.298) / d;
-    if (Math.abs(turn) > 0.88) return turn > 0 ? "справа" : "слева";
-    break;
-  }
-}
-
 export function iCorridorText(landmark, label, atStart, route) {
   const name = landmark.corridor.label.replace(/^К/u, "к");
   const distance = Math.round(landmark.meters);
-  const side = landmark.adjacent && !atStart && wallSide(route);
+  // Normal pointing from the long wall into И-100, И-101 and И-102.
   const gap = landmark.adjacent
-    ? `По плану ${label} ${side ? side + " по ходу движения" : "рядом с коридором"}. Точное место двери неизвестно.`
+    ? adjacentDirections(route, label, atStart, areaId(440), [0.298, 0.955])
     : `До контура ${label} по прямой около ${distance} м. Проход от коридора не подтверждён.`;
   const message = atStart
     ? `Старт маршрута — ${name}. Как выйти сюда из ${label}, уточните на месте.`

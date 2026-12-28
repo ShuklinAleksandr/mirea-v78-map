@@ -324,12 +324,16 @@ function routeWithLandmarks(graph, from, to, options) {
     [null, end],
     [start, null],
   ];
-  if (start && end) pairs.push([start, end]);
-  // When the closer corridor is closed, retain the previous public
-  // landmark, subject to the same edge closures and restrictions.
-  for (const [a, b] of [...pairs]) {
-    if (a?.previous || b?.previous)
-      pairs.push([a?.previous || a, b?.previous || b]);
+  // A closure at one end must not push the other end back to a
+  // more distant landmark. Still prefer keeping either exact endpoint.
+  if (end?.previous) pairs.push([null, end.previous]);
+  if (start?.previous) pairs.push([start.previous, null]);
+  if (start && end) {
+    pairs.push([start, end]);
+    if (end.previous) pairs.push([start, end.previous]);
+    if (start.previous) pairs.push([start.previous, end]);
+    if (start.previous && end.previous)
+      pairs.push([start.previous, end.previous]);
   }
   for (const [a, b] of pairs) {
     if (!a && !b) continue;

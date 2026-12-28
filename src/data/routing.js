@@ -30,6 +30,10 @@ import {
   paradeWalk,
 } from "./stromynka-main.js";
 import { adminCue } from "./stromynka-gallery.js";
+import {
+  sectionEndpoint,
+  withCorridorEndpoints,
+} from "./corridor-approaches.js";
 import { iCorridorEndpoint } from "./i-corridor-landmarks.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
@@ -505,6 +509,11 @@ function turnsForSegment(segment, graph) {
 }
 
 function endpointAnchors(graph, value, otherId) {
+  if (
+    value?.kind === "plan-landmark-point" &&
+    graph.corridorEndpoints?.has(value.id)
+  )
+    return sectionEndpoint(graph, value);
   if (value?.kind === "plan-landmark-point")
     return graph.campusId === "s-20"
       ? paradeEndpoint(graph, value)
@@ -611,6 +620,7 @@ export function findRoute(graph, fromRoom, toRoom, options = {}) {
   );
   if (publicStop(fromRoom) || publicStop(toRoom))
     graph = withPublicStops(graph, options.blockedEdgeIds);
+  graph = withCorridorEndpoints(graph, fromRoom, toRoom);
   for (const [key, endpoint] of [
     ["from", fromRoom],
     ["to", toRoom],
@@ -1117,7 +1127,13 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     // The entrance staircase replaces the introductory walk. Attach
     // individual first-floor room directions after that replacement.
     kInstructions(graph, segment, segmentSteps, toId);
-    innerApproachDirections(graph, segment, segmentSteps, fromId, toId);
+    innerApproachDirections(
+      graph,
+      segment,
+      segmentSteps,
+      from.endpointKind === "corridor" ? from.originAreaId || fromId : fromId,
+      to.endpointKind === "corridor" ? to.originAreaId || toId : toId,
+    );
     g322Directions(graph, segment, segmentSteps);
     digitalDirections(graph, segment, segmentSteps);
     cosmosDirections(graph, segment, segmentSteps);

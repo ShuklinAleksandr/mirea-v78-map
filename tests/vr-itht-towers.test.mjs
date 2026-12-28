@@ -301,7 +301,10 @@ test("A missing floor exit has a specific bidirectional message and leaves paths
     }
   }
   assert.ok(run("6uo", "6uf").ok);
-  assert.doesNotMatch(run("2ni", "4e8").message, /выход с лестницы/);
+  const k206 = run("2ni", "4e8");
+  assert.ok(k206.ok && k206.partial);
+  assert.equal(k206.end.endpointKind, "corridor");
+  assert.doesNotMatch(k206.lastLeg.message, /выход с лестницы/);
 });
 
 test("Repeated visits use the actual landing or doorway under the cursor. A nearby unnamed point cannot inherit it", () => {

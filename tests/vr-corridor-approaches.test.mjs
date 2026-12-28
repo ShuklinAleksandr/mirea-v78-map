@@ -1,0 +1,256 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { load } from "../scripts/vr-audit/maps.mjs";
+import { findRoute } from "../src/data/routing.js";
+import { findIRouteOptions } from "../src/data/i-route-options.js";
+import { routeLandmark } from "../src/data/route-landmark.js";
+import {
+  withCorridorEndpoints,
+  corridorApproach,
+} from "../src/data/corridor-approaches.js";
+import { pointInLocationPolygon as inside } from "../src/location.js";
+import controls from "../src/data/corridor-controls.json" with { type: "json" };
+
+const distance = ([x, z], [a, b]) => Math.hypot(x - a, z - b);
+function wallDistance([x, z], p) {
+  return Math.min(
+    ...p.points.map(([u, v], i) => {
+      const [a, b] = p.points[(i + 1) % p.points.length];
+      const dx = a - u,
+        dz = b - v,
+        t = Math.max(
+          0,
+          Math.min(1, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz || 1)),
+        );
+      return Math.hypot(u + dx * t - x, v + dz * t - z);
+    }),
+  );
+}
+
+for (const [campus, entry, count] of [
+  ["v-78", "v-78--floor-2--9yb", 10],
+  ["v-86", "v-86--floor-3--2ni", 20],
+]) {
+  const { graph, floors, rawFloors, blocked } = load(campus);
+  const sections = controls[campus].sections;
+  const ids = sections.flatMap((s) => s.targets.map((t) => t[0]));
+  const route = (a, b, blockedEdgeIds = []) =>
+    findIRouteOptions(graph, a, b, {
+      floors: rawFloors,
+      walkingFloors: floors,
+      blockedEdgeIds,
+    });
+  const start = routeLandmark(graph, ids[0]).corridor;
+  const view = withCorridorEndpoints(graph, entry, start);
+  test(
+    campus +
+      " · every new stop lies inside the corridor, opposite its own shared wall and outside every room",
+    () => {
+      assert.equal(ids.length, count);
+      assert.equal(view.nodes.length, graph.nodes.length + count);
+      assert.equal(graph.corridorEndpoints, undefined);
+      assert.ok(graph.edges.every((e, i) => e === view.edges[i]));
+      for (const s of sections) {
+        const f = floors.find((q) => q.id === s.floor),
+          hall = f.polygons.find((p) => p.id === s.area);
+        const parent = graph.edges.find((e) => e.id === s.edge);
+        assert.ok(
+          parent.eligible && parent.bidirectional && !blocked.has(s.edge),
+        );
+        const parts = view.edges.filter(
+          (e) => e.originalSourceEdgeId === s.edge,
+        );
+        assert.equal(parts.length, s.targets.length + 1);
+        assert.equal(parts[0].from, parent.from);
+        assert.equal(parts.at(-1).to, parent.to);
+        assert.ok(
+          parts.every(
+            (e, i) =>
+              e.kind === "corridor" &&
+              e.ephemeral &&
+              e.cost > 0 &&
+              (!i || e.from === parts[i - 1].to),
+          ),
+        );
+        for (const prop of ["distanceMeters", "cost"])
+          assert.ok(
+            Math.abs(parts.reduce((v, e) => v + e[prop], 0) - parent[prop]) <
+              1e-6,
+          );
+        for (const [id, , , , , , wall] of s.targets) {
+          const room = f.polygons.find((p) => p.id === id);
+          const stop = routeLandmark(graph, id);
+          const p = stop.corridor.position;
+          assert.ok(inside(p, hall) && !inside(p, room));
+          assert.ok(
+            wallDistance(wall, room) < 0.00001 &&
+              wallDistance(wall, hall) < 0.00001,
+          );
+          assert.ok(Math.abs(wallDistance(p, room) - stop.meters) < 0.051);
+          assert.ok(distance(p, wall) < 1.7);
+          for (let i = 0; i < 20; i++)
+            assert.ok(
+              inside(
+                p.map((x, j) => x + ((wall[j] - x) * i) / 20),
+                hall,
+              ),
+            );
+          assert.ok(!f.fixedObstacles?.some((o) => inside(p, o)));
+          assert.ok(!findRoute(graph, entry, id).ok);
+          for (const reverse of [true, false]) {
+            const [a, b] = reverse ? [id, entry] : [entry, id];
+            const r = route(a, b);
+            assert.ok(r.ok && r.partial, id);
+            const leg = reverse ? r.firstLeg : r.lastLeg,
+              end = reverse ? r.start : r.end;
+            assert.equal(end.roomId, stop.via);
+            assert.equal(end.endpointKind, "corridor");
+            assert.deepEqual(end.point, p);
+            assert.equal(leg.geometryAvailable, false);
+            assert.match(leg.message, /не подтверждён|место двери неизвестно/);
+            assert.equal(
+              (reverse ? r.requestedOrigin : r.requestedDestination).roomId,
+              id,
+            );
+            assert.ok(!r.nodes.some((n) => n.areaId === id));
+            assert.ok(r.edges.some((e) => e.originalSourceEdgeId === s.edge));
+            const closed = route(a, b, [s.edge]);
+            if (stop.previous) {
+              assert.equal(
+                (reverse ? closed.start : closed.end)?.roomId,
+                stop.previous.via,
+              );
+              assert.ok(closed.partial);
+            } else assert.equal(closed.code, "no-path");
+            assert.ok(
+              !closed.edges?.some((e) => e.originalSourceEdgeId === s.edge),
+            );
+          }
+        }
+      }
+    },
+  );
+  test(
+    campus +
+      " · every ordered stop pair retains two distinct unmeasured legs without a detour on a shared edge",
+    () => {
+      for (const a of ids)
+        for (const b of ids) {
+          if (a === b) continue;
+          const r = route(a, b);
+          assert.ok(
+            r.ok && r.partial && r.firstLeg && r.lastLeg,
+            a + " -> " + b,
+          );
+          assert.equal(r.start.roomId, "corridor:" + a);
+          assert.equal(r.end.roomId, "corridor:" + b);
+          if (routeLandmark(graph, a).edge === routeLandmark(graph, b).edge)
+            assert.ok(
+              Math.abs(
+                r.distanceMeters - distance(r.start.point, r.end.point),
+              ) < 0.001,
+            );
+        }
+    },
+  );
+  test(
+    campus +
+      " · controls reject a substituted node, shifted source geometry, changed room or moved corridor",
+    () => {
+      const id = ids[0],
+        s = sections[0];
+      const shifted = {
+        ...graph,
+        nodes: graph.nodes.map((n) =>
+          n.id === s.ends[0][0] ? { ...n, position: [0, 0] } : n,
+        ),
+      };
+      assert.equal(corridorApproach(shifted, id), null);
+      assert.equal(
+        corridorApproach(
+          { ...graph, source: { ...graph.source, geometrySha256: {} } },
+          id,
+        ),
+        null,
+      );
+      assert.equal(
+        corridorApproach(
+          {
+            ...graph,
+            rooms: {
+              ...graph.rooms,
+              [id]: { ...graph.rooms[id], label: "another" },
+            },
+          },
+          id,
+        ),
+        null,
+      );
+      for (const change of [
+        { position: [0, 0] },
+        { nodeId: graph.rooms[id].nodeId },
+        { floorId: "other" },
+      ]) {
+        assert.equal(
+          findRoute(graph, entry, { ...start, ...change }).code,
+          "endpoint-unavailable",
+        );
+      }
+    },
+  );
+  if (campus === "v-78")
+    test("Е1 · only the approved pair of doors through Е-116 may reach corridor 584", () => {
+      const q = (k) => "v-78--floor-1--" + k;
+      for (const id of [q("6ko"), q("6kr")])
+        for (const [a, b] of [
+          [id, entry],
+          [entry, id],
+        ]) {
+          const r = route(a, b);
+          assert.ok(r.steps.some((s) => s.text.includes("Е-116")));
+          for (const i of [9179, 9177]) {
+            const edge = "v-78:edge:" + i;
+            assert.ok(r.edges.some((e) => e.id === edge));
+            const blocked = route(a, b, [edge]);
+            assert.ok(!blocked.ok || blocked.edges.every((e) => e.id !== edge));
+            assert.ok(
+              !blocked.ok ||
+                [blocked.start, blocked.end].every(
+                  (e) => e.endpointKind !== "corridor",
+                ),
+            );
+          }
+        }
+    });
+}
+
+test("Т1 · closing only one of two corridors retains the other preferred endpoint", () => {
+  const { graph, floors, rawFloors } = load("v-86");
+  const a = "v-86--floor-3--2pa",
+    b = "v-86--floor-3--2p2";
+  for (const [from, to] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const start = routeLandmark(graph, from),
+      end = routeLandmark(graph, to);
+    for (const closed of [start, end]) {
+      const r = findIRouteOptions(graph, from, to, {
+        floors: rawFloors,
+        walkingFloors: floors,
+        blockedEdgeIds: [closed.edge],
+      });
+      assert.ok(r.ok && r.partial && r.firstLeg && r.lastLeg);
+      assert.equal(
+        r.start.roomId,
+        (closed === start ? start.previous : start).via,
+      );
+      assert.equal(r.end.roomId, (closed === end ? end.previous : end).via);
+      assert.ok(
+        !r.edges.some((e) =>
+          [e.id, e.originalSourceEdgeId].includes(closed.edge),
+        ),
+      );
+    }
+  }
+});
