@@ -1,0 +1,72 @@
+{
+  "v-78": {
+    "groups": 23,
+    "unlinked": 17,
+    "edges": 47,
+    "usable": 47,
+    "displays": 103,
+    "models": 103,
+    "changed": 97,
+    "changedSystems": 23,
+    "changedUnlinked": 12,
+    "modelsChanged": 95,
+    "systemsWithModelChange": 22,
+    "unlinkedWithModelChange": 12
+  },
+  "v-86": {
+    "groups": 18,
+    "unlinked": 0,
+    "edges": 32,
+    "usable": 32,
+    "displays": 62,
+    "models": 7,
+    "changed": 62,
+    "changedSystems": 18,
+    "changedUnlinked": 0,
+    "modelsChanged": 7,
+    "systemsWithModelChange": 4,
+    "unlinkedWithModelChange": 0
+  },
+  "s-20": {
+    "groups": 5,
+    "unlinked": 0,
+    "edges": 12,
+    "usable": 12,
+    "displays": 21,
+    "models": 2,
+    "changed": 21,
+    "changedSystems": 5,
+    "changedUnlinked": 0,
+    "modelsChanged": 2,
+    "systemsWithModelChange": 1,
+    "unlinkedWithModelChange": 0
+  },
+  "mp-1": {
+    "groups": 8,
+    "unlinked": 3,
+    "edges": 32,
+    "usable": 31,
+    "displays": 70,
+    "models": 0,
+    "changed": 70,
+    "changedSystems": 8,
+    "changedUnlinked": 3,
+    "modelsChanged": 0,
+    "systemsWithModelChange": 0,
+    "unlinkedWithModelChange": 0
+  },
+  "total": {
+    "groups": 54,
+    "unlinked": 20,
+    "edges": 123,
+    "usable": 122,
+    "displays": 256,
+    "models": 112,
+    "changed": 250,
+    "changedSystems": 54,
+    "changedUnlinked": 15,
+    "modelsChanged": 104,
+    "systemsWithModelChange": 27,
+    "unlinkedWithModelChange": 12
+  }
+}

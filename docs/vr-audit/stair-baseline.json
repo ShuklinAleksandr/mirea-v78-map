@@ -1,0 +1,974 @@
+{
+  "v-78": {
+    "photo-stair:v78-Г-0-ЛК2": [
+      "78dd57296c2dea4777cc",
+      "c78654efa00ce2ab6ae6"
+    ],
+    "photo-stair:v78-Г-0-ЛК3": [
+      "23d8688d68d66eca9717",
+      "8dfd79f2e5772a3e52d3"
+    ],
+    "photo-stair:v78-В-0-ЛК2": [
+      "e166e9bbd147c30a9fde",
+      "d2c7cf3476c887c6b172"
+    ],
+    "photo-stair:v78-В-0-ЛК3": [
+      "11266a9c154a8bac5539",
+      "00fa325994887b4ea273"
+    ],
+    "photo-stair:v78-В-0-ЛК1": [
+      "0632bd3005a496234619",
+      "ccc925dbbe82ae89d989"
+    ],
+    "photo-stair:v78-Б-1-schematic-20716": [
+      "d06f224eab44dd9ecb7c",
+      "d65efb58b6c9dde3b626"
+    ],
+    "photo-stair:v78-Д-1-schematic-20717": [
+      "2b4b19f45226ac0eacc1",
+      "ee4a2d098583ba2b1ca6"
+    ],
+    "photo-stair:v78-Г-1-schematic-cell167": [
+      "04893d88a1a37e8428fe",
+      "6c4b148819ff708b7541"
+    ],
+    "photo-stair:v78-source-floor0-schematic-20718": [
+      "2d3743b1a5fa2e9e8249",
+      "2f52fd97dc5a00c2c1db"
+    ],
+    "photo-stair:v78-source-floor0-schematic-20719": [
+      "33f395065c40b13e2a35",
+      "39a90457326ea3e28621"
+    ],
+    "photo-stair:v78-Г-1-ЛК2": [
+      "c4b5719549f2c0805f7c",
+      "8e7a870486ef7f3df7b0"
+    ],
+    "photo-stair:v78-Г-1-ЛК3": [
+      "a1804f501b689e614734",
+      "95f1bb70655bb10647f0"
+    ],
+    "photo-stair:v78-Г-1-ЛК1": [
+      "89164d242228bdc385c6",
+      "4f5246048032eadb79e0"
+    ],
+    "photo-stair:v78-В-1-ЛК2": [
+      "0e1f721ffc26276e3d98",
+      "9c05885cfb535b58e887"
+    ],
+    "photo-stair:v78-В-1-ЛК3": [
+      "66aa3e32cf2f88d248c1",
+      "b8357aaaec22e264def7"
+    ],
+    "photo-stair:v78-В-1-ЛК1": [
+      "2dc4c366710b07fb45ca",
+      "d4e4bd1d8c6dca1ca713"
+    ],
+    "photo-stair:v78-Б-1-ЛК2": [
+      "a05d6231b42e768bd008",
+      "0aa70c846734880ac91d"
+    ],
+    "photo-stair:v78-Б-1-ЛК3": [
+      "78fe2cd3228c1df9f177",
+      "237be7ba82441b18a2cb"
+    ],
+    "photo-stair:v78-Б-1-ЛК1": [
+      "3e2eaf5205dbf78c0880",
+      "6e46ad231f9b7781b2ce"
+    ],
+    "photo-stair:v78-А-1-ЛК-7": [
+      "a6483805e07ceb575483",
+      "fa4f0edc2626e46359bf"
+    ],
+    "photo-stair:v78-А-1-U у А-146": [
+      "33d20c574dc7ef03b593",
+      "d71e40db326ad142add7"
+    ],
+    "photo-stair:v-78-floor1-photo-stair-A154": [
+      "b6c65629a3a64411a3be",
+      "b2b7bfa42d3f856602bf"
+    ],
+    "photo-stair:v-78-floor1-user-stair-basement": [
+      "2f39bce703589d5c6f74",
+      "c060bd3349b527ab3b0f"
+    ],
+    "photo-stair:v-78-floor1-user-stair-library": [
+      "e7e6af65caaf62146269",
+      "d07528b70e587a7e0b45"
+    ],
+    "photo-stair:v-78-floor1-user-stair-entrance-right": [
+      "91b5cf6a67aab110c4e4",
+      "a1e57920ab95df899114"
+    ],
+    "photo-stair:v78-А-1-photo-ЛК-8": [
+      "34b0b8123897c2ce0db8",
+      "82a03425683c4ae9a006"
+    ],
+    "photo-stair:v78-А-1-photo-ЛК-9": [
+      "6c86ba07eebeac5a68ca",
+      "12694459a0545cc4672c"
+    ],
+    "photo-stair:v78-А-1-photo-ЛК-5": [
+      "cf8f87abe4d832068343",
+      "78fffdaa456cb60adc07"
+    ],
+    "photo-stair:v78-И-1-user-main-stair": [
+      "97fcb0d0a67de423b535",
+      "93b2de8fd2c8c97c9853"
+    ],
+    "photo-stair:v78-Е-1-schematic-20739": [
+      "d57221421c659d579e05",
+      "4c323c9aaccde180825c"
+    ],
+    "photo-stair:v78-А-1-schematic-20728": [
+      "0df01589caeca8666139",
+      "d6f7f76a1a48c2340a7b"
+    ],
+    "photo-stair:v78-А-1-schematic-20729": [
+      "9ac1a13f185526d653c0",
+      "1440297bb78c5aa13bf5"
+    ],
+    "photo-stair:v78-А-1-schematic-20730": [
+      "3f0117447f6e0c12363e",
+      "6d4e695d5a2ce18f8508"
+    ],
+    "photo-stair:v78-Е-1-schematic-6l6": [
+      "21e774939f47ba125912",
+      "1352583086744062a60d"
+    ],
+    "photo-stair:v78-Е-1-schematic-6la": [
+      "ca87a0029be74f1e7d0c",
+      "d2bf374da99199cf55aa"
+    ],
+    "photo-stair:v78-Е-1-schematic-6lv": [
+      "f31327014c9c6b303bee",
+      "2ffe1c55715fe4edd138"
+    ],
+    "photo-stair:v78-Е-1-schematic-6kr": [
+      "76c9e48f0530bf0a2d20",
+      "1a28b5d27134aa8fb00d"
+    ],
+    "photo-stair:v78-source-floor1-schematic-20718": [
+      "ce7ec1a9639220e25cc9",
+      "f62e17f45d6a3da33f45"
+    ],
+    "photo-stair:v78-source-floor1-schematic-20719": [
+      "7db8bc8bd470427a5879",
+      "9d52143d801f96ac3ad5"
+    ],
+    "photo-stair:v78-source-floor1-schematic-20726": [
+      "79613c9bf3ee91a82148",
+      "86f2099a76cea863c2af"
+    ],
+    "photo-stair:v78-Д-scan-v-78-floor1": [
+      "8a1e99dd6ff32a499b9b",
+      "579f01b3e328d98ce21d"
+    ],
+    "photo-stair:v78-Г-2-ЛК2": [
+      "f732052be7125ecaa550",
+      "3235602201ca98306f52"
+    ],
+    "photo-stair:v78-Г-2-ЛК3": [
+      "db46f8b97156353e73ed",
+      "6562f0747e6f2fc61c5a"
+    ],
+    "photo-stair:v78-Г-2-ЛК1": [
+      "daa9a479f44cc8ed3c7a",
+      "2085a3b11995006bd846"
+    ],
+    "photo-stair:v78-В-2-ЛК2": [
+      "f56b8a3939f5ce3cec8b",
+      "ef341ba39baf61f701c2"
+    ],
+    "photo-stair:v78-В-2-ЛК3": [
+      "2380bbcab5111d4caf77",
+      "e836639403e88397a277"
+    ],
+    "photo-stair:v78-В-2-ЛК1": [
+      "792c5312d92dd7cdc96e",
+      "958f54b55bf9038e77a9"
+    ],
+    "photo-stair:v78-Б-2-ЛК2": [
+      "60486fe456ba7f1fdc3a",
+      "7a4a1d3e43ba9719a194"
+    ],
+    "photo-stair:v78-Б-2-ЛК3": [
+      "701810d3efca31a5233e",
+      "bf533134fa7f9ea90dbb"
+    ],
+    "photo-stair:v78-Б-2-ЛК1": [
+      "1ce95e8bfa9cef0a0b6a",
+      "d95cc35dd90dc5f81ab2"
+    ],
+    "photo-stair:v78-А-2-ЛК-10": [
+      "c961ac209a11228dea11",
+      "ee86765dd19a7773b1f7"
+    ],
+    "photo-stair:v78-А-2-ЛК-9": [
+      "345b7a8352a270f2b4fa",
+      "7f3c00d40fac2cfe0ad4"
+    ],
+    "photo-stair:v78-А-2-ЛК-5": [
+      "bec2b847ef43e511ed9f",
+      "3bf1b7c41ea8cbc651f6"
+    ],
+    "photo-stair:v78-А-2-ЛК-4": [
+      "94fdc5bf90045fb120f1",
+      "8d21582e66d6e9632de8"
+    ],
+    "photo-stair:v78-А-2-ЛК-7": [
+      "91097df7d6ded1d6efa9",
+      "5e0bc43804ac271fb0e4"
+    ],
+    "photo-stair:v78-А-2-ЛК-2": [
+      "751c5b237822034e8f91",
+      "bf3421cea444b3d81c7a"
+    ],
+    "photo-stair:v78-А-2-ЛК-3": [
+      "2a80f5cd61886c1fb3cb",
+      "345772e2eb59e9de8556"
+    ],
+    "photo-stair:v78-А-2-ЛК-8": [
+      "d6d94e122a276379ce54",
+      "d842429b359644a36550"
+    ],
+    "photo-stair:v-78-floor2-photo-stair-wide-hall": [
+      "903d8209e45a11f033dd",
+      "6bf75d8fafe07180172e"
+    ],
+    "photo-stair:v-78-floor2-photo-stair-A154-arrival": [
+      "2f39bce703589d5c6f74",
+      "88ad4049410b0462d1b5"
+    ],
+    "photo-stair:v-78-floor2-user-stair-library": [
+      "d22c786f924910712d0d",
+      "2a191b328ea9a4dc5b8e"
+    ],
+    "photo-stair:v-78-floor2-user-stair-entrance-right": [
+      "89c250ca50fea8ce78d9",
+      "018b5a9f079db8d6e344"
+    ],
+    "photo-stair:v78-И-2-user-main-stair": [
+      "520794a9bb18b7082459",
+      "ecad8708026d063c2d0b"
+    ],
+    "photo-stair:v78-source-floor2-schematic-20739": [
+      "587513581acc1aee3ca3",
+      "002a35ac18a777dcd958"
+    ],
+    "photo-stair:v78-Д-scan-v-78-floor2": [
+      "90cf251862c4a5e25698",
+      "7ddebf8587c3c96e2680"
+    ],
+    "photo-stair:v78-Г-3-ЛК2": [
+      "aa48b399bf138389809a",
+      "7a55e7e1512beaff2e4f"
+    ],
+    "photo-stair:v78-Г-3-ЛК3": [
+      "1af380f946468d96557b",
+      "1302100613e69a193638"
+    ],
+    "photo-stair:v78-Г-3-ЛК1": [
+      "91d138acb89c7aee01a8",
+      "1b14ef31af0c7fc7d153"
+    ],
+    "photo-stair:v78-В-3-ЛК2": [
+      "923adf90fc1dabfef75b",
+      "15259b3920d387d381c9"
+    ],
+    "photo-stair:v78-В-3-ЛК3": [
+      "44b6b567da755e871eb7",
+      "906707063b108e2e9bbf"
+    ],
+    "photo-stair:v78-В-3-ЛК1": [
+      "12b7003d6d65f1ff0674",
+      "681535db83915c694a14"
+    ],
+    "photo-stair:v78-Б-3-ЛК2": [
+      "2cec7cd36f4c533210c8",
+      "35eed4bc8ffc6dfdd545"
+    ],
+    "photo-stair:v78-Б-3-ЛК3": [
+      "92833bcdc2847a5ae48e",
+      "53cecc263374904c6de4"
+    ],
+    "photo-stair:v78-Б-3-ЛК1": [
+      "aa5134f13cc06be99ba6",
+      "52a651c1e506d44afa9a"
+    ],
+    "photo-stair:v78-А-3-ЛК-7": [
+      "7ba1738405955b50eb73",
+      "87f95fdaa57cb1c0898b"
+    ],
+    "photo-stair:v78-А-3-ЛК-4": [
+      "1313a2bb326c2012a356",
+      "e2c6a16565e1f3418abf"
+    ],
+    "photo-stair:v78-А-3-Малая U у А-324": [
+      "08bc0f14df359d1594a9",
+      "464c6c42cb8ff460bef7"
+    ],
+    "photo-stair:v78-А-3-ЛК-2": [
+      "e475929a1a816ef1fc47",
+      "32ab84723ea012494812"
+    ],
+    "photo-stair:v78-А-3-ЛК-3": [
+      "2d06865959fdd3613829",
+      "3c86173cc9f18b84a3d8"
+    ],
+    "photo-stair:v78-А-3-ЛК-5": [
+      "a84fc9768cdb9c343cea",
+      "27acaec37fbdb1bac548"
+    ],
+    "photo-stair:v78-А-3-ЛК-8": [
+      "c6abb830b51d6e33b558",
+      "f283ae94b54db6bcaa3e"
+    ],
+    "photo-stair:v78-А-3-ЛК-9": [
+      "df632cee93745f4f4a15",
+      "849033cc0b874ec1470e"
+    ],
+    "photo-stair:v78-А-3-ЛК-10": [
+      "cb630fba9b4ec0dd44f3",
+      "ef10c4d2e4fb167463ce"
+    ],
+    "photo-stair:v-78-floor3-photo-stair-wide-hall": [
+      "8cf17273025b2765d140",
+      "0fd4dc1fe190051f60a6"
+    ],
+    "photo-stair:v-78-floor3-photo-stair-small-straight": [
+      "ed4e0233f1606d0921db",
+      "37b66631ca82c37e0383"
+    ],
+    "photo-stair:v78-И-3-user-main-stair": [
+      "c12f7d4af0dc4fab0f0b",
+      "ccc4078204da3dcab393"
+    ],
+    "photo-stair:v78-Д-scan-v-78-floor3": [
+      "c90f58e661eb0cc07751",
+      "5ce0d4d3e48643f9beaf"
+    ],
+    "photo-stair:v78-А-4-ЛК-10": [
+      "6bd8ad65b0896cc7f46f",
+      "3aaace4db6c7dc10c100"
+    ],
+    "photo-stair:v78-А-4-ЛК-9": [
+      "1d3b3067315212dbac90",
+      "ca55fc6474134ed61381"
+    ],
+    "photo-stair:v78-А-4-ЛК-3": [
+      "5c552e9c5dc8a4123041",
+      "fb1a0d4564855ad01f45"
+    ],
+    "photo-stair:v78-А-4-ЛК-2": [
+      "bea269a3b14c169f7408",
+      "b137e1bbb0326c534e71"
+    ],
+    "photo-stair:v78-source-floor4-schematic-20756": [
+      "b5b3fd09323e4056a003",
+      "726b086fcf2844535b45"
+    ],
+    "photo-stair:v78-source-floor4-schematic-20760": [
+      "18774422c7928a8f0ca5",
+      "a1c52c1bf1cdd474c219"
+    ]
+  },
+  "v-86": {
+    "v-86:edge:5784@stairs:1.8185,56.2185": [
+      null,
+      "4e66998b1b6be50eff71"
+    ],
+    "v-86:edge:5785@stairs:27.7745,55.3065": [
+      null,
+      "5d933e219c99789de3ac"
+    ],
+    "v-86:edge:5786@stairs:-77.8335,-1.8125": [
+      null,
+      "75852723de8f55f94315"
+    ],
+    "v-86:edge:5787@stairs:29.0205,26.8585": [
+      null,
+      "e8c2774c9672217fd0f7"
+    ],
+    "v-86:edge:5788@stairs:48.2445,59.7655": [
+      null,
+      "a1d7564340557a953a1b"
+    ],
+    "v-86:edge:5789@stairs:-55.7345,6.4535": [
+      null,
+      "8c6ef1e9e3128bd131c8"
+    ],
+    "v-86:edge:5784@stairs:1.6495,61.5305": [
+      null,
+      "b35864b12505ac7073de"
+    ],
+    "v-86:edge:5785@stairs:26.6085,55.3455": [
+      null,
+      "48b40ab6cf8c4a85d671"
+    ],
+    "v-86:edge:5786@stairs:-77.3225,-3.3475": [
+      null,
+      "78c266cc49b6ce860cde"
+    ],
+    "v-86:edge:5787@stairs:28.4295,27.0555": [
+      null,
+      "a6686948e731552ccfcd"
+    ],
+    "v-86:edge:5788@stairs:47.9075,59.9335": [
+      null,
+      "42d93c2f00ee0c3eb7af"
+    ],
+    "v-86:edge:5789@stairs:-46.1995,6.7755": [
+      null,
+      "167e5dcc207c3eda8312"
+    ],
+    "v-86:edge:5790@stairs:-25.1095,25.9895": [
+      null,
+      "e246ec880fb94c21080f"
+    ],
+    "v-86:edge:5791@stairs:-25.1095,32.6465": [
+      null,
+      "0ec74f5840aa8f156366"
+    ],
+    "v-86:edge:5792@stairs:-25.9925,56.0895": [
+      null,
+      "e556268d0269f6a57047"
+    ],
+    "v-86:edge:5793@stairs:-3.1845,2.5595": [
+      null,
+      "fd54173492208505be4d"
+    ],
+    "v-86:edge:5794@stairs:8.5285,2.5015@v-86-floor1": [
+      null,
+      "7fdb02888ae25cc7f05e"
+    ],
+    "v-86:edge:5795@stairs:-79.7515,-0.5765": [
+      null,
+      "0ca3b019e176caa26969"
+    ],
+    "v-86:edge:5796@stairs:-94.0725,-0.2785": [
+      null,
+      "8adbdf714d976aeb40db"
+    ],
+    "v-86:edge:5797@stairs:28.7925,33.3345": [
+      null,
+      "40b21b8261d2efdc7842"
+    ],
+    "v-86:edge:5798@stairs:29.6425,55.2945": [
+      null,
+      "c9d3b57ab0e24e881674"
+    ],
+    "v-86:edge:5799@stairs:28.4405,24.0335": [
+      null,
+      "c834dab09fc31effaf6e"
+    ],
+    "v-86:edge:5800@stairs:38.9725,8.9695": [
+      null,
+      "795c6d270aba3cc5f9f7"
+    ],
+    "v-86:edge:5801@stairs:-18.8095,-0.1905": [
+      null,
+      "798cc0f0cbcd59a713a2"
+    ],
+    "v-86:edge:5802@stairs:-29.4915,48.9365": [
+      null,
+      "865e50e89643940c73ae"
+    ],
+    "v-86:edge:5790@stairs:-25.1095,29.6405": [
+      null,
+      "977c67088fd410fb8809"
+    ],
+    "v-86:edge:5791@stairs:-21.5655,29.6935": [
+      null,
+      "72ea2cdb189b7a837e6f"
+    ],
+    "v-86:edge:5792@stairs:-25.1175,54.8465": [
+      null,
+      "b0f46c992dcecb6d55ad"
+    ],
+    "v-86:edge:5793@stairs:-2.9525,2.4435": [
+      null,
+      "969815ee10524d52cbc8"
+    ],
+    "v-86:edge:5794@stairs:8.5285,2.5015@v-86-floor2": [
+      null,
+      "fecf067d7f7d79aa7ed8"
+    ],
+    "v-86:edge:5795@stairs:-78.4735,-1.6425": [
+      null,
+      "c1e22fc014866a5abb26"
+    ],
+    "v-86:edge:5796@stairs:-95.3515,-1.9405": [
+      null,
+      "34a4c0831be341d2ac47"
+    ],
+    "v-86:edge:5797@stairs:28.8605,29.5055": [
+      null,
+      "f90ce8b8d0fb18b6b77c"
+    ],
+    "v-86:edge:5798@stairs:29.0335,55.0915": [
+      null,
+      "eacf86e0b572ec8fec25"
+    ],
+    "v-86:edge:5799@stairs:25.5445,29.5055": [
+      null,
+      "6639d40d9f17d101f934"
+    ],
+    "v-86:edge:5800@stairs:36.2875,8.9695": [
+      null,
+      "05e6f077b93fbcc39439"
+    ],
+    "v-86:edge:5801@stairs:-18.7405,-3.3425": [
+      null,
+      "0ba612951215f83173fc"
+    ],
+    "v-86:edge:5802@stairs:-32.8485,48.6945": [
+      null,
+      "a36196fecce7751e8194"
+    ],
+    "v-86:edge:5803@stairs:38.5245,8.9195": [
+      null,
+      "8b78e7e23814afd2ad9f"
+    ],
+    "v-86:edge:5804@stairs:-18.8695,-0.2795": [
+      null,
+      "88e74573b4f303c07d19"
+    ],
+    "v-86:edge:5805@stairs:-29.5715,48.8025": [
+      null,
+      "8ba4bd9510939fd790e3"
+    ],
+    "v-86:edge:5803@stairs:35.6415,9.2675": [
+      null,
+      "b7811a5b37428a5e71df"
+    ],
+    "v-86:edge:5804@stairs:-18.7895,-3.2325": [
+      null,
+      "6f9fea86a2327d0fbb20"
+    ],
+    "v-86:edge:5805@stairs:-32.9025,48.4535": [
+      null,
+      "f3c3b4f942232280dfad"
+    ],
+    "v-86:edge:5806@stairs:38.4255,9.0185": [
+      null,
+      "bcc62b151b8e9a35953a"
+    ],
+    "v-86:edge:5807@stairs:-18.8395,-0.2005": [
+      null,
+      "e1fa10338b1aea0220b6"
+    ],
+    "v-86:edge:5808@stairs:-30.2165,48.6675": [
+      null,
+      "f8290678dbc354101165"
+    ],
+    "v-86:edge:5806@stairs:35.8405,9.2175": [
+      null,
+      "038ae162aa3f6a694f71"
+    ],
+    "v-86:edge:5807@stairs:-18.7505,-3.2825": [
+      null,
+      "05054d48d35c865a6717"
+    ],
+    "v-86:edge:5808@stairs:-32.8755,48.8025": [
+      null,
+      "835ed0e72769caa6ee56"
+    ],
+    "v-86:edge:5809@stairs:38.6735,9.4665": [
+      null,
+      "5f078f8751966764e80f"
+    ],
+    "v-86:edge:5810@stairs:-18.8995,0.2375": [
+      null,
+      "f849ec476372b354c7f8"
+    ],
+    "v-86:edge:5811@stairs:-29.8675,48.5605": [
+      null,
+      "7e34e17b3b0dc6dbefd1"
+    ],
+    "v-86:edge:5809@stairs:35.3925,9.0685": [
+      null,
+      "35c94d6242890b2ee0c1"
+    ],
+    "v-86:edge:5810@stairs:-18.6405,-2.9545": [
+      null,
+      "cdbb9deb96a7db2ad3d8"
+    ],
+    "v-86:edge:5811@stairs:-32.9025,48.4265": [
+      null,
+      "dcde7e86e19a65f83b70"
+    ],
+    "v-86:edge:5812@stairs:-18.4025,-0.0215": [
+      null,
+      "669b0169f28d9b73eaca"
+    ],
+    "v-86:edge:5813@stairs:-29.9475,48.6145": [
+      null,
+      "a6ff061785708fdfb7d3"
+    ],
+    "v-86:edge:5812@stairs:-18.8195,-2.8055": [
+      null,
+      "3dc593a5c632e1c64397"
+    ],
+    "v-86:edge:5813@stairs:-33.0635,48.5605": [
+      null,
+      "b57835608e070de44e8a"
+    ],
+    "v-86:edge:5814@stairs:-30.2435,48.5335": [
+      null,
+      "b926f9e3e65579da2afa"
+    ],
+    "v-86:edge:5814@stairs:-33.0095,48.6415": [
+      null,
+      "a98db754c8169861d33e"
+    ]
+  },
+  "s-20": {
+    "s-20:edge:2721@stairs:-46.4060,-52.0790": [
+      null,
+      "d78a31b5cfccc5c7bef4"
+    ],
+    "s-20:edge:2722@stairs:45.8880,51.3330": [
+      null,
+      "0a0e5bb69b09a982c574"
+    ],
+    "s-20:edge:2723@stairs:47.3430,-47.8780": [
+      null,
+      "1d393884f9c478330333"
+    ],
+    "s-20:edge:2721@stairs:-49.8770,-55.6080": [
+      null,
+      "ca33231476b456517e0b"
+    ],
+    "s-20:edge:2722@stairs:45.5350,49.2150": [
+      null,
+      "5067e3d2643a5ae0a170"
+    ],
+    "s-20:edge:2723@stairs:44.5820,-50.9550": [
+      null,
+      "7ac11b0724bc18b32427"
+    ],
+    "s-20:edge:2724@stairs:-47.1710,-53.0790": [
+      null,
+      "3a85aab9f118ae446992"
+    ],
+    "s-20:edge:2725@stairs:48.7110,51.0980": [
+      null,
+      "8078df942368aaa37a67"
+    ],
+    "s-20:edge:2726@stairs:49.3540,-50.9940": [
+      null,
+      "3302694aed0f82cfaac1"
+    ],
+    "s-20:edge:2724@stairs:-49.8770,-55.1380": [
+      null,
+      "17689ec3ff1abe599412"
+    ],
+    "s-20:edge:2725@stairs:48.0640,50.5680": [
+      null,
+      "5ab0ed78f1605f82e923"
+    ],
+    "s-20:edge:2726@stairs:44.3840,-49.0220": [
+      null,
+      "c24e1815074464a6466b"
+    ],
+    "s-20:edge:2727@stairs:-46.7590,-51.0200": [
+      null,
+      "a8b5d8e0c009b73004c7"
+    ],
+    "s-20:edge:2728@stairs:43.8880,49.0980": [
+      null,
+      "1c0d996ee9522b5646b0"
+    ],
+    "s-20:edge:2727@stairs:-49.7000,-52.7260": [
+      null,
+      "1eb65cd9c24b0738343b"
+    ],
+    "s-20:edge:2728@stairs:45.0050,47.0980": [
+      null,
+      "c3c35122a815aceb3bec"
+    ]
+  },
+  "mp-1": {
+    "mp-1-floor0--stairs--3d97d8dd6fd6bbbc": [
+      null,
+      "d141ee10f242be7c931f"
+    ],
+    "mp-1-floor0--stairs--e45a42ebe40686c5": [
+      null,
+      "29e0ac274a6cd3c5f0eb"
+    ],
+    "mp-1-floor0--stairs--95e66e362defe4cc": [
+      null,
+      "bd4a2ebe57b79c67cf15"
+    ],
+    "mp-1-floor0--stairs--9082be038c552346": [
+      null,
+      "2772d166ca310f4aa06a"
+    ],
+    "mp-1-floor0--stairs--929a070e0c061542": [
+      null,
+      "5c2c9b715a1f51505aad"
+    ],
+    "mp-1-floor0--stairs--64c5cb4e466e57ad": [
+      null,
+      "e29ab2d266b7ec30815d"
+    ],
+    "mp-1-floor0--stairs--a721ed39b57c58e1": [
+      null,
+      "fba463a6f9b38c571bcc"
+    ],
+    "mp-1-floor0--stairs--58452b553e6c6b51": [
+      null,
+      "1d08583c15cd74afe55b"
+    ],
+    "mp-1-floor0--stairs--485b9a75aa615ff0": [
+      null,
+      "ed9f5ac34e84ee7dfe21"
+    ],
+    "mp-1-floor0--stairs--4a39e4fbf78e67a6": [
+      null,
+      "d08df43d3a04e4c2bfeb"
+    ],
+    "mp-1-floor1--stairs--ea055d7e2f63e542": [
+      null,
+      "ad5011eae11fd6ac9bf5"
+    ],
+    "mp-1-floor1--stairs--ec10fbdc961056a1": [
+      null,
+      "44234f39997e16a87953"
+    ],
+    "mp-1-floor1--stairs--22be342c1f68fe8d": [
+      null,
+      "1fd8f124888fc92590cf"
+    ],
+    "mp-1-floor1--stairs--1196e7d08f440cab": [
+      null,
+      "f781ff68abb5c4557691"
+    ],
+    "mp-1-floor1--stairs--ee9de84fb3ced892": [
+      null,
+      "18a9f83bfc22501c66da"
+    ],
+    "mp-1-floor1--stairs--a336d5f0363b1cd9": [
+      null,
+      "3221999a17729e5d53d2"
+    ],
+    "mp-1-floor1--stairs--5369465b2af45f24": [
+      null,
+      "38f49c9550a39321ea5d"
+    ],
+    "mp-1-floor1--stairs--a6b6e02127f7eaa4": [
+      null,
+      "6421485349200cdd78f1"
+    ],
+    "mp-1-floor1--stairs--5ad4e56b8c6d1a87": [
+      null,
+      "d6973f2396272b0c6486"
+    ],
+    "mp-1-floor1--stairs--5bb70298c021feac": [
+      null,
+      "c8229a79e3f5977edd27"
+    ],
+    "mp-1-floor1--stairs--36238785fea181c0": [
+      null,
+      "9779e2f2a6cb86e15341"
+    ],
+    "mp-1-floor1--stairs--d60cbd511e0c0f5f": [
+      null,
+      "2a9babaa1e68b8e030cb"
+    ],
+    "mp-1-floor1--stairs--485b9a75aa615ff0": [
+      null,
+      "d666ae95eef33e608d6f"
+    ],
+    "mp-1-floor1--stairs--4a39e4fbf78e67a6": [
+      null,
+      "3767669bdb55dd149755"
+    ],
+    "mp-1-floor2--stairs--58452b553e6c6b51": [
+      null,
+      "fa590b2905930654fb63"
+    ],
+    "mp-1-floor2--stairs--3d97d8dd6fd6bbbc": [
+      null,
+      "02766785e5f52c12463f"
+    ],
+    "mp-1-floor2--stairs--e45a42ebe40686c5": [
+      null,
+      "b1090c8ddc655ea07e40"
+    ],
+    "mp-1-floor2--stairs--462a95d269d4d9ce": [
+      null,
+      "5040ea023b7d8d372401"
+    ],
+    "mp-1-floor2--stairs--9082be038c552346": [
+      null,
+      "fe5b148f200f46fa6bcf"
+    ],
+    "mp-1-floor2--stairs--8efc98509dad4645": [
+      null,
+      "8c16f42567060d6b48e8"
+    ],
+    "mp-1-floor2--stairs--c338b9f41d359949": [
+      null,
+      "6e24443001dc4bf14c19"
+    ],
+    "mp-1-floor2--stairs--0dbf7304d355f9e1": [
+      null,
+      "35be2a2ca80009d58be3"
+    ],
+    "mp-1-floor2--stairs--64c5cb4e466e57ad": [
+      null,
+      "03db8122e1dc251f97c3"
+    ],
+    "mp-1-floor2--stairs--04dbfc002b34fb27": [
+      null,
+      "dada64869f5c900c7dde"
+    ],
+    "mp-1-floor2--stairs--a31e43b17b09d153": [
+      null,
+      "ce66832e5d9ba355a85e"
+    ],
+    "mp-1-floor2--stairs--af37b31c176c2f8c": [
+      null,
+      "aafae993f6f4d02d3637"
+    ],
+    "mp-1-floor2--stairs--485b9a75aa615ff0": [
+      null,
+      "7cd70928ee2dfd317218"
+    ],
+    "mp-1-floor2--stairs--4a39e4fbf78e67a6": [
+      null,
+      "a5dad1900c686bd67099"
+    ],
+    "mp-1-floor3--stairs--58452b553e6c6b51": [
+      null,
+      "0a0a96abe28eb0e4e640"
+    ],
+    "mp-1-floor3--stairs--3d97d8dd6fd6bbbc": [
+      null,
+      "e6d82d16d887c2701b0f"
+    ],
+    "mp-1-floor3--stairs--e45a42ebe40686c5": [
+      null,
+      "7bc34440eda3edd0cdc0"
+    ],
+    "mp-1-floor3--stairs--462a95d269d4d9ce": [
+      null,
+      "3f54c5edd8423b7895b3"
+    ],
+    "mp-1-floor3--stairs--9082be038c552346": [
+      null,
+      "ed6eb2deaadbaa071d2b"
+    ],
+    "mp-1-floor3--stairs--8efc98509dad4645": [
+      null,
+      "da06a7c3df5be1f6fc0a"
+    ],
+    "mp-1-floor3--stairs--c338b9f41d359949": [
+      null,
+      "895338ad2567fdc80bbd"
+    ],
+    "mp-1-floor3--stairs--0dbf7304d355f9e1": [
+      null,
+      "38a6d58b37ded7174546"
+    ],
+    "mp-1-floor3--stairs--64c5cb4e466e57ad": [
+      null,
+      "8aab4477dcb8b1bd7862"
+    ],
+    "mp-1-floor3--stairs--04dbfc002b34fb27": [
+      null,
+      "4e6bf7f930d54f960624"
+    ],
+    "mp-1-floor3--stairs--a31e43b17b09d153": [
+      null,
+      "20a45f381e987d1228a0"
+    ],
+    "mp-1-floor3--stairs--af37b31c176c2f8c": [
+      null,
+      "2a59251668bd4f356180"
+    ],
+    "mp-1-floor3--stairs--464a8c4f947ec71d": [
+      null,
+      "73fa384714e897292853"
+    ],
+    "mp-1-floor3--stairs--d78b5111fcfa23b5": [
+      null,
+      "b2dbada3d8a1b09ba42e"
+    ],
+    "mp-1-floor4--stairs--66d2aa0a7f4f4471": [
+      null,
+      "46cfeca30909cf37772a"
+    ],
+    "mp-1-floor4--stairs--10f6fe2c4604f198": [
+      null,
+      "31b04275a9563776d822"
+    ],
+    "mp-1-floor4--stairs--e45a42ebe40686c5": [
+      null,
+      "200faa81120b8dd027ee"
+    ],
+    "mp-1-floor4--stairs--462a95d269d4d9ce": [
+      null,
+      "2b1fac65ea7ec169b72e"
+    ],
+    "mp-1-floor4--stairs--9082be038c552346": [
+      null,
+      "03746016127dbd41dfd3"
+    ],
+    "mp-1-floor4--stairs--c338b9f41d359949": [
+      null,
+      "011b1ffcd9a1f099bcbb"
+    ],
+    "mp-1-floor4--stairs--0dbf7304d355f9e1": [
+      null,
+      "36785dcccc4237e8e3b1"
+    ],
+    "mp-1-floor4--stairs--64c5cb4e466e57ad": [
+      null,
+      "62fbdd02860c0fbc08c8"
+    ],
+    "mp-1-floor4--stairs--a31e43b17b09d153": [
+      null,
+      "47f2c6e30aa54b873ec8"
+    ],
+    "mp-1-floor4--stairs--af37b31c176c2f8c": [
+      null,
+      "7b12ae694795108f0601"
+    ],
+    "mp-1-floor4--stairs--12c96cc6dfb6acc8": [
+      null,
+      "25c5c29baee3132be948"
+    ],
+    "mp-1-floor4--stairs--2bc1309c3582c5c6": [
+      null,
+      "c539b88e0f02d57e47ea"
+    ],
+    "mp-1-floor5--stairs--58452b553e6c6b51": [
+      null,
+      "2730713ab01da9691a4a"
+    ],
+    "mp-1-floor5--stairs--3d97d8dd6fd6bbbc": [
+      null,
+      "e46765a8390d36021f61"
+    ],
+    "mp-1-floor5--stairs--e45a42ebe40686c5": [
+      null,
+      "1072c199c9214f660830"
+    ],
+    "mp-1-floor5--stairs--462a95d269d4d9ce": [
+      null,
+      "a2104ac44fedfa79d545"
+    ],
+    "mp-1-floor5--stairs--6e10f5457128df7c": [
+      null,
+      "248b14cbd7c4f9aecd75"
+    ],
+    "mp-1-floor5--stairs--8f9998585e1f783c": [
+      null,
+      "9cf31fa8424aeba8c0ca"
+    ]
+  }
+}
