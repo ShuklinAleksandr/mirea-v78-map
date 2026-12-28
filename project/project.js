@@ -147,3 +147,8 @@ showPlace(choices[0]);
 picker.hidden = false;
 selectLocation();
 window.addEventListener("hashchange", selectLocation);
+// WebKit can restore the old scroll position after the module ran on reload.
+// Respect the saved position when a user actually navigates back.
+window.addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted) selectLocation();
+});
