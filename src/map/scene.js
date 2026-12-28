@@ -18,6 +18,7 @@ import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
+import { altairLabPlan } from "./altair-labs.js";
 import { altairPlan } from "./altair.js";
 import { polymerPlan } from "./pirogovskaya-machines.js";
 import { thresholdPlan } from "./pirogovskaya-thresholds.js";
@@ -3617,6 +3618,7 @@ export class AtlasScene {
         thresholdPlan,
         amphitheatrePlan,
         altairPlan,
+        altairLabPlan,
         polymerPlan,
         instrumentPlan,
         electronicsPlan,
@@ -3999,6 +4001,12 @@ export class AtlasScene {
         return 0.879;
       if (wall.source === "conference-apron") return 0.902;
       if (wall.source === "cyber-vestibule-glass") return 0.075;
+      if (!this.stackDisplay && wall.altairGlass)
+        return wall.altairGlass === "window"
+          ? 0.745
+          : wall.altairGlass === "interior"
+            ? 0.875
+            : 0.064;
       if (!this.stackDisplay && wall.wingWindow)
         return wall.wingWindow.kind.startsWith("v316") ? 0.055 : 0.49;
       if (!this.stackDisplay && wall.cosmosSide) {

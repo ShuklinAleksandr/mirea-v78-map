@@ -50,6 +50,20 @@ const pointOnSegment = (p, a, b) => {
 function checkRoute(route, graph, fromId, toId) {
   const stops = (id) => {
     const room = graph.rooms[id];
+    if (graph.altairRooms && room.altairDoors) {
+      // A route to 101 must start/end on the room side of the actual
+      // threshold used. The central waypoint is not a door.
+      const first = id === fromId;
+      const gate = first ? route.edges[0] : route.edges.at(-1);
+      const stop = room.altairDoors.find((p) => p.doorEdgeId === gate.id);
+      assert.equal(gate.kind, "door");
+      assert.ok(stop && [gate.from, gate.to].includes(stop.nodeId), id);
+      assert.equal(
+        (first ? route.graphNodes[0] : route.graphNodes.at(-1)).areaId,
+        id,
+      );
+      return [stop.nodeId];
+    }
     const marks = room.thresholds || room.suiteOptions;
     if (graph.status === "schematic" && marks?.length) {
       assert.equal(room.nodeId, marks[0].nodeId);

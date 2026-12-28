@@ -23,6 +23,7 @@ const reserved = new Set([
 export function classroomKind(p, floor) {
   if (
     p?.kind !== "room" ||
+    p.altairIdentity ||
     p.sharedEntranceHall ||
     (p.id?.startsWith("mp-1-floor1--") && pirogovskayaRoom(p, floor)) ||
     p.signalClass ||

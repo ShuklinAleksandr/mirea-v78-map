@@ -457,11 +457,8 @@ for (const {
       assert.deepEqual(labs.map((p) => p.id).sort(), [...ids].sort());
       const only = withOLabFloor(raw);
       assert.equal(only.walls.length, raw.walls.length);
-      // The Р gallery removes a wall on 1, the two open stairs of 86с2 remove 12 on 2.
-      assert.equal(
-        f.walls.length,
-        raw.walls.length - (level === 1 ? 1 : level === 2 ? 12 : 0),
-      );
+      // Р removes a wall on 1, Altair 101 splits one on 1. Its two open stairs remove 12 on 2.
+      assert.equal(f.walls.length, raw.walls.length - (level === 2 ? 12 : 0));
       assert.equal(
         only.walls.filter((w, i) => w !== raw.walls[i]).length,
         existing ? sills : 2 * oOpenings.length + sills,

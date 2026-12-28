@@ -316,6 +316,42 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  "air-search": kMobile(entrance86, "v-86--floor-4--4jx", {
+    query: "Альтаир 109",
+    details: false,
+  }),
+  "air-bio-card": kMobile("v-86-floor1-area-399", "v-86-floor1-area-402", {
+    showLast: true,
+  }),
+  "air-main-101": kMobile(entrance86, "v-86-floor1-area-374", {
+    showLast: true,
+  }),
+  "air-back-101": kMobile("v-86-floor1-area-374", "v-86--floor-3--2xk", {
+    showLast: true,
+  }),
+  "air-way": airView(1, [-80, 0.13, 7.14], null, {
+    plan: 21,
+    from: "v-86-floor1-area-399",
+    to: "v-86-floor1-area-374",
+  }),
+  "air-overview": airView(1, [-79.95, 0.28, -5.34], [1.3, 25.7, 14.4]),
+  "air-doors": airView(1, [-71.131, 0.21, -2.16], null, {
+    plan: 29.3,
+    from: "v-86--floor-3--2xe",
+    to: "v-86-floor1-area-374",
+  }),
+  "air-101": airView(1, [-80.69, 1.08, 1.84], [2.12, 6.11, 7.02]),
+  "air-101-top": airView(1, [-80.01, 0.26, -4.58], [1.84, 16.3, 9.3]),
+  "air-vr-lab": airView(1, [-79.77, 0.66, -2.16], [-5.97, 6.55, 9.27]),
+  "air-bio": airView(1, [-67.36, 1.1, -13.75], [0.7, 10.43, 7.62]),
+  "air-102": airView(1, [-89.49, 0.6, 6.723], [3.3, 6.25, 4.69]),
+  "air-108": airView(1, [-68.7, 0.58, -1.69], [-6.7, 10.4, 9.3]),
+  "air-chem": airView(1, [-67.59, 0.99, -19.54], [2.78, 8.52, 5.51]),
+  "air-107": airView(1, [-67.52, 0.62, 9.02], [2.03, 8.72, -6.66]),
+  "air-f1": airView(1, [-79.63, 0.32, -3.94], null, { plan: 47.2 }),
+  "air-117": airView(1, [-72.93, 1.05, 1.01], [-0.27, 5.32, 8.54]),
+  "air-newlobby": airView(1, [-80.53, 1.03, 5.32], [0.36, 6.57, 9.5]),
+  "air-side": airView(1, [-88.67, 1.1, 0.94], [1.4, 5.14, 8.55]),
   "air-source": airView(1, [-75.27, 1.3, 4.35], [-5.21, 6.43, 8.48]),
   "air-pair": airView(1, [-79.95, 1.28, 5.67], [0.2, 12.76, 14.01]),
   "air-reading": airView(2, [-76.74, 0, 6.04], [2.43, 7.86, 8.7]),

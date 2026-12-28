@@ -2,6 +2,7 @@
 // From the entrance, face room 101 (-Z). The two lower flights are on
 // the OUTSIDE, both upper approaches on the INSIDE. The downward flight
 // under the right return belongs to a different graph edge.
+import { withAltairRoomFloor, withAltairRoomAccess } from "./altair-rooms.js";
 import { sitePairs } from "./itht-links.js";
 import { planOutlineKey } from "./plan-guard.js";
 import { fitWalkingSurface } from "./walk-surface.js";
@@ -199,12 +200,12 @@ export function withAltairFloor(f) {
   if (f?.altairStairs || !valid(f) || !f.level) return f;
   const adjust = f.level === 2 ? seam(f) : {};
   if (!adjust) return f;
-  return {
+  return withAltairRoomFloor({
     ...f,
     ...adjust,
     altairStairs: true,
     fixedObstacles: [...(f.fixedObstacles || []), ...altairFixtures[f.level]],
-  };
+  });
 }
 export function altairMarker(f, m) {
   const n = m.siteId;
@@ -365,7 +366,7 @@ export function withAltairAccess(g) {
     const d = Math.hypot(u - x, v - z);
     return { ...e, distanceMeters: d, cost: e.cost - e.distanceMeters + d };
   });
-  const view = { ...fitted, edges, altairStairs: true };
+  const view = withAltairRoomAccess({ ...fitted, edges, altairStairs: true });
   routeViews.set(g, view);
   return view;
 }

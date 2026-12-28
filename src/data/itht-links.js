@@ -1,3 +1,4 @@
+import { altairRooms, altairProfile } from "./altair-rooms.js";
 // Unlike the continuous towers, these stairs connect individual corridors,
 // the split entrance, and a detached two-storey building. No inference is
 // made from the proximity of the other stair icon across a wall.
@@ -253,7 +254,26 @@ export function siteDirections(segments, steps, transitions, i, areas) {
     outgoing = transitions[i];
   const a = incoming?.siteStep,
     b = outgoing?.siteStep;
-  if (!a && !b) return;
+  if (!a && !b) {
+    // Even a direct route through the short vestibule has a building
+    // and a physical storey. Pulse only gives the original sheet number.
+    if (!transitions.length && !segment.towerVisit) {
+      const room = segment.nodes
+        .map((n) => annexRooms.get(n.areaId))
+        .find((p) => p?.floorId === segment.floorId);
+      if (room) {
+        const name = "Стр. 2 · " + room.level;
+        segment.towerVisit = name;
+        const walk = steps.find(
+          (s) => s.kind === "walk" && s.position === segment.nodes[0].position,
+        );
+        if (walk && walk.text.startsWith("Следуйте по выделенному пути"))
+          walk.text =
+            "Строение 2, " + room.level + " этаж. Идите по выделенному пути";
+      }
+    }
+    return;
+  }
   const ns = segment.nodes;
   const first = ns[0];
   const walk = steps.find(
@@ -385,7 +405,7 @@ function annexTurns(ns, steps, stair) {
 
 // Inset rooms have no letter in Pulse. Preserve that fact for filters and
 // walking levels. Resolving a bare number on the main plan is ambiguous.
-const annexRooms = new Map();
+const annexRooms = new Map(altairRooms.map((p) => [p.id, p]));
 for (const [level, entries] of [
   [
     1,
@@ -443,14 +463,7 @@ export function annexPlace(room, floor) {
     ...room,
     floorId: item.floorId,
     physicalLevel: item.level,
-    searchAliases: [
-      ...new Set([
-        ...(room.searchAliases || []),
-        ...["86с2", "строение 2", "стр. 2", "Вернадского 86с2"].flatMap(
-          (label) => [label + " " + room.label, room.label + " " + label],
-        ),
-      ]),
-    ],
+    ...altairProfile(room, item),
   };
 }
 

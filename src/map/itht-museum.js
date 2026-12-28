@@ -64,7 +64,7 @@ export function museumPlan(floor) {
 
 // One mesh for all clear display fronts and the covers of the medals. The
 // tint is deliberately light so the objects below it stay visible at night.
-function glassPanels() {
+export function glassPanels(name = "Музей ИТХТ · остекление витрин") {
   const vertices = [];
   function add(rect) {
     for (const i of [0, 1, 2, 2, 3, 0]) vertices.push(...rect[i]);
@@ -104,7 +104,7 @@ function glassPanels() {
       m.forceSinglePass = true;
       m.userData.darkColor = 0x86bace;
       const mesh = new THREE.Mesh(g, m);
-      mesh.name = "Музей ИТХТ · остекление витрин";
+      mesh.name = name;
       return mesh;
     },
   };

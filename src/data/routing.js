@@ -33,6 +33,7 @@ import { adminCue } from "./stromynka-gallery.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
+import { altairArrival } from "./altair-rooms.js";
 import { withAltairAccess, altairTurn } from "./altair.js";
 import { withKClassesAccess } from "./k-classes.js";
 import { galleryArrival } from "./k-gallery.js";
@@ -514,6 +515,8 @@ function endpointAnchors(graph, value, otherId) {
     room &&
     value?.kind !== "plan-landmark-door"
   ) {
+    if (graph.altairRooms && room.altairDoors)
+      return room.altairDoors.map((t) => ({ ...room, ...t }));
     const observed = v86Observation({ ...room, id });
     if (observed?.label) return [{ ...room, label: observed.label }];
   }
@@ -1161,6 +1164,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
         : (stairEnd ??
+          altairArrival(graph, toId, endDoor) ??
           museumArrival(graph, toId, endDoor) ??
           adminCue(graph, toId, endDoor) ??
           sLabCue(graph, toId, endDoor) ??

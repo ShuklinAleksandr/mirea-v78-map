@@ -33,6 +33,7 @@ import { withG322Floor } from "./data/g322.js";
 import { withConferenceFloor } from "./data/conference.js";
 import { withDClassFloor } from "./data/d-class.js";
 import { withStandardLandings } from "./data/standard-landings.js";
+import { withAltairCatalog } from "./data/altair-rooms.js";
 import { withAltairFloor } from "./data/altair.js";
 import { withG309Room, withG309Search } from "./data/g309.js";
 import { withFirstFloorPassages } from "./data/v78-first-floor.js";
@@ -1943,10 +1944,9 @@ async function boot() {
       special,
     } = data;
     state.manifest = manifest;
-    state.searchCatalog = withPirogovskayaPlaces([
-      ...data.search,
-      ...publicStops,
-    ]).map((place) => presentPlaceIdentity(presentStairIdentity(place)));
+    state.searchCatalog = withAltairCatalog(
+      withPirogovskayaPlaces([...data.search, ...publicStops]),
+    ).map((place) => presentPlaceIdentity(presentStairIdentity(place)));
     state.photos = Array.isArray(photos)
       ? photos
       : photos.photos || photos.images;

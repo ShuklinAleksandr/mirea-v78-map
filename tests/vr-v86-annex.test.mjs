@@ -135,8 +135,19 @@ test("All four stair links still accept both archived landing URLs after registr
   }
   assert.equal(ids.size, 8);
 });
-test("All 16 labelled destinations are reachable in both directions. Both stairs to the second floor work and both ends of the passage are required", () => {
-  assert.equal(targets.length, 16);
+test("All original and verified Altair destinations are reachable in both directions. Both stairs to the second floor work and both ends of the passage are required", () => {
+  const sourceRooms = new Set(
+    rawFloors.flatMap((f) =>
+      f.polygons.filter((p) => p.inset && p.roomId).map((p) => p.id),
+    ),
+  );
+  assert.equal(sourceRooms.size, 16);
+  assert.equal(targets.filter((p) => sourceRooms.has(p.id)).length, 16);
+  assert.equal(
+    targets.filter((p) => !sourceRooms.has(p.id) && p.altairIdentity).length,
+    7,
+  );
+  const level = (p) => graph.rooms[p.id].floorId;
   for (const a of targets) {
     for (const [x, y] of [
       [entry, a.id],
@@ -152,7 +163,7 @@ test("All 16 labelled destinations are reachable in both directions. Both stairs
         order.map(edge),
       );
       for (const n of order) assert.equal(route(x, y, [n]).ok, false);
-      if (a.id.includes("--floor-4--")) {
+      if (level(a) === floors[2].id) {
         for (const n of [5795, 5796]) {
           const alt = route(x, y, [n]);
           assert.ok(alt.ok && !alt.partial);
@@ -169,10 +180,7 @@ test("All 16 labelled destinations are reachable in both directions. Both stairs
       if (a === b) continue;
       const r = route(a.id, b.id);
       assert.ok(r.ok && !r.partial);
-      assert.equal(
-        r.transitions.length,
-        Number(a.id.split("--")[1] !== b.id.split("--")[1]),
-      );
+      assert.equal(r.transitions.length, Number(level(a) !== level(b)));
       assert.ok(r.nodes.every((n) => n.sourceLevel > 0));
     }
   }

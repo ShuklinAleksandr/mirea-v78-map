@@ -4675,3 +4675,115 @@
 **Проверка.** Проверены все разрешённые ребра в двух холлах и геометрия рендера в браузере.
 
 **Границы проверки.** Габариты и положение мебели по состоянию тура.
+
+## ALT-ENTRY · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-area-399` · `v-86:edge:2813`
+
+**До.** Входной тамбур не находился по названию технопарка.
+
+**Изменение.** Отдельная отправная точка «Вход в Альтаир» и номер строения даже на местном маршруте.
+
+**Основания.** Вход, адрес на информационном стенде, контрольная линия между столом и терминалом. [altair-001](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19932) [altair-016](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19964) [altair-044](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20376)
+
+**Проверка.** Поиск, первый шаг внутрь через 248, проверка обоих направлений.
+
+**Границы проверки.** Доступ и режим турникетов не проверены. Вторая створка у считывателей не стала отдельным маршрутом.
+
+## ALT-101 · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-area-374` · `v-86-floor1-door-altair-101` · `v-86:edge:2794` · `v-86:edge:2795`
+
+**До.** Поперёк прямого входа стояла стена, через боковые двери можно было транзитом войти в учебное помещение.
+
+**Изменение.** Главный проём по оси турникетов, два боковых со стеклом. Выбор доступной двери в обоих направлениях. Убрано сквозное движение, добавлены экран, четыре опоры и установки.
+
+**Основания.** Две независимые оценки по 113 направлениям, надпись и вид изнутри. [altair-001](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19932) [altair-002](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20572) [altair-003](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20208) [altair-004](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19904) [altair-005](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19874) [altair-006](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20046) [altair-007](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20076) [altair-016](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19964) [altair-044](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20376)
+
+**Проверка.** Проверены все входы, их блокировки, непрерывность обхода ниши и 108 ↔ 104.
+
+**Границы проверки.** Координаты условны. Дверь внутренней камеры не соединяет коридоры.
+
+## ALT-WINGS · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-door-229` · `v-86-floor1-door-235` · `v-86--floor-3--2xe`
+
+**До.** Условные одинарные двери от площадок и обычная аудитория за глухой стеной вместо 108.
+
+**Изменение.** Расширены две двери, обозначены стеклянные стены и остеклённая часть лаборатории, столы, колонна и вешалки.
+
+**Основания.** Обе открытые створки из крыльев и обратная надпись 108 из класса. [altair-015](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20310) [altair-045](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20230) [altair-068](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20134) [altair-069](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20494) [altair-070](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20114) [altair-071](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20240) [altair-072](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20264)
+
+**Проверка.** Оси дверей совпадают с графом, обходы мебели, мобильный поиск.
+
+**Границы проверки.** Ширина створок и разметка оценочные. Внутреннее стекло показано как часть обстановки.
+
+## ALT-102 · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-area-407` · `v-86:edge:2809`
+
+**До.** Пустой безымянный контур с дверью, не было пункта назначения.
+
+**Изменение.** Привязан интерьер, добавлены поиск, обходы столов и подсказка. От левой лестницы за двойными дверями.
+
+**Основания.** Зелёный номер слева от двери, экран внутри, приборы вдоль стен, двухсторонний центральный ряд. [altair-045](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20230) [altair-046](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19892) [altair-047](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20038) [altair-048](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19770)
+
+**Проверка.** От входа и обратно, доступность всех проходов вокруг оборудования.
+
+**Границы проверки.** Состав и положение оборудования показаны схематично.
+
+## ALT-107 · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-area-372` · `v-86:edge:2793`
+
+**До.** Пустой безымянный контур с дверью, не было пункта назначения.
+
+**Изменение.** Привязан интерьер, добавлены поиск, обходы столов и подсказка. От правой лестницы напротив вешалки.
+
+**Основания.** Переход из коридора перед выходом, окна и двусторонние стеллажи. [altair-015](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20310) [altair-063](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20086)
+
+**Проверка.** От входа и обратно, доступность всех проходов вокруг оборудования.
+
+**Границы проверки.** Состав и положение оборудования показаны схематично.
+
+## ALT-109А · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-area-386` · `v-86:edge:2810`
+
+**До.** Пустой безымянный контур с дверью, не было пункта назначения.
+
+**Изменение.** Привязан интерьер, добавлены поиск, обходы столов и подсказка. Направо из тамбура напротив санузла.
+
+**Основания.** Ближняя боковая дверь, микроскопы и окно над столом в 109б. [altair-015](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20310) [altair-064](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19806) [altair-066](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20026) [altair-067](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19764)
+
+**Проверка.** От входа и обратно, доступность всех проходов вокруг оборудования.
+
+**Границы проверки.** Состав и положение оборудования показаны схематично.
+
+## ALT-109Б · v-86 · 86с2 · 1 · A
+
+`v-86-floor1-area-402` · `v-86:edge:2814`
+
+**До.** Пустой безымянный контур с дверью, не было пункта назначения.
+
+**Изменение.** Привязан интерьер, добавлены поиск, обходы столов и подсказка. Вглубь тамбура напротив санузла.
+
+**Основания.** Дальний проём, вытяжные шкафы слева и стекло над столом справа. [altair-064](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19806) [altair-065](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20094) [altair-066](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20026)
+
+**Проверка.** От входа и обратно, доступность всех проходов вокруг оборудования.
+
+**Границы проверки.** Состав и положение оборудования показаны схематично.
+
+## ALT-CHEM · v-86 · 86с2 · 1 · B
+
+`v-86-floor1-area-391` · `v-86:edge:2798`
+
+**До.** Пустой безымянный контур с дверью, не было пункта назначения.
+
+**Изменение.** Привязан интерьер, добавлены поиск, обходы столов и подсказка. В торце правого коридора за 108.
+
+**Основания.** Дверь в углу длинной комнаты поперёк оси коридора, окно в торце и вешалки у входа. [altair-008](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20288) [altair-009](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20560) [altair-010](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19978) [altair-011](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19780) [altair-012](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20470) [altair-013](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20124) [altair-014](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_19946) [altair-015](https://virtual-excursions.mirea.ru/altair/31-10-2026/index.html#state_20310)
+
+**Проверка.** От входа и обратно, доступность всех проходов вокруг оборудования.
+
+**Границы проверки.** Номер не прочитан. До новой фотографии используется полное название.

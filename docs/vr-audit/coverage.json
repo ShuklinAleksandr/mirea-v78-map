@@ -5,18 +5,18 @@
     "distinctRooms": 233,
     "roomsAB": 112,
     "roomConfidence": {
-      "A": 58,
-      "B": 54,
+      "A": 62,
+      "B": 50,
       "C": 111,
       "D": 10
     },
     "scenesByConfidence": {
-      "A": 245,
-      "B": 200,
+      "A": 253,
+      "B": 192,
       "C": 389,
       "D": 47
     },
-    "withMapObject": 303
+    "withMapObject": 318
   },
   "distinctChecksums": 881,
   "byCampus": {
@@ -138,16 +138,16 @@
       "distinctRooms": 58,
       "roomsAB": 39,
       "roomConfidence": {
-        "A": 23,
-        "B": 16,
+        "A": 27,
+        "B": 12,
         "C": 19
       },
       "scenesByConfidence": {
-        "A": 113,
-        "B": 59,
+        "A": 121,
+        "B": 51,
         "C": 80
       },
-      "withMapObject": 135
+      "withMapObject": 150
     }
   }
 }
