@@ -206,6 +206,40 @@
     sectionButtons[k] = b;
     indexRows(db[k], k);
   }
+  const wing = el("wing");
+  const wingKey = (r) => r.campus + "|" + (r.building || "?");
+  function wingOptions(value) {
+    wing.replaceChildren(new Option("Все корпуса", ""));
+    if (section !== "entries") return;
+    const groups = new Map();
+    for (const r of db.entries) {
+      if (campus.value && campus.value !== r.campus) continue;
+      const code = wingKey(r);
+      groups.set(code, (groups.get(code) || 0) + 1);
+    }
+    const addresses = Object.keys(areas);
+    const codes = {
+      "v-78": "В-78",
+      "v-86": "В-86",
+      "s-20": "С-20",
+      "mp-1": "МП-1",
+    };
+    const cmp = (a, b) =>
+      a === b ? 0 : a === "?" ? 1 : b === "?" ? -1 : a.localeCompare(b, "ru");
+    const keys = [...groups.keys()].sort((a, b) => {
+      const [c, x] = a.split("|"),
+        [d, y] = b.split("|");
+      return addresses.indexOf(c) - addresses.indexOf(d) || cmp(x, y);
+    });
+    for (const key of keys) {
+      const [c, b] = key.split("|");
+      const name =
+        b === "?" ? "Без корпуса в данных" : b.length === 1 ? "Корпус " + b : b;
+      const prefix = campus.value ? "" : codes[c] + " · ";
+      wing.add(new Option(prefix + name + " · " + groups.get(key), key));
+    }
+    wing.value = groups.has(value) ? value : "";
+  }
   function setup(k, initial = {}) {
     section = k;
     el("editions").hidden = k !== "entries";
@@ -220,6 +254,7 @@
     for (const [c, name] of Object.entries(areas))
       if (used.has(c)) campus.add(new Option(name, c));
     campus.value = used.has(initial.campus) ? initial.campus : "";
+    wingOptions(initial.wing);
     extra.replaceChildren(
       ...Object.entries(options).map(([v, s]) => new Option(s, v)),
     );
@@ -255,6 +290,8 @@
       c = campus.value;
     filtered = db[section].filter((r) => {
       if (c && r.campus !== c) return false;
+      if (section === "entries" && wing.value && wingKey(r) !== wing.value)
+        return false;
       if (exactId && r.id !== exactId) return false;
       if (
         place
@@ -319,6 +356,7 @@
     for (const [q, v] of Object.entries({
       campus: campus.value,
       edition: latest() ? null : "28",
+      wing: section === "entries" ? wing.value : null,
       filter: extra.value,
       q: query.value,
       item: visible ? key(filtered[index]) : null,
@@ -675,13 +713,16 @@
       filter: extra.value,
       q: query.value,
       item: filtered[index]?.id,
+      wing: wing.value,
     });
   el("reset").onclick = () => setup(section);
   query.oninput = () => filter();
   campus.onchange = () => {
     if (section === "gallery") extra.value = "";
+    wingOptions(wing.value);
     filter();
   };
+  wing.onchange = () => filter();
   extra.onchange = () => filter();
   el("prev").onclick = () => move(-size());
   el("next").onclick = () => move(size());

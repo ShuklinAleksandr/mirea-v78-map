@@ -134,6 +134,32 @@ for (const engine of [chromium, webkit, firefox]) {
         k,
       );
     }
+    await page.locator("#reset").click();
+    const wing = page.locator("#wing");
+    assert.equal(await wing.locator("option").count(), 25);
+    for (const [code, n] of [
+      ["v-78|Спорткомплекс", 65],
+      ["mp-1|А", 382],
+      ["v-78|А", 278],
+      ["v-86|Строение 2", 29],
+      ["v-86|Н", 36],
+    ]) {
+      await wing.selectOption(code);
+      assert.equal(
+        await page.locator("#scope").textContent(),
+        "Найдено " + n + " из 2732",
+      );
+    }
+    await page.locator("#extra").selectOption("parts");
+    await page.reload();
+    assert.equal(await wing.inputValue(), "v-86|Н");
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 9 из 2732",
+    );
+    await page.locator("#campus").selectOption("s-20");
+    assert.equal(await wing.inputValue(), "");
+    await page.locator("#reset").click();
     await page.locator("#extra").selectOption("switch");
     await page.locator("#query").fill("s-20--floor-1--1y4");
     await page.locator(".card .revision button").first().click();

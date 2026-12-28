@@ -669,8 +669,15 @@ footer span {
 }
 
 #editions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  max-width: 700px;
   margin-top: 16px;
   font-size: 14px;
+}
+#editions > div {
+  min-width: 0;
 }
 #editions select {
   display: block;

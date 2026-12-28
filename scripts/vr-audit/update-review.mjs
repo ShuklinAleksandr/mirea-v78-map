@@ -15,10 +15,21 @@ import {
 import { diningToilet } from "../../src/data/stromynka-suites.js";
 import { entranceHint } from "../../src/data/entrance-hints.js";
 import {
+  placeLocation,
   placeCaution,
   placeDescription,
   presentPlaceIdentity,
 } from "../../src/data/place-location.js";
+import { resolveRoom } from "../../src/data/utils.js";
+import { getHallAdjacencyView } from "../../src/map/hall-adjacency.js";
+import { presentStairIdentity } from "../../src/map/stairs.js";
+import {
+  sportsHallTitle,
+  SPORTS_LOBBY,
+  sportsSupport,
+} from "../../src/data/sports-complex.js";
+import { annexPlace } from "../../src/data/itht-links.js";
+import { withPirogovskayaPlan } from "../../src/data/pirogovskaya-navigation.js";
 import openingIndex from "../../src/data/selection-openings.json" with { type: "json" };
 const dir = path.join(root, "docs/vr-audit");
 const source =
@@ -58,7 +69,7 @@ for (const c of campuses) {
     assert.equal(prev.campus, c);
     assert.equal(prev.sheet, item.floor);
     assert.equal(go.outcome, back.outcome);
-    const f = rawFloors.find((a) => a.id === p.floorId);
+    const f = withPirogovskayaPlan(rawFloors.find((a) => a.id === p.floorId));
     const fields = {
       after: go.outcome,
       endLabel: go.approach || "",
@@ -82,7 +93,23 @@ for (const c of campuses) {
     const extra = {};
     const title = numberedRouteTitle(p);
     if (title && title !== prev.label) extra.display = title;
-    const card = presentPlaceIdentity(p, f);
+    const card = presentPlaceIdentity(
+      presentStairIdentity(resolveRoom(getHallAdjacencyView(f), p) || p, f),
+      f,
+    );
+    const location = placeLocation(card, f);
+    const building = annexPlace(p, f)
+      ? "Строение 2"
+      : sportsHallTitle(p.id) || sportsSupport(card) || p.id === SPORTS_LOBBY
+        ? "Спорткомплекс"
+        : location.building;
+    if (building && prev.building) assert.equal(prev.building, building, id);
+    if (building && !prev.building) extra.building = building;
+    if (Number.isFinite(location.physicalLevel)) {
+      if (prev.localFloor)
+        assert.equal(prev.localFloor, String(location.physicalLevel), id);
+      else extra.localFloor = String(location.physicalLevel);
+    }
     if (card.placeEvidence?.inventoryRows) extra.subject = card.placeType;
     if (go.outcome === "partial") extra.backNote = note(back);
     if (go.outcome === "no-path") {
@@ -165,8 +192,8 @@ for (const c of campuses) {
     if (go.outcome !== "exact")
       records.push({
         campus: c,
-        building: prev.building,
-        level: prev.localFloor,
+        building: extra.building || prev.building,
+        level: extra.localFloor || prev.localFloor,
         sheet: item.floor,
         id,
         label: prev.label,
