@@ -8,6 +8,7 @@ import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
+import { electronicsCue } from "./stromynka-electronics.js";
 import { forensicCue } from "./stromynka-399.js";
 import { withClassAccess, classCue } from "./stromynka-classes.js";
 import { withVrBayAccess, vrBayCue } from "./stromynka-vr.js";
@@ -1024,6 +1025,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
               catalysisCue(graph, fromId, startDoor, true) ??
               adminCue(graph, fromId, startDoor, true) ??
               sLabCue(graph, fromId, startDoor, true) ??
+              electronicsCue(graph, fromId, startDoor, true) ??
               forensicCue(graph, fromId, startDoor, true) ??
               classCue(graph, fromId, startDoor, true) ??
               vrBayCue(graph, fromId, startDoor, true) ??
@@ -1140,6 +1142,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           museumArrival(graph, toId, endDoor) ??
           adminCue(graph, toId, endDoor) ??
           sLabCue(graph, toId, endDoor) ??
+          electronicsCue(graph, toId, endDoor) ??
           forensicCue(graph, toId, endDoor) ??
           classCue(graph, toId, endDoor) ??
           vrBayCue(graph, toId, endDoor) ??

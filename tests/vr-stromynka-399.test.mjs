@@ -146,7 +146,15 @@ test("Three pairs of unlike desks, two workbenches and the common window wall", 
     model.userData.observedRoomIds.includes(id) &&
       !model.userData.roomIds.includes(id),
   );
-  assert.equal(f.walls.filter((w) => w.sLabSill).length, 1);
+  assert.equal(
+    f.walls.filter(
+      (w) =>
+        w.sLabSill &&
+        near(w.a, [21.672, 70.519]) &&
+        near(w.b, [27.498, 70.512]),
+    ).length,
+    1,
+  );
   for (const [name, n] of Object.entries({
     double: 3,
     single: 3,
