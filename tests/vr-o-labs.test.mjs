@@ -19,6 +19,16 @@ import {
   oUpperRooms,
   oUpperDoors,
 } from "../src/data/o-upper.js";
+import {
+  o101,
+  o137,
+  physicalRooms,
+  physicalDoors,
+  withPhysicalAccess,
+  withPhysicalFloor,
+} from "../src/data/o-physical.js";
+import { physicalInterior, physicalPlan } from "../src/map/o-physical.js";
+import { updateClassroomDetails } from "../src/map/classroom-detail.js";
 import { oUpperInterior, oUpperPlan } from "../src/map/o-upper.js";
 import { findPlaces } from "../src/data/place-search.js";
 import {
@@ -154,6 +164,27 @@ const o601 = "v-86--floor-8--6uq",
   o603 = "v-86--floor-8--6uk";
 const labPlans = [
   {
+    level: 1,
+    corridor: 248,
+    flag: "oPhysical",
+    reason: "o-physical",
+    ids: [o101, o137],
+    firstDoor: [2699, 2698],
+    centres: [
+      [-38.297, 50.64072],
+      [-47.57926, 46.80053],
+    ],
+    removed: 4,
+    fixtureCount: 46,
+    target: entry,
+    minimum: 1240,
+    renderRoom: physicalInterior,
+    rooms: physicalRooms,
+    doors: physicalDoors,
+    access: withPhysicalAccess,
+    plan: withPhysicalFloor,
+  },
+  {
     level: 2,
     corridor: 66,
     flag: "oLabs",
@@ -223,7 +254,7 @@ for (const {
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   test(
     level +
-      " · The three openings register together and reject changes to either room, the corridor or a wall stub",
+      " · Openings register together and reject changes to either room, the corridor or a wall stub",
     () => {
       assert.ok(f[flag] && graph[flag]);
       assert.equal(withOLabFloor(f), f);
@@ -238,13 +269,20 @@ for (const {
         ...oOpenings.map(
           (t) => (h) => (h.doors.find((d) => d.id === t.id).a[0] += 0.001),
         ),
-        (h) =>
-          h.walls.push(
-            h.walls.find((w) => near(w.a, oOpenings[2].original[0])),
-          ),
-        (h) =>
-          (h.walls.find((w) => near(w.b, oOpenings[2].original[1])).a[1] +=
-            0.001),
+        ...oOpenings.flatMap((t) => [
+          (h) =>
+            h.walls.push(
+              h.walls.find(
+                (w) => near(w.a, t.original[0]) || near(w.b, t.original[0]),
+              ),
+            ),
+          (h) => {
+            const w = h.walls.find(
+              (w) => near(w.b, t.original[1]) || near(w.a, t.original[1]),
+            );
+            w[near(w.b, t.original[1]) ? "a" : "b"][1] += 0.001;
+          },
+        ]),
       ]) {
         const h = structuredClone(raw);
         edit(h);
@@ -273,12 +311,26 @@ for (const {
 
   test(
     level +
-      " · Two outer doors and one common doorway agree across the render, tracking surface and graph",
+      " · The locations of all doorways agree across the render, tracking surface and graph",
     () => {
       assert.deepEqual(labs.map((p) => p.id).sort(), [...ids].sort());
-      assert.equal(f.walls.length, raw.walls.length);
-      assert.equal(f.walls.filter((w, i) => w !== raw.walls[i]).length, 6);
-      assert.equal(f.doors.filter((d, i) => d !== raw.doors[i]).length, 3);
+      const only = withOLabFloor(raw);
+      assert.equal(only.walls.length, raw.walls.length);
+      // The first-floor Р gallery separately removes one wall at the open junction.
+      assert.equal(f.walls.length, raw.walls.length - (level === 1 ? 1 : 0));
+      assert.equal(
+        only.walls.filter((w, i) => w !== raw.walls[i]).length,
+        2 * oOpenings.length + (level === 1 ? 2 : 0),
+      );
+      assert.equal(
+        only.doors.filter((d, i) => d !== raw.doors[i]).length,
+        oOpenings.length,
+      );
+      for (const d of only.doors.filter((d) => d.oLab))
+        assert.deepEqual(
+          f.doors.find((t) => t.id === d.id),
+          d,
+        );
       const render = indoorOpenings(f.walls, f.doors, f.id);
       for (const [i, t] of oOpenings.entries()) {
         const d = f.doors.find((d) => d.id === t.id);
@@ -426,7 +478,7 @@ for (const {
               }
         }
       });
-      assert.equal(jambs, 9);
+      assert.equal(jambs, 3 * oOpenings.length);
       assert.ok(count > minimum);
     },
   );
@@ -545,5 +597,117 @@ test("The two sixth-floor suites work in both directions. No inferred entry from
       a === o608 ? [5653, 5649, 5648, 5654] : [5654, 5648, 5649, 5653],
     );
     assert.equal(new Set(r.nodes.map((p) => p.floorId)).size, 1);
+  }
+});
+
+test("Physical chemistry search shows both numbered labs with opposite approaches from the О landing", () => {
+  const items = places.map((p) => presentPlaceIdentity(p));
+  for (const query of [
+    "физхимия",
+    "физическая химия",
+    "лаборатория физической химии",
+  ]) {
+    const hits = findPlaces(items, { query });
+    assert.deepEqual(
+      hits.map((p) => p.id),
+      [o101, o137],
+    );
+    assert.deepEqual(
+      hits.map((p) => p.placeEvidence.scene),
+      ["itht-021", "itht-028"],
+    );
+    assert.match(placeDescription(hits[0]), /сразу слева.*бежевые/);
+    assert.match(placeDescription(hits[1]), /Справа перед О-136.*голубые/);
+  }
+  for (const [id, index, out, back, hint] of [
+    [o101, 0, "налево", "направо", "белый шкаф"],
+    [o137, 1, "направо", "налево", "голубые стены"],
+  ]) {
+    const t = physicalDoors[index],
+      r = path(entry, id),
+      rev = path(id, entry);
+    assert.ok(near(r.end.point, t.centre) && near(rev.start.point, t.centre));
+    assert.ok(words(r).includes(hint));
+    assert.ok(r.steps.slice(-2).some((s) => s.text.includes(out)));
+    assert.ok(rev.steps.slice(0, 2).some((s) => s.text.includes(back)));
+    assert.ok(
+      [r, rev].every((q) => q.ok && !q.partial && q.segments.length === 1),
+    );
+    for (const pair of [
+      [entry, id],
+      [id, entry],
+      [id, index ? o101 : o137],
+    ]) {
+      const cut = path(...pair, [index ? 2698 : 2699]);
+      assert.ok(!cut.ok);
+    }
+    const next = path(id, index ? o101 : o137);
+    assert.deepEqual(doors(next), index ? [2698, 2699] : [2699, 2698]);
+    assert.ok(
+      next.nodes.every(
+        (n) =>
+          n.areaId === id ||
+          n.areaId === physicalRooms[1 - index].id ||
+          n.areaId === "v-86-floor1-area-248" ||
+          n.kind === "doorway",
+      ),
+    );
+  }
+});
+test("The two sides of the physical chemistry corridor keep their distinct window returns, workstations and loose seats", () => {
+  const f = floors[1];
+  assert.equal(physicalPlan(rawFloors[1]), null);
+  assert.ok(physicalPlan(f).every(Number.isFinite));
+  assert.equal(f.walls.filter((w) => w.labSill).length, 2);
+  const edit = structuredClone(rawFloors[1]);
+  const sill = f.walls.find((w) => w.labSill);
+  edit.walls.find((w) => near(w.a, sill.a) && near(w.b, sill.b)).b[0] += 0.001;
+  assert.equal(withPhysicalFloor(edit), edit);
+  const main = createCampusInterior(rawFloors[1]);
+  for (const [n, r] of physicalRooms.entries()) {
+    const num = (t) => r.fixtures.filter((o) => o.type === t).length;
+    assert.equal(num("island"), 4);
+    assert.equal(num("hood"), 2);
+    assert.equal(num("column"), n ? 2 : 3);
+    assert.equal(num("seat"), n ? 2 : 4);
+    assert.equal(num("stools"), 6);
+    assert.ok(main.userData.observedRoomIds.includes(r.id));
+    assert.ok(!main.userData.roomIds.includes(r.id));
+  }
+  const models = { visible: true, children: [main] };
+  for (const [x, z] of [
+    [-43, 53],
+    [-41, 44],
+    [75, 2],
+    [8, 56],
+  ]) {
+    updateClassroomDetails(models, { x, z });
+    let triangles = 0,
+      batches = 0;
+    main.traverse((m) => {
+      if (!m.isInstancedMesh) return;
+      batches++;
+      triangles +=
+        (m.count *
+          (m.geometry.index?.count || m.geometry.attributes.position.count)) /
+        3;
+    });
+    assert.ok(triangles <= 116000 && batches <= 12);
+  }
+});
+test("At the end window recess in О-101, none of five formerly trapped starts cuts through a return wall", () => {
+  for (let z = 54.8835; z < 55.37; z += 0.12) {
+    const start = [-37.7699, z];
+    const r = path(pin(start, floors[1]), entry);
+    assert.ok(r.ok && !r.partial);
+    for (const segment of r.segments)
+      for (let i = 1; i < segment.points.length; i++) {
+        assert.ok(
+          physicalRooms[0].fixtures.every(
+            (o) => !crosses(segment.points[i - 1], segment.points[i], o.points),
+          ),
+        );
+      }
+    assert.equal(doors(r)[0], 2699);
   }
 });

@@ -3,6 +3,44 @@
 import { ithtSuiteNotes } from "./itht-suites.js";
 const observations = {
   ...ithtSuiteNotes,
+  "v-86--floor-3--2tg": {
+    kind: "room",
+    building: "О",
+    floorId: "v-86-floor1",
+    sourceLabel: "О-101",
+    aliases: [
+      "Лаборатория физической химии О-101",
+      "Физическая химия О-101",
+      "Физхимия О-101",
+    ],
+    entrance: "У выхода с площадки корпуса О",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-021",
+    },
+    description:
+      "От лестницы корпуса О войдите в коридор первого этажа. О-101 сразу слева. Внутри бежевые стены, у двери высокий белый шкаф. У окон четыре стола с двойными мойками.",
+  },
+  "v-86--floor-3--2tf": {
+    kind: "room",
+    building: "О",
+    floorId: "v-86-floor1",
+    sourceLabel: "О-137",
+    aliases: [
+      "Лаборатория физической химии О-137",
+      "Физическая химия О-137",
+      "Физхимия О-137",
+    ],
+    entrance: "Справа перед О-136, если идти от лестницы",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-028",
+    },
+    description:
+      "От лестницы корпуса О пройдите по коридору около 10 м. Справа перед О-136 будет О-137. Внутри голубые стены, рядом с дверью вытяжной шкаф.",
+  },
   "v-86--floor-8--6ur": {
     kind: "room",
     building: "О",

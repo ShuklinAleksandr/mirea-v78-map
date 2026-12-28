@@ -11,6 +11,8 @@ import {
   classroomPlan,
 } from "./classroom-layout.js";
 import { rGalleryInterior } from "./r-gallery.js";
+import { withPhysicalFloor } from "../data/o-physical.js";
+import { physicalInterior } from "./o-physical.js";
 import { withOUpperFloor } from "../data/o-upper.js";
 import { withOLabFloor } from "../data/o-labs.js";
 import { withKClassesFloor } from "../data/k-classes.js";
@@ -129,7 +131,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
-  floor = withOUpperFloor(withOLabFloor(floor));
+  floor = withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)));
   floor = withKClassesFloor(
     withRGalleryFloor(withT310Floor(withMuseumFloor(floor))),
   );
@@ -163,7 +165,9 @@ export function createCampusInterior(
   const foliage = rGalleryInterior(kit, floor, tile);
   if (foliage) finishes.push(foliage);
   if (museum.glass) finishes.push(museum.glass);
+  const details = classroomDetails(kit);
   const labs = [
+    ...physicalInterior(kit, floor, tile, details),
     ...museum.ids,
     ...t310Interior(kit, floor, tile),
     ...kClassesInterior(kit, floor, tile),
@@ -176,7 +180,6 @@ export function createCampusInterior(
   const auditorium = conferenceInterior(kit, floor, flatGeometry);
   if (auditorium) finishes.push(auditorium);
   const obstacles = classroomObstacles(floor);
-  const details = classroomDetails(kit);
   for (const [index, p] of floor.polygons.entries()) {
     const kind = classroomKind(p, floor);
     const shape = shapes[index];

@@ -2295,3 +2295,31 @@
 **Проверка.** Прямой и обратный путь, ручная точка, блокировка двери, проверка проходов между помещениями.
 
 **Границы проверки.** Внутренние двери видны на плане. Положение табличек и доступ на месте требуют проверки.
+
+## ITH-O-101 · v-86 · О · 1 · A
+
+`v-86--floor-3--2tg` · `v-86:edge:2699` · `v-86-floor1-door-120` · `v-86-floor1-area-248`
+
+**До.** О-101. На плане дверь на отметке 11,45% от левого угла при взгляде из комнаты. Стояли ряды обычных парт.
+
+**Изменение.** Дверь на 92,41%, сдвиг на 8,80 м по плану. Связанные стены, подсказки, поиск, четыре лабораторных стола и проходы.
+
+**Основания.** Бежевые стены, белый шкаф у входа, стойки у дальнего торца. На вход и косяки есть прямой и обратный вид. 165 направлений. См. o-physical.md. [itht-021](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_822ae9b9-aa41-4d9b-bc0d-9bc8e7b35860) [itht-022](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_202f4516-3f98-4221-bcd8-102ba0449d82) [itht-023](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_acdd3441-a348-45b8-bd0c-1def16538ae7) [itht-024](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_95b54b7a-7d12-45f1-9466-899229a96613) [itht-025](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_f70e7c4d-64ce-4e40-9aa8-4e516e5fe4e0) [itht-026](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_c7caeed2-3965-47c8-9178-9ea53c9dca90) [itht-027](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_3011773b-e77c-4a41-92ce-5387498162a6)
+
+**Проверка.** Поочерёдное исключение камер, обычный и обратный маршрут, блокировка, ручные старты, 2D и 3D.
+
+**Границы проверки.** Положение и ширина приближённые. Нужен замер вдоль стены коридора.
+
+## ITH-O-137 · v-86 · О · 1 · A
+
+`v-86--floor-3--2tf` · `v-86:edge:2698` · `v-86-floor1-door-121` · `v-86-floor1-area-248`
+
+**До.** О-137. На плане дверь на отметке 5,66% от левого угла при взгляде из комнаты. Стояли ряды обычных парт.
+
+**Изменение.** Дверь на 93,41%, сдвиг на 9,56 м по плану. Связанные стены, подсказки, поиск, четыре лабораторных стола и проходы.
+
+**Основания.** Голубые стены, две вытяжки рядом с дверью, стойки посередине. На вход и косяки есть прямой и обратный вид. 167 направлений. См. o-physical.md. [itht-028](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_08c62578-ba0e-4945-b6bb-b6ef45fa6be3) [itht-029](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_2850ef2f-00da-4b1e-b029-a35862e9ca51) [itht-030](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_760d0f66-96a3-4b30-a520-b28938c7729d) [itht-031](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_4230b254-20c9-402e-87ec-1c1b6dd253f2) [itht-032](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_48a6e1b6-cd73-4677-8b04-943aa9e840ea) [itht-033](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_84429a2a-04d9-4bee-9086-14ef698f6f49) [itht-034](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_bdb48986-cc67-47d5-8f21-b4067ae0140a)
+
+**Проверка.** Поочерёдное исключение камер, обычный и обратный маршрут, блокировка, ручные старты, 2D и 3D.
+
+**Границы проверки.** Положение и ширина приближённые. Нужен замер вдоль стены коридора.
