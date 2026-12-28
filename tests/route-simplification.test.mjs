@@ -115,6 +115,12 @@ test("route semantics survive a geometrically clear chord", () => {
     (f) => (f.route.edges[0].kind = "door"),
     (f) => (f.route.edges[0].eligible = false),
     (f) => (f.route.edges[1].ephemeral = true),
+    (f) =>
+      Object.assign(f.route.edges[1], {
+        ephemeral: true,
+        originalSourceEdgeId: "s-20:edge:1533",
+        source: "source-edge-partial",
+      }),
     (f) => (f.segment.nodes[1].building = "Г"),
     (f) => (f.segment.nodes[1].physicalLevel = 2),
     (f) => (f.segment.nodes[1].floorId = "other"),

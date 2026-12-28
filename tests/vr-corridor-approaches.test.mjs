@@ -30,6 +30,12 @@ function wallDistance([x, z], p) {
 for (const [campus, entry, count, links, area, disconnected] of [
   ["v-78", "v-78--floor-2--9yb", 10],
   ["v-86", "v-86--floor-3--2ni", 20, [837, 838, 840, 841, 2838, 2839]],
+  [
+    "s-20",
+    "s-20--floor-0--11j",
+    14,
+    [365, 366, 745, 751, 754, 1533, 2157, 2641],
+  ],
   ["s-20", "s-20--floor-0--12x", 2, [92, 700], "191", "s-20--floor-0--11j"],
   ["v-86", "v-86--floor-0--h4", 3, [421, 423], "Л0", "v-86--floor-3--2ni"],
   [
@@ -65,7 +71,8 @@ for (const [campus, entry, count, links, area, disconnected] of [
       assert.equal(ids.length, count);
       assert.equal(
         view.nodes.length,
-        graph.nodes.length + all.reduce((n, s) => n + s.targets.length, 0),
+        graph.nodes.length +
+          all.reduce((n, s) => n + s.targets.length + (s.alignment ? 1 : 0), 0),
       );
       assert.equal(graph.corridorEndpoints, undefined);
       assert.ok(graph.edges.every((e, i) => e === view.edges[i]));
@@ -79,7 +86,7 @@ for (const [campus, entry, count, links, area, disconnected] of [
         const parts = view.edges.filter(
           (e) => e.originalSourceEdgeId === s.edge,
         );
-        assert.equal(parts.length, s.targets.length + 1);
+        assert.equal(parts.length, s.targets.length + (s.alignment ? 2 : 1));
         assert.equal(parts[0].from, parent.from);
         assert.equal(parts.at(-1).to, parent.to);
         assert.ok(
@@ -283,4 +290,122 @@ test("Т1 · closing only one of two corridors retains the other preferred endpo
       );
     }
   }
+});
+
+test("Стромынка. У дверей внутри одного коридора маршрут не обходит весь этаж", () => {
+  const { graph, floors, rawFloors } = load("s-20");
+  for (const [sheet, src, dest, max, turn] of [
+    [0, "12f", "14i", 4, 365],
+    [0, "12f", "109", 13, 365],
+    [1, "1z7", "1ys", 18.4, 1533],
+    [1, "1z7", "200", 28.3, 1533],
+    [1, "1y8", "1ys", 1.9],
+    [1, "20u", "200", 1.7],
+    [2, "2uy", "2s9", 1.7],
+    [2, "2w6", "2sh", 4.6],
+    [3, "3cm", "3dd", 2.1],
+    [3, "3cm", "3cd", 8.5],
+  ]) {
+    const key = (v) => "s-20--floor-" + sheet + "--" + v;
+    for (const [a, b] of [
+      [src, dest],
+      [dest, src],
+    ]) {
+      const route = (opts = {}) =>
+        findIRouteOptions(graph, key(a), key(b), {
+          floors: rawFloors,
+          walkingFloors: floors,
+          ...opts,
+        });
+      const r = route();
+      assert.ok(
+        r.ok && r.partial && r.distanceMeters > 0 && r.distanceMeters < max,
+        [a, b, r.distanceMeters].join(" "),
+      );
+      assert.equal(r.transitions.length, 0);
+      assert.equal(r.edges.filter((e) => e.kind === "door").length, 1);
+      assert.ok(r.segments[0].straightened);
+      // 218а → 239б passes the collinear stop of 239а as well.
+      assert.equal(r.nodes.length, turn ? (dest === "200" ? 5 : 4) : 3);
+      if (dest === "200" && turn) {
+        const [p, q, t] = r.nodes
+          .filter((n) => n.sourceEdgeId)
+          .map((n) => n.position);
+        assert.ok(
+          Math.abs(distance(p, q) + distance(q, t) - distance(p, t)) < 1e-6,
+        );
+      }
+      if (turn) {
+        const id = "s-20:edge:" + turn;
+        const pivot = r.nodes.find((n) => n.id === id + ":alignment");
+        assert.ok(pivot);
+        assert.equal(pivot.sourceEdgeId, id);
+        assert.equal(pivot.kind, "waypoint");
+        const gate = controls["s-20"].sections.find(
+          (s) => s.edge === id,
+        ).alignment;
+        assert.ok(distance(pivot.position, gate[1]) < 1.3);
+        assert.ok(r.graphNodes.some((n) => n.id === pivot.id));
+        const other = route({ blockedEdgeIds: [id] });
+        assert.ok(!other.nodes?.some((n) => n.id === pivot.id));
+        assert.ok(
+          !other.edges?.some(
+            (e) => e.id === id || e.originalSourceEdgeId === id,
+          ),
+        );
+      }
+      const raw = route({ walkingFloors: [] });
+      assert.ok(raw.distanceMeters > r.distanceMeters);
+      assert.deepEqual(
+        r.edges.map((e) => e.id),
+        raw.edges.map((e) => e.id),
+      );
+    }
+  }
+});
+
+test("Стромынка. При препятствии или изменении планировки сохраняется проверенная цепочка рёбер", () => {
+  const { graph, floors, rawFloors } = load("s-20");
+  const a = "s-20--floor-1--1y8",
+    b = "s-20--floor-1--1ys";
+  const run = (walkingFloors) =>
+    findIRouteOptions(graph, a, b, { floors: rawFloors, walkingFloors });
+  const short = run(floors);
+  const mid = short.nodes[1].position.map(
+    (x, i) => (x + short.end.point[i]) / 2,
+  );
+  const area = {
+    points: [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([x, z]) => [mid[0] + x * 0.09, mid[1] + z * 0.09]),
+  };
+  for (const change of [{ uncertaintyRegions: [area] }, { doors: null }]) {
+    const original = run(
+      floors.map((f) => (f.id === short.end.floorId ? { ...f, ...change } : f)),
+    );
+    assert.deepEqual(
+      original.graphNodes.map((n) => n.id),
+      short.graphNodes.map((n) => n.id),
+    );
+    assert.ok(original.distanceMeters > short.distanceMeters + 1);
+  }
+  const section = controls["s-20"].sections.find(
+    (s) => s.edge === "s-20:edge:1533",
+  );
+  const stale = {
+    ...graph,
+    nodes: graph.nodes.map((n) =>
+      n.id === section.alignment[0] ? { ...n, position: [0, 0] } : n,
+    ),
+  };
+  const view = withCorridorEndpoints(
+    stale,
+    a,
+    routeLandmark(stale, b).corridor,
+  );
+  assert.ok(!view.subdividedCorridors.has(section.edge));
+  assert.ok(!view.nodes.some((n) => n.id === section.edge + ":alignment"));
 });

@@ -233,8 +233,11 @@ function prepare(graph) {
   const stairOpeningBlockedEdges = getStairOpeningBlockedEdges(graph);
   const stairPartitionBlockedEdges = getStairPartitionBlockedEdges(graph);
   for (const edge of graph.edges) {
+    // The full-length edge remains indexed for closures. On the temporary
+    // view walk its equal-cost pieces so both approaches see the same bend.
     if (
       !edge.eligible ||
+      graph.subdividedCorridors?.has(edge.id) ||
       surveyBlockedEdges.has(edge.id) ||
       stairPartitionBlockedEdges.has(edge.id) ||
       stairOpeningBlockedEdges.has(edge.id) ||

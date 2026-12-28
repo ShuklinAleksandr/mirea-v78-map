@@ -1,3 +1,4 @@
+import { isCorridorPart } from "./corridor-approaches.js";
 import hallAdjacency from "./hall-adjacency.json" with { type: "json" };
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
 import { getEntranceLayout } from "../map/entrance-layout.js";
@@ -129,7 +130,7 @@ export function simplifyWalkingSegment(
       e.kind !== "corridor" ||
       !e.eligible ||
       !e.bidirectional ||
-      e.ephemeral ||
+      (e.ephemeral && !isCorridorPart(e)) ||
       e.preserveShape
     )
       continue;

@@ -17,9 +17,36 @@ OUT = ROOT / "src/data/corridor-controls.json"
 # Campus, source sheet, room suffix, parent edge, stop fraction.
 # Т1 is on the third numbered drawing, К2 on the fourth.
 SECTIONS = {
-    # Two local stops within the isolated 2 / 3 / 191 group. No approach
-    # to this corridor from the campus entrance is known.
-    "s-20": {0: [(92, {"12p": 0.48}), (700, {"13q": 0.54})]},
+    "s-20": {
+        # The 191 wing remains a separate component on the first floor.
+        # 365/366 serve the northern hall. 745/751/754 stay inside the
+        # through-passage (area 146), clear of the small wall recesses.
+        0: [
+            (92, {"12p": 0.48}),
+            (700, {"13q": 0.54}),
+            (365, {"14i": 0.94}),
+            (366, {"109": 0.324}),
+            (745, {"14x": 0.21}),
+            (751, {"10g": 0.85}),
+            (754, {"105": 0.91}),
+        ],
+        # For either side of one hall use one continuous source edge:
+        # parallel edges can otherwise require doubling back to a junction.
+        1: [(1533, {"200": 0.303, "1ys": 0.456})],
+        2: [(2157, {"2sh": 0.094, "2s9": 0.238})],
+        3: [
+            (
+                2641,
+                {
+                    "3b9": 0.019,
+                    "3cd": 0.055,
+                    "3b8": 0.13,
+                    "3bi": 0.26,
+                    "3dd": 0.388,
+                },
+            ),
+        ],
+    },
     "v-86": {
         # The public passages on the Л0 and Н1 sheets remain separate from
         # the entrance network. These positions are only useful locally.
@@ -81,6 +108,15 @@ def polygon(p):
     return shape
 
 
+# A perpendicular foot on the *existing* route is a candidate bend, never
+# a new door or cross-hall connection. In these two halls the door recess
+# prevents using one straight segment to the final stop.
+FACING_DOORS = {
+    ("s-20", 365): "s-20:floor-0:10t:door:zi",  # 149
+    ("s-20", 1533): "s-20:floor-1:20v:door:1wg",  # 218а
+}
+
+
 def compile_campus(campus, levels):
     graph = read("routing/" + campus)
     nodes = {n["id"]: n for n in graph["nodes"]}
@@ -121,6 +157,20 @@ def compile_campus(campus, levels):
                 ends=[[p["id"], p["position"]] for p in (a, b)],
                 targets=[],
             )
+            if (campus, code) in FACING_DOORS:
+                door = nodes[FACING_DOORS[campus, code]]
+                assert (
+                    door["floorId"] == fid
+                    and door["areaId"] == a["areaId"]
+                    and door["kind"] == "door"
+                )
+                src = Point(door["position"])
+                t = line.project(src, normalized=True)
+                foot = line.interpolate(t, normalized=True)
+                assert 0 < t < 1 and 0.4 < src.distance(foot) < 1.65
+                assert public.contains(LineString([src, foot]))
+                assert all(abs(t - v) > 0.001 for v in controls.values())
+                section["alignment"] = [door["id"], door["position"], round(t, 9)]
             for suffix, fraction in controls.items():
                 rid = campus + "--floor-" + str(sheet) + "--" + suffix
                 room = graph["rooms"][rid]

@@ -52,6 +52,12 @@ for (const [campusId, plan] of Object.entries(controls)) {
   }
 }
 
+// Only parts made below are exact subsegments of a validated, two-way
+// corridor. Other temporary edges (manual points, pins, transitions) must
+// continue to interrupt any line-of-sight simplification.
+const corridorParts = new WeakSet();
+export const isCorridorPart = (edge) => corridorParts.has(edge);
+
 const cache = new WeakMap();
 function validated(g) {
   const plan = controls[g.campusId];
@@ -172,7 +178,8 @@ export function withCorridorEndpoints(graph, from, to) {
   ]);
   const nodes = [],
     edges = [],
-    corridorEndpoints = new Set();
+    corridorEndpoints = new Set(),
+    subdividedCorridors = new Set();
   for (const section of controls[graph.campusId].sections) {
     if (blocked.has(section.edge)) continue;
     const stops = section.targets
@@ -182,10 +189,37 @@ export function withCorridorEndpoints(graph, from, to) {
     if (!stops.length) continue;
     const e = state.allowed.get(stops[0].roomId);
     const first = state.nodes.get(e.from);
+    // A recessed door can obscure the final stop. Preserve the point
+    // directly in front of it on the existing axis, in both directions.
+    // No edge connects it to the door. The surface guard will decide
+    // whether that turn is usable for the selected walking line.
+    if (section.alignment) {
+      const [id, point, fraction] = section.alignment;
+      const door = state.nodes.get(id),
+        end = state.nodes.get(e.to);
+      const nodeId = e.id + ":alignment";
+      if (
+        door?.floorId === section.floor &&
+        door.areaId === section.area &&
+        door.kind === "door" &&
+        nearPortal(door.position, point) &&
+        fraction > 0 &&
+        fraction < 1 &&
+        !state.nodes.has(nodeId) &&
+        stops.every((s) => Math.abs(s.fraction - fraction) > 1e-6)
+      ) {
+        const position = first.position.map(
+          (v, i) => v + fraction * (end.position[i] - v),
+        );
+        stops.push({ fraction, corridor: { nodeId, position } });
+        stops.sort((a, b) => a.fraction - b.fraction);
+        subdividedCorridors.add(e.id);
+      }
+    }
     let prev = first,
       at = 0;
     function advance(n, t) {
-      edges.push({
+      const part = {
         ...e,
         id: e.id + ":part:" + n.id,
         from: prev.id,
@@ -195,7 +229,9 @@ export function withCorridorEndpoints(graph, from, to) {
         originalSourceEdgeId: e.id,
         source: "source-edge-partial",
         ephemeral: true,
-      });
+      };
+      corridorParts.add(part);
+      edges.push(part);
       prev = n;
       at = t;
     }
@@ -208,7 +244,7 @@ export function withCorridorEndpoints(graph, from, to) {
         sourceFraction: fraction,
       };
       nodes.push(n);
-      corridorEndpoints.add(corridor.id);
+      if (corridor.id) corridorEndpoints.add(corridor.id);
       advance(n, fraction);
     }
     advance(state.nodes.get(e.to), 1);
@@ -216,6 +252,7 @@ export function withCorridorEndpoints(graph, from, to) {
   state.view = {
     ...graph,
     corridorEndpoints,
+    subdividedCorridors,
     nodes: [...graph.nodes, ...nodes],
     edges: [...graph.edges, ...edges],
   };

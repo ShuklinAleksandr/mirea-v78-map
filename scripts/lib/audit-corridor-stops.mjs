@@ -32,6 +32,25 @@ export function auditCorridorStops(graph, forbidden) {
         assert.equal(n.areaId, section.area);
         assert.equal(n.floorId, section.floor);
       }
+      if (section.alignment) {
+        const [doorId, point, t] = section.alignment;
+        const door = nodes.get(doorId);
+        assert.equal(door.areaId, section.area);
+        assert.equal(door.kind, "door");
+        assert.deepEqual(door.position, point);
+        const delta = b.position.map((v, i) => v - a.position[i]);
+        const fraction =
+          delta.reduce((n, d, i) => n + d * (point[i] - a.position[i]), 0) /
+          (delta[0] ** 2 + delta[1] ** 2);
+        assert.ok(t > 0 && t < 1 && Math.abs(fraction - t) < 1e-8);
+        const id = edge.id + ":alignment";
+        positions.set(id, t);
+        stops.set(id, {
+          section,
+          t,
+          position: a.position.map((v, i) => v + delta[i] * t),
+        });
+      }
       for (const [roomId, , , , , t] of section.targets) {
         const id = "corridor:" + roomId + ":stop";
         assert.ok(!nodes.has(id) && t > 0 && t < 1);
@@ -59,6 +78,7 @@ export function auditCorridorStops(graph, forbidden) {
     parents(node, endpoint, request, leg) {
       if (!stops.has(node.id)) return [];
       const { roomId } = check(node);
+      assert.ok(roomId, "A bend cannot serve as a route endpoint");
       assert.equal(endpoint.roomId, "corridor:" + roomId);
       assert.equal(endpoint.endpointKind, "corridor");
       assert.equal(leg.geometryAvailable, false);
