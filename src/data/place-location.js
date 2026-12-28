@@ -239,7 +239,17 @@ export function presentPlaceIdentity(room, floor = null) {
   const annex = annexPlace(room, floor);
   if (annex) return annex;
   const observation = v86Observation(room, floor);
-  if (observation) return v86DisplayPlace(room, observation);
+  if (observation) {
+    if (observation.evidence?.type === "floor-plan" && !observation.label) {
+      const suite = withRoomSubject(room, floor);
+      if (suite.placeEvidence?.inventoryRows)
+        return {
+          ...v86DisplayPlace(suite, observation),
+          placeEvidence: { ...observation.evidence, ...suite.placeEvidence },
+        };
+    }
+    return v86DisplayPlace(room, observation);
+  }
   const correction = confirmedHallPlace(room, floor);
   if (!correction) return withRoomSubject(room, floor);
   return {

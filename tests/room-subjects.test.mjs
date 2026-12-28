@@ -8,7 +8,7 @@ import {
 } from "../src/data/room-subjects.js";
 import { findPlaces } from "../src/data/place-search.js";
 
-const expected = { "v-78": 63, "v-86": 64, "s-20": 23, "mp-1": 36 };
+const expected = { "v-78": 92, "v-86": 68, "s-20": 24, "mp-1": 36 };
 const inventory = (p) => p?.placeEvidence?.inventoryRows;
 const tours = {
   "v-78--floor-3--ct2": "mirea-066",
@@ -113,8 +113,8 @@ for (const campus of campuses) {
 }
 
 test("Указатели по описи не присваивают конфликтным панорамам двери", () => {
-  assert.equal(terms.size, 99);
-  assert.equal(references.size, 169);
+  assert.equal(terms.size, 110);
+  assert.equal(references.size, 199);
   for (const [campus, labels] of Object.entries({
     "v-78": ["Б-413", "Г-208", "В-402", "Г-304", "Г-322-а", "Б-217"],
     "s-20": ["3", "№3", "2", "459", "385", "183"],
@@ -165,4 +165,41 @@ test("Стромынка · точное название 244 идёт пере�
       number,
     );
   }
+});
+
+test("По теме находится основной вход, по номеру доступны обе части лаборатории", () => {
+  for (const [label, query, opening] of [
+    ["Т-501", "Состав и структура материалов", 57],
+    ["С-601", "Технология синтеза полимеров", 9],
+    ["С-607", "Химия и физика полимеров", 12],
+  ]) {
+    const hits = findPlaces(all["v-86"], { query: label });
+    const [main, inside] = hits;
+    assert.equal(hits.length, 2);
+    assert.equal(main.label, label);
+    assert.match(inside.label, /внутренняя комната/);
+    assert.equal(main.placeEvidence.opening, opening);
+    assert.ok(main.entranceLandmark);
+    assert.equal(main.placeType, query);
+    assert.ok(inventory(main));
+    assert.ok(!inventory(inside));
+    assert.equal(
+      findPlaces(all["v-86"], { query: query + " " + label })[0].id,
+      main.id,
+    );
+  }
+  const topics = findPlaces(all["v-78"], { query: "Индустрия 4.0" }).filter(
+    (r) => r.label.startsWith("Г-201-"),
+  );
+  assert.deepEqual(topics.map((p) => p.label).sort(), [
+    "Г-201-1",
+    "Г-201-2",
+    "Г-201-3",
+  ]);
+  assert.equal(new Set(topics.map((p) => p.placeType)).size, 3);
+  assert.equal(
+    findPlaces(all["v-78"], { query: "Контроль многослойных печатных плат" })[0]
+      .label,
+    "Б-413-а",
+  );
 });
