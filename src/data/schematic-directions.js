@@ -42,6 +42,25 @@ export function schematicDirections(route, from, to) {
   ) {
     accessNote = "Уточните на месте, открыт ли этот вход.";
   }
+  const museumStair = route.transitions.find(
+    (t) => t.sourceEdgeId === "mp-1:e467",
+  );
+  const nearLock = [from, to].some(
+    (p) => p.shaftId === "Б2" && p.floorId === "mp-1-floor5",
+  );
+  if (museumStair || nearLock) {
+    accessNote = [
+      accessNote,
+      "Дверь у Б-504 на панораме заперта.",
+      museumStair
+        ? museumStair.toFloorId === "mp-1-floor5"
+          ? "Поднимитесь у Б-412."
+          : "Спуститесь у Б-511."
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
   route.schematic = true;
   route.accessNote = accessNote;
   route.sharedApproach = sharedApproach;
@@ -87,6 +106,43 @@ export function schematicDirections(route, from, to) {
     else {
       finish.kind = "manual-entry";
       finish.text = message;
+    }
+  }
+  if (nearLock) {
+    if (from.shaftId === "Б2" && from.floorId === "mp-1-floor5")
+      start.text =
+        "Начните в коридоре у белой остеклённой двери напротив Б-505";
+    if (to.shaftId === "Б2" && to.floorId === "mp-1-floor5")
+      finish.text =
+        "Остановитесь в коридоре у белой остеклённой двери напротив Б-505. На панораме дверь заперта";
+  }
+  if (museumStair) {
+    for (const step of route.steps) {
+      if (
+        step.floorId === "mp-1-floor5" &&
+        step.kind === "walk" &&
+        step.position[0] === -32.4 &&
+        step.position[1] === 10.3
+      )
+        step.text = "На 5 этаже через остеклённую дверь выйдите в зелёный холл";
+      if (
+        step.kind === "turn" &&
+        step.position[0] === -36.2 &&
+        step.position[1] === 10.3
+      ) {
+        if (
+          step.floorId === "mp-1-floor4" &&
+          step.direction === "right" &&
+          museumStair.toFloorId === "mp-1-floor5"
+        )
+          step.text = "Поверните направо к лестнице у Б-412";
+        if (
+          step.floorId === "mp-1-floor5" &&
+          step.direction === "right" &&
+          museumStair.toFloorId === "mp-1-floor4"
+        )
+          step.text = "Поверните направо к остеклённой двери у Б-511";
+      }
     }
   }
   if (sharedApproach) {

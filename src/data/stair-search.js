@@ -53,6 +53,15 @@ export function stairSearchRecords(index, floors = [], campusId) {
     if (!item.towerLanding && (!count || count < 2)) return item;
     const position = (positions.get(item.floorId) || 0) + 1;
     positions.set(item.floorId, position);
+    if (
+      item.campusId === "mp-1" &&
+      item.restrictedExit === 5 &&
+      item.shaftId === "Б2"
+    )
+      return {
+        ...item,
+        searchSummary: item.searchSummary + " · выход у Б-504 на снимке заперт",
+      };
     if (item.towerLanding || item.localLanding)
       return {
         ...item,

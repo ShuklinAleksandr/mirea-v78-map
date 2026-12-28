@@ -130,3 +130,9 @@ SHAFTS = {
     'Б1': ([1318224742], [(-29.1, 10.3)] + [(-32.4, 10.3)] * 5),
     'Б2': ([1318224741], [(-32.4, 44.3)] * 6),
 }
+
+# The stair still exists. Do not send pedestrians through the padlocked
+# glass door on floor 5 (military 022). This is a conservative route
+# decision, not a live access feed. The landing stays a local landmark.
+def restricted_exit(shaft, a, b):
+    return shaft == "Б2" and {a, b} == {4, 5}

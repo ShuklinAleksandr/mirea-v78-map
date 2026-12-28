@@ -9,7 +9,7 @@ from shapely import LineString, Point, get_parts
 
 from .mp1_geometry import area_record, build_surface, require
 from .mp1_osm import Reference, SNAPSHOT
-from .mp1_passages import SHAFTS
+from .mp1_passages import SHAFTS, restricted_exit
 from .mp1_places import approaches, building, entrances, rooms, stairs, LANDMARKS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -129,6 +129,8 @@ def add_floor(graph, floor, level, osm, symbols, review, landings):
 def validate_connected(graph):
     neighbours = defaultdict(set)
     for e in graph["edges"]:
+        if not e["eligible"]:
+            continue
         neighbours[e["from"]].add(e["to"])
         neighbours[e["to"]].add(e["from"])
     reached = set()
@@ -158,8 +160,11 @@ def add_routes(graph, floors, original):
         if prev:
             # One flight group has a fixed planning penalty in drawing units.
             # It is never converted to travel time or physical distance.
+            access = {}
+            if restricted_exit(shaft, i - 1, i):
+                access.update(eligible=False, reason="unconfirmed-access-at-b504")
             edge(graph, prev, node, 16, kind="stairs", shaftId=shaft,
-                 sourceId=f"osm:way:{SHAFTS[shaft][0][0]}")
+                 sourceId=f"osm:way:{SHAFTS[shaft][0][0]}", **access)
     validate_connected(graph)
     graph["status"] = "schematic"
     graph["source"].update(
@@ -173,7 +178,9 @@ def add_routes(graph, floors, original):
         coordinateTolerance=.008, doorMatchingTolerance=None,
     )
     graph["stats"].update(
-        schematicNodes=len(graph["nodes"]), eligibleEdges=len(graph["edges"]),
+        schematicNodes=len(graph["nodes"]),
+        eligibleEdges=sum(e["eligible"] for e in graph["edges"]),
+        rejectedEdges=dict(Counter(e["reason"] for e in graph["edges"] if not e["eligible"])),
         stairLandings=len(landings), stairShafts=len(SHAFTS),
         edgesByKind=dict(Counter(e["kind"] for e in graph["edges"])),
         roomAnchors=len(graph["rooms"]),

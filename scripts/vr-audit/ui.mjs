@@ -274,6 +274,31 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "mp-locked": kMobile(
+    "mp-1-floor4--room--8c7ead5f99cdbe90",
+    "mp-1-floor5--room--c7759e640be75ffc",
+    { campus: "mp-1", floor: 4, showLast: true },
+  ),
+  "mp-locked-back": kMobile(
+    "mp-1-floor5--room--86bd0fed3ac5843c",
+    "mp-1-floor4--room--8c7ead5f99cdbe90",
+    { campus: "mp-1", floor: 5 },
+  ),
+  "mp-museum-up": kGo([-35.716, 0.89, 10.674], [-6.775, 9.43, 6.385], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-museum-low": kGo([-35.6, 0.89, 43.674], [-7.239, 9.54, -6.387], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-locked-plan": kGo([-36, 0.15, 36.16], null, {
+    campus: "mp-1",
+    floor: 5,
+    plan: 23,
+    from: "mp-1-floor5--room--86bd0fed3ac5843c",
+    to: "mp-1-floor4--room--8c7ead5f99cdbe90",
+  }),
   "s20-418-turn": kGo([-28.478, 0.1, -55.928], null, {
     campus: "s-20",
     floor: 4,

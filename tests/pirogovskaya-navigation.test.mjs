@@ -101,7 +101,10 @@ test("every MP-1 stair arrow changes to the adjacent floor in its own shaft, or 
         assert.equal(origin.endpointKind, "schematic-landmark");
         continue;
       }
-      assert.ok(m.targets.length);
+      if (origin.shaftId === "Б2" && floor.level === 5) {
+        assert.equal(m.targets.length, 0);
+        assert.equal(m.restrictedExit, 5);
+      } else assert.ok(m.targets.length);
       for (const t of m.targets) {
         const target = g.rooms[t.sourceId];
         assert.equal(target.shaftId, origin.shaftId);
@@ -118,8 +121,14 @@ test("every MP-1 stair arrow changes to the adjacent floor in its own shaft, or 
   }
   assert.equal(results.length, 43);
   assert.equal(results.filter((s) => s.shaftId).length, 40);
-  assert.equal(links.size, 64);
-  for (const e of g.edges.filter((e) => e.kind === "stairs")) {
+  const stairs = g.edges.filter((e) => e.kind === "stairs");
+  assert.equal(stairs.length, 32);
+  assert.deepEqual(
+    stairs.filter((e) => !e.eligible).map((e) => e.id),
+    ["mp-1:e468"],
+  );
+  assert.equal(links.size, 62);
+  for (const e of stairs.filter((e) => e.eligible)) {
     assert.ok(links.has(e.from + "/" + e.to));
     assert.ok(links.has(e.to + "/" + e.from));
   }
@@ -266,4 +275,51 @@ test("manual location uses corridor geometry, including the passage. GPS cannot 
       r.steps[0].text.includes("Переход в корпус " + g.rooms[target].building),
     );
   }
+});
+
+test("Б2 keeps its other four flights but no arrow or route uses the padlocked door opposite Б-505", () => {
+  const blocked = "mp-1:e468",
+    open = "mp-1:e467";
+  const padlock = g.edges.find((e) => e.id === blocked);
+  assert.equal(padlock.shaftId, "Б2");
+  assert.equal(padlock.eligible, false);
+  assert.equal(padlock.reason, "unconfirmed-access-at-b504");
+  assert.equal(
+    g.edges.filter((e) => e.eligible && e.shaftId === "Б2").length,
+    4,
+  );
+  for (const level of [4, 5]) {
+    const m = getFloorMarkers(floors[level]).find((r) => r.shaftId === "Б2");
+    assert.deepEqual(
+      m.targets.map((t) => t.floorId),
+      level === 4 ? ["mp-1-floor3"] : [],
+    );
+    assert.match(m.entranceLandmark, /Б-41[2]|Б-511/);
+    const rec = stairSearchRecords(places, floors, "mp-1").find(
+      (r) => r.id === m.id,
+    );
+    assert.match(rec.searchSummary, /заперт/);
+  }
+  for (const target of ["Б-504", "Б-505", "Лестница у Б-504"]) {
+    for (const [a, b] of [
+      [room("Б-404"), room(target)],
+      [room(target), room("Б-404")],
+    ]) {
+      const q = route(a, b);
+      assert.ok(q.ok && !q.partial);
+      assert.match(q.accessNote, /Б-504.*заперта/);
+      assert.deepEqual(
+        q.transitions.map((t) => t.sourceEdgeId),
+        [open],
+      );
+      assert.ok(q.steps.some((s) => s.text.includes("остеклённ")));
+      assert.equal(
+        findRoute(g, a, b, { floors, blockedEdgeIds: [open] }).code,
+        "no-path",
+      );
+    }
+  }
+  const local = route(room("Б-504"), room("Лестница у Б-504"));
+  assert.equal(local.transitions.length, 0);
+  assert.match(local.steps.at(-1).text, /белой.*заперта/);
 });

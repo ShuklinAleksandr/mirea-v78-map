@@ -5,7 +5,7 @@ from shapely import LineString, Point, Polygon, unary_union
 from shapely.ops import nearest_points
 
 from .mp1_geometry import require
-from .mp1_passages import SHAFTS
+from .mp1_passages import SHAFTS, restricted_exit
 
 # Name the landings after visible neighbours. Codes are internal and do not
 # purport to be official numbers. The neighbouring sign can change per floor.
@@ -148,12 +148,19 @@ def stairs(floor, level, symbols, places, review, osm):
         require(xy and any(osm.areas[w].distance(Point(center)) < 1.5 for w in ways), key)
         landmark = LANDMARKS[name][level]
         require(places[landmark][-1].distance(Point(xy)) < 10, landmark)
-        targets = []
+        targets, props = [], {}
         for j in (level - 1, level + 1):
+            if restricted_exit(name, level, j):
+                props["restrictedExit"] = 5
+                props["entranceLandmark"] = ("К музею на 5 этаже поднимайтесь у Б-412."
+                                              if level == 4 else
+                                              "Дверь у Б-504 на снимке заперта. К лестнице у Б-511 идите вдоль витрин.")
+                props["note"] = "По панораме выход к Б-504 заперт. Режим доступа уточните на месте."
+                continue
             if 0 <= j < len(stops) and stops[j]:
                 fid = f"mp-1-floor{j}"
                 dest = list(symbols[fid]["icons"])[MARKERS[j].split().index(name)]
                 targets.append({"floorId": fid, "center": symbols[fid]["icons"][dest][:2], "sourceId": dest})
         yield key, f"Лестница у {landmark}", xy, {
             "endpointKind": "schematic-stairs", "shaftId": name,
-        }, {"shaftId": name, "targets": targets}
+        }, {"shaftId": name, "targets": targets, **props}

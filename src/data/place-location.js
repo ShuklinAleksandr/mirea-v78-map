@@ -443,6 +443,8 @@ export function placeLocation(room, floor, landmarks = null) {
 }
 
 export function placeDescription(room) {
+  if (room?.campusId === "mp-1" && room.restrictedExit === 5 && room.note)
+    return room.note;
   if (room?.id === tHall && room.corridorAnchor)
     return "Проход между двумя рядами дверей. На исходной схеме коридор и аудитория Т-316 подписаны одинаково. Выход к лестнице на этом плане не отмечен.";
   if (isConference(room)) return conferenceNote;
