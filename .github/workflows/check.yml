@@ -16,7 +16,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
     outputs:
+      pages_source: ${{ steps.pages.outputs.source }}
       artifact: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +39,17 @@ jobs:
       - run: npm run check
         env:
           BUILD_BASE: /mirea-v78-map/
+      - name: Check the configured Pages source
+        id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          if [ "$source" = legacy ]; then
+            echo "Pages uses the gh-pages branch. Publish the tested artifact there when all checks pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }}
@@ -89,7 +104,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+      - name: Ensure the Android SDK packages are installed
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "platform-tools"
       - run: npm ci
       - run: npm run mobile:doctor
       - run: npm run mobile:build:android
@@ -100,7 +117,7 @@ jobs:
 
   deploy:
     needs: [check, responsive-ui, android]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.check.outputs.pages_source == 'workflow'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
