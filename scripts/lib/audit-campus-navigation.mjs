@@ -12,7 +12,13 @@ export async function checkCampusNavigation(browser, url) {
     reducedMotion: "reduce",
   });
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) =>
+    errors.push({
+      url: page.url(),
+      message: error.message,
+      stack: error.stack,
+    }),
+  );
   const ready = () =>
     page.waitForFunction(() => window.__atlas?.state.floorData.length);
   const menu = page.locator("#campus-switcher-menu");

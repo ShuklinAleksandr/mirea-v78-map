@@ -32,6 +32,12 @@ const sourceFingerprints = Object.fromEntries(
     ),
     ...[
       "routing.js",
+      "inner-approaches.js",
+      "inner-approaches.json",
+      "plan-entrances.js",
+      "conference.js",
+      "g322-routing.js",
+      "e-path.js",
       "vending.js",
       "sports-complex.js",
       "sports-passage.js",
@@ -44,7 +50,6 @@ const sourceFingerprints = Object.fromEntries(
       "lecture-entrances.js",
       "hall-adjacency.json",
       "hall-stops.js",
-      "plan-entrances.js",
       "route-landmark.js",
       "route-landmarks.json",
       "route-simplification.js",
@@ -79,6 +84,7 @@ const byRoom = new Map(rooms.map((r) => [r.id, r]));
 const nodeIndex = new Map(graph.nodes.map((n, i) => [n.id, i]));
 const publicKinds = new Set(["entrance", "circulation", "corridor", "hall"]);
 const owner = graph.nodes.map((n) => {
+  if (graph.innerApproaches?.links[n.areaId]) return n.areaId;
   const r = byRoom.get(n.areaId);
   return r && !publicKinds.has(r.kind) ? r.id : null;
 });
@@ -162,12 +168,22 @@ for (const c of components)
 for (const r of rooms) r.component = nodeComponent[nodeIndex.get(r.nodeId)];
 // Independent directed entrance chains on contracted source components.
 const byEdge = new Map(eligible.map((edge) => [edge.id, edge]));
+// A corridor behind an outer classroom can itself be restricted, even
+// when it has no search entry. Every step still needs the physical door.
+const entryFor = (id) => {
+  const source = graph.innerApproaches?.links[id] || byRoom.get(id);
+  assert.ok(source, id);
+  return { ...source, id };
+};
 const plans = new Map(
   rooms.map((room) => {
-    let inner = room;
+    let inner = entryFor(room.id);
+    const visited = new Set();
     const owners = [],
       links = [];
     while (inner.entranceVia) {
+      assert.ok(!visited.has(inner.id), "Entrance cycle " + inner.id);
+      visited.add(inner.id);
       const edge = byEdge.get(inner.entranceEdge);
       if (!edge) break;
       const ends = [nodeIndex.get(edge.from), nodeIndex.get(edge.to)];
@@ -178,18 +194,32 @@ const plans = new Map(
       );
       links.push(ends.map((n) => nodeComponent[n]));
       owners.push(inner.entranceVia);
-      inner = byRoom.get(inner.entranceVia);
+      inner = entryFor(inner.entranceVia);
     }
     return [room.id, { owners, links }];
   }),
 );
-const exactCache = new Int8Array(rooms.length * rooms.length);
+// The venue has no certified entrance. Its confirmed approach is the
+// existing public landing, not a room or a new connection to the hall.
+const landingNode = nodeIndex.get("v-78:floor-1:6k0:portal:6or");
+assert.equal(owner[landingNode], null);
+assert.equal(graph.nodes[landingNode].kind, "stairs");
+const approach = "conference-landing";
+byRoom.set(approach, {
+  id: approach,
+  index: rooms.length,
+  component: nodeComponent[landingNode],
+  floorId: graph.nodes[landingNode].floorId,
+});
+plans.set(approach, { owners: [], links: [] });
+const width = byRoom.size;
+const exactCache = new Int8Array(width * width);
 const exactReach = (aId, bId) => {
   if (aId === bId) return false;
   const a = byRoom.get(aId),
     b = byRoom.get(bId);
   if (!a || !b) return false;
-  const key = a.index * rooms.length + b.index;
+  const key = a.index * width + b.index;
   if (exactCache[key]) return exactCache[key] === 1;
   const startPlan = plans.get(aId),
     targetPlan = plans.get(bId);
@@ -225,7 +255,7 @@ const exactReach = (aId, bId) => {
       }
     }
   }
-  exactCache[key] = exactCache[b.index * rooms.length + a.index] = ok ? 1 : -1;
+  exactCache[key] = exactCache[b.index * width + a.index] = ok ? 1 : -1;
   return ok;
 };
 // Source-component isolation exactly follows routing.js's diagnostic: all raw
@@ -333,6 +363,18 @@ const knownResolve = (from, to) => {
   return null;
 };
 const landmarks = read("src/data/route-landmarks.json").rooms;
+const auditorium = byRoom.get("v-78--floor-1--6kc");
+assert.ok(
+  auditorium.label.includes("Черепаха") &&
+    auditorium.floorId === byRoom.get(approach).floorId,
+);
+landmarks[auditorium.id] = { via: approach };
+for (const r of rooms.filter((r) => r.g322)) {
+  delete landmarks[r.id];
+  const parent = { A1: "A", B1: "B", G: "V" }[r.g322];
+  if (parent)
+    landmarks[r.id] = { via: rooms.find((s) => s.g322 === parent).id };
+}
 const navigationResolve = (from, to) => {
   const known = knownResolve(from, to);
   if (known || from === to) return known;

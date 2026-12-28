@@ -1,0 +1,1374 @@
+[
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v-78-floor3-photo-stair-small-straight",
+    "label": "Стеклянная лестница ИИТ · корпус А",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-east-2",
+    "label": "Боковая лестница В · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-east-3",
+    "label": "Боковая лестница В · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-east-4",
+    "label": "Боковая лестница В · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-west-1",
+    "label": "Боковая лестница Б · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-west-2",
+    "label": "Боковая лестница Б · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-west-3",
+    "label": "Боковая лестница Б · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "photo-stair:v78-d-west-4",
+    "label": "Боковая лестница Б · корпус Д",
+    "before": "absent",
+    "after": "endpoint-unavailable"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6kt",
+    "label": "Е-118.1",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6ky",
+    "label": "Е-118.2",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6le",
+    "label": "Е-118.4",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6li",
+    "label": "Гардеробная",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6ln",
+    "label": "Е-120-1",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6lq",
+    "label": "Е-111.5",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6lt",
+    "label": "Е-111.4",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6lu",
+    "label": "Е-111.1",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6ly",
+    "label": "Е-111.2",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-1--6m4",
+    "label": "Е-118.3",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-2--a46",
+    "label": "Г-322-а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-2--a4a",
+    "label": "Г-322-б1",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-2--a4d",
+    "label": "Г-322-г",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-2--a4x",
+    "label": "Г-322-б",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-3--cut",
+    "label": "Г-423",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-3--cux",
+    "label": "Г-424-1",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-3--cv0",
+    "label": "Г-424-2",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-3--cv1",
+    "label": "Г-424-3",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-3--cv2",
+    "label": "Г-418",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-78",
+    "id": "v-78--floor-3--cvf",
+    "label": "Г-424-4",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2nk",
+    "label": "Л-101а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2oq",
+    "label": "Т-119",
+    "before": "no-path",
+    "after": "partial"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2sh",
+    "label": "Химический склад · за тамбуром",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2t0",
+    "label": "О-118",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2t5",
+    "label": "О-127-128 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2t6",
+    "label": "О-122",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2t7",
+    "label": "О-112-113 · дверь прямо",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2tk",
+    "label": "О-110-111 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2tv",
+    "label": "О-124-125 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2tw",
+    "label": "О-112-113 · дверь слева",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2u1",
+    "label": "О-131-132 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2u2",
+    "label": "О-135 · через О-136",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2u6",
+    "label": "О-114 - О-115 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2u7",
+    "label": "О-108",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2u8",
+    "label": "О-102-103 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2uc",
+    "label": "М-127/9",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2ug",
+    "label": "М-127/16 · дальняя часть",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2uo",
+    "label": "М-127/1",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2v5",
+    "label": "М-127/14",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2va",
+    "label": "М-127/6",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2vh",
+    "label": "М-126/3",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2vn",
+    "label": "М-127/15",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2vw",
+    "label": "М-127/7",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2vx",
+    "label": "М-127/10",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2w8",
+    "label": "М-126/4",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2wi",
+    "label": "М-126/2",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-3--2wo",
+    "label": "М-127/13",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4ek",
+    "label": "О-215",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4en",
+    "label": "О-216",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4eo",
+    "label": "О-225а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4es",
+    "label": "О-213 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4et",
+    "label": "О-213",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4f8",
+    "label": "О-201 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4fn",
+    "label": "О-207",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4hi",
+    "label": "Т-221 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4i2",
+    "label": "Т-206",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4j9",
+    "label": "С-216",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4jk",
+    "label": "С-208",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-4--4jn",
+    "label": "С-215 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-5--58v",
+    "label": "О-308 · 3-я справа",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-5--58y",
+    "label": "О-309",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-5--591",
+    "label": "О-308 · 1-я справа",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-5--595",
+    "label": "О-305",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-5--59b",
+    "label": "О-308 · 2-я справа",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-5--5av",
+    "label": "С-307",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-6--5vy",
+    "label": "О-410",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-6--5w3",
+    "label": "О-405",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-6--5wq",
+    "label": "С-418-419 · за поворотом",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-6--5xl",
+    "label": "Т-407 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-6--5xn",
+    "label": "Т-405",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-7--6gr",
+    "label": "О-501а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-7--6gw",
+    "label": "О-507",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-7--6hb",
+    "label": "С-505",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-7--6hg",
+    "label": "С-504",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-7--6ik",
+    "label": "Т-501 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-8--6uz",
+    "label": "С-604",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-8--6v0",
+    "label": "С-601 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86--floor-8--6vd",
+    "label": "С-607 · внутренняя комната",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-372",
+    "label": "107",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-374",
+    "label": "101",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-381",
+    "label": "Лаборатория программирования",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-386",
+    "label": "109а",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-391",
+    "label": "Лаборатория химии",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-399",
+    "label": "Вход в Альтаир",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-402",
+    "label": "109б",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor1-area-407",
+    "label": "102",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor2-area-215",
+    "label": "207а",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor2-area-220",
+    "label": "207в",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor2-area-225",
+    "label": "207б",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor2-area-226",
+    "label": "207г",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "v-86",
+    "id": "v-86-floor2-area-236",
+    "label": "208",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "photo-stair:s20-parade-1",
+    "label": "Главная лестница у зеркала",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "photo-stair:s20-parade-2",
+    "label": "Главная лестница у зеркала",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--108",
+    "label": "188.2",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--10c",
+    "label": "Туалет",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--10m",
+    "label": "99",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--10p",
+    "label": "188.3",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--10x",
+    "label": "Столовая",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--11f",
+    "label": "183/2",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--11z",
+    "label": "183",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--12a",
+    "label": "185",
+    "before": "partial",
+    "after": "no-path"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--12n",
+    "label": "188",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--12v",
+    "label": "188.1",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--12y",
+    "label": "Столовая",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--13c",
+    "label": "183",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--13w",
+    "label": "186а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--147",
+    "label": "186",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--14n",
+    "label": "Туалет",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--14s",
+    "label": "188",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-0--153",
+    "label": "Туалет",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--1x8",
+    "label": "200а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--1xz",
+    "label": "231",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--1yl",
+    "label": "№6.",
+    "before": "partial",
+    "after": "absent"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--204",
+    "label": "254б",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--205",
+    "label": "231",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--206",
+    "label": "231",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--209",
+    "label": "№6",
+    "before": "partial",
+    "after": "absent"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--20d",
+    "label": "200-в",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--20p",
+    "label": "200-б",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-1--20x",
+    "label": "200г",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2sb",
+    "label": "366",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2sg",
+    "label": "362",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2sn",
+    "label": "395",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2sv",
+    "label": "399",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2sw",
+    "label": "385",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2t1",
+    "label": "399в",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2t5",
+    "label": "368",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2tw",
+    "label": "397",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2tx",
+    "label": "387",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2u0",
+    "label": "389",
+    "before": "no-path",
+    "after": "partial"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2ui",
+    "label": "374",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2uj",
+    "label": "Туалет",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2uq",
+    "label": "Туалет",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2ur",
+    "label": "370",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2uv",
+    "label": "399а",
+    "before": "no-path",
+    "after": "partial"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2vb",
+    "label": "388",
+    "before": "no-path",
+    "after": "partial"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2vd",
+    "label": "391",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2w0",
+    "label": "376",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2w1",
+    "label": "393",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2w5",
+    "label": "372",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2wh",
+    "label": "399б",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-2--2wi",
+    "label": "399а",
+    "before": "no-path",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-3--3br",
+    "label": "407",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-3--3cy",
+    "label": "430-а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20--floor-3--3dh",
+    "label": "432",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2721@stairs:-46.4060,-52.0790",
+    "label": "Ректорская лестница · подъём на 2 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2721@stairs:-49.8770,-55.6080",
+    "label": "Ректорская лестница · спуск на 1 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2722@stairs:45.5350,49.2150",
+    "label": "Бета-лестница · спуск на 1 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2722@stairs:45.8880,51.3330",
+    "label": "Бета-лестница · подъём на 2 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2723@stairs:44.5820,-50.9550",
+    "label": "Вкусная лестница · спуск на 1 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2723@stairs:47.3430,-47.8780",
+    "label": "Вкусная лестница · подъём на 2 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2724@stairs:-47.1710,-53.0790",
+    "label": "Ректорская лестница · подъём на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2724@stairs:-49.8770,-55.1380",
+    "label": "Ректорская лестница · спуск на 2 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2725@stairs:48.0640,50.5680",
+    "label": "Бета-лестница · спуск на 2 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2725@stairs:48.7110,51.0980",
+    "label": "Бета-лестница · подъём на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2726@stairs:44.3840,-49.0220",
+    "label": "Вкусная лестница · спуск на 2 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2726@stairs:49.3540,-50.9940",
+    "label": "Вкусная лестница · подъём на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2727@stairs:-46.7590,-51.0200",
+    "label": "Ректорская лестница · подъём на 4 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2727@stairs:-49.7000,-52.7260",
+    "label": "Ректорская лестница · спуск на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2728@stairs:43.8880,49.0980",
+    "label": "Бета-лестница · подъём на 4 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:edge:2728@stairs:45.0050,47.0980",
+    "label": "Бета-лестница · спуск на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:stairs:main:2-3@stairs:-48.8130,7.5190",
+    "label": "Главная лестница · спуск на 2 этаж и подъём на 4 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:stairs:main:2-3@stairs:-49.1600,6.4810",
+    "label": "Главная лестница · подъём на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "s-20",
+    "id": "s-20:stairs:main:3-4@stairs:-49.4800,9.5510",
+    "label": "Главная лестница · спуск на 3 этаж",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor0--room--b6d826e8f9131f02",
+    "label": "Б-005а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor0--room--bdbb5371f5721e1e",
+    "label": "А-042в",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor0--room--c6c59d49a4038c18",
+    "label": "А-035а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--3418bc45f16f0b1a",
+    "label": "А-156",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--4094949930caf898",
+    "label": "А-115а",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--6b5fbf9a4bdecf0e",
+    "label": "А-167",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--809f077b8f4b0bb6",
+    "label": "А-132б",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--aaadee8acfab373e",
+    "label": "А-157",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--d28dcd6d182086ea",
+    "label": "А-121а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor1--room--e85c88504b2579a0",
+    "label": "А-165",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor2--room--c18438c620820f49",
+    "label": "А-245б",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor2--room--d66c8c8a41a8d688",
+    "label": "А-220а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor3--room--2198e76b985dbe2f",
+    "label": "А-341б",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor3--room--2ebcf6fbd5eb3ae2",
+    "label": "А-323б",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor4--room--1e7f5637a7a9fb7f",
+    "label": "А-434а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor4--room--5c7703e068e7dcb6",
+    "label": "А-438",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor4--room--6bb5bc5ebe7d6e08",
+    "label": "А-441а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor4--room--b2c3ae273f200e62",
+    "label": "А-431",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor4--room--ebd904b2385ad258",
+    "label": "А-444а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor5--room--7cf77a090d64bdf0",
+    "label": "Б-504а",
+    "before": "exact",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor5--room--d396e0563ffe76e5",
+    "label": "А-521",
+    "before": "partial",
+    "after": "exact"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor5-sign-b503",
+    "label": "Б-503",
+    "before": "absent",
+    "after": "partial"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor5-sign-b512",
+    "label": "Б-512",
+    "before": "absent",
+    "after": "exact"
+  },
+  {
+    "campus": "mp-1",
+    "id": "mp-1-floor5-signals-museum",
+    "label": "Музей войск связи",
+    "before": "absent",
+    "after": "exact"
+  }
+]

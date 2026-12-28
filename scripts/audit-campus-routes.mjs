@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { load } from "./vr-audit/maps.mjs";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { routeLandmark } from "../src/data/route-landmark.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
@@ -8,37 +8,38 @@ import { publicStops } from "../src/data/hall-stops.js";
 
 // Additional campus catalog audit. For V-78, use audit-all-routes.mjs,
 // which also verifies the alternative paths through И and the library.
-const read = (path) =>
-  JSON.parse(
-    readFileSync(
-      new URL("../public/data/" + path + ".json", import.meta.url),
-      "utf8",
-    ),
-  );
-const index = [...read("search-index"), ...publicStops];
 const all = ["v-86", "s-20"];
 const selected = process.argv.length > 2 ? process.argv.slice(2) : all;
 for (const campus of selected) {
   assert.ok(all.includes(campus), "Expected v-86 or s-20");
-  const graph = read("routing/" + campus);
-  const floors = Object.keys(graph.floors).map((id) =>
-    read(`campuses/${campus}/${id}`),
-  );
+  const {
+    graph,
+    rawFloors: floors,
+    floors: walkingFloors,
+    places: locations,
+  } = load(campus);
+  const index = [...locations, ...publicStops];
   const places = index
     .filter((p) => p.campusId === campus)
     .map((p) =>
       presentPlaceIdentity(
         p,
-        floors.find((f) => f.id === p.floorId),
+        walkingFloors.find((f) => f.id === p.floorId),
       ),
     );
-  assert.equal(places.filter((p) => p.kind === "entrance").length, 1);
+  assert.equal(new Set(places.map((p) => p.id)).size, places.length);
+  const entrances = places.filter((p) => p.kind === "entrance");
+  const main = entrances.filter((p) => /^(Главный вход|Вход)$/.test(p.label));
+  assert.equal(main.length, 1);
+  assert.equal(entrances.length, campus === "v-86" ? 2 : 1);
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const summary = {
     campus,
     places: places.length,
     pairs: 0,
     results: {},
     fromEntrance: {},
+    secondary: {},
     vendingPairs: 0,
     steps: 0,
     doorCues: 0,
@@ -48,7 +49,7 @@ for (const campus of selected) {
     for (const to of places) {
       if (from.id === to.id) continue;
       const result = withCheckpointCues(
-        findIRouteOptions(graph, from, to, { floors, walkingFloors: floors }),
+        findIRouteOptions(graph, from, to, { floors, walkingFloors }),
         graph,
         floors,
       );
@@ -59,7 +60,8 @@ for (const campus of selected) {
           : "full"
         : result.code;
       count(summary.results, status);
-      if (from.kind === "entrance") count(summary.fromEntrance, status);
+      if (from === main[0]) count(summary.fromEntrance, status);
+      else if (from.kind === "entrance") count(summary.secondary, status);
       if (from.kind === "vending" || to.kind === "vending") {
         summary.vendingPairs++;
         if (from.kind === "entrance" || to.kind === "entrance")
@@ -100,7 +102,18 @@ for (const campus of selected) {
         const marker = routeLandmark(graph, requested.id);
         assert.equal(endpoint.roomId, marker.via);
         assert.ok(result.nodes.every((n) => n.areaId !== requested.id));
-        if (!marker.landing) {
+        if (marker.corridor) {
+          // A verified, freestanding waypoint in front of Т-119 or room 99.
+          // It has no substitute door and no distance to an invented entrance.
+          const n = nodes.get(marker.corridor.nodeId);
+          assert.equal(n.kind, "waypoint");
+          assert.equal(n.roomId, null);
+          assert.equal(n.floorId, requested.floorId);
+          assert.ok(!graph.rooms[n.areaId]);
+          assert.equal(endpoint.endpointKind, "corridor");
+          assert.deepEqual(endpoint.point, n.position);
+          assert.deepEqual(n.position, marker.corridor.position);
+        } else if (!marker.landing) {
           assert.ok(marker.meters <= 10);
           assert.equal(graph.rooms[marker.via]?.floorId, requested.floorId);
         } else {

@@ -5,45 +5,36 @@ import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
-import { withLibraryPassageGraph } from "../src/data/library-passage.js";
-import { getSurveyBlockedEdges } from "../src/data/survey-routing.js";
-import { getStairBlockedEdges } from "../src/data/stair-partition-routing.js";
+import { campuses, load, read } from "./vr-audit/maps.mjs";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { LIBRARY_PASSAGE_EDGE_ID } from "../src/data/library-passage.js";
 import { AI_OUTDOOR_PASSAGE } from "../src/data/outdoor-passage.js";
 import { auditRouteEndpoints } from "./lib/audit-route-endpoints.mjs";
 import { auditSportsRoutes } from "./lib/audit-sports-routes.mjs";
-import { withSportsPassageFloors } from "../src/data/sports-passage.js";
-import { withSportsComplexGraph } from "../src/data/sports-complex.js";
-import { withG309Search } from "../src/data/g309.js";
-import { facilityDestinations } from "../src/data/entrance-hints.js";
-import { withCampusAccess } from "../src/data/routing.js";
-import { getObservedFloorView } from "../src/map/hall-adjacency.js";
 
-const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-const graph = withSportsComplexGraph(
-  withLibraryPassageGraph(
-    withCampusAccess(read("public/data/routing/v-78.json")),
-  ),
-);
-const floors = Object.keys(graph.floors).map((id) =>
-  read(`public/data/campuses/v-78/${id}.json`),
-);
-const displayed = withSportsPassageFloors(floors.map(getObservedFloorView));
-const places = auditRouteEndpoints(
+// Preserve the legacy CLI (including an optional oracle directory).
+// Workers inherit the selected campus. Use the same adapters as the UI
+// and include unlabelled map polygons, grouped stairs and facility cards.
+const campus = process.env.AUDIT_CAMPUS || "v-78";
+if (!campuses.includes(campus)) throw Error("Unknown audit campus");
+const {
   graph,
-  facilityDestinations(
-    withG309Search(read("public/data/search-index.json"), displayed),
-    displayed,
-  ),
-  displayed,
-);
-const options = { floors, walkingFloors: floors };
-const forbidden = new Set([
-  ...getSurveyBlockedEdges(graph),
-  ...getStairBlockedEdges(graph),
-]);
+  rawFloors: floors,
+  floors: displayed,
+  places: catalog,
+  blocked: forbidden,
+} = load(campus);
+const places = auditRouteEndpoints(graph, catalog, displayed);
+const options = { floors, walkingFloors: displayed };
 const same = (a, b) => a?.[0] === b?.[0] && a?.[1] === b?.[1];
+const usage = new Map();
+let guidanceSteps = 0;
+function count(edge, forward) {
+  let n = usage.get(edge.id);
+  if (!n) usage.set(edge.id, (n = [0, 0]));
+  n[forward ? 0 : 1]++;
+}
 const codes = [
   "same-place",
   "exact",
@@ -128,6 +119,7 @@ function verifyRoute(route) {
       )
     )
       throw Error("Invalid source edge " + edge.id);
+    count(edge, a === edge.from);
   }
   if (
     !same(route.start.point, route.segments[0].points[0]) ||
@@ -208,6 +200,17 @@ function verifyRoute(route) {
       )
     )
       throw Error("Instruction outside walking route");
+  const guided = withCheckpointCues(route, graph, floors);
+  for (const s of guided.steps) {
+    if (
+      !s.text?.trim() ||
+      /undefined|NaN|\[object Object\]/.test(s.text) ||
+      !graph.floors[s.floorId] ||
+      !s.position?.every(Number.isFinite)
+    )
+      throw Error("Invalid checkpoint or instruction");
+    guidanceSteps++;
+  }
 }
 
 function auditRow(index, destinations = places, record = null) {
@@ -269,12 +272,23 @@ function auditRow(index, destinations = places, record = null) {
   return { index, counts, variants, straightened, errors, statuses };
 }
 
-if (isMainThread && process.argv[2] === "--sports") {
+if (isMainThread && process.argv[2] === "--sample") {
+  const starts = places
+    .map((p, i) => (p.kind === "entrance" ? i : -1))
+    .filter((i) => i >= 0);
+  for (const i of starts) {
+    const row = auditRow(i);
+    console.log(campus, places[i].label, row.counts, row.errors.slice(0, 3));
+    if (row.errors.length) process.exitCode = 1;
+  }
+} else if (isMainThread && process.argv[2] === "--sports") {
   auditSportsRoutes(places, displayed, auditRow, process.argv[3]);
 } else if (!isMainThread) {
   parentPort.on("message", (index) => {
-    if (index === "close") parentPort.close();
-    else parentPort.postMessage(auditRow(index));
+    if (index === "close") {
+      parentPort.postMessage({ usage, guidanceSteps });
+      parentPort.close();
+    } else parentPort.postMessage(auditRow(index));
   });
 } else {
   const dir = path.resolve(process.argv[2] || ".native-build/all-routes");
@@ -296,6 +310,7 @@ if (isMainThread && process.argv[2] === "--sports") {
     ),
   );
   const summary = {
+    campus,
     endpoints: count,
     distinctPairs: count * (count - 1),
     selfPairs: count,
@@ -326,6 +341,14 @@ if (isMainThread && process.argv[2] === "--sports") {
             code === 0 ? resolve() : reject(Error("Worker exit " + code)),
           );
           worker.on("message", (row) => {
+            if (row.usage) {
+              guidanceSteps += row.guidanceSteps;
+              for (const [id, n] of row.usage) {
+                const data = usage.get(id) || [0, 0];
+                usage.set(id, [data[0] + n[0], data[1] + n[1]]);
+              }
+              return;
+            }
             Buffer.from(row.statuses).copy(matrix, row.index * count);
             delete row.statuses;
             rowSummaries[row.index] = row;
@@ -380,6 +403,19 @@ if (isMainThread && process.argv[2] === "--sports") {
     summary.independentComparisons = compared;
     summary.independentMismatches = mismatches;
   }
+  summary.guidanceSteps = guidanceSteps;
+  summary.edgesUsed = usage.size;
+  summary.edgesBothWays = Array.from(usage.values()).filter(
+    ([a, b]) => a && b,
+  ).length;
+  fs.writeFileSync(
+    path.join(dir, "usage.json"),
+    JSON.stringify(
+      Object.fromEntries(
+        Array.from(usage).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      ),
+    ),
+  );
   fs.writeFileSync(path.join(dir, "matrix.bin"), matrix);
   const names = places.map(
     (p) => '"' + (p.id + " " + (p.label || p.kind)).replaceAll('"', '""') + '"',

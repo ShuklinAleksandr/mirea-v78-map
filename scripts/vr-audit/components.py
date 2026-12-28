@@ -5,8 +5,7 @@ policy-compliant routes. Report those separately using the JS route planner.
 
 from __future__ import annotations
 from collections import Counter, defaultdict
-from pathlib import Path
-from source import CACHE, REPORT, read, save
+from source import CACHE, read, save
 
 CAMPUSES = ("v-78", "v-86", "s-20", "mp-1")
 

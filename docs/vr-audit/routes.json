@@ -1,0 +1,462 @@
+{
+  "v-78": {
+    "endpoints": 1850,
+    "counts": {
+      "same-place": 1218,
+      "exact": 961428,
+      "partial": 520876,
+      "no-path": 2,
+      "endpoint-unavailable": 1938976,
+      "error": 0
+    },
+    "guidanceSteps": 32435470,
+    "edgesUsed": 8145,
+    "edgesBothWays": 7955,
+    "pairsWithBothOptions": 263520,
+    "pairsWithStraightening": 1207108,
+    "cells": 3422500,
+    "ordered": 3420650,
+    "available": 1218,
+    "asymmetric": 0,
+    "fromEachEntrance": {
+      "v-78--floor-2--9yb": {
+        "label": "Главный вход",
+        "results": {
+          "exact": 980,
+          "partial": 237,
+          "endpoint-unavailable": 632
+        }
+      },
+      "v-78-floor0-area-40": {
+        "label": "Спорткомплекс",
+        "results": {
+          "exact": 980,
+          "partial": 237,
+          "endpoint-unavailable": 632
+        }
+      }
+    },
+    "independent": {
+      "anchors": 1150,
+      "differentEndpoints": 1321350,
+      "mismatches": 0
+    },
+    "onlyUnmapped": [
+      [
+        "v-78--floor-1--6kc",
+        "photo-stair:v-78-floor1-user-stair-entrance-right"
+      ],
+      [
+        "photo-stair:v-78-floor1-user-stair-entrance-right",
+        "v-78--floor-1--6kc"
+      ]
+    ],
+    "connectivity": {
+      "baseline": {
+        "targets": 1149,
+        "mainNodes": 13839,
+        "count": 517,
+        "reachable": 913,
+        "singletons": 94
+      },
+      "nodes": 16474,
+      "count": 813,
+      "mainNodes": 13735,
+      "targets": 1149,
+      "reachable": 923,
+      "singletons": 401,
+      "added": [
+        "v-78--floor-2--a46",
+        "v-78--floor-2--a4a",
+        "v-78--floor-2--a4d",
+        "v-78--floor-2--a4x",
+        "v-78--floor-3--cut",
+        "v-78--floor-3--cux",
+        "v-78--floor-3--cv0",
+        "v-78--floor-3--cv1",
+        "v-78--floor-3--cv2",
+        "v-78--floor-3--cvf"
+      ],
+      "lost": [],
+      "componentsWithDestinations": 221
+    },
+    "changes": {
+      "absent → endpoint-unavailable": 7,
+      "absent → exact": 1,
+      "endpoint-unavailable → endpoint-unavailable": 2,
+      "exact → exact": 919,
+      "partial → exact": 20,
+      "partial → partial": 235
+    },
+    "catalogue": {
+      "exact": 940,
+      "partial": 235,
+      "endpoint-unavailable": 9
+    },
+    "rooms": {
+      "exact": 853,
+      "partial": 187
+    },
+    "roomPairs": {
+      "same-level": {
+        "partial": 11422,
+        "exact": 32850
+      },
+      "between-buildings": {
+        "partial": 235128,
+        "exact": 571264
+      },
+      "unassigned-building": {
+        "partial": 75812,
+        "exact": 45328
+      },
+      "different-levels": {
+        "partial": 31400,
+        "exact": 77356
+      }
+    }
+  },
+  "v-86": {
+    "endpoints": 1181,
+    "counts": {
+      "same-place": 667,
+      "exact": 246878,
+      "partial": 57620,
+      "no-path": 139724,
+      "endpoint-unavailable": 949872,
+      "error": 0
+    },
+    "guidanceSteps": 3081933,
+    "edgesUsed": 3968,
+    "edgesBothWays": 3950,
+    "pairsWithBothOptions": 0,
+    "pairsWithStraightening": 111653,
+    "cells": 1394761,
+    "ordered": 1393580,
+    "available": 667,
+    "asymmetric": 0,
+    "fromEachEntrance": {
+      "v-86--floor-3--2ni": {
+        "label": "Главный вход",
+        "results": {
+          "no-path": 115,
+          "exact": 496,
+          "partial": 55,
+          "endpoint-unavailable": 514
+        }
+      },
+      "v-86-floor1-area-399": {
+        "label": "Вход в Альтаир",
+        "results": {
+          "no-path": 115,
+          "exact": 496,
+          "partial": 55,
+          "endpoint-unavailable": 514
+        }
+      }
+    },
+    "connectivity": {
+      "baseline": {
+        "targets": 587,
+        "mainNodes": 4810,
+        "count": 318,
+        "reachable": 420,
+        "singletons": 7
+      },
+      "nodes": 6755,
+      "count": 384,
+      "mainNodes": 5196,
+      "targets": 600,
+      "reachable": 433,
+      "singletons": 74,
+      "added": [
+        "v-86-floor1-area-372",
+        "v-86-floor1-area-374",
+        "v-86-floor1-area-381",
+        "v-86-floor1-area-386",
+        "v-86-floor1-area-391",
+        "v-86-floor1-area-399",
+        "v-86-floor1-area-402",
+        "v-86-floor1-area-407",
+        "v-86-floor2-area-215",
+        "v-86-floor2-area-220",
+        "v-86-floor2-area-225",
+        "v-86-floor2-area-226",
+        "v-86-floor2-area-236"
+      ],
+      "lost": [],
+      "componentsWithDestinations": 137
+    },
+    "changes": {
+      "absent → exact": 13,
+      "exact → exact": 362,
+      "no-path → exact": 8,
+      "no-path → no-path": 115,
+      "no-path → partial": 1,
+      "partial → exact": 49,
+      "partial → partial": 51
+    },
+    "catalogue": {
+      "no-path": 115,
+      "exact": 432,
+      "partial": 52
+    },
+    "rooms": {
+      "no-path": 113,
+      "exact": 417,
+      "partial": 51
+    },
+    "roomPairs": {
+      "same-level": {
+        "no-path": 3088,
+        "exact": 8226,
+        "partial": 1916
+      },
+      "different-levels": {
+        "no-path": 7502,
+        "exact": 22808,
+        "partial": 3908
+      },
+      "unassigned-building": {
+        "no-path": 14438,
+        "exact": 24090,
+        "partial": 3060
+      },
+      "between-buildings": {
+        "no-path": 93080,
+        "exact": 118682,
+        "partial": 36182
+      }
+    }
+  },
+  "s-20": {
+    "endpoints": 598,
+    "counts": {
+      "same-place": 455,
+      "exact": 116694,
+      "partial": 71294,
+      "no-path": 18582,
+      "endpoint-unavailable": 150579,
+      "error": 0
+    },
+    "guidanceSteps": 1893298,
+    "edgesUsed": 3761,
+    "edgesBothWays": 3741,
+    "pairsWithBothOptions": 0,
+    "pairsWithStraightening": 77437,
+    "cells": 357604,
+    "ordered": 357006,
+    "available": 455,
+    "asymmetric": 0,
+    "fromEachEntrance": {
+      "s-20--floor-0--11j": {
+        "label": "Вход",
+        "results": {
+          "partial": 92,
+          "no-path": 21,
+          "exact": 341,
+          "endpoint-unavailable": 143
+        }
+      }
+    },
+    "connectivity": {
+      "baseline": {
+        "targets": 436,
+        "mainNodes": 2043,
+        "count": 190,
+        "reachable": 302,
+        "singletons": 0
+      },
+      "nodes": 3480,
+      "count": 199,
+      "mainNodes": 2674,
+      "targets": 436,
+      "reachable": 323,
+      "singletons": 16,
+      "added": [
+        "s-20--floor-1--1yl",
+        "s-20--floor-1--204",
+        "s-20--floor-1--209",
+        "s-20--floor-2--2sb",
+        "s-20--floor-2--2sg",
+        "s-20--floor-2--2sn",
+        "s-20--floor-2--2sv",
+        "s-20--floor-2--2sw",
+        "s-20--floor-2--2t1",
+        "s-20--floor-2--2t5",
+        "s-20--floor-2--2tw",
+        "s-20--floor-2--2tx",
+        "s-20--floor-2--2ui",
+        "s-20--floor-2--2uj",
+        "s-20--floor-2--2uq",
+        "s-20--floor-2--2ur",
+        "s-20--floor-2--2vd",
+        "s-20--floor-2--2w0",
+        "s-20--floor-2--2w1",
+        "s-20--floor-2--2w5",
+        "s-20--floor-2--2wh",
+        "s-20--floor-2--2wi"
+      ],
+      "lost": [
+        "s-20--floor-0--10m"
+      ],
+      "componentsWithDestinations": 106
+    },
+    "changes": {
+      "absent → exact": 21,
+      "exact → exact": 275,
+      "exact → partial": 1,
+      "no-path → exact": 24,
+      "no-path → no-path": 20,
+      "no-path → partial": 3,
+      "partial → absent": 2,
+      "partial → exact": 21,
+      "partial → no-path": 1,
+      "partial → partial": 87
+    },
+    "catalogue": {
+      "partial": 91,
+      "no-path": 21,
+      "exact": 341
+    },
+    "rooms": {
+      "partial": 82,
+      "no-path": 19,
+      "exact": 299
+    },
+    "roomPairs": {
+      "same-level": {
+        "no-path": 3206,
+        "partial": 14156,
+        "exact": 24532
+      },
+      "different-levels": {
+        "partial": 41516,
+        "no-path": 11564,
+        "exact": 64626
+      }
+    }
+  },
+  "mp-1": {
+    "endpoints": 1080,
+    "counts": {
+      "same-place": 497,
+      "exact": 147840,
+      "partial": 98672,
+      "no-path": 0,
+      "endpoint-unavailable": 919391,
+      "error": 0
+    },
+    "guidanceSteps": 4231394,
+    "edgesUsed": 699,
+    "edgesBothWays": 699,
+    "pairsWithBothOptions": 0,
+    "pairsWithStraightening": 0,
+    "cells": 1166400,
+    "ordered": 1165320,
+    "available": 497,
+    "asymmetric": 0,
+    "fromEachEntrance": {
+      "mp-1-main-entrance": {
+        "label": "Главный вход",
+        "results": {
+          "exact": 384,
+          "partial": 112,
+          "endpoint-unavailable": 583
+        }
+      },
+      "mp-1-a114-entrance": {
+        "label": "Боковой вход у А-114",
+        "results": {
+          "exact": 384,
+          "partial": 112,
+          "endpoint-unavailable": 583
+        }
+      },
+      "mp-1-a160-entrance": {
+        "label": "Во двор у А-160",
+        "results": {
+          "exact": 384,
+          "partial": 112,
+          "endpoint-unavailable": 583
+        }
+      },
+      "mp-1-a150-entrance": {
+        "label": "Во двор у А-150",
+        "results": {
+          "exact": 384,
+          "partial": 112,
+          "endpoint-unavailable": 583
+        }
+      },
+      "mp-1-b116-entrance": {
+        "label": "Во двор у Б-116",
+        "results": {
+          "exact": 384,
+          "partial": 112,
+          "endpoint-unavailable": 583
+        }
+      },
+      "mp-1-b105-entrance": {
+        "label": "Во двор у Б-105",
+        "results": {
+          "exact": 384,
+          "partial": 112,
+          "endpoint-unavailable": 583
+        }
+      }
+    },
+    "connectivity": {
+      "baseline": {
+        "targets": 494,
+        "mainNodes": 458,
+        "count": 1,
+        "reachable": 494,
+        "singletons": 0
+      },
+      "nodes": 702,
+      "count": 1,
+      "mainNodes": 702,
+      "targets": 497,
+      "reachable": 497,
+      "singletons": 0,
+      "added": [
+        "mp-1-floor5-sign-b503",
+        "mp-1-floor5-sign-b512",
+        "mp-1-floor5-signals-museum"
+      ],
+      "lost": [],
+      "componentsWithDestinations": 1
+    },
+    "changes": {
+      "absent → exact": 2,
+      "absent → partial": 1,
+      "exact → exact": 378,
+      "exact → partial": 17,
+      "partial → exact": 4,
+      "partial → partial": 94
+    },
+    "catalogue": {
+      "exact": 384,
+      "partial": 112
+    },
+    "rooms": {
+      "exact": 307,
+      "partial": 109
+    },
+    "roomPairs": {
+      "same-level": {
+        "exact": 9632,
+        "partial": 9094
+      },
+      "between-buildings": {
+        "partial": 25460,
+        "exact": 37740
+      },
+      "different-levels": {
+        "partial": 44144,
+        "exact": 46570
+      }
+    }
+  }
+}

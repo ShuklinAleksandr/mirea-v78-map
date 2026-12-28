@@ -162,24 +162,48 @@ export async function checkWebWayfinding(browser, engine, url) {
     assert.deepEqual(target, chosen);
     assert.equal(new URL(page.url()).hash.includes("to="), false);
     await go("&from=v-78--floor-1--6fo&to=v-78--floor-1--6ds");
-    for (let i = 0; i < 7; i++) await tap("route-dock-next");
-    assert.equal(
-      await el("route-dock-instruction").innerText(),
-      "По коридору около 90 м",
-    );
+    // Д3 and А2 are on one physical level. Keep the two instructions at
+    // the bridge before grouping the first two straight corridor checks.
+    for (let i = 0; i < 6; i++) await tap("route-dock-next");
     assert.match(
-      await el("route-dock-distance").innerText(),
-      /А-210, мимо лектория А-1/,
+      await el("route-dock-instruction").innerText(),
+      /2-й этаж корпуса А/,
     );
     await tap("route-dock-next");
-    assert.match(await el("route-dock-meta").innerText(), /шаг 10 из 21/);
+    assert.equal(
+      await el("route-dock-instruction").innerText(),
+      "Поверните направо",
+    );
+    await tap("route-dock-next");
+    assert.equal(
+      await el("route-dock-instruction").innerText(),
+      "По коридору около 60 м",
+    );
+    assert.equal(await el("route-dock-distance").innerText(), "До А-209");
+    await tap("route-dock-next");
+    assert.match(await el("route-dock-meta").innerText(), /шаг 10 из 20/);
+    assert.match(await el("route-dock-instruction").innerText(), /дверь А-210/);
     await tap("route-dock-previous");
     assert.equal(
       await el("route-dock-instruction").innerText(),
-      "По коридору около 90 м",
+      "По коридору около 60 м",
     );
     await tap("route-dock-details");
-    assert.equal(await page.locator("#route-steps button").count(), 21);
+    assert.equal(await page.locator("#route-steps button").count(), 20);
+    assert.match(await el("route-steps").innerText(), /3-й этаж корпуса Г/);
+    // Д-203 → А-228 still includes the longer group with a lecture hall.
+    await go("&from=v-78--floor-1--6fo&to=v-78--floor-2--9yk");
+    for (let i = 0; i < 15; i++) await tap("route-dock-next");
+    assert.equal(
+      await el("route-dock-instruction").innerText(),
+      "По коридору около 90 м",
+    );
+    assert.equal(
+      await el("route-dock-distance").innerText(),
+      "До А-235, мимо лектория А-6",
+    );
+    await tap("route-dock-next");
+    assert.match(await el("route-dock-meta").innerText(), /шаг 19 из 19/);
     await go("&room=v-78--floor-2--9yw");
     await tap("room-from");
     const notice = await el("map-notice").boundingBox();

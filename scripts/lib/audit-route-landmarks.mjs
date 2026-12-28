@@ -56,8 +56,24 @@ export async function checkLandmarkPreviews(browser, url) {
       }
       if (to !== main) {
         assert.equal(ends.last.kind, "area-landmark");
-        assert.ok(heading.includes(ends.end) && note.includes(ends.last.label));
-        assert.ok(note.includes("не подтверждён"));
+        assert.ok(heading.includes(ends.end));
+        if (to === i211) {
+          // Two areas carry the same printed number. The accessible door
+          // belongs to the first, the requested section remains uncharted.
+          assert.equal(ends.end, "И-211");
+          assert.equal(ends.last.label, "И-211");
+          assert.equal(ends.last.viaRoomId, "v-78--floor-2--a6r");
+          assert.notEqual(ends.last.viaRoomId, to);
+          assert.equal(ends.last.geometryAvailable, false);
+          assert.match(
+            note,
+            /проход к выбранной части помещения на плане не показан/,
+          );
+          assert.match(note, /Уточните его на месте/);
+        } else {
+          assert.ok(note.includes(ends.last.label));
+          assert.ok(note.includes("не подтверждён"));
+        }
       }
       assert.ok(
         ends.hash.includes("from=" + from) && ends.hash.includes("to=" + to),

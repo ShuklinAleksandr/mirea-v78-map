@@ -480,7 +480,11 @@ export async function checkDeviceProfiles(browser, engine, url) {
     });
     const jsErrors = [];
     let stage = "initial";
-    page.on("pageerror", (err) => jsErrors.push(err.message));
+    page.on("pageerror", (err) =>
+      jsErrors.push(
+        [page.url(), err.message, err.stack].filter(Boolean).join("\n"),
+      ),
+    );
     page.setDefaultTimeout(15000);
     try {
       await throughProfile(

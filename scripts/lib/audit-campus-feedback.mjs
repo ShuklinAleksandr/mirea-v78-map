@@ -77,7 +77,11 @@ async function visit(
     hasTouch: touch,
   });
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) =>
+    errors.push(
+      [page.url(), error.message, error.stack].filter(Boolean).join("\n"),
+    ),
+  );
   page.setDefaultTimeout(15000);
   await page.addInitScript({ path: axePath });
   await revealMapControlsOnIdle(page);
