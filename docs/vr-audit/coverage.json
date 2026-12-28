@@ -1,14 +1,14 @@
 {
   "total": {
     "scenes": 881,
-    "locations": 313,
-    "distinctRooms": 236,
+    "locations": 312,
+    "distinctRooms": 235,
     "roomsAB": 113,
     "roomConfidence": {
       "A": 55,
       "B": 58,
       "C": 113,
-      "D": 10
+      "D": 9
     },
     "scenesByConfidence": {
       "A": 216,
@@ -52,14 +52,14 @@
     },
     "s-20": {
       "scenes": 93,
-      "locations": 39,
-      "distinctRooms": 33,
+      "locations": 38,
+      "distinctRooms": 32,
       "roomsAB": 18,
       "roomConfidence": {
         "A": 17,
         "B": 1,
         "C": 9,
-        "D": 6
+        "D": 5
       },
       "scenesByConfidence": {
         "A": 47,

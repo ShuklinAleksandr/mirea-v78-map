@@ -8,14 +8,14 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ? | 2 | 1 | 0 | 0 | 0 |
 | mp-1 | 60 | 18 | 14 | 12 | 49 |
-| s-20 | 93 | 39 | 33 | 18 | 48 |
+| s-20 | 93 | 38 | 32 | 18 | 48 |
 | sg-22 | 14 | 6 | 6 | 2 | 0 |
 | sh-23 | 68 | 28 | 21 | 4 | 0 |
 | u-7 | 68 | 30 | 14 | 12 | 0 |
 | v-78 | 324 | 117 | 90 | 26 | 72 |
 | v-86 | 180 | 44 | 37 | 19 | 104 |
 | v-86-2 | 72 | 30 | 21 | 20 | 0 |
-| Всего | 881 | 313 | 236 | 113 | 273 |
+| Всего | 881 | 312 | 235 | 113 | 273 |
 
 Один интерьер может быть снят с нескольких позиций. Подсчёт по полю roomKey исключает повторы, холлы, коридоры, тамбуры, лестницы, общие зоны и графические сетки. Секции, которые различимы по стенам, дверям или отдельной рабочей зоне, могут иметь один номер в плане. A/B включает идентификацию по месту в здании без цифровой карты. C/D не считаются подтверждёнными адресами. Для строк с двумя турами указан полный код каждой сцены.
 
@@ -54,7 +54,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Вестибюль перед парадной лестницей | Основной | 1 | A | [strominka-001](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14674) | Открыты проходы у турникетов и в коридор. Добавлены три пары опор и мебель. Вместо спорной двери 83 к номеру 99 путь доходит до пожарного шкафа. |
 | Парадная лестница с зеркалом | Основной | 1–2 | A | [strominka-002](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15136) | Добавлен подъём с разворотом у зеркала, два выхода и проём на втором этаже. Под маршами остались три исходных контура 99 без подтверждённого прохода. Размеры и высоты приблизительны. |
-| 322.1 по туру | Основной | 3 | D | [strominka-003](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14686) | В проекте нет однозначной метки 322.1. |
+| Компьютерный класс с экраном и двумя дверями | Основной | 3 | D | [strominka-003](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14686) [strominka-093](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_-1780) | Один класс в двух состояниях, 93 вне меню. В старом плане 322 между 320а и 324. На текущем плане в этом ряду 324 с одной дверью и 157 без двери. Показаны кандидаты, требуется фото коридора. |
 | 329, электроника | Основной | 3 | A | [strominka-004](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15238) [strominka-005](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15152) |  |
 | 331, электроника | Основной | 3 | A | [strominka-006](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14814) [strominka-007](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14458) |  |
 | 333, электроника | Основной | 3 | A | [strominka-008](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15118) [strominka-009](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15160) |  |
@@ -90,7 +90,6 @@
 | 185, цифровые и аддитивные технологии | Основной | 1 | A | [strominka-082](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14508) [strominka-083](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15196) [strominka-084](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15068) [strominka-085](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15030) [strominka-086](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14836) [strominka-087](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_7280b393-5810-4a88-84cf-86b1aabc183a) [strominka-088](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_d4413651-1e6e-47a4-9d8c-6ae3f842664e) | Порог 37 в торце, со стороны зала две ступени вверх. Вместо 43 окно с жалюзи и радиатор. В светлую боковую дверь направлена стрелка в компьютерную часть. Подход от главного входа не виден. |
 | Компьютерная зона лаборатории 185 | Основной | 1 | B | [strominka-089](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14768) | Вторая часть 185. Три окна, два ряда у стен и сдвоенный центральный, опущенный экран. Обратная стрелка к краю экрана. Проход внутри аппроксимирован по плану и двум стрелкам. Второй выход наружу не установлен. |
 | Специальные полимерные композиты | - | - | C | [strominka-090](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14954) [strominka-091](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15216) [strominka-092](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14844) |  |
-| 322.2, компьютерный класс | - | - | D | [strominka-093](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_-1780) | Отдельное состояние вне меню. Номера 322.2 на карте Стромынки нет. |
 
 ## sg-22
 
