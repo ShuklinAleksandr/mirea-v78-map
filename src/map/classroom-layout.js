@@ -32,6 +32,7 @@ export function classroomKind(p, floor) {
     p.kClass ||
     p.oLab ||
     p.tPair ||
+    p.oComputers ||
     p.catalysis ||
     p.bioLab ||
     // Office and service signs in ИТХТ 80 and 83. The tour never goes

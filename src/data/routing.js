@@ -5,6 +5,7 @@ import {
 } from "./itht-towers.js";
 import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
+import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
@@ -136,6 +137,7 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
+  graph = withComputersAccess(graph);
   graph = withCatalysisAccess(
     withTPairAccess(withBioAccess(withPhysicalAccess(graph))),
   );
@@ -972,6 +974,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             ? (oUpperCue(graph, fromId, startDoor, true) ??
               oLabCue(graph, fromId, startDoor, true) ??
               physicalCue(graph, fromId, startDoor, true) ??
+              computersCue(graph, fromId, startDoor, true) ??
               tPairCue(graph, fromId, startDoor, true) ??
               catalysisCue(graph, fromId, startDoor, true) ??
               rStart(graph, fromId) ??
@@ -1081,6 +1084,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           oUpperCue(graph, toId, endDoor) ??
           oLabCue(graph, toId, endDoor) ??
           physicalCue(graph, toId, endDoor) ??
+          computersCue(graph, toId, endDoor) ??
           tPairCue(graph, toId, endDoor) ??
           catalysisCue(graph, toId, endDoor) ??
           innerRoomLabel(graph, toId) ??

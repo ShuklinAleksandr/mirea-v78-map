@@ -62,6 +62,15 @@ import {
   withCatalysisAccess,
 } from "../src/data/catalysis.js";
 import { catalysisInterior, catalysisPlan } from "../src/map/catalysis.js";
+import {
+  o511,
+  o512,
+  computersRooms,
+  computersDoors,
+  withComputersFloor,
+  withComputersAccess,
+} from "../src/data/o-computers.js";
+import { computersInterior, computersPlan } from "../src/map/o-computers.js";
 import { tPairInterior, tPairPlan } from "../src/map/t-pair.js";
 import { oLabInterior, oLabPlan } from "../src/map/o-labs.js";
 
@@ -181,6 +190,30 @@ const o601 = "v-86--floor-8--6uq",
   o602 = "v-86--floor-8--6ug",
   o603 = "v-86--floor-8--6uk";
 const labPlans = [
+  {
+    level: 5,
+    corridor: 31,
+    flag: "oComputers",
+    areaFlag: "oComputers",
+    building: "О",
+    sills: 2,
+    reason: "o-computers",
+    ids: [o511, o512],
+    firstDoor: [5385, 5365],
+    centres: [
+      [-46.783154, 46.489549],
+      [-38.07742, 46.649039],
+    ],
+    removed: 2,
+    fixtureCount: 70,
+    target: entry,
+    minimum: 1500,
+    renderRoom: computersInterior,
+    rooms: computersRooms,
+    doors: computersDoors,
+    access: withComputersAccess,
+    plan: withComputersFloor,
+  },
   {
     level: 2,
     corridor: 187,
@@ -922,4 +955,80 @@ test("The return flight turns toward the corridor. Both ends are supported, and 
   const models = kit.finish();
   const bounds = new THREE.Box3().setFromObject(models);
   assert.ok(bounds.max.y > 3.32 && bounds.max.y < 3.46);
+});
+
+test("The doors to О-511 and О-512 are at opposite ends of their room fronts. Closing either preserves its neighbour only", () => {
+  const items = places.map((p) => presentPlaceIdentity(p));
+  const find = (query) => findPlaces(items, { query });
+  assert.deepEqual(
+    find("моделирования химико-технологических процессов").map((p) => p.id),
+    [o511, o512],
+  );
+  for (const [i, id, number, scene, side, tint] of [
+    [0, o511, 511, "itht-086", "справа", "синими"],
+    [1, o512, 512, "itht-090", "слева", "оранжевыми"],
+  ]) {
+    const other = computersRooms[1 - i].id,
+      edge = i ? 5365 : 5385;
+    const [hit] = find("компьютерный класс " + number);
+    assert.equal(hit.id, id);
+    assert.equal(hit.placeEvidence.scene, scene);
+    assert.ok(placeDescription(hit).includes(side + " от неё"));
+    assert.equal(find(tint + " сиденьями")[0].id, id);
+    const a = path(entry, id),
+      b = path(id, entry),
+      c = path(id, other);
+    assert.ok([a, b, c].every((r) => r.ok && !r.partial));
+    assert.ok(
+      near(a.end.point, computersDoors[i].centre) &&
+        near(b.start.point, computersDoors[i].centre),
+    );
+    assert.ok(words(a).includes("направо") && words(a).includes(tint));
+    assert.ok(words(b).includes(side + " от доски"));
+    assert.equal(c.segments.length, 1);
+    assert.deepEqual(doors(c), i ? [5365, 5385] : [5385, 5365]);
+    assert.ok(
+      c.nodes.every(
+        (n) =>
+          [o511, o512, "v-86-floor5-area-31"].includes(n.areaId) ||
+          n.kind === "doorway",
+      ),
+    );
+    const q = c.segments[0].points;
+    assert.ok(Math.hypot(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) > 8.7);
+    for (const pair of [
+      [entry, id],
+      [id, entry],
+      [id, other],
+      [other, id],
+    ])
+      assert.ok(!path(...pair, [edge]).ok);
+    assert.ok(path(entry, other, [edge]).ok);
+  }
+});
+test("Each ITHT computer lab has two working aisles and 27 seats. Only the orange room has a pier and an offset pair", () => {
+  const group = createCampusInterior(rawFloors[5]);
+  assert.equal(computersPlan(rawFloors[5]), null);
+  const lines = computersPlan(floors[5]);
+  assert.ok(lines.length > 240 && lines.every(Number.isFinite));
+  assert.equal(floors[5].walls.filter((w) => w.computerSill).length, 2);
+  for (const [i, r] of computersRooms.entries()) {
+    assert.ok(group.userData.observedRoomIds.includes(r.id));
+    assert.ok(!group.userData.roomIds.includes(r.id));
+    const get = (type) => r.fixtures.filter((o) => o.type === type);
+    assert.equal(get("seat").length, 27);
+    assert.equal(get("spare").length, 1);
+    assert.equal(get("seat").filter((s) => !s.index).length, 1);
+    assert.equal(get("island").length, 1);
+    assert.equal(get("front").length, 1);
+    assert.deepEqual(
+      get("row").map((o) => o.index.count),
+      i ? [6, 6, 2] : [8, 6],
+    );
+    assert.equal(get("pier").length, i);
+    const stack = get("spare")[0];
+    assert.ok(i ? stack.v < 1 : stack.z > 4.4);
+    if (i)
+      assert.ok(Math.abs(get("row")[1].u - get("row")[2].u - 0.233) < 0.001);
+  }
 });

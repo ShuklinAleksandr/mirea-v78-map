@@ -3,20 +3,20 @@
     "scenes": 881,
     "locations": 313,
     "distinctRooms": 236,
-    "roomsAB": 109,
+    "roomsAB": 111,
     "roomConfidence": {
-      "A": 53,
+      "A": 55,
       "B": 56,
-      "C": 119,
+      "C": 117,
       "D": 8
     },
     "scenesByConfidence": {
-      "A": 210,
+      "A": 218,
       "B": 224,
-      "C": 415,
+      "C": 407,
       "D": 32
     },
-    "withMapObject": 261
+    "withMapObject": 269
   },
   "distinctChecksums": 881,
   "byCampus": {
@@ -138,18 +138,18 @@
       "scenes": 180,
       "locations": 44,
       "distinctRooms": 37,
-      "roomsAB": 15,
+      "roomsAB": 17,
       "roomConfidence": {
-        "A": 14,
+        "A": 16,
         "B": 1,
-        "C": 22
+        "C": 20
       },
       "scenesByConfidence": {
-        "A": 74,
+        "A": 82,
         "B": 14,
-        "C": 92
+        "C": 84
       },
-      "withMapObject": 88
+      "withMapObject": 96
     },
     "v-86-2": {
       "scenes": 72,

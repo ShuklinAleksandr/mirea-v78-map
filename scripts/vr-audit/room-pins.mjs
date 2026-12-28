@@ -34,6 +34,15 @@ const cases = {
     target: "v-86--floor-3--2ni",
     step: 0.12,
   },
+  computers: {
+    campus: "v-86",
+    level: 5,
+    rooms: ["6gv", "6gf"],
+    doors: [5385, 5365],
+    counts: [1718, 1557, 234],
+    target: "v-86--floor-3--2ni",
+    step: 0.12,
+  },
   tPair: {
     campus: "v-86",
     level: 2,
