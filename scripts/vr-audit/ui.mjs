@@ -512,6 +512,28 @@ const cases = {
     campus: "mp-1",
     floor: 1,
   }),
+  "i2-museum-guide": {
+    campus:"v-78", floor:1, query:"Музей РТУ МИРЭА", mobile:true, full:true, emptyBefore:true,
+    checkGuide:"бордовой двери",
+  },
+  "i2-museum-show": {
+    campus:"v-78", floor:1, query:"Музей", mobile:true, full:true, emptyBefore:true,
+    checkGuide:"Номер двери", followGuide:"v-78-floor2",
+  },
+  "i-centre-street": {
+    campus: "v-78", floor: 2, from: "v-78--floor-2--9yb", to:"v-78--floor-1--6hc",
+    mobile: true, full: true, details: true, backChoice: "По улице", showLast: true,
+  },
+  "i-centre-library": {
+    campus: "v-78", floor: 2, from: "v-78--floor-2--9yb", to:"v-78--floor-1--6hc",
+    mobile: true, full: true, details: true, backChoice: "Через библиотеку", showLast: true,
+  },
+  "i-centre-search": {
+    campus:"v-78", floor:1, query:"Ситуационный центр", mobile:true, full:true,emptyBefore:true,
+  },
+  "i-centre-card": {
+    campus:"v-78", floor:1, room:"v-78--floor-1--6hc", mobile:true, full:true,
+  },
   "st-322-pair": {
     campus: "s-20", floor: 3, query: "322.1", mobile: true, full: true, emptyBefore: true,
     checkGuide: "двумя дверями",
@@ -1280,6 +1302,40 @@ const cases = {
   "mp-furnace": kGo([28.56, 1.123, -30.23], [2.65, 0.855, -1.512], {
     floor: 1,
     campus: "mp-1",
+  }),
+  "i-centre-plan": kGo([-51.284, 0, 73.828], null, {
+    floor: 1,
+    plan: 14.8,
+    campus: "v-78",
+  }),
+  "i-centre-whole": kGo([-51.284, 1, 73.828], [5.104, 14.2, 15.2], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "i-centre-gallery": kGo([-55.49, 0.984, 77.941], [-1.661, 2.453, -4.58], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "i-centre-table": kGo([-51.563, 0.983, 72.072], [1.874, 2.884, 5.206], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "i-centre-entry": kGo([-55.08, 1.016, 70.54], [-1.04, 3.98, 5.255], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "i-centre-wall": kGo([-46.049, 0.811, 71.989], [-4.681, 2.581, 1.93], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "i-centre-wide": kGo([-51.284, 1, 73.828], [7, 20.2, 21.5], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "i-centre-top": kGo([-51.284, 0, 73.828], null, {
+    floor: 1,
+    plan: 20.8,
+    campus: "v-78",
   }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
@@ -3693,6 +3749,12 @@ async function render(browser, name, c) {
         (await page.locator("#results button.guide-area").count()) !== 1 ||
         (await page.locator("#results button[data-id]").count()) !== 0)
         throw Error("Unverified room used as a pin or guide missing: " + shown);
+      if (c.followGuide) {
+        await page.locator("#results button.guide-area").click({timeout:5000});
+        await page.waitForFunction(floor => window.__atlas?.state?.floor?.id === floor &&
+          !window.__atlas.state.selected && !window.__atlas.routes.getRoute(), c.followGuide, {timeout:8000});
+        await page.waitForTimeout(800);
+      }
     }
     if (after && c.printerSection) {
       const first=page.locator("#route-section-first");

@@ -27,6 +27,7 @@ const graph = withPublicStops(sourceGraph);
 const sourceFingerprints = Object.fromEntries(
   [
     "public/data/routing/v-78.json",
+    "src/map/hall-adjacency.js",
     ...[0, 1, 2, 3, 4].map(
       (n) => `public/data/campuses/v-78/v-78-floor${n}.json`,
     ),
@@ -54,6 +55,11 @@ const sourceFingerprints = Object.fromEntries(
       "corridor-controls.json",
       "i-corridor-landmarks.js",
       "v316.js",
+      "situation-centre.js",
+      "cyber-entrance.js",
+      "vr-places.js",
+      "room-registration.js",
+      "walk-surface.js",
       "route-landmark.js",
       "route-landmarks.json",
       "route-simplification.js",

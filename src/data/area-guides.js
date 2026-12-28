@@ -57,6 +57,16 @@ const billiards = {
   ],
 };
 
+// The university locates the museum on И2. The eleven views of a
+// single hall do not identify a room number. Frame the whole wing.
+const universityMuseum = {
+  title: "Музей РТУ МИРЭА",
+  note: "Корпус И, второй этаж. На фото университета слева от входа виден стенд «Немые свидетели войны». Внутри у бордовой двери синие флаги и сенсорный экран. Номер двери на плане не подтверждён.",
+  areas: [
+    { level: 2, label: "Показать корпус И · 2 этаж", bounds: [-98, 36, 2, 93] },
+  ],
+};
+
 const readingRoom = {
   title: "Читальный зал",
   note: "На втором этаже корпуса И, в библиотеке. На плане показана часть корпуса, где искать зал.",
@@ -269,6 +279,12 @@ export function areaGuide(
   )
     return lounges[campusId];
   if (campusId === "v-78") {
+    if (
+      /^(?:музей(?:истории)?(?:университета|рту(?:мирэа)?|мирэа)?|немыесвидетеливойны|музейвкорпусеи)$/u.test(
+        key,
+      )
+    )
+      return universityMuseum;
     if (
       /^(?:остановк[аиу]|автобус(?:ы|наяостановка)?|остановкаавтобуса|остановкамирэа|(?:автобус|остановка|маршрут)?(?:667|[мm]27))$/u.test(
         key,

@@ -809,6 +809,31 @@ const observations = {
     description:
       "Вход из коридора через тёмную полуторную дверь. В классе три ряда компьютеров, синяя перегородка с жалюзи и большой экран у флагов.",
   },
+  "v-78--floor-1--6hc": {
+    campusId: "v-78",
+    floorId: "v-78-floor1",
+    label: "ВСЦМ",
+    kind: "room",
+    typeLabel: "Ситуационный центр",
+    aliases: [
+      "Ситуационный центр",
+      "Ситуационный центр Минобрнауки России",
+      "Ситуационный центр РТУ МИРЭА",
+      "Зал Ситуационного центра",
+    ],
+    center: [-50.758, 73.7184],
+    nodeId: "v-78:floor-1:6in:anchor",
+    building: "И",
+    level: 1,
+    physicalLevel: 1,
+    evidence: {
+      type: "virtual-tour-and-plan",
+      scene: "mirea-252",
+      physicalLevel: 1,
+    },
+    description:
+      "Зал рядом с Киберзоной. Внутри видеостена, две колонны с экранами и четыре кресла с дуговыми мониторами. Положение внутренней двери на плане приблизительное. Проход из общего холла не подтверждён.",
+  },
   "v-78--floor-1--6h2": {
     campusId: "v-78",
     floorId: "v-78-floor1",
@@ -877,6 +902,26 @@ export function withVrLocations(graph) {
       r.physicalLevel === match.physicalLevel
     )
       continue;
+    // The local alignment of ВСЦМ uses the neighbouring Cyberzone as a
+    // control. Losing that anchor invalidates this registration as well.
+    if (id === "v-78--floor-1--6hc") {
+      const next = "v-78--floor-1--6h2",
+        ref = observations[next];
+      const neighbor = graph.rooms[next];
+      if (
+        neighbor?.nodeId !== ref.nodeId ||
+        !vrObservation({ ...neighbor, id: next }) ||
+        !graph.nodes.some(
+          (n) =>
+            n.id === ref.nodeId &&
+            n.areaId === next &&
+            n.roomId === next &&
+            n.floorId === ref.floorId &&
+            near(n.position, ref.center),
+        )
+      )
+        continue;
+    }
     const n = graph.nodes.find((node) => node.id === r.nodeId);
     if (
       n?.areaId === id &&

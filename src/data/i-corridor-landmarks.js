@@ -30,7 +30,7 @@ function stop(key, area, waypoint, position, label, rooms) {
     targets.set(areaId(suffix), {
       entry,
       anchor: prefix + anchor + ":anchor",
-      label: "И-" + number,
+      label: typeof number === "number" ? "И-" + number : number,
       meters,
     });
 }
@@ -73,6 +73,13 @@ stop(
   ],
 );
 
+// The glass vestibule in mirea-238 is already inside the Cyberzone.
+// Stop on the public side of door 397. A closed side door facing 457
+// cannot establish public access to the reception or the operations room.
+stop("cyber", 456, "6jc:anchor", [-51.485, 54.26343], "Холл перед Киберзоной", [
+  ["6hc", "6in", "ВСЦМ", 13.4],
+]);
+
 const checked = new WeakMap();
 function location(graph, entry) {
   if (
@@ -82,6 +89,7 @@ function location(graph, entry) {
     graph.source?.sha256 !== LIBRARY_I_PASSAGE.sourceGraphSha256 ||
     graph.source?.geometrySha256?.[floorId] !==
       LIBRARY_I_PASSAGE.sourceGeometrySha256 ||
+    (entry.area === areaId(456) && !graph.cyberVestibule) ||
     (!entry.original && !graph.firstFloorPassages)
   )
     return null;
@@ -151,6 +159,14 @@ export function iCorridorEndpoint(graph, value) {
 }
 
 export function iCorridorText(landmark, label, atStart, route) {
+  if (landmark.corridor.id === "v-78-i-corridor-cyber") {
+    const directions =
+      "Проход между общим холлом и Ситуационным центром не подтверждён. Уточните вход у сотрудников.";
+    const where = atStart
+      ? "Начните в холле перед Киберзоной."
+      : "Остановитесь в холле перед Киберзоной.";
+    return { directions, message: where + " " + directions };
+  }
   const name = landmark.corridor.label.replace(/^К/u, "к");
   const distance = Math.round(landmark.meters);
   // Normal pointing from the long wall into И-100, И-101 and И-102.

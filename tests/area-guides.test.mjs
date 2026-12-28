@@ -192,3 +192,41 @@ test("Стромынка. Спорные номера тура только от
   ])
     assert.equal(areaGuide("s-20", { query }), null, query);
 });
+
+test("Музей РТУ МИРЭА · показываем весь второй этаж И, без выбора неподтверждённой двери", () => {
+  for (const query of [
+    "Музей",
+    "Музей РТУ МИРЭА",
+    "музей истории университета",
+    "Немые свидетели войны",
+  ]) {
+    const guide = areaGuide("v-78", { query });
+    assert.match(guide.note, /Номер двери на плане не подтверждён/);
+    const [frame] = guide.areas;
+    assert.equal(frame.id, undefined);
+    assert.equal(frame.level, 2);
+    const [x, z, u, v] = frame.bounds;
+    const rooms = places.filter(
+      (p) => p.campusId === "v-78" && p.level === 2 && p.building === "И",
+    );
+    assert.ok(rooms.length > 20);
+    assert.ok(
+      rooms.every(
+        (p) =>
+          p.center[0] > x &&
+          p.center[0] < u &&
+          p.center[1] > z &&
+          p.center[1] < v,
+      ),
+    );
+    for (const campus of ["v-86", "s-20", "mp-1"])
+      assert.equal(areaGuide(campus, { query }), null);
+  }
+  for (const query of [
+    "музей ИТХТ",
+    "музей войск связи",
+    "Музей радио",
+    "И-215",
+  ])
+    assert.equal(areaGuide("v-78", { query }), null);
+});

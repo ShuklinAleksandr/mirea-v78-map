@@ -27,6 +27,7 @@ const rooms = [
   "6i6",
   "6gr",
   "6gt",
+  "6hc",
 ].map(key);
 const route = (a, b, blockedEdgeIds = []) =>
   findIRouteOptions(graph, a, b, {
@@ -50,7 +51,7 @@ function separation([x, z], p) {
   );
 }
 
-test("И1 · eleven separate destinations keep both approaches and stop at the closer public corridor, in either direction", () => {
+test("И1 · twelve separate destinations keep both approaches and stop at the closer public corridor, in either direction", () => {
   for (const id of rooms) {
     const landmark = routeLandmark(graph, id);
     assert.ok(landmark.meters < landmark.previous.meters);
@@ -97,7 +98,7 @@ test("И1 · eleven separate destinations keep both approaches and stop at the c
 });
 
 test("И1 · retain the earlier landmark if the corridor is closed, never override a block or accept substituted waypoint data", () => {
-  for (const id of [key("6hn"), key("6gr"), key("6ie")]) {
+  for (const id of [key("6hn"), key("6gr"), key("6ie"), key("6hc")]) {
     const { corridor, previous } = routeLandmark(graph, id);
     const blocked = graph.edges
       .filter((e) => [e.from, e.to].includes(corridor.nodeId))
