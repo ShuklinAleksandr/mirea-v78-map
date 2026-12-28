@@ -1,5 +1,6 @@
 import { campusDirectory, campusSources } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
+import { campusGuide } from "./directory-guides.js";
 import { icon } from "./icons.js";
 
 // Geometry uses CSS pixels in the same coordinate system as the trigger rect.
@@ -84,7 +85,9 @@ function campusMaterials(entry, campus, inMenu) {
     ...(entry.tours || []).map(([url, label]) => [url, "360° · " + label]),
     [
       "https://yandex.ru/maps/?text=" + encodeURIComponent(address),
-      "На городской карте",
+      entry.id === "fryazino"
+        ? "Филиал на городской карте"
+        : "На городской карте",
     ],
     [campusSources.gallery + "#" + entry.gallery, "Фотографии РТУ МИРЭА"],
     [entry.source, "Сайт филиала"],
@@ -92,6 +95,7 @@ function campusMaterials(entry, campus, inMenu) {
       entry.city === "Москва" ? campusSources.moscow : campusSources.branches,
       "Адрес на сайте РТУ МИРЭА",
     ],
+    ...(entry.references || []),
   ];
   const facade =
     entry.facade && inMenu
@@ -101,7 +105,7 @@ function campusMaterials(entry, campus, inMenu) {
     entry.note && inMenu ? "<small>" + escape(entry.note) + "</small>" : "";
   const menuItem = inMenu ? ' role="menuitem" tabindex="-1"' : "";
   return (
-    `<div class="campus-menu-description"><strong>${escape(address)}</strong>${description ? "<small>" + escape(description) + "</small>" : ""}${facade}${note}</div>` +
+    `<div class="campus-menu-description"><strong>${escape(address)}</strong>${description ? "<small>" + escape(description) + "</small>" : ""}${facade}${inMenu ? campusGuide(entry.id) : ""}${note}</div>` +
     links
       .filter(([url]) => url)
       .map(
@@ -201,7 +205,7 @@ export function bindCampusDirectory(state, getView) {
           const current = entry.id === state.campus?.id;
           return `<a role="menuitemradio" aria-checked="${current}" tabindex="-1" data-switch-campus="${id}" href="${escape(href)}"><span>${title}</span><small class="campus-item-kind">${current ? icon("check", 16) : ""}Карта</small></a>`;
         }
-        return `<button role="menuitem" type="button" data-directory-campus="${id}" tabindex="-1"><span>${title}</span><small class="campus-item-kind">${entry.plan ? "Схема" : "Справка"}</small></button>`;
+        return `<button role="menuitem" type="button" data-directory-campus="${id}" tabindex="-1"><span>${title}</span><small class="campus-item-kind">${entry.plan || entry.id === "sh-23" ? "Схема" : "Справка"}</small></button>`;
       })
       .join("");
     finishRender(focus);

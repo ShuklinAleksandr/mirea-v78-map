@@ -179,3 +179,37 @@ body[data-location-picking="true"] #campus-directory-open {
     object-fit: contain;
   }
 }
+
+.directory-guide {
+  margin: 8px 0 7px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f0f6fa;
+  color: #173955;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+.directory-guide figcaption {
+  padding: 8px 9px;
+  font-weight: 650;
+  background: #dcebf4;
+}
+.directory-guide svg {
+  display: block;
+  width: 100%;
+  margin: 4px auto;
+}
+.directory-guide :is(dl, dd) {
+  margin: 0;
+}
+.directory-guide dl div {
+  display: grid;
+  grid-template-columns: minmax(0, min(5.1rem, 40%)) minmax(0, 1fr);
+  gap: 7px;
+  border-top: 1px solid #d5e3ed;
+  padding: 5px 9px;
+}
+.directory-guide dt {
+  color: #006358;
+  font-weight: 650;
+}

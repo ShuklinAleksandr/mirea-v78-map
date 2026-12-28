@@ -317,6 +317,16 @@ function pirogovskayaStairCases() {
 
 const cases = {
   ...Object.fromEntries(
+    ["sh-23", "sg-22", "u-7", "stavropol", "fryazino"].map(
+      (directory, i) => ["guide-" + directory, {
+        campus: "s-20", floor: 1, full: true, directory,
+        checkDirectoryGuide: true,
+        mobile: i !== 3,
+        viewport: (i === 0 || i === 4) ? { width: 320, height: 640 } : undefined,
+      }],
+    ),
+  ),
+  ...Object.fromEntries(
     ["sg-22", "sh-23", "u-7", "v-78", "v-86", "s-20", "mp-1"].map(
       (directory, i) => [
         "urls-" + directory,
@@ -3484,7 +3494,7 @@ async function render(browser, name, c) {
       );
     }
     if (c.directory) {
-      const external = ["sh-23", "sg-22", "u-7"].includes(c.directory);
+      const external = ["sh-23", "sg-22", "u-7", "stavropol", "fryazino"].includes(c.directory);
       const group = page.locator(
         external ? "#campus-switcher-menu" : "#settings-campus-materials",
       );
@@ -3514,7 +3524,7 @@ async function render(browser, name, c) {
         );
         const expected = campusDirectory.find(
           (d) => d.id === c.directory,
-        ).tours;
+        ).tours || [];
         const actual = await links.evaluateAll((items) =>
           items.map((a) => [a.href, a.innerText]),
         );
@@ -3528,6 +3538,24 @@ async function render(browser, name, c) {
           throw Error("Materials mismatch " + JSON.stringify(actual));
         if (await group.evaluate((e) => e.scrollWidth > e.clientWidth + 1))
           throw Error("Clipped links");
+        if (c.checkDirectoryGuide) {
+          const guide = group.locator(".directory-guide");
+          await guide.evaluate((el) => {
+            el.scrollIntoView({block: "center", behavior: "instant"});
+            if (el.scrollWidth > el.clientWidth + 1)
+              throw Error("Guide clipped");
+            for (const svg of el.querySelectorAll("svg")) {
+              const {width, height} = svg.viewBox.baseVal;
+              for (const label of svg.querySelectorAll("text")) {
+                const b = label.getBoundingClientRect();
+                const r = svg.getBoundingClientRect();
+                if (b.left < r.left-1 || b.right > r.right+1 || b.top < r.top-1 || b.bottom > r.bottom+1 ||
+                    b.height < 9 || !width || !height)
+                  throw Error("Clipped guide text " + label.textContent);
+              }
+            }
+          });
+        }
       }
     }
     if (c.query) {
