@@ -282,12 +282,10 @@ export function siteDirections(segments, steps, transitions, i, areas) {
   }
   if (a === 5789 || b === 5789) {
     const tag = "М·1";
-    segment.towerVisit = segment.towerVisit
-      ? (a === 5789
-          ? [tag, segment.towerVisit]
-          : [segment.towerVisit, tag]
-        ).join(" → ")
-      : tag;
+    const labels = segment.towerVisit?.split(" → ") || [];
+    if (a === 5789 && labels[0] !== tag) labels.unshift(tag);
+    if (b === 5789 && labels.at(-1) !== tag) labels.push(tag);
+    segment.towerVisit = labels.join(" → ");
     if (
       walk &&
       a === 5789 &&
@@ -330,8 +328,6 @@ export function siteDirections(segments, steps, transitions, i, areas) {
     } else walk.text = "Пройдите через холл первого этажа строения 2";
     return;
   }
-  if ((a === 5787 || b === 5787) && segment.floorId === "v-86-floor1")
-    lCorridor(ns, steps);
   if (!walk || !a) return;
   if (
     oneArea(firstSide) &&
@@ -359,49 +355,6 @@ export function siteDirections(segments, steps, transitions, i, areas) {
     walk.text = up
       ? "Выйдите в коридор между Л-104 и Л-105"
       : "Выйдите в коридор между Л-015 и Л-016";
-}
-
-// Follow the paired door nodes, not a compass heading. The wall west
-// of Л-116 separates this walk from the two doors of the K lecture lobby.
-const lDoors = new Map([
-  ["37/31", " к Л-101"],
-  ["31/37", " в галерею к музею"],
-  ["51/54", " перед Л-104"],
-  ["54/51", " к читальному залу"],
-  ["12/4", " в сторону Л-117"],
-  ["3/4", " в длинный коридор к Л-104"],
-  ["3/44", " за Л-116 к лестнице"],
-  ["44/3", " в сторону Л-117"],
-]);
-function lCorridor(ns, steps) {
-  const area = (n) => n?.areaId?.split("-area-")[1];
-  for (const s of steps) {
-    if (s.kind !== "turn") continue;
-    const i = ns.findIndex((n) => n.position === s.position);
-    if (i === -1) continue;
-    const n = ns[i],
-      prev = ns[i - 1],
-      next = ns[i + 1];
-    if (n.id === "v-86:floor-3:2ng:n2" && prev && next) {
-      if (prev.id.endsWith(":2gh") && next.id.endsWith(":2fs"))
-        s.text += " к читальному залу";
-      if (prev.id.endsWith(":2fs") && next.id.endsWith(":2gh"))
-        s.text += " у Л-101";
-    }
-    if (n.kind !== "door") continue;
-    for (const [a, b] of [
-      [prev, n],
-      [n, next],
-    ]) {
-      if (
-        a?.kind !== "door" ||
-        b?.kind !== "door" ||
-        a.id.split(":").at(-1) !== b.id.split(":").at(-1)
-      )
-        continue;
-      s.text += lDoors.get(area(a) + "/" + area(b)) || "";
-    }
-  }
 }
 
 function annexTurns(ns, steps, stair) {

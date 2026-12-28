@@ -4,6 +4,7 @@ import {
   approachFloor,
   approachHeight,
 } from "./k-approaches.js";
+import { fitGalleryAccess, fitGalleryFloor } from "./k-gallery.js";
 import { planOutlineKey } from "./plan-guard.js";
 import { rect } from "./standard-stairs.js";
 import { fitWalkingSurface } from "./walk-surface.js";
@@ -117,7 +118,7 @@ export function withKVestibuleFloor(floor) {
       })),
     ],
   };
-  const adjusted = approachFloor(result);
+  const adjusted = fitGalleryFloor(approachFloor(result));
   floorCache.set(floor, adjusted);
   return adjusted;
 }
@@ -280,7 +281,7 @@ export function withKVestibule(graph) {
       return edge;
     }),
   };
-  const adjusted = approachGraph(result);
+  const adjusted = fitGalleryAccess(approachGraph(result), obstacles[1]);
   graphCache.set(graph, adjusted);
   return adjusted;
 }

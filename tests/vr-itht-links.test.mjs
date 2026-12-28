@@ -134,7 +134,7 @@ test("Marker and route registration both reject changed ends. Identical rooms do
 });
 
 test("The two visits to floor 1 are distinct. Closing either 200 stair changes the landmark and retains both ends of the passage", () => {
-  const journey = ["М·1", "Переход", "Стр. 2 · 1", "Стр. 2 · 2"];
+  const journey = ["К·1 → М·1", "Переход", "Стр. 2 · 1", "Стр. 2 · 2"];
   for (const [close, via, name] of [
     [5795, 5796, "104"],
     [5796, 5795, "108"],
@@ -144,7 +144,10 @@ test("The two visits to floor 1 are distinct. Closing either 200 stair changes t
     assert.deepEqual(entrances(r), [5789, 5786, via]);
     assert.deepEqual(entrances(back), [via, 5786, 5789]);
     assert.deepEqual(visits(r), journey);
-    assert.deepEqual(visits(back), [...journey].reverse());
+    assert.deepEqual(
+      visits(back),
+      [...journey].reverse().map((t) => t.split(" → ").reverse().join(" → ")),
+    );
     assert.match(
       text(r),
       /М-113.*к строению 2, если проход открыт.*направо к подъёму.*на 1 этаж строения 2/,

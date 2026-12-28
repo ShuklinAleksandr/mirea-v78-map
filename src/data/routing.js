@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { galleryArrival } from "./k-gallery.js";
 import { approachDirections } from "./k-approaches.js";
 import {
   withRGalleryAccess,
@@ -1054,6 +1055,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         : (stairEnd ??
           museumArrival(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
+          galleryArrival(graph, toId, endDoor) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
             ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."

@@ -310,6 +310,56 @@ const cases = {
     mobile: true,
     full: true,
   },
+  "kj-west": kGo([-8.194, 1.08, 55.55], [8.02, 3.8, 1.75], {
+    from: entrance86,
+    to: "v-86--floor-3--2v0",
+  }),
+  "kj-east": kGo([21.31, 0.923, 55.4], [-8.23, 4.78, -2.14], {
+    from: entrance86,
+    to: "v-86--floor-4--4gp",
+  }),
+  "kj-glass": kGo([24.11, 0.82, 48.91], [-1.88, 5.87, 6.426], {
+    from: entrance86,
+    to: "v-86--floor-3--2qh",
+  }),
+  "kj-lplan": kGo([30.02, 0.16, 61.42], null, {
+    plan: 6.84,
+    from: "v-86--floor-3--2ob",
+    to: "v-86--floor-3--2mt",
+  }),
+  "kj-lpass": kGo([30.02, 0.17, 61.69], [-2.23, 6.93, -6.59], {
+    from: "v-86--floor-3--2ob",
+    to: "v-86--floor-3--2mt",
+  }),
+  "kj-ml": kMobile(entrance86, "v-86--floor-3--2v9", { showLast: true }),
+  "kj-r": kMobile(entrance86, "v-86--floor-3--2v0", { showLast: true }),
+  "kj-l1": kMobile(entrance86, "v-86--floor-3--2nu", { showLast: true }),
+  "kj-lback": kMobile("v-86--floor-3--2nu", entrance86, { showLast: true }),
+  "kj-k1": kMobile(entrance86, "v-86--floor-3--2qh", { showLast: true }),
+  "kj-z2": kMobile(entrance86, "v-86--floor-4--4gp", { showLast: true }),
+  "kj-la": kMobile("v-86--floor-3--2ob", "v-86--floor-3--2mt", {
+    showLast: true,
+  }),
+  "kj-lb": kMobile("v-86--floor-3--2mt", "v-86--floor-3--2ob", {
+    showLast: true,
+  }),
+  "kj-read": {
+    campus: "v-86",
+    floor: 1,
+    full: true,
+    mobile: true,
+    query: "Читальный зал",
+    emptyBefore: true,
+  },
+  "kj-n": {
+    campus: "v-86",
+    floor: 1,
+    from: entrance86,
+    to: "v-86--floor-3--2r3",
+    gap: "Столовая",
+    mobile: true,
+    full: true,
+  },
   "r-entry": kGo([-27.36, 1.07, 76.55], [-2.27, 8.19, -4.94]),
   "r-open": kGo([-28.5, 0.18, 75.61], null, {
     plan: 9.33,
@@ -1529,7 +1579,11 @@ async function render(browser, name, c) {
       await page.keyboard.press("/");
       await page.locator("#search").fill(c.query, { timeout: 5000 });
       await page
-        .locator("#results button.place-result")
+        .locator(
+          !after && c.emptyBefore
+            ? "#results .search-empty"
+            : "#results button.place-result",
+        )
         .first()
         .waitFor({ state: "visible", timeout: 6000 });
     }

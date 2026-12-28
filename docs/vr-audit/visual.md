@@ -452,3 +452,19 @@
 | ![Вид вдоль галереи](screens/r-inside-before.png) | ![Слева от красной надписи проход продолжается к Р-107](screens/r-inside-after.png) |
 | ![Путь к Р-107](screens/r-107-before.png) | ![Поворот в галерею и указание у надписи](screens/r-107-after.png) |
 | ![Окончание у Р-103](screens/r-103-before.png) | ![Предупреждение о расхождении у Р-104](screens/r-103-after.png) |
+
+## Вернадского, 86. Галерея, часы и проход за автоматами
+
+[Сравнение углов и таблица дверей](k-gallery.md). Изменены расположение проходов и подсказки для конкретной стороны развилки. Тонкие серые линии рядом с Л-101 на плоском плане обозначают предметы перед стеной.
+
+| До | После |
+| --- | --- |
+| ![Часы в глубине за первой перегородкой](screens/kj-west-before.png) | ![Проход под часами и закрытая половина](screens/kj-west-after.png) |
+| ![Привычный условный проём на пути к К-222](screens/kj-east-before.png) | ![Четыре створки и путь по центру](screens/kj-east-after.png) |
+| ![Полоса врезается в стену у К-119](screens/kj-glass-before.png) | ![Излом полосы в створе двери](screens/kj-glass-after.png) |
+| ![Диагональ к читальному залу](screens/kj-lplan-before.png) | ![Два участка мимо автоматов](screens/kj-lplan-after.png) |
+| ![Линия пересекает витрину](screens/kj-lpass-before.png) | ![Обход автоматов через белые двери](screens/kj-lpass-after.png) |
+| ![Повороты без ориентиров](screens/kj-ml-before.png) | ![От часов к М-113](screens/kj-ml-after.png) |
+| ![Поиск читального зала пуст](screens/kj-read-before.png) | ![Оба названия с разными адресами](screens/kj-read-after.png) |
+| ![Л-101 и Зал Читательный](screens/kj-la-before.png) | ![Отдельный поворот по пути в читальный зал](screens/kj-la-after.png) |
+| ![Общий отказ у столовой](screens/kj-n-before.png) | ![Где именно на плане отсутствует проход к блоку Н](screens/kj-n-after.png) |

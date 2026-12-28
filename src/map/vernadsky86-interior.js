@@ -1,3 +1,5 @@
+import { kGalleryInterior } from "./k-gallery.js";
+import { kRails, kColumns, kBenches } from "../data/k-gallery.js";
 import { kGeometry } from "./k-vestibule.js";
 import { kProfile as k, withKVestibuleFloor } from "../data/k-vestibule.js";
 import { displayCase } from "./dining-furniture.js";
@@ -207,6 +209,7 @@ function halfFlight(kit, { z, lo, hi, panels }, deck) {
 function auditoriumDoors(kit, floor) {
   const { box } = kit;
   for (const door of floor.doors) {
+    if (door.kPanel) continue;
     const { a, b } = door;
     const landing = kLanding(door);
     if (landing !== null && floor.kApproaches) {
@@ -323,7 +326,7 @@ function gallery(kit, observed) {
   }
 }
 
-function upperLobby(kit, drop, stacked) {
+function upperLobby(kit, drop, stacked, galleryFit) {
   const { box, shade } = kit;
   gallery(kit, drop);
   if (drop) {
@@ -352,38 +355,28 @@ function upperLobby(kit, drop, stacked) {
     }
     for (const x of [-0.32, 3.8]) rail(kit, x, 61.8, x, 58.4, 0, 1.05);
   }
-  for (const [a, b] of [
-    [-18.2, -0.48],
-    [4.05, 21.5],
-  ]) {
-    rail(kit, a, 57.81, b, 57.81);
-    for (let i = a + 0.7; i < b; i += 4.4)
-      box(i, 0.78, 57.85, 0.34, 1.56, 0.36, ivory);
-  }
-  // The eastern end bends slightly to clear the jamb at the K gallery.
-  for (const dz of [-0.11, 0, 0.11]) {
-    box(1.505, 0.017, 55.55 + dz, 39.11, 0.018, 0.056, amber);
-    kit.beam(
-      [21.06, 0.017, 55.55 + dz],
-      [21.92, 0.017, 55.405 + dz],
-      0.05,
-      amber,
-    );
-    box(22.77, 0.017, 55.405 + dz, 1.7, 0.018, 0.056, amber);
-  }
+
+  for (const [a, b] of kRails) rail(kit, a, 57.81, b, 57.81);
+  for (const i of kColumns) box(i, 0.78, 57.85, 0.34, 1.56, 0.36, ivory);
+  if (galleryFit) kGalleryInterior(kit);
+  else
+    for (const dz of [-0.11, 0, 0.11])
+      box(1.505, 0.017, 55.55 + dz, 39.11, 0.018, 0.056, amber);
   for (const dx of [-0.11, 0, 0.11])
     box(1.73 + dx, 0.018, 56.9, 0.052, 0.019, 2.72, amber);
   box(1.73, 0.024, 58.1, 1.46, 0.027, 0.338, amber);
-  for (const dz of [-0.11, 0, 0.11])
-    box(23.62 + dz, 0.017, 35.42, 0.056, 0.018, 39.96, amber);
+  if (!galleryFit)
+    for (const dz of [-0.11, 0, 0.11])
+      box(23.62 + dz, 0.017, 35.42, 0.056, 0.018, 39.96, amber);
   for (const z of [49.11, 52.11]) {
     box(26.1, 0.025, z, 0.54, 0.035, 0.68, amber);
     box(24.76, 0.016, z, 2.22, 0.017, 0.089, amber);
   }
   for (const x of [1.73, 23.62])
     box(x, 0.028, x === 1.73 ? 55.55 : 55.405, 0.48, 0.035, 0.48, amber);
-  for (const z of [18.1, 22.2, 26.8, 34.4, 38.2, 41.9]) bench(kit, 22.29, z);
-  // Red LED clock at the far end of the gallery.
+  for (const z of kBenches) bench(kit, 22.29, z);
+  if (galleryFit) return;
+  // Fallback for an unregistered copy of the old drawing.
   box(-17.16, 1.62, 55.87, 0.13, 0.46, 1.22, slate);
   for (const z of [55.47, 55.7, 56.04, 56.27])
     box(-17.08, 1.62, z, 0.034, 0.22, 0.13, 0xe64667);
@@ -613,7 +606,8 @@ export function createV86Interior(floor, flatGeometry, sharedKit = null) {
   for (const stop of vendingStops)
     if (ids.has(stop.approach.area)) machines(kit, stop);
   const drop = floor.kVestibule ? (floor.floorRise || 3.6) * k.fraction : 0;
-  if (ids.has("v-86--floor-3--2ni")) upperLobby(kit, drop, floor.stacked);
+  if (ids.has("v-86--floor-3--2ni"))
+    upperLobby(kit, drop, floor.stacked, floor.kGallery);
   if (ids.has("v-86--floor-3--2r3")) foodHall(kit);
   if (floor.level > 0) auditoriumDoors(kit, floor);
   const group = sharedKit ? new THREE.Group() : kit.finish();
@@ -632,7 +626,7 @@ export function createV86Interior(floor, flatGeometry, sharedKit = null) {
         ],
         [
           [
-            [-18.2, 0.961, 57.81],
+            [kRails[0][0], 0.961, 57.81],
             [-0.48, 0.961, 57.81],
           ],
           [

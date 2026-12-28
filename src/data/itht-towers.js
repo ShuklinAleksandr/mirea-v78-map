@@ -6,6 +6,7 @@ import {
   localInstructions,
 } from "./itht-landings.js";
 import { siteMarker, siteTransition, siteDirections } from "./itht-links.js";
+import { galleryDirections } from "./k-gallery.js";
 import { planOutlineKey } from "./plan-guard.js";
 
 // Pulse floor, by level. Each row gives the landing, outline checksum,
@@ -374,6 +375,7 @@ export function towerInstructions(graph, segments, steps, transitions, i) {
   localInstructions(segments, steps, transitions, i);
   throughLanding(graph, segment, steps);
   labelTowerVisit(graph, segment);
+  galleryDirections(graph, segment, steps);
   siteDirections(segments, steps, transitions, i, localAreas);
   if (!incoming?.tower && !outgoing?.tower) return;
   const first = segment.nodes[0];
@@ -539,14 +541,41 @@ export function towerEndpoint(graph, node) {
 // In one trip the same source sheet can be visited in two isolated wings.
 // A stage title lists only the landings and sides actually reached. These
 // short names do not assign an entire shared corridor to either building.
+// Only the documented side of each junction can identify the wing. Area
+// 31 serves both К and Л. Its route can go to either end or to the stairs.
+// The lower hall and all rooms in the detached drawing use separate keys.
+const galleryWings = new Map([
+  ...[37, 321, 317, 345, 332, 116, 164, 32, 127].map((i) => [
+    areaId(1, i),
+    "К",
+  ]),
+  ...[51, 54, 12, 4, 3, 44].map((i) => [areaId(1, i), "Л"]),
+  [areaId(1, 354), "М"],
+  [areaId(1, 285), "М"],
+  [areaId(1, 355), "Р"],
+  [areaId(1, 315), "Р"],
+  [areaId(0, 39), "К"],
+  [areaId(0, 12), "Л"],
+  ["v-86--floor-3--2ob", "Л"],
+  ["v-86--floor-3--2mt", "Л"],
+  [areaId(2, 96), "К"],
+  ["v-86--floor-4--4gp", "З"],
+]);
 function labelTowerVisit(graph, segment) {
   const path = [];
   const add = (b) => {
     if (b && path.at(-1) !== b) path.push(b);
   };
   const ns = segment.nodes;
+  const visit = ns[0]?.sourceLevel;
+  const gallery =
+    graph.kGallery &&
+    [0, 1, 2].includes(visit) &&
+    segment.floorId === floorId(visit) &&
+    graph.source?.geometrySha256?.[segment.floorId] === geometry[visit];
   let level;
   for (const [i, n] of ns.entries()) {
+    if (gallery) add(galleryWings.get(n.areaId));
     const cell = cells.get(n.areaId);
     if (!reviewed(graph, cell) || cell.floorId !== segment.floorId) continue;
     level = cell.level;
@@ -554,7 +583,13 @@ function labelTowerVisit(graph, segment) {
     add(cell.building);
     add(exitName(cell, ns[i + 1]));
   }
-  if (level) segment.towerVisit = path.map((b) => b + "·" + level).join(" → ");
+  if (
+    gallery &&
+    (path.length > 1 || ns.some((n) => n.areaId === "v-86--floor-3--2mt"))
+  )
+    level = visit;
+  if (level != null)
+    segment.towerVisit = path.map((b) => b + "·" + level).join(" → ");
 }
 
 // For guided steps only. At a stair or a named threshold the next corridor

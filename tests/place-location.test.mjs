@@ -286,7 +286,13 @@ test("the generated hints match the current archived graph, catalog, manifest an
   );
   assert.deepEqual(counts, [47, 12, 21]);
   assert.equal(Object.keys(data.hints).length, 80);
-  assert.equal(missing.length, 60);
+  // Student Union's canteen plan identifies the block, not a numbered
+  // landmark or a new connection to the main entrance.
+  const canteen = "v-86--floor-3--2r3";
+  assert.equal(missing.length, 59);
+  assert.equal(placeBuilding(sourceSearch.find((r) => r.id === canteen)), "Н");
+  assert.ok(!missing.some((r) => r.id === canteen));
+  assert.equal(data.hints[canteen], undefined);
   assert.ok(!missing.some((room) => room.id === "v-78--floor-1--6ap"));
   const v78Gaps = missing.filter((room) => room.campusId === "v-78");
   assert.equal(v78Gaps.length, 56);

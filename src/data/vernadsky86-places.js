@@ -129,10 +129,50 @@ const observations = {
     description:
       "Кабинет Л-036 на нижнем уровне корпуса Л. По памятке Студсоюза спуститесь по лестнице у К-8, пройдите прямо и ищите дверь справа.",
   },
+  "v-86--floor-3--2ob": {
+    kind: "room",
+    building: "Л",
+    sourceLabel: "Л-101",
+    aliases: ["Л-101 читальный зал", "Читальный зал Л-101"],
+    evidence: {
+      type: "university-announcement",
+      url: "https://t.me/rtumirea_official/4126",
+      physicalLevel: 1,
+    },
+    description:
+      "Вход в Л-101 рядом с автоматами, до белых дверей по пути от музея. В объявлениях РТУ МИРЭА 2019–2022 годов читальным залом называли Л-101. На плане отдельно отмечен зал за белыми дверями.",
+  },
+  "v-86--floor-3--2mt": {
+    kind: "room",
+    sourceLabel: "Зал Читательный",
+    building: "Л",
+    label: "Читальный зал",
+    aliases: [
+      "Зал Читательный",
+      "Читальный зал ИТХТ",
+      "Читальный зал за белыми дверями",
+    ],
+    evidence: {
+      type: "source-plan",
+      physicalLevel: 1,
+      url: "https://t.me/sumirea/259",
+    },
+    description:
+      "От автоматов пройдите через белые двери к блоку Л. Вход в зал справа, до поворота к Л-104. Если в приглашении указана Л-101, выберите Л-101 у автоматов. На плане это отдельная дверь.",
+  },
   "v-86--floor-3--2r3": {
     kind: "cafeteria",
+    sourceLabel: "Столовая",
+    building: "Н",
+    aliases: ["столовая блока Н", "столовая ИТХТ"],
+    evidence: {
+      type: "campus-photo",
+      date: "2026-12-19",
+      physicalLevel: 1,
+      url: "https://t.me/sumirea/259",
+    },
     description:
-      "В зале круглые столики и длинные мягкие скамьи вдоль стен. Проход из коридора к столовой на плане не отмечен.",
+      "Столовая на первом этаже блока Н. Внутри круглые столики и длинные мягкие скамьи вдоль стен. На плане показана дверь в зал. Подход к коридору столовой со стороны корпуса К не отмечен.",
   },
   "v-86--floor-3--2ni": {
     kind: "entrance",
@@ -189,7 +229,9 @@ export function v86DisplayPlace(room, item) {
       ...new Set([...(room.searchAliases || []), ...(item.aliases || [])]),
     ],
     ...(!item.evidence ||
-    ["virtual-tour-and-plan", "plan-conflict"].includes(item.evidence.type)
+    ["virtual-tour-and-plan", "plan-conflict", "campus-photo"].includes(
+      item.evidence.type,
+    )
       ? { photoHint: item.description }
       : {}),
     ...(item.entrance ? { entranceLandmark: item.entrance } : {}),

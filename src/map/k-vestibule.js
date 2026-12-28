@@ -1,5 +1,6 @@
 import { Vector3, Plane } from "three";
 import { approachHit, approachPlan } from "./k-approaches.js";
+import { kRails, kGalleryFixtures } from "../data/k-gallery.js";
 import { kHeight } from "../data/k-vestibule.js";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -92,10 +93,15 @@ export function kPlan(floor) {
       line(x + sign * 0.285, head - dir * 0.51, x, head);
   }
   if (floor.level) {
-    for (const [a, b] of [
-      [-8.72, -0.3],
-      [3.82, 21.49],
-    ]) {
+    if (floor.kGallery)
+      for (const { role, points, areaId } of kGalleryFixtures) {
+        if (role === "rail" || !floor.polygons.some((p) => p.id === areaId))
+          continue;
+        points.forEach(([x, z], i) =>
+          line(x, z, ...points[(i + 1) % points.length]),
+        );
+      }
+    for (const [a, b] of kRails) {
       line(a, 57.82, b, 57.82);
       for (let x = a + 0.47; x < b; x += 1.17) line(x, 57.73, x, 57.91);
     }
