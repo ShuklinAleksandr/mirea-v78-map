@@ -145,7 +145,7 @@ test("All original and verified Altair destinations are reachable in both direct
   assert.equal(targets.filter((p) => sourceRooms.has(p.id)).length, 16);
   assert.equal(
     targets.filter((p) => !sourceRooms.has(p.id) && p.altairIdentity).length,
-    7,
+    12,
   );
   const level = (p) => graph.rooms[p.id].floorId;
   for (const a of targets) {

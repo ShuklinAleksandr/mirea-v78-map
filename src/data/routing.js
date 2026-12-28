@@ -33,7 +33,7 @@ import { adminCue } from "./stromynka-gallery.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
-import { altairArrival } from "./altair-rooms.js";
+import { altairArrival, sectionDirections } from "./altair-rooms.js";
 import { withAltairAccess, altairTurn } from "./altair.js";
 import { withKClassesAccess } from "./k-classes.js";
 import { galleryArrival } from "./k-gallery.js";
@@ -1137,6 +1137,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         transitions,
         segmentIndex,
       );
+    sectionDirections(graph, segment, segmentSteps);
     steps.push(
       ...withEPathDirections(
         graph,

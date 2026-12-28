@@ -18,6 +18,7 @@ import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
+import { altairClassPlan } from "./altair-classes.js";
 import { altairLabPlan } from "./altair-labs.js";
 import { altairPlan } from "./altair.js";
 import { polymerPlan } from "./pirogovskaya-machines.js";
@@ -3619,6 +3620,7 @@ export class AtlasScene {
         amphitheatrePlan,
         altairPlan,
         altairLabPlan,
+        altairClassPlan,
         polymerPlan,
         instrumentPlan,
         electronicsPlan,
@@ -4051,6 +4053,7 @@ export class AtlasScene {
           i,
           new THREE.Color(Math.floor(i / 5) % 3 === 1 ? 0x57616a : 0xb6a188),
         );
+      else if (w.altairFold) mesh.setColorAt(i, new THREE.Color(0x7798d2));
       else if (w.source === "plan-door-no-public-link")
         mesh.setColorAt(i, new THREE.Color(w.tint ?? 0xcd9460));
     }

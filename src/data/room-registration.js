@@ -119,7 +119,7 @@ export function registerRoomAisles(
       barriers.set(area, []);
     }
   }
-  for (const { id, prefix, moves, aisles } of rooms) {
+  for (const { id, prefix, moves, aisles, connectEntrances } of rooms) {
     const blocks = fixtures.filter((a) => a.areaId === id).map((a) => a.points);
     if (!blocks.length) return null;
     barriers.set(id, blocks);
@@ -139,6 +139,12 @@ export function registerRoomAisles(
     }
     if (!original.length) return null;
     const prev = [...original];
+    // In the Altair conference and lecture rooms the nearest aisle
+    // starts at a side door, not at an original centreline waypoint.
+    if (connectEntrances)
+      for (const n of g.nodes)
+        if (n.areaId === id && (n.kind === "door" || n.roomId === id))
+          prev.push(n);
     for (const [index, position] of aisles.entries()) {
       const n = {
         ...original[0],

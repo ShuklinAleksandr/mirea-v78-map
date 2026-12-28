@@ -1,4 +1,5 @@
 import { withAltairFloor } from "../data/altair.js";
+import { altairClasses } from "./altair-classes.js";
 import { altairLabs } from "./altair-labs.js";
 import { altairLobby } from "./altair.js";
 import { conferenceInterior } from "./conference.js";
@@ -203,6 +204,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   const labs = [
     ...theatre.ids,
     ...altairLabs(kit, floor, tile, details, finishes),
+    ...altairClasses(kit, floor, tile, details, finishes),
     ...polymerInterior(kit, floor, tile),
     ...signalGalleryInterior(kit, floor, tile),
     ...(admin ? [admin.id] : []),

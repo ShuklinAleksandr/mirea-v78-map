@@ -961,3 +961,18 @@
 | ![Комната рядом с входом в крыло не распознана](screens/air-102-before.png) | ![102, экран и приборные столы](screens/air-102-after.png) |
 | ![Тамбур и два безымянных контура](screens/air-bio-before.png) | ![109а с микроскопами, внутренняя перегородка с 109б](screens/air-bio-after.png) |
 | ![Торец крыла за 108](screens/air-chem-before.png) | ![Два ряда рабочих мест, шкафы и столы в лаборатории химии](screens/air-chem-after.png) |
+
+## «Альтаир». Классы, зал и проход от левой лестницы
+
+[Разбор второго этажа](altair.md). Оси камер и масштаб каждой пары сохранены. [На телефоне](screens/air-208-mobile-after.png) перечислены секции, через которые проходит маршрут. Вид внутрь 208 в экскурсии отсутствует.
+
+| До | После |
+| --- | --- |
+| ![Второй этаж до исправлений](screens/air-f2-before.png) | ![Проходы в секциях и план классов](screens/air-f2-after.png) |
+| ![Неподписанные соседние помещения](screens/air-lecture-before.png) | ![Ряды лекционных секций и перегородки](screens/air-lecture-after.png) |
+| ![Глухая стена у окна](screens/air-208-before.png) | ![Номер 208 и вход из 207г](screens/air-208-after.png) |
+| ![Зал без расстановки](screens/air-200-before.png) | ![Три группы синих кресел и поперечный проход](screens/air-200-after.png) |
+| ![Торец зала](screens/air-stage-before.png) | ![Вид со стороны кресел на экран и трибуну](screens/air-stage-after.png) |
+| ![Пустой класс 206](screens/air-school-before.png) | ![Синие столы, экраны и надпись у входа](screens/air-school-after.png) |
+| ![Пустые контуры 201 и 202](screens/air-202-before.png) | ![Жёлтые столы в 202 и остекление](screens/air-202-after.png) |
+| ![Угловой класс до исправлений](screens/air-204-before.png) | ![Белые столы и надпись Яндекс Лицея](screens/air-204-after.png) |

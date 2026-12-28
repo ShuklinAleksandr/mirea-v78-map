@@ -316,6 +316,47 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  "air-208-mobile": kMobile("v-86-floor1-area-399", "v-86-floor2-area-236", {
+    showLast: true,
+  }),
+  "air-208-back": kMobile("v-86-floor2-area-236", "v-86--floor-4--4jx", {
+    floor: 2,
+    showLast: true,
+  }),
+  "air-207-search": kMobile(entrance86, "v-86--floor-4--4jx", {
+    query: "технопарк 207",
+    details: false,
+  }),
+  "air-208path": airView(2, [-87.75, 0.066, 0.358], null, {
+    plan: 25.85,
+    from: "v-86-floor1-area-399",
+    to: "v-86-floor2-area-236",
+  }),
+  "air-glass-path": airView(2, [-91.198, 0.61, -3.362], [1.68, 16.79, 11.02], {
+    from: "v-86--floor-4--4jx",
+    to: "v-86-floor2-area-236",
+  }),
+  "air-207": airView(2, [-92.28, 0.6, -0.032], [4.8, 11.43, 5.51]),
+  "air-lecture": airView(2, [-90.74, 1.112, 8.74], [6.62, 4.52, 1.647]),
+  "air-207g": airView(2, [-94.123, 0.9, -5.24], [4.018, 5.28, 4.669]),
+  "air-fold": airView(2, [-87.91, 0.73, -1.89], [1.637, 5.714, 6.144]),
+  "air-208": airView(2, [-95.61, 1.176, -7.285], [0.88, 2.77, 3.265]),
+  "air-200": airView(2, [-79.87, 0.52, -4.02], [4.615, 19.577, 14.692]),
+  "air-stage": airView(2, [-79.87, 1.37, -7.43], [0.925, 5.137, 11.435]),
+  "air-glass": airView(2, [-72.066, 1.077, -4.01], [-0.64, 5.214, 7.835]),
+  "air-school": airView(2, [-66.943, 0.812, -1.997], [-5.66, 9.834, 7.392]),
+  "air-code": airView(2, [-71.873, 0.58, -16.622], [-5.714, 9.867, 6.775]),
+  "air-201": airView(2, [-85.83, 0.545, -19.638], [-3.72, 10.971, 7.275]),
+  "air-202": airView(2, [-82.794, 0.62, -19.24], [5.065, 8.548, 5.866]),
+  "air-203": airView(2, [-72.738, 0.789, -19.189], [5.21, 7.414, 6.235]),
+  "air-204": airView(2, [-65.784, 0.763, -16.725], [-5.218, 9.747, 6.331]),
+  "air-f2": airView(2, [-79.95, 0.072, -5.422], null, { plan: 48.6 }),
+  "air-top-hall": airView(2, [-79.288, 0.314, 5.687], [2.65, 15.46, 10.171]),
+  "air-main200": airView(2, [-80.94, 0.04, 0.74], null, {
+    plan: 22.95,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-4--4jx",
+  }),
   "air-search": kMobile(entrance86, "v-86--floor-4--4jx", {
     query: "Альтаир 109",
     details: false,

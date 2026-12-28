@@ -366,7 +366,10 @@ export function withAltairAccess(g) {
     const d = Math.hypot(u - x, v - z);
     return { ...e, distanceMeters: d, cost: e.cost - e.distanceMeters + d };
   });
-  const view = withAltairRoomAccess({ ...fitted, edges, altairStairs: true });
+  const view = withAltairRoomAccess(
+    { ...fitted, edges, altairStairs: true },
+    barriers.get(gallery),
+  );
   routeViews.set(g, view);
   return view;
 }

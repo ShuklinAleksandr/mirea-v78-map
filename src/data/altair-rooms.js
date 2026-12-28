@@ -5,6 +5,13 @@ import {
   fitAltairLabs,
   registerAltairGlass,
 } from "./altair-fixtures.js";
+import { altairUpper, fitClasses, corridorSeats } from "./altair-classes.js";
+import {
+  fitPartitions,
+  registerPartitions,
+  upperLabel,
+  upperId,
+} from "./altair-partitions.js";
 import { planOutlineKey } from "./plan-guard.js";
 import { nearPortal as same } from "./standard-stairs.js";
 
@@ -108,7 +115,70 @@ const ground = [
     ["Химия Альтаир", "Лаборатория органической и неорганической химии"],
   ],
 ];
-const upper = [];
+// The last four targets share the lecture suite. Only the door of
+// 208 is seen from 207г. Do not invent a function or its furniture.
+const upper = [
+  [
+    215,
+    "4jt",
+    "3959e7fe",
+    "207а",
+    [-91.8012, 9.1633],
+    [-91.80113, 9.16272],
+    3960,
+    19,
+    "Лекционная аудитория в конце холла у левой лестницы. Синие перегородки, окна с цветными жалюзи.",
+    ["Лекционная аудитория 207а", "207a"],
+  ],
+  [
+    225,
+    "4k3",
+    "c63aa100",
+    "207б",
+    [-91.765, 4.345],
+    [-91.76483, 4.34504],
+    3968,
+    20,
+    "Лекционная секция за синей перегородкой со стороны лестницы. Ближе к 200, чем дверь 207а.",
+    ["Лекционная аудитория 207б"],
+  ],
+  [
+    220,
+    "4jy",
+    "630b666f",
+    "207в",
+    [-91.7372, -0.3536],
+    [-91.73734, -0.35935],
+    3974,
+    21,
+    "Лекционная секция у стеклянных дверей 200. Из холла через 207б, если открыта перегородка.",
+    ["Лекционная аудитория 207в", "207b"],
+  ],
+  [
+    226,
+    "4k4",
+    "ccd92819",
+    "207г",
+    [-91.6663, -5.0143],
+    [-91.66255, -5.01535],
+    3975,
+    40,
+    "Последняя лекционная секция вдоль витража зала 200. Из холла через 207б и 207в, если открыты перегородки.",
+    ["Лекционная аудитория 207г"],
+  ],
+  [
+    236,
+    "4ke",
+    "910730c3",
+    "208",
+    [-94.1423, -8.8688],
+    [-94.1525, -8.88885],
+    null,
+    41,
+    "Дверь 208 в дальнем углу 207г у окна и передвижной доски. Доступ через лекционные секции уточните на месте.",
+    [],
+  ],
+];
 export const altairRooms = [ground, upper].flatMap((spec, i) =>
   spec.map(
     ([
@@ -161,8 +231,21 @@ const profiles = {
     "Конференц-зал между лестницами на втором этаже. В холле две серые двери. Со стороны компьютерных классов есть стеклянные двери.",
     ["Конференц-зал Альтаир", "Альтаир конференц-зал"],
   ],
-  201: [34, "Компьютерный класс в дальнем коридоре, рядом с 202.", []],
-  202: [35, "Компьютерный класс между 201 и 203.", []],
+  201: [
+    34,
+    "Компьютерный класс дальше 202 по коридору с синими диванами. За стеклом жёлтые столы.",
+    [],
+  ],
+  202: [
+    35,
+    "Компьютерный класс с жёлтыми столами между 201 и 203. На стеклянной двери жёлтый круг.",
+    [],
+  ],
+  212: [
+    31,
+    "Угловая стеклянная дверь со стороны синих диванов, напротив входа в 203.",
+    [],
+  ],
   203: [
     38,
     "Класс Яндекс Лицея. Соседние классы 202 и 204.",
@@ -172,6 +255,11 @@ const profiles = {
     32,
     "Класс Яндекс Лицея. У поворота в дальний коридор, рядом с 203.",
     ["Яндекс Лицей 204", "Лицей Яндекса 204"],
+  ],
+  205: [
+    24,
+    "Дверь рядом с IT-школой, напротив бокового выхода из зала 200.",
+    [],
   ],
   206: [
     28,
@@ -202,6 +290,7 @@ export function altairProfile(room, item) {
           "стр. 2",
           "Вернадского 86с2",
           "Альтаир",
+          "Технопарк",
           "Технопарк Альтаир",
           "Altair",
         ].flatMap((label) => [
@@ -298,6 +387,25 @@ const front = doorOf(
   (-79.91 + 87.2463) / 14.5564,
   1.536,
 );
+const toHall = doorOf(
+  "207v-200",
+  2,
+  [-86.8685, -2.6722],
+  [-87.0011, 2.0223],
+  0.493,
+  1.477,
+);
+const to208 = doorOf(
+  "208",
+  2,
+  [-91.8088, -7.3414],
+  [-96.4731, -7.3354],
+  0.749,
+  0.834,
+);
+const conference = upperId("4jx");
+const hallLink = "v-86:altair:207v-200",
+  storageLink = "v-86:altair:208";
 function insert(f, portals) {
   const walls = [...f.walls],
     doors = [...f.doors];
@@ -352,11 +460,22 @@ export function withAltairRoomFloor(f) {
     const d = f.doors.find((d) => d.id === f.id + "-door-" + id);
     if (!same(d?.a, a) || !same(d?.b, b)) return f;
   }
-  const patch = insert(f, specific ? [front] : []);
-  if (!patch || (specific && !registerAltairGlass(f, patch))) return f;
+  const patch = insert(f, specific ? [front] : [toHall, to208]);
+  if (
+    !patch ||
+    !(specific ? registerAltairGlass(f, patch) : registerPartitions(f, patch))
+  )
+    return f;
   const polygons = f.polygons.map((p) => {
     if (p.id === junior)
       return { ...p, altairIdentity: "altair-068", physicalLevel: 1 };
+    const review = !specific && upperLabel.find((t) => p.id === upperId(t[0]));
+    if (review)
+      return {
+        ...p,
+        altairIdentity: "altair-" + String(review[3]).padStart(3, "0"),
+        physicalLevel: 2,
+      };
     const r = byId.get(p.id);
     if (!r) return p;
     return {
@@ -377,7 +496,8 @@ export function withAltairRoomFloor(f) {
     altairRooms: true,
     fixedObstacles: [
       ...(f.fixedObstacles || []),
-      ...(specific ? altairGround.flatMap((r) => r.fixtures) : []),
+      ...(specific ? altairGround : altairUpper).flatMap((r) => r.fixtures),
+      ...(specific ? [] : corridorSeats),
     ],
   };
 }
@@ -399,23 +519,22 @@ const connector = (id, from, to, kind = "corridor") => {
     sourceId: kind === "door" ? id : null,
   };
 };
-function addFront(ns, nodes, edges) {
-  const existing = (id) => ns.get("v-86:floor-3:" + id);
-  const links = [
-    ["2xu:n1", "2xu:n2", "2xu:n3", "2xu:n5"],
-    ["2wz:anchor", "2wz:n350", "2wz:n201"],
-  ];
-  const points = [front.plus, front.minus].map((position, i) => ({
-    id: entrance101 + (i ? ":inside" : ":hall"),
-    areaId: i ? primary101 : area(1, 405),
+function addLink(ns, nodes, edges, portal, key, areas, links) {
+  const { level } = portal;
+  const existing = (id) => ns.get("v-86:floor-" + (2 + level) + ":" + id);
+  const points = [portal.plus, portal.minus].map((position, i) => ({
+    id: key + (i ? ":inside" : ":hall"),
+    areaId: areas[i],
     position,
     kind: "door",
-    floorId: floor(1),
-    sourceLevel: 1,
-    physicalLevel: 1,
+    floorId: floor(level),
+    sourceLevel: level,
+    physicalLevel: level,
     building: null,
     roomId: null,
   }));
+  if (points.some((p) => ns.has(p.id)) || edges.some((e) => e.id === key))
+    return false;
   for (const [i, p] of points.entries())
     for (const other of links[i]) {
       const q = existing(other);
@@ -423,10 +542,10 @@ function addFront(ns, nodes, edges) {
       edges.push(connector(p.id + ":" + other, p, q));
     }
   nodes.push(...points);
-  edges.push(connector(entrance101, ...points, "door"));
+  edges.push(connector(key, ...points, "door"));
   return true;
 }
-export function withAltairRoomAccess(g) {
+export function withAltairRoomAccess(g, galleryBlocks = []) {
   if (!g.altairStairs || g.altairRooms) return g;
   const ns = new Map(g.nodes.map((n) => [n.id, n]));
   const es = new Map(
@@ -472,7 +591,66 @@ export function withAltairRoomAccess(g) {
       : p,
   );
   const edges = [...g.edges];
-  if (!addFront(ns, nodes, edges)) return g;
+  if (
+    !addLink(
+      ns,
+      nodes,
+      edges,
+      front,
+      entrance101,
+      [area(1, 405), primary101],
+      [
+        ["2xu:n1", "2xu:n2", "2xu:n3", "2xu:n5"],
+        ["2wz:anchor", "2wz:n350", "2wz:n201"],
+      ],
+    )
+  )
+    return g;
+  if (
+    !addLink(
+      ns,
+      nodes,
+      edges,
+      toHall,
+      hallLink,
+      [area(2, 220), conference],
+      [
+        ["4jy:n1", "4jy:anchor", "4jy:door:4d9", "4jy:door:4di"],
+        ["4jx:n2", "4jx:n0", "4jx:anchor"],
+      ],
+    )
+  )
+    return g;
+  if (
+    !addLink(
+      ns,
+      nodes,
+      edges,
+      to208,
+      storageLink,
+      [area(2, 236), area(2, 226)],
+      [
+        ["4ke:n0", "4ke:n1", "4ke:anchor"],
+        ["4k4:n0", "4k4:anchor"],
+      ],
+    )
+  )
+    return g;
+  for (const [inner, outer, entranceEdge] of [
+    [220, 225, edge(3974)],
+    [226, 220, edge(3975)],
+    [236, 226, storageLink],
+  ]) {
+    rooms[area(2, inner)] = {
+      ...rooms[area(2, inner)],
+      entranceVia: area(2, outer),
+      entranceEdge,
+    };
+  }
+  // Two side entrances may be used only when the room across the
+  // partition is itself a selected endpoint.
+  rooms[area(2, 225)].approachFrom = { id: area(2, 215), gate: edge(3961) };
+  rooms[area(2, 220)].approachFrom = { id: conference, gate: hallLink };
   const alternatives = [
     { nodeId: entrance101 + ":inside", doorEdgeId: entrance101 },
   ];
@@ -487,11 +665,23 @@ export function withAltairRoomAccess(g) {
     alternatives.push({ nodeId: e.from, doorEdgeId: e.id });
   }
   rooms[primary101].altairDoors = alternatives;
-  return fitAltairLabs({ ...g, nodes, edges, rooms, altairRooms: true }) || g;
+  const lower = fitAltairLabs({ ...g, nodes, edges, rooms, altairRooms: true });
+  const adjusted = lower && fitPartitions(lower, ns, es, galleryBlocks);
+  return (adjusted && fitClasses(adjusted)) || g;
 }
 
 export function altairArrival(g, id, door) {
   if (!g.altairRooms || !door) return null;
+  if (id === conference) {
+    if (door.sourceNodeIds?.includes(hallLink + ":inside"))
+      return "200 · двойная стеклянная дверь из 207в";
+    if (door.sourceNodeIds?.some((n) => n.includes(":4jw:")))
+      return "200 · серая дверь между лестницами";
+    if (
+      door.sourceNodeIds?.some((n) => n.endsWith(":4dd") || n.endsWith(":4d5"))
+    )
+      return "200 · стеклянная дверь со стороны IT-школы";
+  }
   if (id === primary101) {
     if (door.sourceNodeIds?.includes(entrance101 + ":inside"))
       return "101 · двойная дверь между лестницами, напротив турникетов";
@@ -499,6 +689,20 @@ export function altairArrival(g, id, door) {
   }
   return (
     {
+      [area(2, 215)]: "207а · секция у окон за синей перегородкой",
+      [area(2, 225)]: "207б · синяя перегородка у лестницы",
+      [area(2, 220)]: "207в · секция напротив стеклянных дверей 200",
+      [area(2, 226)]: "207г · последняя секция вдоль стекла зала 200",
+      [area(2, 236)]: "208 · серая дверь у окна в дальнем углу 207г",
+      [upperId("4k0")]:
+        "201 · стеклянная дверь в конце ряда классов, рядом с 202",
+      [upperId("4ka")]: "202 · дверь с жёлтым кругом между 201 и 203",
+      [upperId("4ju")]: "203 · класс Яндекс Лицея напротив 212",
+      [upperId("4jr")]: "204 · стеклянная дверь в торце коридора у поворота",
+      [upperId("4kd")]: "212 · угловая стеклянная дверь рядом с синим диваном",
+      [upperId("4k2")]:
+        "206 · стеклянная дверь с жёлтым кругом и надписью IT-школы",
+      [upperId("4k5")]: "205 · серая дверь рядом с IT-школой",
       "v-86--floor-3--2xe": "108 · стеклянная дверь с оранжевой полосой",
       [area(1, 407)]: "102 · зелёная табличка у двери техстанции",
       [area(1, 372)]: "107 · боковая дверь перед выходом, напротив вешалок",
@@ -507,4 +711,89 @@ export function altairArrival(g, id, door) {
       [area(1, 391)]: "Лаборатория химии · в конце коридора за 108",
     }[id] || null
   );
+}
+
+// Attach the cue to the first partition actually crossed. A door-to-door
+// route from 200 uses the glass door, whereas a visit from the lobby
+// reaches the blue folding door. Never name sections skipped by the route.
+export function sectionDirections(g, segment, steps) {
+  if (!g.altairRooms || segment.floorId !== floor(2)) return;
+  const { nodes, points, floorId } = segment;
+  const hall = area(2, 218);
+  const group = [area(2, 215), area(2, 225), area(2, 220), area(2, 226)];
+  const path = [];
+  for (const [i, n] of nodes.entries())
+    if (n.areaId !== path.at(-1)?.id) path.push({ id: n.areaId, i });
+  const inside = path.filter((p) => group.includes(p.id));
+  if (!inside.length) return;
+  const suite = inside.filter(
+    (p) => p.id !== path[0].id && p.id !== path.at(-1).id,
+  );
+  const first = inside[0].id,
+    last = inside.at(-1).id;
+  const fromGlass =
+    path[0].id === conference && first === group[2] && path[1]?.id === first;
+  const toGlass =
+    path.at(-1).id === conference &&
+    last === group[2] &&
+    path.at(-2)?.id === last;
+  const fromHall = path.some(
+    (p, i) => p.id === hall && path[i + 1]?.id === group[1],
+  );
+  const toHall = path.some(
+    (p, i) => p.id === hall && path[i - 1]?.id === group[1],
+  );
+  if (!suite.length && !fromGlass && !toGlass) return;
+  const start = nodes[0].areaId;
+  let text = fromGlass
+    ? "Из 200 пройдите через стеклянные двери в 207в"
+    : fromHall
+      ? "Войдите в 207б через синюю перегородку"
+      : start === area(2, 236)
+        ? "Из 208 выйдите в 207г"
+        : "Выйдите из " + g.rooms[first].label;
+  const names = suite
+    .filter(
+      (p) =>
+        !(p.id === first && (fromGlass || fromHall || start === area(2, 236))),
+    )
+    .map((p) => g.rooms[p.id].label);
+  if (names.length)
+    text +=
+      ". Пройдите через " +
+      (names.length === 1
+        ? names[0]
+        : names.slice(0, -1).join(", ") + " и " + names.at(-1));
+  if (toGlass) text += " к стеклянной двери 200";
+  if (toHall) text += " к синей двери в холл";
+  if (inside.length > 1) text += ". Уточните, открыты ли перегородки";
+  const at = Math.max(0, inside[0].i - 1),
+    position = points[at];
+  const existing = steps.find(
+    (s) => s.kind === "walk" && s.position === position,
+  );
+  if (existing) {
+    existing.text = text;
+    existing.environment = "indoor";
+  } else
+    steps.push({
+      kind: "walk",
+      floorId,
+      environment: "indoor",
+      position,
+      text,
+    });
+  for (const step of steps) {
+    if (step.kind !== "turn") continue;
+    const pt = nodes.find((n) => n.position === step.position);
+    if (pt?.areaId === group[3] && pt.id.endsWith(":n1"))
+      step.text +=
+        start === area(2, 236)
+          ? " к стеклянной стене зала 200"
+          : " между рядами столов 207г";
+    if (pt?.areaId === group[3] && pt.id.endsWith(":n0"))
+      step.text +=
+        start === area(2, 236) ? " в проход между столами" : " у окна";
+  }
+  steps.sort((a, b) => points.indexOf(a.position) - points.indexOf(b.position));
 }

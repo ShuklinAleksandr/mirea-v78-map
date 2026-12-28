@@ -14,7 +14,7 @@ const red = 0xc9382c,
   blue = 0x254790,
   black = 0x22272d;
 const shown = (f) =>
-  f?.altairRooms
+  f?.altairRooms && f.level === 1
     ? altairGround.filter((r) =>
         f.polygons.some((p) => p.id === r.id && p.altairIdentity),
       )
@@ -86,6 +86,72 @@ export function altairPane(kit, props, panes, { a, b, altairGlass: type }) {
           -0.51,
         );
     }
+    if (z > 1 && x < -87 && z < 12 && w > 2 && a[0] < -95.97 && a[1] > 1.95) {
+      // The angled stripe design on the blinds is visible from both
+      // ends of the first two lecture sections.
+      for (let i = 0; i < columns; i++) {
+        const s = i % 2 ? 1 : -1,
+          k = (w * (i + 0.5 - columns / 2)) / columns;
+        near.box(
+          k,
+          1.421,
+          0.11,
+          0.182,
+          1.537,
+          0.012,
+          i % 3 === 0 ? 0xad3f47 : 0x344c92,
+          0,
+          "stone",
+          s * 0.574,
+        );
+      }
+    }
+  } else if (type === "mosaic") {
+    box(0, 0.462, 0, w, 0.754, 0.033, 0xdee0e1);
+    const cell = w / columns;
+    if (cell > 0.58)
+      for (let i = 0; i < columns; i++) {
+        const s = i % 2 ? 1 : -1,
+          k = (w * (i + 0.5 - columns / 2)) / columns;
+        near.box(
+          k,
+          0.398,
+          0,
+          cell * 0.71,
+          0.387,
+          0.039,
+          0x415097,
+          0,
+          "stone",
+          s * 0.515,
+        );
+        near.box(
+          k,
+          0.459,
+          0,
+          cell * 0.8,
+          0.047,
+          0.044,
+          0x9a353e,
+          0,
+          "stone",
+          -s * 0.57,
+        );
+        if (i % 3 === 1)
+          near.box(
+            k - 0.209,
+            0.58,
+            0,
+            0.172,
+            0.158,
+            0.048,
+            0xe3bb35,
+            0,
+            "stone",
+            0.73,
+          );
+      }
+    near.box(0, 1.057, 0, w, 0.032, 0.048, white);
   } else if (type === "frosted") {
     box(0, 0.481, 0, w, 0.794, 0.02, 0xd4d8d6);
     near.box(0, 1.18, 0, w, 0.02, 0.034, porcelain);
@@ -126,10 +192,10 @@ function wing(kit, props, f) {
     [-89.736, 4.217, Math.PI, "102", "#338042"],
     [-70.864, 1.783, -half, "108", "#bc7e25"],
   ]) {
-    box(x, 1.54, z, 0.402, 0.262, 0.023, parseInt(c.slice(1), 16), a);
+    box(x, 1.059, z, 0.402, 0.262, 0.023, parseInt(c.slice(1), 16), a);
     sign(
       x + 0.014 * Math.sin(a),
-      1.558,
+      1.07,
       z + 0.014 * Math.cos(a),
       0.377,
       0.204,

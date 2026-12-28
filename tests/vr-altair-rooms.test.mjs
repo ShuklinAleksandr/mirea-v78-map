@@ -10,6 +10,10 @@ import {
   vestibule,
 } from "../src/data/altair-rooms.js";
 import { altairGround } from "../src/data/altair-fixtures.js";
+import { altairUpper, corridorSeats } from "../src/data/altair-classes.js";
+import { altairClassPlan } from "../src/map/altair-classes.js";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
+import { upperId } from "../src/data/altair-partitions.js";
 import { altairLabPlan } from "../src/map/altair-labs.js";
 import { pointInLocationPolygon as inside } from "../src/location.js";
 import { segmentCrossesSurveyInterior as crosses } from "../src/data/survey-routing.js";
@@ -77,7 +81,7 @@ test("86с2 · 109а and 109б share a recess, not a threshold. Preserve their s
         assert.equal(via(a, b, ["v-86:edge:" + gate]).ok, false);
   }
 });
-function walkable(level, rooms, plan) {
+function walkable(level, rooms, plan, corridor = false) {
   const f = floors[level];
   assert.ok(f.altairRooms);
   const lines = plan(f);
@@ -85,7 +89,7 @@ function walkable(level, rooms, plan) {
   assert.equal(plan(rawFloors[level]), null);
   for (const r of rooms) {
     const p = f.polygons.find((a) => a.id === r.id);
-    assert.ok(p.altairIdentity);
+    if (!corridor) assert.ok(p.altairIdentity);
     for (const fixture of r.fixtures) {
       assert.ok(f.fixedObstacles.includes(fixture));
       assert.ok(
@@ -95,7 +99,11 @@ function walkable(level, rooms, plan) {
     }
     const nodes = graph.nodes.filter((n) => n.areaId === r.id);
     const net = new Map(nodes.map((n) => [n.id, []]));
-    for (const n of nodes) assert.ok(inside(n.position, p), n.id);
+    for (const n of nodes) {
+      assert.ok(inside(n.position, p), n.id);
+      for (const q of r.fixtures)
+        assert.equal(inside(n.position, q), false, n.id + " " + q.type);
+    }
     const pts = new Map(nodes.map((n) => [n.id, n.position]));
     for (const e of graph.edges) {
       if (!e.eligible || !net.has(e.from) || !net.has(e.to)) continue;
@@ -107,7 +115,9 @@ function walkable(level, rooms, plan) {
       net.get(e.from).push(e.to);
       net.get(e.to).push(e.from);
     }
-    const reachable = new Set([graph.rooms[p.id].nodeId]);
+    const reachable = new Set([
+      corridor ? nodes[0].id : graph.rooms[p.id].nodeId,
+    ]);
     for (const id of reachable)
       for (const next of net.get(id)) reachable.add(next);
     assert.equal(reachable.size, nodes.length, p.label);
@@ -164,4 +174,129 @@ test("86с2 · protect the source identity on both sides. A changed floor cannot
   const g = structuredClone(source);
   g.nodes.find((n) => n.id === "v-86:floor-3:2xw:n0").position[0] += 0.11;
   assert.ok(!withAltairAccess(g).altairRooms);
+});
+
+const gate = (n) =>
+  Number.isInteger(n) ? "v-86:edge:" + n : "v-86:altair:" + n;
+const dest = upperId(236),
+  hall200 = upperId("4jx");
+const thresholds = (r) =>
+  r.edges
+    .filter((e) => e.kind === "door" && !e.id.includes("stairs"))
+    .map((e) => e.id);
+const cue = (r) =>
+  withCheckpointCues(r, graph, rawFloors)
+    .steps.map((s) => s.text)
+    .join(" ");
+test("86с2 · the movable doors are usable in both directions. 200 and 207а must never serve as unrequested through rooms", () => {
+  for (const [from, doors] of [
+    [vestibule, [3968, 3974, 3975, "208"]],
+    [hall200, ["207v-200", 3975, "208"]],
+    [upperId(215), [3961, 3974, 3975, "208"]],
+  ]) {
+    for (const forward of [true, false]) {
+      const [x, y] = forward ? [from, dest] : [dest, from];
+      const route = via(x, y);
+      assert.ok(route.ok && !route.partial);
+      const used = thresholds(route);
+      const expected = doors.map(gate);
+      assert.deepEqual(
+        forward ? used.slice(-doors.length) : used.slice(0, doors.length),
+        forward ? expected : expected.reverse(),
+      );
+      for (const id of [3975, "208"])
+        assert.equal(via(x, y, [gate(id)]).ok, false);
+      assert.match(cue(route), /Уточните, открыты ли перегородки/);
+      if (from === vestibule) {
+        if (forward)
+          assert.match(
+            cue(route),
+            /в 207б через синюю перегородку.*207в и 207г.*между рядами столов.*у окна.*208/,
+          );
+        for (const id of [3968, 3974])
+          assert.equal(via(x, y, [gate(id)]).ok, false);
+      }
+      if (from === hall200) {
+        assert.doesNotMatch(cue(route), /207б/);
+        assert.match(
+          cue(route),
+          forward
+            ? /через стеклянные двери в 207в.*207г/
+            : /Из 208 выйдите в 207г.*207в.*стеклянной двери 200/,
+        );
+        const outer = via(x, y, [gate("207v-200")]);
+        assert.ok(outer.ok && thresholds(outer).includes(gate(3968)));
+        assert.ok(via(x, y, [gate(3968), gate(3974)]).ok);
+      }
+    }
+  }
+  for (const id of [upperId("4k2"), upperId("4k5"), upperId("4ka")]) {
+    for (const [x, y] of [
+      [id, upperId(226)],
+      [upperId(226), id],
+    ]) {
+      const on = via(x, y);
+      assert.ok(on.ok && !on.partial);
+      assert.equal(
+        on.graphNodes.some((n) => [hall200, upperId(215)].includes(n.areaId)),
+        false,
+      );
+      assert.ok(thresholds(on).includes(gate(3968)));
+      assert.equal(via(x, y, [gate(3968)]).ok, false);
+    }
+  }
+});
+test("86с2 · all 11 furnished spaces and the full corridor beyond the stairs stay connected after adding seats", () => {
+  assert.equal(altairUpper.length, 11);
+  assert.ok(graph.altairClasses);
+  walkable(2, altairUpper, altairClassPlan);
+  walkable(
+    2,
+    [{ id: upperId(234), fixtures: corridorSeats }],
+    altairClassPlan,
+    true,
+  );
+  assert.equal(graph.nodes.filter((n) => n.areaId === upperId(234)).length, 43);
+  const f = floors[2];
+  assert.equal(f.walls.filter((w) => w.altairFold).length, 15);
+  assert.equal(f.walls.filter((w) => w.altairGlass).length, 31);
+  assert.deepEqual(
+    new Set(
+      findPlaces(
+        places.map((r) => presentPlaceIdentity(r)),
+        { query: "Технопарк 207" },
+      ).map((r) => r.id),
+    ),
+    new Set([215, 225, 220, 226].map(upperId)),
+  );
+  for (const [n, fragment] of [
+    ["4k0", /рядом с 202/],
+    ["4ka", /жёлтым кругом/],
+    ["4ju", /напротив 212/],
+    ["4jr", /торце коридора/],
+    ["4kd", /синим диваном/],
+    ["4k2", /IT-школы/],
+  ]) {
+    assert.match(via(vestibule, upperId(n)).steps.at(-1).text, fragment);
+  }
+  assert.deepEqual(
+    thresholds(via(hall200, upperId("4k2"))),
+    [3972, 3977].map(gate),
+  );
+});
+test("86с2 · shifted or re-labelled sources disable the fitted glass doors and folding partitions", () => {
+  for (const n of [186, 187, 188]) {
+    const f = structuredClone(rawFloors[2]);
+    f.doors.find((d) => d.id.endsWith("-door-" + n)).a[1] += 0.12;
+    assert.ok(!withAltairFloor(f).altairRooms);
+  }
+  const f = structuredClone(rawFloors[2]);
+  f.polygons.find((p) => p.id === dest).points[0][0] += 0.13;
+  assert.ok(!withAltairFloor(f).altairRooms);
+  for (const n of [3974, 3975, 3977]) {
+    const g = structuredClone(source);
+    const e = g.edges.find((e) => e.id === gate(n));
+    g.nodes.find((p) => p.id === e.to).position[1] += 0.21;
+    assert.ok(!withAltairAccess(g).altairRooms);
+  }
 });

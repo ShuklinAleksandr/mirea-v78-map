@@ -47,6 +47,11 @@ export function planEntranceAccess(graph, fromId, toId) {
       )
     );
   }
+  function throughPartition(chain, id, endpoint, edge) {
+    if (!graph.altairRooms || !chain.includes(id)) return false;
+    const source = graph.rooms[id]?.approachFrom;
+    return source?.id === endpoint && source.gate === edge.id;
+  }
   return {
     parents,
     allows(a, b, edge) {
@@ -54,6 +59,8 @@ export function planEntranceAccess(graph, fromId, toId) {
       if (a === null) return b === to.at(-1) && registered(b, edge);
       if (b === null) return a === from.at(-1) && registered(a, edge);
       return (
+        (a === fromId && throughPartition(to, b, fromId, edge)) ||
+        (b === toId && throughPartition(from, a, toId, edge)) ||
         (a === fromId && b === to.at(-1) && adjacent(b, a, edge)) ||
         (b === toId && a === from.at(-1) && adjacent(a, b, edge)) ||
         (departing.has(edge.id) && rule(graph, a)?.entranceVia === b) ||

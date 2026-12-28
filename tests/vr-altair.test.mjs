@@ -41,7 +41,7 @@ const path = (r, f, n, stack = false) =>
 test("86с2 · three voids are actually cut into their polygons. Both upper lips are open and registered at the inner side", () => {
   assert.equal(
     rawFloors[2].walls.length - withAltairFloor(rawFloors[2]).walls.length,
-    12,
+    9,
   );
   for (const d of [180, 183])
     assert.equal(

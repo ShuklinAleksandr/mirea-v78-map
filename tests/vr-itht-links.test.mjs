@@ -216,7 +216,7 @@ test("The annex has its own searchable address on two separate levels. Keep publ
   for (const query of ["строение 2", "86c2", "Вернадского 86с2", "стр. 2"]) {
     const hits = findPlaces(index, { query });
     assert.equal(hits.filter((p) => !p.altairIdentity).length, 16);
-    assert.equal(hits.filter((p) => p.altairIdentity).length, 7);
+    assert.equal(hits.filter((p) => p.altairIdentity).length, 12);
     for (const r of hits) {
       const f = rawFloors[r.level];
       assert.ok(f.polygons.some((p) => p.inset && p.id === r.id));
