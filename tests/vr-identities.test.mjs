@@ -126,3 +126,31 @@ test("Altair room hints carry the panorama source and ordinary rooms need no gen
     "",
   );
 });
+
+test("В-203 · a self-contained view for the photographed class never claims the whole floor outline", async () => {
+  const { localSurvey } = await import("../src/ui/room-surveys.js");
+  const { floors, graph } = load("v-78");
+  const floor = floors.find((f) => f.id === "v-78-floor1");
+  const id = "v-78--floor-1--6cw";
+  const room = presentPlaceIdentity(
+    floor.polygons.find((p) => p.id === id),
+    floor,
+  );
+  const before = JSON.stringify(room);
+  const plan = localSurvey(room, floor);
+  assert.equal(JSON.stringify(room), before);
+  assert.match(plan.heading, /В-203/);
+  assert.equal(plan.image.match(/Белая дверь/g).length, 2);
+  assert.equal(plan.image.match(/M17 -8v16/g).length, 20);
+  assert.match(plan.caption, /Видимая часть/);
+  assert.ok(!plan.image.includes("data-target"));
+  for (const change of [
+    { label: "В-204" },
+    { floorId: "other" },
+    { center: [0, 0] },
+    { physicalLevel: 1 },
+    { placeEvidence: { scene: "mirea-108" } },
+  ])
+    assert.equal(localSurvey({ ...room, ...change }, floor), null);
+  assert.ok(!graph.nodes.some((n) => n.id.includes("mirea-106")));
+});

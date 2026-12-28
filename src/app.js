@@ -77,6 +77,7 @@ import {
   resolveRouteFloorContext,
   resolveRoutePassageContext,
 } from "./data/floor-context.js";
+import { roomSurvey } from "./ui/room-surveys.js";
 import { techStairs } from "./ui/tech-stairs.js";
 import { bindPlaceMap } from "./ui/place-map.js";
 import { bindSearch } from "./ui/search.js";
@@ -1569,6 +1570,7 @@ function selectRoom(room, focus = true) {
       : ""
   }${nearbyStairs.length ? `<div class="stair-targets">${nearbyStairs.map((marker, i) => `<button data-stair-variant="${i}">${escape(marker.destinationLabel || marker.label)} →</button>`).join("")}</div>` : ""}`;
   techStairs(card, room);
+  roomSurvey(card, room, state.floor);
   if (room.id === SPORTS_LOBBY) {
     const choices = document.createElement("details");
     choices.className = "place-details";

@@ -2993,6 +2993,10 @@ const cases = {
   "laser-316-plan": {
     campus: "v-78", floor: 2, center: [89.96,0.67,-25.29], eye: [0,1,1], plan: 8,
   },
+  "diagnostics-203-card": {
+    campus: "v-78", floor: 1, room: "v-78--floor-1--6cw",
+    full: true, mobile: true, expandPlace: true,
+  },
   "laser-316-card": {
     campus: "v-78", floor: 2, room: "v-78--floor-2--a1v",
     full: true, mobile: true, expandPlace: true,

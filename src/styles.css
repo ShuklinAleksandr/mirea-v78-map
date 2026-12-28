@@ -2102,10 +2102,10 @@ dialog::backdrop {
   color: var(--muted);
   font-size: 14px;
 }
-.place-details summary:has(+ .tech-stairs) {
+.place-details summary:has(+ :is(.tech-stairs, .room-survey)) {
   color: var(--green);
 }
-.place-details summary:has(+ .tech-stairs)::after {
+.place-details summary:has(+ :is(.tech-stairs, .room-survey))::after {
   content: "";
   margin-left: auto;
   margin-right: 6px;
@@ -2115,8 +2115,20 @@ dialog::backdrop {
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
 }
-.place-details[open] summary:has(+ .tech-stairs)::after {
+.place-details[open] summary:has(+ :is(.tech-stairs, .room-survey))::after {
   transform: rotate(225deg);
+}
+.room-survey {
+  margin: 0 0 8px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.room-survey svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 8px;
+  border-radius: 12px;
 }
 .tech-stairs {
   container-type: inline-size;
