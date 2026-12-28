@@ -147,6 +147,8 @@ export function createCampusInterior(
     landmarkKit("Ориентиры и обстановка · " + id, 0.14),
   );
   const areas = new Map(floor.polygons.map((p, i) => [p.id, shapes[i]]));
+  const details = classroomDetails(kit);
+  const props = floor.id === "v-78-floor2" ? details.fittings() : kit;
   const finishes = [];
   const tile = (ids, options) => {
     const surface = tileFinish(
@@ -161,17 +163,16 @@ export function createCampusInterior(
   };
   if (id === "s-20") stromynkaInterior(kit, areas, floor, tile);
   if (id === "mp-1") pirogovskayaInterior(kit, areas, floor, tile);
-  if (id === "v-78") vernadsky78Interior(kit, areas, floor, tile);
+  if (id === "v-78") vernadsky78Interior(kit, areas, floor, tile, props);
   if (areas.has("v-86--floor-4--4gb"))
     assemblyHall(kit, 1.88, 70.328, 18, 9, 10);
   const rooms = [],
     lectures = [];
-  const lab = dClassInterior(kit, floor, tile);
+  const lab = dClassInterior(props, floor, tile);
   const museum = museumInterior(kit, floor, tile);
   const foliage = rGalleryInterior(kit, floor, tile);
   if (foliage) finishes.push(foliage);
   if (museum.glass) finishes.push(museum.glass);
-  const details = classroomDetails(kit);
   const labs = [
     ...bioInterior(kit, floor, tile, details),
     ...tPairInterior(kit, floor, tile, details),
@@ -181,8 +182,8 @@ export function createCampusInterior(
     ...kClassesInterior(kit, floor, tile),
     ...oLabInterior(kit, floor, tile),
     ...oUpperInterior(kit, floor, tile),
-    ...g322Interior(kit, floor, tile),
-    ...digitalInterior(kit, floor, tile),
+    ...g322Interior(props, floor, tile),
+    ...digitalInterior(props, floor, tile),
     ...cosmosInterior(kit, floor, tile),
   ];
   const auditorium = conferenceInterior(kit, floor, flatGeometry);

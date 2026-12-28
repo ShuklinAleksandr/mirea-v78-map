@@ -15,7 +15,7 @@ export function classroomDetails(kit) {
   let total = 0;
   function inRoom({ x, z }) {
     const items = [];
-    rooms.push({ x, z, items, start: total });
+    rooms.push({ x, z, items });
     return {
       // The fixed desk footprint already shades this seating position.
       shade() {},
@@ -25,15 +25,51 @@ export function classroomDetails(kit) {
       },
     };
   }
+  // Detailed rooms can have more small parts than a whole sheet of
+  // schematic classrooms. Keep their tops and cabinets, but draw small
+  // fittings with the same proximity pass as ordinary chair legs. Only
+  // furniture builders use this kit. Glass, signs, lights and beams retain
+  // their own batches and remain untouched.
+  function fittings() {
+    const cells = new Map();
+    const cell = 4;
+    return {
+      ...kit,
+      box(...args) {
+        const [x, , z, w, h, d, , , style = "stone"] = args;
+        const span = Math.max(w, h, d);
+        if (
+          style !== "stone" ||
+          span > 1.55 ||
+          (span > 0.585 && w * h * d > 0.0026)
+        )
+          return kit.box(...args);
+        const cx = Math.floor(x / cell),
+          cz = Math.floor(z / cell);
+        const key = cx + ":" + cz;
+        let part = cells.get(key);
+        if (!part) {
+          part = inRoom({ x: (cx + 0.5) * cell, z: (cz + 0.5) * cell });
+          cells.set(key, part);
+        }
+        part.box(...args);
+      },
+    };
+  }
   function finish(companion) {
+    // Props in one cell can be emitted in several passes. Calculate the
+    // ranges in final append order, once the last builder has finished.
+    let start = 0;
     for (const room of rooms) {
+      room.start = start;
+      start += room.items.length;
       room.count = room.items.length;
       for (const args of room.items) kit.box(...args);
       room.items = null;
     }
     return attachDetails(kit.finish(), rooms, total, companion);
   }
-  return { inRoom, finish };
+  return { inRoom, fittings, finish };
 }
 
 // Keep only the typed instance data alive after constructing a floor.
@@ -63,9 +99,10 @@ function attachDetails(group, rooms, total, companion) {
     Math.min(3800, total + Math.floor((116000 - triangles) / 12)),
   );
   if (total <= capacity) return group;
-  // Keep the 12-batch limit even with an interior courtyard and seasonal
-  // decorations. At that limit desks and seats keep sharing their buffer.
-  const split = batches < 12 && capacity > 0 && fixed > 0;
+  // A separate buffer avoids touching desk transforms when selecting
+  // chairs. On the busiest sheets keep them together so culled fixed
+  // objects also free up slots for the classroom being inspected.
+  const split = batches < 12 && capacity >= 2100 && fixed > 0;
   const detail = split ? separateSeats(group, boxes, fixed, total) : boxes;
   const select = instanceBatch(detail, {
     fixed: split ? 0 : fixed,

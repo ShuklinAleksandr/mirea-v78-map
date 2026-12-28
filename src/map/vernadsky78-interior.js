@@ -183,7 +183,7 @@ function gallery(kit) {
   }
 }
 
-export function vernadsky78Interior(kit, areas, floor, tile) {
+export function vernadsky78Interior(kit, areas, floor, tile, props = kit) {
   iitInterior(kit, areas, floor, tile);
   iHall(kit, areas, floor);
   if (floor.id === "v-78-floor1") {
@@ -265,9 +265,9 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     if (item.kind === "bench") corridorBench(kit, item);
     else sidelight(kit, item);
   }
-  if (floor.stairBuffets) stairBuffets(kit, floor.stairBuffets);
+  if (floor.stairBuffets) stairBuffets(props, floor.stairBuffets);
   if (areas.has("v-78--floor-2--a0j")) {
-    const room = localFrame(kit, 183.51, 10.44743, -0.35);
+    const room = localFrame(props, 183.51, 10.44743, -0.35);
     buffetCounter(room, 3.54, -1.587, -Math.PI / 2, 3.74);
     for (let i = 0; i < 4; i++)
       diningTable(room, -5.518 + i * 2.507, 2.658, { width: 1.425, white: i });
@@ -277,13 +277,13 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
     tile(["v-78-floor2-area-6"], { tint: 0xf7ecdc, repeat: 3.64 });
     if (floor.entranceLayout)
       tile(["v-78--floor-2--9yb"], { tint: 0xebe4d4, repeat: 3.64 });
-    seatingHall(kit);
+    seatingHall(props);
     hallEntrance(kit, floor.entranceLayout);
     cafeteriaFront(kit);
     if (floor.stairWindow) rightStairDetails(kit);
     if (floor.userConfirmedDisplayAdjacency?.applied) cashMachines(kit);
   }
-  if (areas.has(cafeId)) cafeteriaIsland(kit);
+  if (areas.has(cafeId)) cafeteriaIsland(props);
   if (areas.has("v-78-floor2-area-328")) {
     tile(["v-78-floor2-area-328"], {
       tint: 0xe9bb83,
@@ -291,7 +291,7 @@ export function vernadsky78Interior(kit, areas, floor, tile) {
       repeat: 1.18,
       parquet: true,
     });
-    billiardsHall(kit);
+    billiardsHall(props);
   }
-  if (areas.has("v-78--floor-2--9yc")) wardrobe(kit);
+  if (areas.has("v-78--floor-2--9yc")) wardrobe(props);
 }

@@ -188,3 +188,36 @@ test("shared geometry, manually clipped surfaces and animated instances stay und
   assert.deepEqual(partial.geometry.drawRange, { start: 6, count: 87 });
   assert.equal(moving.count, 100);
 });
+
+test("A full overview can reuse offscreen slots at close zoom and restore all fixed furniture without overwriting colours", () => {
+  const mesh = desks(7),
+    matrices = mesh.instanceMatrix.array,
+    colours = mesh.instanceColor.array;
+  const rooms = [{ x: 75, z: 0, start: 0, count: 3 }];
+  const select = instanceBatch(mesh, { fixed: 4, capacity: 0, rooms });
+  const update = visibleBatches(mesh);
+  const verify = (src, count) => {
+    assert.equal(mesh.count, count);
+    assert.equal(mesh.instanceMatrix.count, 4);
+    assert.deepEqual(
+      mesh.instanceMatrix.array.slice(0, 16 * count),
+      matrices.slice(16 * src, 16 * (src + count)),
+    );
+    assert.deepEqual(
+      mesh.instanceColor.array.slice(0, 3 * count),
+      colours.slice(3 * src, 3 * (src + count)),
+    );
+  };
+  for (const modest of [false, true]) {
+    select(target);
+    verify(0, 4);
+    update(move(75), target, modest);
+    verify(4, 3);
+    update(move(30), target, modest);
+    verify(2, 1);
+    update(move(89), target, modest);
+    verify(4, 3);
+  }
+  select(target);
+  verify(0, 4);
+});

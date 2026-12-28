@@ -274,6 +274,44 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "a211-near": {
+    campus: "v-78",
+    floor: 2,
+    center: [128.43, 0.56, 16.18],
+    eye: [-1.54, 10.05, -5.64],
+  },
+  "a2-details": {
+    campus: "v-78",
+    floor: 2,
+    center: [18.733, 0.56, -2.81],
+    eye: [-2.85, 13.71, -8.6],
+  },
+  "a2-cabinet": {
+    campus: "v-78",
+    floor: 2,
+    center: [9.42, 0.84, 0.83],
+    eye: [-1.673, 11.413, -6.53],
+  },
+  "a2-zoom": {
+    campus: "v-78",
+    floor: 2,
+    center: [52, 0.604, -20],
+    eye: [-14.9, 325.7, -69.84],
+  },
+  "a2-study": {
+    campus: "v-78",
+    floor: 2,
+    full: true,
+    query: "самостоятельной работы",
+    emptyBefore: true,
+  },
+  "a2-meeting": {
+    campus: "v-78",
+    floor: 2,
+    full: true,
+    query: "Переговорная 2",
+    emptyBefore: true,
+  },
   "t216-overview": kGo([97.79, 0.786, 5.373], [0.823, 10.229, -5.43], {
     floor: 2,
   }),
@@ -1911,6 +1949,23 @@ async function render(browser, name, c) {
         id: state.floor?.id,
         plan: scene.plan,
         stats: getStats(),
+        furniture: (() => {
+          let data = [];
+          scene.hallDetails?.traverse((group) => {
+            if (!group.userData?.observedRoomIds) return;
+            group.traverse((m) => {
+              if (m.isInstancedMesh)
+                data.push([
+                  m.name,
+                  m.count,
+                  m.instanceMatrix.count,
+                  (m.geometry.index?.count ||
+                    m.geometry.attributes.position.count) / 3,
+                ]);
+            });
+          });
+          return data;
+        })(),
         route: route?.steps?.map((s) => s.text),
         selected: state.selected?.id,
         stages: scene.routeStages?.map((s) => [

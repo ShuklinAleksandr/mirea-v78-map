@@ -86,6 +86,50 @@ function cosmosPlace(label, center, node, scene, description, hall = false) {
   };
 }
 const observations = {
+  // The university's accessibility video shows a yellow room plaque
+  // (00:58) and the tactile diagram at the entrance to А2 (01:07).
+  // Keep the plan's composite number, even with its former search name.
+  "v-78--floor-2--9zg": {
+    campusId: "v-78",
+    floorId: "v-78-floor2",
+    building: "А",
+    level: 2,
+    physicalLevel: 2,
+    label: "А-211",
+    kind: "room",
+    nodeId: "v-78:floor-2:a0r:anchor",
+    center: [128.4849, 16.1244],
+    typeLabel: "Аудитория для самостоятельной работы",
+    aliases: [
+      "Аудитория для самостоятельной работы",
+      "Самостоятельная работа",
+      "Самостоятельной работы",
+      "Самоподготовка А-211",
+    ],
+    description:
+      "В коридоре второго этажа между А-4 и А-3. У двери ищите две жёлтые таблички с номером А-211 и назначением аудитории.",
+    evidence: { type: "campus-video-and-plan", physicalLevel: 2, seconds: 58 },
+  },
+  "v-78--floor-2--9z8": {
+    campusId: "v-78",
+    floorId: "v-78-floor2",
+    building: "А",
+    level: 2,
+    physicalLevel: 2,
+    label: "А-214.1, А-214.2",
+    kind: "room",
+    nodeId: "v-78:floor-2:a0j:anchor",
+    center: [18.7332, -2.8116],
+    typeLabel: "Аудитория",
+    aliases: ["Переговорная № 2", "Переговорная 2", "Вторая переговорная"],
+    description:
+      "Между буфетом и А-214. На тактильной схеме здесь обозначена переговорная № 2 с двумя входами из одного коридора. На плане оба номера объединены.",
+    evidence: {
+      type: "campus-video-and-plan",
+      physicalLevel: 2,
+      seconds: 67.6,
+    },
+  },
   "v-78--floor-3--css": cosmosPlace(
     "Холл Космоцентра",
     [183.653, -41.5276],

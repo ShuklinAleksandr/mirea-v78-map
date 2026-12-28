@@ -200,7 +200,10 @@ export function instanceBatch(
       }
       // Draw supports and chairs as complete rooms. Never evict a desk
       // top, board or navigational landmark to make space for chair legs.
-      let left = modest ? Math.min(capacity, 2100) : capacity;
+      // In a shared buffer every culled fixed instance leaves exactly one
+      // reusable slot. At close zoom a crowded overview must not suppress
+      // every nearby chair. The buffer length and triangle limit stay put.
+      let left = Math.min(capacity + (fixed - end), modest ? 2100 : 3800);
       for (const room of rooms) {
         const p = room.batch;
         if (left < p.count || (frustum && !frustum.intersectsBox(p.box))) {
