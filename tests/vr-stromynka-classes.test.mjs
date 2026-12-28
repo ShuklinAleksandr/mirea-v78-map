@@ -73,7 +73,12 @@ test("075 · all three original sections fit one single-entry outline with no lo
     Math.abs(area(room) - parts.reduce((s, p) => s + area(p), 0)) < 1e-8,
   );
   for (const p of parts) assert.ok(inside(p.center, room));
-  assert.equal(f.walls.filter((w) => w.sLabSill).length, 4);
+  const sills = withClassFloor(raw).walls.filter((w) => w.sLabSill);
+  assert.equal(sills.length, 4);
+  for (const s of sills)
+    assert.ok(
+      f.walls.some((w) => w.sLabSill && near(s.a, w.a) && near(s.b, w.b)),
+    );
   assert.ok(
     !f.walls.some(
       (w) => near(w.a, [29.696, 65.239]) || near(w.b, [29.696, 65.239]),

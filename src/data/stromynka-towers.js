@@ -1,4 +1,8 @@
 import {
+  withMaterialsFloor,
+  withMaterialsAccess,
+} from "./stromynka-materials.js";
+import {
   withInstrumentFloor,
   withInstrumentAccess,
 } from "./stromynka-instruments.js";
@@ -220,8 +224,10 @@ export function withStromynkaFloor(raw) {
     });
   }
   const value = {
-    ...withElectronicsFloor(
-      withForensicFloor(withAdminFloor(thirdFloorPassages(f))),
+    ...withMaterialsFloor(
+      withElectronicsFloor(
+        withForensicFloor(withAdminFloor(thirdFloorPassages(f))),
+      ),
     ),
     stromynkaUpper: true,
     markers: [...f.markers, ...extra],
@@ -320,18 +326,20 @@ export function withStromynkaAccess(graph) {
       geometrySource: "stromynka-plans",
     });
   }
-  const result = withInstrumentAccess(
-    withElectronicsAccess(
-      withForensicAccess(
-        withAdminAccess(
-          thirdFloorAccess({
-            ...graph,
-            stromynkaUpper: true,
-            edges,
-            nodes: graph.nodes.map((n) =>
-              gates.has(n.id) ? { ...n, kind: "stairs" } : n,
-            ),
-          }),
+  const result = withMaterialsAccess(
+    withInstrumentAccess(
+      withElectronicsAccess(
+        withForensicAccess(
+          withAdminAccess(
+            thirdFloorAccess({
+              ...graph,
+              stromynkaUpper: true,
+              edges,
+              nodes: graph.nodes.map((n) =>
+                gates.has(n.id) ? { ...n, kind: "stairs" } : n,
+              ),
+            }),
+          ),
         ),
       ),
     ),
@@ -507,6 +515,17 @@ function wayfinding(g, nodes, steps, incoming, outgoing) {
     if (!n) continue;
     const way = s.direction === "right" ? "направо" : "налево";
     adminTurn(g, nodes, s, n, way);
+    if (
+      ["s-20:floor-3:3bm:door:3a6", "s-20:floor-3:3bv:door:3a6"].includes(n.id)
+    )
+      s.text = "У ректорской лестницы поверните " + way;
+    if (
+      g.approach418 &&
+      n.id === "s-20:floor-3:3bv:door:39q:turn" &&
+      nodes.at(-1)?.roomId === "s-20--floor-3--3bu" &&
+      through("s-20:floor-3:3bu:door:39q")
+    )
+      s.text = "Поверните " + way + " в нишу к двери 418";
     if (
       ["s-20:floor-1:1yk:door:1tp", "s-20:floor-1:20v:door:1tp"].includes(n.id)
     )
