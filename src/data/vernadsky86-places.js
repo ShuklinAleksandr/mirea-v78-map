@@ -3,6 +3,36 @@
 import { ithtSuiteNotes } from "./itht-suites.js";
 const observations = {
   ...ithtSuiteNotes,
+  "v-86--floor-4--4i6": {
+    kind: "room",
+    building: "Т",
+    floorId: "v-86-floor2",
+    sourceLabel: "Т-216",
+    aliases: ["Лаборатория Т-216"],
+    entrance: "Слева по пути от лестницы Т, почти напротив Т-228",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 2,
+      scene: "itht-191",
+    },
+    description:
+      "На втором этаже от лестницы Т идите прямо по коридору. Т-216 слева, почти напротив Т-228. Сразу за коричневой дверью двойная мойка, у окна стол с пятью белыми креслами.",
+  },
+  "v-86--floor-4--4hx": {
+    kind: "room",
+    building: "Т",
+    floorId: "v-86-floor2",
+    sourceLabel: "Т-228",
+    aliases: ["Лаборатория Т-228"],
+    entrance: "Справа по пути от лестницы Т, почти напротив Т-216",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 2,
+      scene: "itht-193",
+    },
+    description:
+      "На втором этаже от лестницы Т идите по коридору до Т-216. Чуть дальше справа Т-228. Внутри островной стол со срезанными углами. Двойная мойка у боковой стены, монитор на белом столе у окна.",
+  },
   "v-86--floor-3--2oq": {
     kind: "room",
     building: "Т",

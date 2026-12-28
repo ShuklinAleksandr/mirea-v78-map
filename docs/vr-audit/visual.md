@@ -573,3 +573,16 @@
 | ![Пустой контур](screens/t119-plan-before.png) | ![Сохранённая стена и проход у перегородки](screens/t119-plan-after.png) |
 | ![Путь недоступен](screens/t119-mobile-before.png) | ![Шаги до ниши и пояснение для поиска входа](screens/t119-mobile-after.png) |
 | ![Нет пути к выходу](screens/t119-back-before.png) | ![Начало в коридоре у ниши](screens/t119-back-after.png) |
+
+## Вернадского, 86. Т‑216 и Т‑228 на втором этаже
+
+[Сверка трёх сфер и переноса обоих порогов](t-pair.md). Камеры смотрят в сторону окон и обратно. Слева в каждой строке исходное приложение, справа версия с учётом [Т‑216](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_caf880c2-4d68-41f1-8e2c-c1ded62cdedc) и [Т‑228](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_e5286307-bcf3-4886-aa80-750164f4bd76).
+
+| До | После |
+| --- | --- |
+| ![Три парты в Т‑216](screens/t216-window-before.png) | ![Т‑216. Двойная мойка вблизи входа и приборы у окна](screens/t216-window-after.png) |
+| ![Три парты в Т‑228](screens/t228-window-before.png) | ![Т‑228. Углы острова срезаны, мойка вдоль стены, монитор на белом столе](screens/t228-window-after.png) |
+| ![Подход к Т‑216](screens/t216-sink-before.png) | ![Сушилка, красное колесо и синий привод](screens/t216-sink-after.png) |
+| ![Подход к Т‑228](screens/t228-table-before.png) | ![Изгиб воздуховода, двойная мойка и срезанные углы](screens/t228-table-after.png) |
+| ![Путь влево к дальнему от угла косяку Т‑228](screens/t-pair-plan-before.png) | ![Почти поперёк коридора, обе двери на своих сторонах](screens/t-pair-plan-after.png) |
+| ![Два номера без ориентиров](screens/t-pair-mobile-before.png) | ![Ориентиры внутри Т‑228 и Т‑216 в мобильном маршруте](screens/t-pair-mobile-after.png) |

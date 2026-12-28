@@ -25,6 +25,15 @@ const cases = {
     counts: [1690, 1276, 280],
     step: 0.12,
   },
+  tPair: {
+    campus: "v-86",
+    level: 2,
+    rooms: ["4i6", "4hx"],
+    doors: [3875, 3872],
+    counts: [1079, 1140, 366],
+    target: "v-86--floor-3--2ni",
+    step: 0.12,
+  },
   oPhysical: {
     campus: "v-86",
     level: 1,

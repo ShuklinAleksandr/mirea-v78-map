@@ -59,6 +59,7 @@ export function indoorOpenings(walls, doors, floorId) {
       door.cosmosDoor ||
       door.rFrame ||
       door.kClass ||
+      door.tPair ||
       door.oLab ||
       door.sharedOpeningIds ||
       !door.a ||

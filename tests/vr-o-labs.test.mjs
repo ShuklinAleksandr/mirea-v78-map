@@ -45,6 +45,15 @@ import { createCampusInterior } from "../src/map/campus-interior.js";
 import { landmarkKit } from "../src/map/landmark-kit.js";
 import { withContactShadows } from "../src/map/interior-furniture.js";
 import { indoorOpenings } from "../src/map/indoor-scale.js";
+import {
+  t216,
+  t228,
+  tPairDoors,
+  tPairRooms,
+  withTPairAccess,
+  withTPairFloor,
+} from "../src/data/t-pair.js";
+import { tPairInterior, tPairPlan } from "../src/map/t-pair.js";
 import { oLabInterior, oLabPlan } from "../src/map/o-labs.js";
 
 const { source, graph, places, rawFloors, floors } = load("v-86");
@@ -54,13 +63,13 @@ const raw = rawFloors[2],
 
 const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.0001;
 const opts = { floors: rawFloors, walkingFloors: rawFloors };
-const pin = (point, f = floors[2]) =>
+const pin = (point, f = floors[2], building = "О") =>
   makeCurrentRouteEndpoint(
     {
       source: "manual",
       campusId: "v-86",
       floorId: f.id,
-      building: "О",
+      building,
       physicalLevel: f.level,
       floorEvidence: "manual",
       point,
@@ -164,9 +173,34 @@ const o601 = "v-86--floor-8--6uq",
   o603 = "v-86--floor-8--6uk";
 const labPlans = [
   {
+    level: 2,
+    corridor: 120,
+    flag: "tPair",
+    areaFlag: "tPair",
+    building: "Т",
+    sills: 2,
+    reason: "t-pair",
+    ids: [t216, t228],
+    firstDoor: [3875, 3872],
+    centres: [
+      [98.94916, 7.54193],
+      [99.30476, 10.96412],
+    ],
+    removed: 3,
+    fixtureCount: 38,
+    target: entry,
+    minimum: 870,
+    renderRoom: tPairInterior,
+    rooms: tPairRooms,
+    doors: tPairDoors,
+    access: withTPairAccess,
+    plan: withTPairFloor,
+  },
+  {
     level: 1,
     corridor: 248,
     flag: "oPhysical",
+    sills: 2,
     reason: "o-physical",
     ids: [o101, o137],
     firstDoor: [2699, 2698],
@@ -233,6 +267,9 @@ for (const {
   level,
   corridor,
   flag,
+  building = "О",
+  areaFlag = "oLab",
+  sills = 0,
   reason,
   ids,
   firstDoor,
@@ -249,11 +286,12 @@ for (const {
 } of labPlans) {
   const raw = rawFloors[level],
     f = floors[level];
-  const labs = f.polygons.filter((p) => p.oLab),
+  const labs = f.polygons.filter((p) => p[areaFlag]),
     obs = oLabs.flatMap((q) => q.fixtures);
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   test(
-    level +
+    building +
+      level +
       " · Openings register together and reject changes to either room, the corridor or a wall stub",
     () => {
       assert.ok(f[flag] && graph[flag]);
@@ -310,7 +348,8 @@ for (const {
   );
 
   test(
-    level +
+    building +
+      level +
       " · The locations of all doorways agree across the render, tracking surface and graph",
     () => {
       assert.deepEqual(labs.map((p) => p.id).sort(), [...ids].sort());
@@ -320,13 +359,13 @@ for (const {
       assert.equal(f.walls.length, raw.walls.length - (level === 1 ? 1 : 0));
       assert.equal(
         only.walls.filter((w, i) => w !== raw.walls[i]).length,
-        2 * oOpenings.length + (level === 1 ? 2 : 0),
+        2 * oOpenings.length + sills,
       );
       assert.equal(
         only.doors.filter((d, i) => d !== raw.doors[i]).length,
         oOpenings.length,
       );
-      for (const d of only.doors.filter((d) => d.oLab))
+      for (const d of only.doors.filter((d) => d[areaFlag]))
         assert.deepEqual(
           f.doors.find((t) => t.id === d.id),
           d,
@@ -383,7 +422,8 @@ for (const {
   );
 
   test(
-    level +
+    building +
+      level +
       " · Every aisle stays connected, including both sides of each column. No pin can start in a workstation",
     () => {
       assert.equal(obs.length, fixtureCount);
@@ -395,7 +435,7 @@ for (const {
           const p = r.point([(o.x + o.u) * 0.5, (o.z + o.v) * 0.5]);
           assert.equal(safe(p, p, r.id), false);
           assert.equal(
-            path(pin(p, f), target).code,
+            path(pin(p, f, building), target).code,
             "location-connector-unavailable",
             o.type,
           );
@@ -414,7 +454,7 @@ for (const {
         } while (component.size > size);
         assert.deepEqual(component, new Set(points.map((n) => n.id)));
         for (const p of r.walk.aisles) {
-          const way = path(pin(p, f), target);
+          const way = path(pin(p, f, building), target);
           assert.ok(way.ok && !way.partial, String(p));
           assert.equal(doors(way)[0], firstDoor[ids.indexOf(r.id)]);
           for (const seg of way.segments.filter((z) => z.floorId === f.id))
@@ -430,7 +470,8 @@ for (const {
   );
 
   test(
-    level +
+    building +
+      level +
       " · All low geometry remains inside fixture outlines. Each opening gets two jambs and one lintel",
     () => {
       const kit = withContactShadows(landmarkKit("O"));
@@ -709,5 +750,73 @@ test("At the end window recess in О-101, none of five formerly trapped starts c
         );
       }
     assert.equal(doors(r)[0], 2699);
+  }
+});
+
+test("Т-216 and Т-228 have different sides of approach. Neither closed door can be bypassed from the other room", () => {
+  const items = places.map((p) => presentPlaceIdentity(p));
+  for (const [i, id, number, scene, turn, insideHint] of [
+    [0, t216, "Т-216", "itht-191", "налево", "двойная мойка"],
+    [1, t228, "Т-228", "itht-193", "направо", "срезан"],
+  ]) {
+    const other = tPairRooms[1 - i].id,
+      edge = i ? 3872 : 3875;
+    const [hit] = findPlaces(items, { query: number });
+    assert.equal(hit.id, id);
+    assert.equal(hit.placeEvidence.scene, scene);
+    assert.ok(placeDescription(hit).includes(i ? "монитор" : "двойная мойка"));
+    const a = path(entry, id),
+      b = path(id, entry),
+      c = path(id, other);
+    assert.ok([a, b, c].every((r) => r.ok && !r.partial));
+    assert.ok(
+      near(a.end.point, tPairDoors[i].centre) &&
+        near(b.start.point, tPairDoors[i].centre),
+    );
+    assert.ok(
+      a.steps.at(-1).text.includes(turn) &&
+        a.steps.at(-1).text.includes(insideHint),
+    );
+    assert.ok(words(a).includes("почти напротив"));
+    assert.ok(words(b).includes("коричневую дверь"));
+    assert.ok(a.edges.some((e) => e.id === "v-86:edge:5800"));
+    assert.equal(c.segments.length, 1);
+    assert.deepEqual(doors(c), i ? [3872, 3875] : [3875, 3872]);
+    assert.ok(
+      c.nodes.every(
+        (n) =>
+          [t216, t228, "v-86-floor2-area-120"].includes(n.areaId) ||
+          n.kind === "doorway",
+      ),
+    );
+    for (const endpoints of [
+      [entry, id],
+      [id, entry],
+      [id, other],
+      [other, id],
+    ])
+      assert.ok(!path(...endpoints, [edge]).ok);
+    assert.ok(path(entry, other, [edge]).ok);
+  }
+});
+test("Т-216 keeps the two basins beside the island. Т-228 has the cut front and a sink on the return", () => {
+  const group = createCampusInterior(raw);
+  assert.equal(tPairPlan(raw), null);
+  assert.ok(tPairPlan(f).length > 540 && tPairPlan(f).every(Number.isFinite));
+  assert.equal(f.walls.filter((w) => w.tPairSill).length, 2);
+  for (const [i, r] of tPairRooms.entries()) {
+    assert.ok(group.userData.observedRoomIds.includes(r.id));
+    assert.ok(!group.userData.roomIds.includes(r.id));
+    const types = r.fixtures.map((a) => a.type);
+    assert.equal(types.filter((x) => x === "chair").length, 5);
+    assert.equal(types.filter((x) => x === "wheel").length, i ? 0 : 2);
+    assert.equal(types.includes("bevel"), !!i);
+    assert.equal(types.includes("sink"), !i);
+    assert.equal(types.includes("wash"), !!i);
+    const a = r.fixtures.find((o) => o.type === "island"),
+      b = r.fixtures.find((o) => o.type === (i ? "bevel" : "sink"));
+    assert.ok(
+      Math.abs(a.z - b.v) < 0.01 && Math.abs(a.x + a.u - b.x - b.u) < 0.01,
+    );
   }
 });

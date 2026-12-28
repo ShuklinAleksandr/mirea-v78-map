@@ -232,7 +232,7 @@ export function extraction(f, index) {
   beam([bend, 2.456, -0.09], [bend, 2.456, -0.326], 0.115, steel);
 }
 
-export function reveal(kit, t) {
+export function reveal(kit, t, paint) {
   const { a, b, opening, centre } = t;
   const w = Math.hypot(
     opening.b[0] - opening.a[0],
@@ -244,6 +244,14 @@ export function reveal(kit, t) {
     -Math.atan2(b[1] - a[1], b[0] - a[0]),
   );
   for (const side of [-1, 1])
-    box(side * (w * 0.5 + 0.019), 0.899, 0, 0.048, 1.798, 0.175, 0x646e75);
-  box(0, 1.829, 0, w + 0.087, 0.065, 0.175, 0x69757c);
+    box(
+      side * (w * 0.5 + 0.019),
+      0.899,
+      0,
+      0.048,
+      1.798,
+      0.175,
+      paint ?? 0x646e75,
+    );
+  box(0, 1.829, 0, w + 0.087, 0.065, 0.175, paint ?? 0x69757c);
 }

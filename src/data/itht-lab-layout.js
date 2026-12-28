@@ -72,7 +72,7 @@ export function labLayout({
       ),
       doors: changes.doors.map((d) =>
         doors.some((t) => t.id === d.id)
-          ? { ...d, oLab: true, gFrame: true }
+          ? { ...d, [areaFlag]: true, gFrame: true }
           : d,
       ),
       fixedObstacles: [...(f.fixedObstacles || []), ...surveyed],
