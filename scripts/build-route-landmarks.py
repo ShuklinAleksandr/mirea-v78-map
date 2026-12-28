@@ -245,6 +245,11 @@ def adjacent_doors(campus):
     for key, room in rooms.items():
         if key in reached or room["kind"] == "entrance":
             continue
+        # At Stromynka the continuous wall in scene 001 contradicts the
+        # old 99 opening. All three source fragments now share a safe
+        # stop on the corridor side, independent of that door.
+        if campus == "s-20" and key in {"s-20--floor-0--10m", "s-20--floor-0--11c", "s-20--floor-0--14a"}:
+            continue
         best = min(candidates(key, room), default=None)
         if not best:
             continue

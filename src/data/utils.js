@@ -1,4 +1,5 @@
 import { physicalLabel } from "./wayfinding-labels.js";
+import { withParadeFloor, paradeMarkers } from "./stromynka-main.js";
 import { towerMarker } from "./itht-towers.js";
 
 /** Data adapters. These functions never infer dimensions or a room's identity. */
@@ -49,6 +50,7 @@ export function floorsForBuilding(floors, building = null) {
  * Do not infer missing connections from the proximity of icons on a floor.
  */
 export function getFloorMarkers(floor) {
+  floor = withParadeFloor(floor);
   const groups = new Map();
   for (const source of [
     ...(floor.markers || []),
@@ -107,6 +109,7 @@ export function getFloorMarkers(floor) {
     }
   }
   const markers = [...groups.values()];
+  if (floor.stromynkaMain) return paradeMarkers(floor, markers);
   return floor.campusId === "v-86"
     ? markers.map((m) => towerMarker(floor, m))
     : markers;
@@ -148,6 +151,11 @@ export function resolveRoom(floor, query) {
 
 /** A point marker has no measured room boundary, even in a metric campus. */
 export function geometryEvidence(room, campus = null) {
+  if (room?.shapeReviewStatus === "vr-plan-observed")
+    return {
+      kind: "vr-plan",
+      label: "Марши по панорамам и плану · размеры приблизительные",
+    };
   if (room?.shapeReviewStatus === "bti-plan")
     return { kind: "bti-plan", label: "По поэтажным планам · высота ≈" };
   if (room?.shapeReviewStatus === "user-authorized-schematic")

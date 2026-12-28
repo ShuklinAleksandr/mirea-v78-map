@@ -274,6 +274,84 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "s20-parade-search": {
+    campus: "s-20",
+    floor: 1,
+    query: "парадная лестница",
+    emptyBefore: true,
+    full: true,
+    mobile: true,
+  },
+  "s20-aisle": kGo([-46.945, 1.235, 10.014], [-7.602, 1.623, -0.012], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-stack": kGo([-53.725, 2.671, 9.33], [8.713, 19.756, 4.36], {
+    campus: "s-20",
+    floor: 1,
+    from: "s-20--floor-0--11j",
+    to: "s-20--floor-1--1zi",
+    stack: true,
+  }),
+  "s20-side": kGo([-49.944, 1.037, 8.925], [5.01, 4.102, 4.232], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-turn": kGo([-49.574, 1.432, 11.734], [8.95, 6.18, -6.216], {
+    campus: "s-20",
+    floor: 1,
+    from: "s-20--floor-0--11j",
+    to: "s-20--floor-1--1zi",
+  }),
+  "s20-main": kGo([-53.56, 3.126, 10.122], [13.17, 10.01, 3.98], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-upper": kGo([-57.773, -0.54, 6.53], [10.5, 10.97, -4.42], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-landing": kGo([-57.196, -0.442, 6.489], [-8.597, 5.51, -3.245], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-front": kGo([-55.6, 2.51, 10.122], [10.968, 1.816, 0.012], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-entry": kGo([-47.505, 0.521, 12.284], [1.505, 19.559, 8.441], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-202": kGo([-50.027, 0.1, 10.931], null, {
+    campus: "s-20",
+    floor: 1,
+    from: "s-20--floor-0--11j",
+    to: "s-20--floor-1--1zi",
+    plan: 22.3,
+  }),
+  "s20-200": kGo([-54.806, 0.1, 6.178], null, {
+    campus: "s-20",
+    floor: 2,
+    from: "s-20--floor-0--11j",
+    to: "s-20--floor-1--1yu",
+    plan: 19.15,
+  }),
+  "s20-99": kMobile("s-20--floor-0--11j", "s-20--floor-0--10m", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
+  "s20-up": kMobile("s-20--floor-0--11j", "s-20--floor-1--1zi", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
+  "s20-down": kMobile("s-20--floor-1--1yu", "s-20--floor-0--11j", {
+    campus: "s-20",
+    floor: 2,
+    showLast: true,
+  }),
   "corner-posts": kGo([-35.58, 0.44, 43.32], [2.608, 3.669, -0.98], {
     floor: 3,
   }),

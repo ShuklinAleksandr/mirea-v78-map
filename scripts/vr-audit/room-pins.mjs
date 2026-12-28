@@ -3,6 +3,7 @@
 // simplified polylines, even for an origin just behind a fixture.
 import assert from "node:assert/strict";
 import { load } from "./maps.mjs";
+import { getStairWalkingBarriers } from "../../src/map/stairs.js";
 import { makeCurrentRouteEndpoint } from "../../src/data/current-route-origin.js";
 import { findNavigationRoute } from "../../src/data/entrance-route.js";
 import { pointInLocationPolygon as inside } from "../../src/location.js";
@@ -16,6 +17,25 @@ import {
 import { availableParallelism } from "node:os";
 
 const cases = {
+  sEntry: {
+    campus: "s-20",
+    level: 1,
+    rooms: ["area-29", "11j"],
+    target: "s-20--floor-1--1zi",
+    step: 0.136,
+    counts: [4709, 634, 71],
+    stair: "s-20:stairs:main:1-2",
+  },
+  sGallery: {
+    campus: "s-20",
+    level: 2,
+    rooms: ["area-40"],
+    target: "s-20--floor-0--11j",
+    step: 0.146,
+    counts: [3546, 2070, 0],
+    stair: "s-20:stairs:main:1-2",
+    protectWell: true,
+  },
   // The door to the public hallway is unconfirmed. Walk within Т-119 only.
   t119: {
     campus: "v-86",
@@ -197,7 +217,15 @@ if (isMainThread) {
     const room = f.polygons.find(
       (a) => a.id.endsWith("--" + suffix) || a.id === f.id + "-" + suffix,
     );
-    const obstacles = f.fixedObstacles.filter((a) => a.areaId === room.id);
+    const obstacles = (f.fixedObstacles || []).filter(
+      (a) => a.areaId === room.id,
+    );
+    if (c.protectWell)
+      obstacles.push(
+        ...getStairWalkingBarriers(f).filter((a) =>
+          a.sourcePolygonIds.includes(room.id),
+        ),
+      );
     assert.ok(obstacles.length);
     const x = room.points.map((p) => p[0]),
       z = room.points.map((p) => p[1]);
@@ -240,6 +268,14 @@ if (isMainThread) {
           continue;
         }
         assert.ok(!path.partial && path.end.roomId === target);
+        if (c.stair)
+          assert.ok(
+            path.transitions.some(
+              (t) =>
+                t.sourceEdgeId === c.stair ||
+                t.sourceEdgeId === c.stair + ":200",
+            ),
+          );
         if (c.doors)
           assert.ok(
             path.edges.some((e) => e.id === campus + ":edge:" + c.doors[index]),

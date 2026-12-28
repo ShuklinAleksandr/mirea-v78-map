@@ -67,7 +67,8 @@ test("failure diagnostics preserve paths within a detached wing and respect bloc
 for (const [campus, expected] of [
   // Л-101а, the stockroom and М-126/2 no longer point to unrelated doors.
   ["v-86", 96],
-  ["s-20", 112],
+  // Both parts of 99 now refer to the fire cabinet, never door 83.
+  ["s-20", 110],
 ]) {
   test(
     campus +

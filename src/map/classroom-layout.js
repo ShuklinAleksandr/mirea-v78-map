@@ -30,6 +30,7 @@ export function classroomKind(p, floor) {
     ithtSuitePart(p) ||
     p.t310 ||
     p.kClass ||
+    p.underParade ||
     p.oLab ||
     p.tPair ||
     p.oComputers ||

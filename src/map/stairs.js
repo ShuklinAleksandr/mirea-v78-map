@@ -1,4 +1,10 @@
 import * as THREE from "three";
+import { attachParade } from "./stromynka-main.js";
+import {
+  paradeLayouts,
+  paradePath,
+  paradeIdentity,
+} from "../data/stromynka-main.js";
 import { kStairLayouts, kStairPath } from "../data/k-vestibule.js";
 import polygonClipping from "polygon-clipping";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -420,6 +426,7 @@ function displayLayoutsForFloor(floor, cache = stairCacheFor(floor)) {
       ...iMainStairLayoutsForFloor(floor),
       ...firstFloorSchematicLayoutsForFloor(floor),
       ...remainingStairSchematicLayoutsForFloor(floor),
+      ...paradeLayouts(floor),
       ...kStairLayouts(floor),
       ...sportALayoutsForFloor(floor),
       ...lectureAddition(floor),
@@ -652,6 +659,17 @@ export function getStairRoutePaths(
     const departing = transition.fromFloorId === floor.id;
     const arriving = transition.toFloorId === floor.id;
     if (!departing && !arriving) continue;
+    if (transition.geometryStatus === "stromynka-main") {
+      const path = paradePath(
+        transition,
+        floor,
+        layouts.find((l) => l.parade),
+        floorRise,
+        stack,
+      );
+      if (path) paths.push(path);
+      continue;
+    }
     if (transition.geometryStatus === "itht-vestibule") {
       const path = kStairPath(
         transition,
@@ -837,6 +855,7 @@ export function getPhotoStairMarkers(
     fitAreaId: layout.fitAreaId,
     label: `${stairDisplayLabels.get(layout.id) || layout.label}${layout.building ? ` · корпус ${layout.building}` : ""}`,
     ...(stairDisplayLabels.has(layout.id) ? { sourceLabel: layout.label } : {}),
+    ...(layout.parade ? paradeIdentity : {}),
     kind: "stairs",
     building: layout.building,
     center: layout.center,
@@ -986,6 +1005,31 @@ function matchStairLayout(marker, floor, layouts) {
 /** Prefer the other view of this physical stair over a nearby overlapping stair. */
 export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
   const candidates = getMapStairMarkers(targetFloor);
+  if (marker.geometrySource === "stromynka-main") {
+    if (
+      !marker.targets?.some(
+        (t) =>
+          t.sourceId === target?.sourceId &&
+          t.floorId === targetFloor.id &&
+          target.floorId === t.floorId &&
+          t.center.every((v, i) => v === target.center?.[i]),
+      )
+    )
+      return null;
+    return (
+      candidates.find(
+        (c) =>
+          c.geometrySource === marker.geometrySource &&
+          c.targets?.some(
+            (t) =>
+              t.floorId === sourceFloor.id && t.sourceId === target.sourceId,
+          ) &&
+          c.graphAnchors.some((a) =>
+            a.center.every((v, i) => v === target.center[i]),
+          ),
+      ) || null
+    );
+  }
   if (marker.stairDirection)
     return (
       candidates.find(
@@ -1041,12 +1085,15 @@ export function getMapStairMarkers(floor, cache = stairCacheFor(floor)) {
       continue;
     }
     photo.sourceIds.push(...(marker.sourceIds || [marker.id]));
-    photo.graphAnchors.push({
-      id: marker.id,
-      center: marker.center,
-      position: marker.position,
-      sourceIds: marker.sourceIds || [marker.id],
-    });
+    if (layout.parade && marker.graphAnchors)
+      photo.graphAnchors.push(...marker.graphAnchors);
+    else
+      photo.graphAnchors.push({
+        id: marker.id,
+        center: marker.center,
+        position: marker.position,
+        sourceIds: marker.sourceIds || [marker.id],
+      });
     for (const target of marker.targets || []) {
       if (
         !photo.targets.some(
@@ -1091,12 +1138,14 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       // The lobby is the destination of a straight walk. Its staircase
       // is a different endpoint even though both share one floor polygon.
       const hallStair = marker.geometrySource === "sports-hall-flight";
+      const parade = marker.geometrySource === "stromynka-main";
       const iit = marker.geometrySource === "iit-glass-stair";
       const dSide = marker.geometrySource === "d-side-pm-8";
       const centralD =
         marker.planEvidence === "building-6-pm-8" && marker.sourceIds?.length;
       if (
         centralD ||
+        parade ||
         dSide ||
         mainStair ||
         hallStair ||
@@ -1516,6 +1565,8 @@ export function createStaircase(
             ? layout.note
             : "Марши и площадки — по пожарному плану; высота, число ступеней и поручни приблизительны.",
   };
+  if (layout.parade)
+    return attachParade(group, layout, base, rise, renderOptions.stack);
   const scanned =
     renderOptions.observedRenderer &&
     renderOptions.observedRenderer(registeredLayout, marker, {

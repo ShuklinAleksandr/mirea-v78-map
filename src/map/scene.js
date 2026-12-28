@@ -25,6 +25,7 @@ import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
 import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
+import { paradePlan } from "./stromynka-interior.js";
 import { dClassPlan } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
 import {
@@ -2288,7 +2289,14 @@ export class AtlasScene {
           : []),
       ],
       stairPaths: this.plan
-        ? []
+        ? this.floor.stromynkaMain
+          ? getStairRoutePaths(this.route, this.floor, this.floorHeight)
+              .filter((path) => path.status === "stromynka-main")
+              .map((path) => ({
+                ...path,
+                points: path.points.map(([x, , z]) => [x, 0.335, z]),
+              }))
+          : []
         : getStairRoutePaths(this.route, this.floor, this.floorHeight, {
             stack: Boolean(this.stackDisplay),
             registered: this.registeredStairs,
@@ -3472,6 +3480,7 @@ export class AtlasScene {
       const indoorRoom = kind === "room" && p.kind !== "outdoor";
       if (
         displayPlace.label &&
+        !p.underParade &&
         !(showClinicDoor && isClinicAnnex(displayPlace)) &&
         (indoorRoom ||
           !building ||
@@ -3567,6 +3576,7 @@ export class AtlasScene {
       this.model.add(planOutline(kPlan(renderFloor)));
     if (this.plan)
       for (const plan of [
+        paradePlan,
         dClassPlan,
         g322Plan,
         digitalPlan,

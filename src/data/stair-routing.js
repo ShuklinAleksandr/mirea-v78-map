@@ -1,4 +1,5 @@
 import { dFirstLink, dFirstNode, validDLobbyNode } from "./standard-stairs.js";
+import { paradeReferences } from "./stromynka-main.js";
 import { kReferences } from "./k-vestibule.js";
 import { buildingLabel } from "./wayfinding-labels.js";
 import scanBindings from "./stair-scan-bindings.json" with { type: "json" };
@@ -75,6 +76,7 @@ function prepare(graph) {
     (edge) => edge.eligible && edge.kind === "stairs",
   );
   const layouts = [
+    ...(graph.stromynkaMain ? paradeReferences : []),
     ...(graph.kVestibule ? kReferences : []),
     ...scanStairLayouts(graph, nodes, stairs),
     ...registry.layouts.filter((layout) => layout.campusId === graph.campusId),

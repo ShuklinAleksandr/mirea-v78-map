@@ -645,3 +645,21 @@
 | ![Т-217, полоса выходит к соседним помещениям](screens/corner-t217-before.png) | ![Т-217, рамка в границах прохода](screens/corner-t217-after.png) |
 | ![О3, сплошной знак](screens/corner-three-before.png) | ![О3, три раздельные отметки](screens/corner-three-after.png) |
 | ![О3, совпадающие рамки и накладки](screens/corner-posts-before.png) | ![О3, короткий простенок и одна общая стойка](screens/corner-posts-after.png) |
+
+## Стромынка, 20 · от турникетов до двух выходов с главной лестницы
+
+Сравните [холл перед лестницей](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14674) и [обратный вид с площадки](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15136). Подробности и ограничения собраны [в разборе узла](stromynka-main.md). В нижнем холле видны ориентиры для движения к кабинету 99. Проход за пожарным шкафом не подтверждён. На снимках двух этажей показаны разные стороны одного подъёма.
+
+| До | После |
+| --- | --- |
+| ![Полигон 99 с типовыми партами](screens/s20-main-before.png) | ![Общий подъём и два возврата у зеркала](screens/s20-main-after.png) |
+| ![Сплошное перекрытие](screens/s20-upper-before.png) | ![Проём, перила и люстра на втором этаже](screens/s20-upper-after.png) |
+| ![Турникеты и узкий проём](screens/s20-entry-before.png) | ![Шесть опор, сиденья, тактильная полоса и выход во двор](screens/s20-entry-after.png) |
+| ![Закрытая стена с маленькой дверью](screens/s20-side-before.png) | ![Тактильная развилка и пожарный шкаф](screens/s20-side-after.png) |
+| ![Вход в длинный коридор первого этажа](screens/s20-202-before.png) | ![От входа к 202 с правым разворотом у зеркала](screens/s20-202-after.png) |
+| ![Подход через длинный коридор второго этажа](screens/s20-200-before.png) | ![Выход к 200 по другому боковому маршу](screens/s20-200-after.png) |
+| ![Лестница отсутствует на двух планах](screens/s20-stack-before.png) | ![Совмещённые планы и разворот на промежуточной площадке](screens/s20-stack-after.png) |
+| ![Лестница не найдена](screens/s20-parade-search-before.png) | ![Одна запись для каждого из двух этажей](screens/s20-parade-search-after.png) |
+| ![Дальний подход к 202](screens/s20-up-before.png) | ![После турникетов налево, у зеркала направо, наверху налево](screens/s20-up-after.png) |
+| ![Обратный путь к входу от 200 с обходом](screens/s20-down-before.png) | ![Спуск к зеркалу, затем к турникетам](screens/s20-down-after.png) |
+| ![Неверное обещание входа в 99](screens/s20-99-before.png) | ![Остановка в холле перед длинным коридором](screens/s20-99-after.png) |

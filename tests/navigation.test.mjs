@@ -17,6 +17,7 @@ import { withObservedDoors } from "../src/data/observed-doors.js";
 import { withGalleryFloor } from "../src/data/v78-hall-layout.js";
 import { withOUpperFloor } from "../src/data/o-upper.js";
 import { withOLabFloor } from "../src/data/o-labs.js";
+import { withParadeFloor } from "../src/data/stromynka-main.js";
 import { withKClassesFloor } from "../src/data/k-classes.js";
 import { withRGalleryFloor } from "../src/data/r-gallery.js";
 import { withT310Floor } from "../src/data/t310.js";
@@ -379,6 +380,7 @@ function harness({
     withTCorridorFloor,
     withT310Floor,
     withRGalleryFloor,
+    withParadeFloor,
     withKClassesFloor,
     withOLabFloor,
     withOUpperFloor,

@@ -52,8 +52,8 @@
 
 | Место | Корпус | Этаж | Оценка | Сцены | Ограничения |
 | --- | --- | --- | --- | --- | --- |
-| Вестибюль перед парадной лестницей | Основной | 1 | A | [strominka-001](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14674) | Прямой проход к турникетам и в длинный коридор. На плане границы пересекают стены с малыми проёмами, подъём отсутствует. |
-| Парадная лестница с зеркалом | Основной | 1–2 | A | [strominka-002](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15136) | В графе нет связи 1–2 у входа. На первом плане за проёмом контур с подписью 99. Наличие помещения под маршем и точная высота не установлены. |
+| Вестибюль перед парадной лестницей | Основной | 1 | A | [strominka-001](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14674) | Открыты проходы у турникетов и в коридор. Добавлены три пары опор и мебель. Вместо спорной двери 83 к номеру 99 путь доходит до пожарного шкафа. |
+| Парадная лестница с зеркалом | Основной | 1–2 | A | [strominka-002](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15136) | Добавлен подъём с разворотом у зеркала, два выхода и проём на втором этаже. Под маршами остались три исходных контура 99 без подтверждённого прохода. Размеры и высоты приблизительны. |
 | 322.1 по туру | Основной | 3 | D | [strominka-003](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14686) | В проекте нет однозначной метки 322.1. |
 | 329, электроника | Основной | 3 | A | [strominka-004](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15238) [strominka-005](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15152) |  |
 | 331, электроника | Основной | 3 | A | [strominka-006](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14814) [strominka-007](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14458) |  |

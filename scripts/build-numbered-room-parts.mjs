@@ -1,3 +1,4 @@
+import { paradeRoomId } from "../src/data/stromynka-main.js";
 import { tHallListing } from "../src/data/t-corridor.js";
 import { buildPlaceLandmarks } from "../src/data/place-location.js";
 // Derive a small display index from the exported plans, never from proximity
@@ -15,7 +16,11 @@ const read = (file) =>
   );
 // The legacy point in front of Т-316 is neither a namesake classroom
 // nor a numbered door. Its surrounding public corridor carries the walk.
-const all = read("search-index").filter((r) => !tHallListing(r).corridorAnchor);
+// The three subregions under the main stair share an approach to a
+// fire cabinet. Do not nominate the archived door behind it as an entry.
+const all = read("search-index").filter(
+  (r) => !tHallListing(r).corridorAnchor && !paradeRoomId(r),
+);
 const index = [];
 const alternatives = {};
 const segmentKey = (pts, i) =>

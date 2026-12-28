@@ -671,12 +671,6 @@
         "opening": "s-20-floor1-door-53",
         "meters": 2.2
       },
-      "s-20--floor-0--11c": {
-        "via": "s-20--floor-0--10m",
-        "edge": "s-20:edge:932",
-        "opening": "s-20-floor1-door-83",
-        "meters": 5.4
-      },
       "s-20--floor-0--11l": {
         "via": "s-20--floor-0--14q",
         "edge": "s-20:edge:993",
@@ -766,12 +760,6 @@
         "edge": "s-20:edge:930",
         "opening": "s-20-floor1-door-5",
         "meters": 3.2
-      },
-      "s-20--floor-0--14a": {
-        "via": "s-20--floor-0--10m",
-        "edge": "s-20:edge:932",
-        "opening": "s-20-floor1-door-83",
-        "meters": 1.3
       },
       "s-20--floor-0--14c": {
         "via": "s-20--floor-0--14y",

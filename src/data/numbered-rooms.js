@@ -1,3 +1,4 @@
+import { paradeRoomId, underParade } from "./stromynka-main.js";
 import choices from "./numbered-room-hints.json" with { type: "json" };
 import groups from "./numbered-room-parts.json" with { type: "json" };
 
@@ -32,6 +33,17 @@ export function secondaryRoomIds(records) {
   if (!records?.length) return ids;
   const byId = new Map(records.map((r) => [r.id, r]));
   for (const room of records) {
+    const archived = paradeRoomId(room);
+    // Same approach in the hall. Selecting a saved subregion still
+    // addresses its own outline and never offers a shared door.
+    if (
+      archived &&
+      archived !== underParade[0] &&
+      paradeRoomId(byId.get(underParade[0]))
+    ) {
+      ids.add(room.id);
+      continue;
+    }
     const part = partInfo(room);
     if (!part) continue;
     const entry = byId.get(part.entry);
@@ -62,7 +74,7 @@ function choiceFor(room) {
 }
 
 export function hasUnmarkedDoor(room) {
-  return choiceFor(room)?.[3] === false;
+  return !!paradeRoomId(room) || choiceFor(room)?.[3] === false;
 }
 
 // Separate mapped rooms can share a number. For dense clusters give the
@@ -93,6 +105,7 @@ export function detailedNumberIds(records) {
 
 // These indices distinguish map choices, not physical entrance numbers.
 export function numberedChoice(room) {
+  if (paradeRoomId(room)) return "У главной лестницы · вход уточняется";
   const data = choiceFor(room);
   if (!data) return "";
   const [, index, total, hasDoor, near, distance] = data;

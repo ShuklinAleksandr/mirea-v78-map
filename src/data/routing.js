@@ -8,6 +8,13 @@ import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
+import {
+  withParadeAccess,
+  paradeTransition,
+  paradeEndpoint,
+  paradeStart,
+  paradeWalk,
+} from "./stromynka-main.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
@@ -135,6 +142,7 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
+  graph = withParadeAccess(graph);
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
@@ -472,7 +480,10 @@ function turnsForSegment(segment, graph) {
 }
 
 function endpointAnchors(graph, value, otherId) {
-  if (value?.kind === "plan-landmark-point") return bioEndpoint(graph, value);
+  if (value?.kind === "plan-landmark-point")
+    return graph.campusId === "s-20"
+      ? paradeEndpoint(graph, value)
+      : bioEndpoint(graph, value);
   const id = roomKey(graph, value),
     room = graph.rooms[id];
   // Keep the map marker, spoken instructions and shared route consistent
@@ -894,6 +905,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             : {}),
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
+          ...paradeTransition(graph, transitionEdge, previousNode),
           ...kTransition(graph, transitionEdge, previousNode),
           ...towerTransition(graph, transitionEdge, previousNode, node),
           ...entranceStepTransition(graph, transitionEdge, previousNode),
@@ -972,7 +984,8 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         from.label === "Главный вход"
           ? "Начните у главного входа"
           : startDoor
-            ? (oUpperCue(graph, fromId, startDoor, true) ??
+            ? (paradeStart(graph, fromId, routeNodes) ??
+              oUpperCue(graph, fromId, startDoor, true) ??
               analysisCue(graph, fromId, startDoor, true) ??
               oLabCue(graph, fromId, startDoor, true) ??
               physicalCue(graph, fromId, startDoor, true) ??
@@ -999,6 +1012,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         kind: "walk",
         text:
           segment.nodes[0].passageWalk ||
+          paradeWalk(graph, segment) ||
           iMainWalk(graph, segment) ||
           entranceWalk(graph, segment) ||
           (upperLanding ? "Из зала пройдите к лестнице" : null) ||

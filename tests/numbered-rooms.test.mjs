@@ -158,9 +158,16 @@ test("All secondary pieces have an adjacent numbered entry with an exact route e
     ],
     { encoding: "utf8" },
   );
-  assert.match(text, /57 door-bearing destinations, 79 other parts/);
+  assert.match(text, /56 door-bearing destinations, 77 other parts/);
   const hidden = secondaryRoomIds(all);
   assert.equal(hidden.size, 79);
+  // Two pieces of 99 still share an approach but no verified door.
+  for (const id of ["11c", "14a"]) {
+    const alias = "s-20--floor-0--" + id;
+    assert.ok(hidden.has(alias));
+    assert.equal(entryForPart(byId.get(alias), all), null);
+    assert.ok(hasUnmarkedDoor(byId.get(alias)));
+  }
   for (const [label, entrance, ...others] of pairs) {
     const place = byId.get(entrance);
     const floor = read("campuses/" + place.campusId + "/" + place.floorId);

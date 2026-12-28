@@ -50,6 +50,7 @@ import {
   iron,
   walnut,
 } from "./interior-furniture.js";
+import { withParadeFloor } from "../data/stromynka-main.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
 import { vernadsky78Interior } from "./vernadsky78-interior.js";
@@ -141,6 +142,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
+  floor = withParadeFloor(floor);
   floor = withCatalysisFloor(withComputersFloor(withAnalysisFloor(floor)));
   floor = withBioFloor(
     withTPairFloor(withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)))),

@@ -1,3 +1,4 @@
+import { paradeRegistration } from "../data/stromynka-main.js";
 import { mappedStairLayouts } from "./stairs.js";
 import {
   containsPoint,
@@ -13,6 +14,7 @@ import { knownWingPlan, toPlan } from "../data/standard-stairs.js";
 // the source placement and its explicitly schematic connector.
 function registration(floor, id, point) {
   if (!point || !floor) return;
+  if (floor.campusId === "s-20") return paradeRegistration(floor, id, point);
   const matches = mappedStairLayouts(floor).filter(
     ({ layout: l }) =>
       [

@@ -1,3 +1,4 @@
+import { paradeApproach, underParade } from "./stromynka-main.js";
 import { bioApproach, t119 } from "./t119.js";
 import { auditorium, conferenceLanding } from "./conference.js";
 import reference from "./route-landmarks.json" with { type: "json" };
@@ -55,6 +56,7 @@ export function routeLandmark(graph, id) {
     return null;
   if (id === "v-86--floor-0--hz") return medicalLanding(graph, room);
   if (id === t119) return bioApproach(graph);
+  if (underParade.includes(id)) return paradeApproach(graph, id);
   const marker = plan.rooms[id],
     via = graph.rooms[marker?.via];
   if (
@@ -111,7 +113,7 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
   if (!via || end.roomId !== landmark.via) return null;
   if (landmark.corridor) {
     if (
-      id !== t119 ||
+      (id !== t119 && !underParade.includes(id)) ||
       node.id !== via.nodeId ||
       node.kind !== "waypoint" ||
       end.floorId !== room.floorId
@@ -147,7 +149,14 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     room.label;
   const locker = lockerPosition({ ...room, id });
   let directions, message;
-  if (landmark.corridor && id === t119) {
+  if (landmark.corridor && underParade.includes(id)) {
+    directions = atStart
+      ? "Начните у пожарного шкафа в холле перед длинным коридором. Выход из помещения 99 уточните на месте."
+      : "Вход в помещение 99 не подтверждён. Уточните проход у сотрудников.";
+    message = atStart
+      ? directions
+      : "Вы у пожарного шкафа рядом с главной лестницей. " + directions;
+  } else if (landmark.corridor && id === t119) {
     directions = atStart
       ? "Выход из Т-119 на плане не показан. Начните в коридоре у ниши между Т-119 и Т-120."
       : "Ищите три окна лаборатории со стороны коридора. За ними стоят микроскопы. Уточните вход на месте.";
