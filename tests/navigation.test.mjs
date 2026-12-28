@@ -77,6 +77,7 @@ import {
   measuredPortraitPadding,
   measuredLandscapePadding,
 } from "../src/ui/map-viewport.js";
+import { roomOpeningControls } from "../src/ui/room-openings.js";
 import { roomSurvey } from "../src/ui/room-surveys.js";
 import { techStairs } from "../src/ui/tech-stairs.js";
 import { isNextInterface } from "../src/ui/variant.js";
@@ -296,6 +297,7 @@ function harness({
   const context = vm.createContext({
     techStairs,
     roomSurvey,
+    roomOpeningControls,
     state,
     $,
     searchUI: {
