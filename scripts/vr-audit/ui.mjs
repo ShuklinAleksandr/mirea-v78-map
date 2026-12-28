@@ -1069,6 +1069,49 @@ const cases = {
     floor: 4,
     plan: 10.2,
   }),
+  "altair-101-yellow": kGo([-85.666, 1.235, -5.121], [3.869, 1.234, -1.677], {
+    floor: 1,
+  }),
+  "altair-101-rings": kGo([-77.61, 1.024, -4.981], [2.942, 1.603, -2.536], {
+    floor: 1,
+  }),
+  "altair-101-dual": kGo([-79.86, 0.817, -5.018], [5.439, 15.383, 5.493], {
+    floor: 1,
+  }),
+  "altair-101-harness": kGo([-85.54, 1.016, -2.712], [4.859, 1.203, -2.245], {
+    floor: 1,
+  }),
+  "altair-101-fence": kGo([-74.25, 0.841, -5.22], [-4.196, 1.683, 2.013], {
+    floor: 1,
+  }),
+  "altair-101-close": kGo([-79.86, 0, -5.018], null, {
+    floor: 1,
+    plan: 15.7,
+  }),
+  "altair-109-scope": kGo([-67.54, 0, -15.8], null, {
+    floor: 1,
+    plan: 10.7,
+  }),
+  "altair-programming-close": kGo([-87.07, 0, -17.07], null, {
+    floor: 1,
+    plan: 11.5,
+  }),
+  "altair-electronics-close": kGo([-92.9, 0, -1.719], null, {
+    floor: 1,
+    plan: 10.53,
+  }),
+  "altair-200-seats": kGo([-79.87, 0, -4], null, {
+    floor: 2,
+    plan: 16.2,
+  }),
+  "altair-207-lecture": kGo([-91.79, 0, 6.45], null, {
+    floor: 2,
+    plan: 11.2,
+  }),
+  "altair-206-islands": kGo([-66.966, 0, -2.47], null, {
+    floor: 2,
+    plan: 9.5,
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,

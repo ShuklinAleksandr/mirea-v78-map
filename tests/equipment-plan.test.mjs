@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { load } from "../scripts/vr-audit/maps.mjs";
+import { createCampusInterior } from "../src/map/campus-interior.js";
+import { altairGround } from "../src/data/altair-fixtures.js";
+import { altairUpper } from "../src/data/altair-classes.js";
+import { altairLabDetail } from "../src/map/altair-labs.js";
+import { altairClassDetail } from "../src/map/altair-classes.js";
 import { printRoom } from "../src/data/stromynka-printers.js";
 import {
   printerDetail,
@@ -216,4 +221,79 @@ test("185. Корпуса, направляющие и катушки 3D-при�
   };
   printerInterior(kit, floors[0], () => {}, { fittings: () => fittings });
   assert.deepEqual(checked, groups);
+});
+
+// Check each area alone as well as a whole floor. A stroke extending
+// across an aisle or borrowing its neighbour's fixture must fail.
+function checkPlans(floors, get, rooms) {
+  const seen = new Set();
+  let total = 0;
+  for (const floor of floors) {
+    assert.deepEqual(get({ ...floor, polygons: [] }), []);
+    let count = 0;
+    for (const r of rooms) {
+      const shape = floor.polygons.find((p) => p.id === r.id);
+      if (!shape) continue;
+      const strokes = get({ ...floor, polygons: [shape] });
+      assert.ok(strokes.length > 0, r.id);
+      assert.equal(strokes.length % 6, 0, r.id);
+      for (let j = 0; j < strokes.length; j += 6) {
+        const [x, y, z, u, h, v] = strokes.slice(j, j + 6);
+        assert.equal(y, 0.146);
+        assert.equal(h, 0.146);
+        assert.ok(Math.hypot(u - x, v - z) > 0.01, r.id);
+        const owners = r.fixtures.filter(
+          (a) => contains(a.points, x, z) && contains(a.points, u, v),
+        );
+        assert.equal(owners.length, 1, [r.id, x, z, u, v].join(" "));
+        count++;
+      }
+      seen.add(r.id);
+    }
+    assert.equal(get(floor).length, count * 6, floor.id);
+    total += count;
+  }
+  assert.equal(seen.size, rooms.length);
+  return total;
+}
+
+test("Альтаир. Места в 11 классах и приборы в 11 лабораториях совпадают со своими контурами", () => {
+  const { floors } = load("v-86");
+  assert.equal(altairGround.length, 11);
+  assert.equal(altairUpper.length, 11);
+  assert.ok(checkPlans(floors, altairLabDetail, altairGround) >= 1000);
+  assert.ok(checkPlans(floors, altairClassDetail, altairUpper) >= 1371);
+  for (const floor of floors) {
+    const stale = { ...floor, altairRooms: false };
+    assert.deepEqual(altairClassDetail(stale), []);
+    assert.deepEqual(altairLabDetail(stale), []);
+  }
+});
+
+test("Альтаир 101. Оба корпуса тренажёров остаются в пределах исходных площадок", () => {
+  const floor = load("v-86").floors.find((f) => f.level === 1);
+  const scene = createCampusInterior(floor);
+  const mesh = scene.getObjectByName("Альтаир 101 · кабины тренажёров");
+  assert.ok(mesh?.isMesh);
+  const { position, normal } = mesh.geometry.attributes;
+  const rigs = altairGround[0].fixtures.filter(
+    (p) => p.type === "sphere" || (p.type === "racer" && p.index === 1),
+  );
+  assert.equal(rigs.length, 2);
+  const seen = new Set();
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = new THREE.Vector3()
+      .fromBufferAttribute(position, i)
+      .toArray();
+    assert.ok(y > 0 && y < 2.2);
+    const rig = rigs.find((p) => contains(p.points, x, z));
+    assert.ok(rig, [x, y, z].join(" "));
+    assert.ok(
+      Number.isFinite(
+        new THREE.Vector3().fromBufferAttribute(normal, i).length(),
+      ),
+    );
+    seen.add(rig.type);
+  }
+  assert.equal(seen.size, 2);
 });

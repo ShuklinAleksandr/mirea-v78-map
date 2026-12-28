@@ -1,4 +1,5 @@
 import { altairUpper, corridorSeats } from "../data/altair-classes.js";
+import { planFrame, planFixture } from "./equipment-plan.js";
 import { glassPanels } from "./itht-museum.js";
 import { localFrame, ink, porcelain, iron } from "./interior-furniture.js";
 import { labFixturesPlan } from "./lab-furniture.js";
@@ -20,6 +21,68 @@ const shown = (f) =>
       )
     : [];
 const lecture = ["amber", "ivory", "lime"];
+const banks = ["butter", "ivoryPC", "office"];
+const blueRows = (d) => (d > 3 ? 6 : 2);
+const pcCount = (w) => Math.max(2, Math.floor(w / 0.718));
+function schoolPositions(cx, cz, index, draw) {
+  for (const s of end)
+    for (const t of end)
+      draw(
+        cx + 0.508 * s,
+        cz + 0.566 * t,
+        (t > 0 ? 0 : Math.PI) + s * t * index * 0.122,
+      );
+}
+export function altairClassDetail(floor) {
+  const lines = [];
+  for (const r of shown(floor))
+    for (const p of r.fixtures) {
+      const { x, z, u, v, type, index } = p;
+      if (lecture.includes(type)) {
+        const span = (u - x) / 5;
+        for (let i = 0; i < 5; i++) {
+          const { rect } = planFrame(
+            lines,
+            x + (i + 0.5) * span,
+            (z + v) / 2,
+            half,
+          );
+          for (const s of end) rect(s * (v - z) * 0.234, 0.295, 0.391, 0.346);
+        }
+      } else if (type === "blue") {
+        const rows = blueRows(v - z),
+          pitch = (v - z) / rows;
+        const { rect } = planFrame(lines, x, z);
+        for (let i = 0; i < rows; i++)
+          for (let j = 0; j < index; j++)
+            rect(
+              ((j + 0.5) * (u - x)) / index,
+              (i + 0.5) * pitch,
+              0.461,
+              0.447,
+            );
+      } else if (type === "school") {
+        schoolPositions((x + u) / 2, (z + v) / 2, index, (a, b, turn) => {
+          const { monitor, rect } = planFrame(lines, a, b, turn);
+          monitor(0, -0.309, 0.526, 0.242, 0.404, 0.137);
+          rect(0, 0.294, 0.443, 0.377);
+        });
+      } else if (banks.includes(type)) {
+        const { monitor, w } = planFixture(lines, r, p, index * half);
+        const n = pcCount(w);
+        for (let i = 0; i < n; i++)
+          monitor(
+            w * ((i + 0.5) / n - 0.5),
+            -0.317,
+            0.483,
+            0.258,
+            0.398,
+            0.122,
+          );
+      }
+    }
+  return lines;
+}
 export function altairClassPlan(f) {
   const rows = shown(f);
   if (!rows.length) return null;
@@ -31,9 +94,7 @@ export function altairClassPlan(f) {
       type === "butter" || type === "ivoryPC"
         ? 0
         : type === "blue"
-          ? v - z > 3
-            ? 6
-            : 2
+          ? blueRows(v - z)
           : lecture.includes(type)
             ? 5
             : 0;
@@ -234,7 +295,7 @@ function classBank(kit, props, p) {
   }
 }
 function seats(kit, props, { x, z, u, v, index }) {
-  const rows = v - z > 3 ? 6 : 2,
+  const rows = blueRows(v - z),
     pitch = (v - z) / rows;
   for (let i = 0; i < rows; i++) {
     const c = z + (i + 0.5) * pitch;
@@ -275,15 +336,7 @@ function school(kit, props, { x, z, u, v, index }) {
   const cx = (x + u) / 2,
     cz = (z + v) / 2;
   kit.shade(cx, cz, u - x, v - z);
-  for (const s of end)
-    for (const t of end)
-      computer(
-        kit,
-        props,
-        cx + 0.508 * s,
-        cz + 0.566 * t,
-        (t > 0 ? 0 : Math.PI) + s * t * index * 0.122,
-      );
+  schoolPositions(cx, cz, index, (x, z, a) => computer(kit, props, x, z, a));
 }
 function monitorBank(kit, props, p) {
   const { x, z, u, v, index, type } = p;
@@ -294,7 +347,7 @@ function monitorBank(kit, props, p) {
     cz = (z + v) / 2;
   const { box } = localFrame(kit, cx, cz, a);
   const near = localFrame(props, cx, cz, a);
-  const n = Math.max(2, Math.floor(w / 0.718));
+  const n = pcCount(w);
   const colour = type === "butter" ? 0xe0b44b : porcelain;
   kit.shade(cx, cz, u - x, v - z);
   for (const s of end)
@@ -335,8 +388,7 @@ function other(kit, props, p) {
     cz = (z + v) / 2,
     w = u - x,
     d = v - z;
-  if (type === "butter" || type === "ivoryPC" || type === "office")
-    return monitorBank(kit, props, p);
+  if (banks.includes(type)) return monitorBank(kit, props, p);
   if (type === "sofa") {
     kit.shade(cx, cz, w, d);
     kit.box(cx, 0.222, cz, w, 0.291, d, 0x293d71);

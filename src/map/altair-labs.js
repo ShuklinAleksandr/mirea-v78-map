@@ -1,3 +1,5 @@
+import { planFixture } from "./equipment-plan.js";
+import { cabinShells } from "./altair-cabins.js";
 import { altairGround } from "../data/altair-fixtures.js";
 import { glassPanels } from "./itht-museum.js";
 import { localFrame, ink, porcelain, iron } from "./interior-furniture.js";
@@ -47,9 +49,10 @@ export function altairLabPlan(f) {
         for (let i = 1; i < pts.length; i++) line(...pts[i - 1], ...pts[i]);
       } else if (type === "fence" || type === "sphere") {
         const n = type === "fence" ? 6 : 24;
+        const a = simulatorAngle({ type });
         const point = (i) => [
-          (x + u + (u - x) * Math.cos((2 * Math.PI * i) / n)) / 2,
-          (z + v + (v - z) * Math.sin((2 * Math.PI * i) / n)) / 2,
+          (x + u + (u - x) * Math.cos((2 * Math.PI * i) / n - a)) / 2,
+          (z + v + (v - z) * Math.sin((2 * Math.PI * i) / n - a)) / 2,
         ];
         for (let i = 0; i < n; i++) line(...point(i), ...point(i + 1));
       } else if (type === "shelves" || type === "components") {
@@ -57,6 +60,96 @@ export function altairLabPlan(f) {
         else line((x + u) * 0.5, z, (x + u) * 0.5, v);
       }
     }
+  return lines;
+}
+function experimentAngle({ index, u, x, v, z }) {
+  return (index ?? (u - x < v - z ? 1 : 0)) * half;
+}
+function stationCount(w, type) {
+  return Math.max(1, Math.floor(w / (type === "microscopes" ? 0.46 : 1.04)));
+}
+const terminals = ["electronics", "junior", "extractors", "control"];
+const instruments = [
+  "bench",
+  "bath",
+  "stills",
+  "wash",
+  "demonstration",
+  "shelves",
+];
+// Reuse the orientation and station spacing of the actual models. Aisles,
+// doors and the perimeter of each table remain in the base plan.
+export function altairLabDetail(floor) {
+  const lines = [];
+  for (const r of shown(floor)) {
+    const vr = r === altairGround[0];
+    for (const p of r.fixtures) {
+      const { type, index } = p;
+      const frame = planFixture(
+        lines,
+        r,
+        p,
+        vr ? simulatorAngle(p) : experimentAngle(p),
+      );
+      const { w, line, circle, rect, monitor } = frame;
+      if (vr) {
+        if (type === "sphere" || (type === "racer" && index === 1)) {
+          circle(0, 0, type === "sphere" ? 0.704 : 0.637);
+          rect(0, type === "sphere" ? 0.044 : 0.008, 0.467, 0.446);
+          for (const s of end) line(s * 0.326, -0.419, s * 0.326, 0.419);
+          if (type === "racer") rect(0, 0.706, 0.41, 0.189);
+        } else if (type === "harness") {
+          circle(0, 0, 0.545);
+          circle(0, 0, 0.263);
+          rect(0, 0.723, 0.503, 0.235);
+          line(0, -0.596, 0, 0.181);
+        } else if (type === "fence") {
+          circle(0, 0, 0.684);
+          rect(0, 0.084, 0.467, 0.446);
+          line(-0.318, 0.375, 0.318, 0.375);
+        } else if (type === "motion") {
+          for (const s of end) rect(s * 0.511, 0.162, 0.467, 0.446);
+        } else if (type === "racer") {
+          rect(0, -0.222, 0.467, 0.446);
+          line(-0.395, 0.476, 0.395, 0.476);
+        } else if (type === "kiosk") line(-w / 2, 0, w / 2, 0);
+        else if (type === "podium" || type === "pedestal")
+          rect(0, 0, 0.274, 0.185);
+      } else if (type === "console") {
+        rect(0, -0.162, 0.446, 0.455);
+        rect(0, 0.236, 0.361, 0.123);
+      } else if (type === "desks") {
+        for (const s of [-1, 0, 1])
+          monitor((w * s) / 3, -0.342, 0.502, 0.228, 0.389, 0.146);
+      } else if (type === "printerBank") {
+        const n = Math.floor(w / 0.553);
+        for (let i = 0; i < n; i++)
+          rect(w * ((i + 0.5) / n - 0.5), 0, 0.439, 0.386);
+      } else if (type === "chess") {
+        for (let i = 0; i <= 8; i++) {
+          const a = i * 0.078 - 0.266,
+            b = i * 0.078 - 0.306;
+          line(a, -0.306, a, 0.318);
+          line(-0.266, b, 0.358, b);
+        }
+        for (const s of end) rect(s * 0.891, 0.031, 0.395, 0.413);
+      } else {
+        const n = stationCount(w, type);
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5 - n / 2) * (w / n);
+          if (type === "microscopes") {
+            for (const s of end) rect(t, s * 0.274, 0.176, 0.187);
+          } else if (terminals.includes(type)) {
+            monitor(t, -0.152, 0.526, 0.25, 0.376, 0.14);
+            rect(t + 0.344, 0.057, 0.168, 0.197);
+          } else if (type === "hood") rect(t, -0.044, w / n - 0.171, 0.085);
+          else if (type === "components") {
+            for (const k of end) rect(t + 0.155 * k, 0, 0.281, 0.417);
+          } else if (instruments.includes(type)) rect(t, -0.088, 0.382, 0.312);
+        }
+      }
+    }
+  }
   return lines;
 }
 export function altairPane(kit, props, panes, { a, b, altairGlass: type }) {
@@ -270,11 +363,18 @@ function seat({ box, beam }, x, z, color, base = 0.417) {
       color,
     );
 }
-function simulator(kit, props, p, room) {
+function simulatorAngle(p) {
+  // Steps and open side of the seat face inwards in views 3, 4 and 6.
+  if (p.type === "sphere" || p.type === "harness") return half;
+  if (p.type === "fence") return -half;
+  return (p.index || 0) * half;
+}
+function simulator(kit, props, p, room, cabins) {
   const { x, z, u, v, type, index } = p;
-  const q = fixtureFrame(kit, p, room.point, 0, (index || 0) * half);
+  const angle = simulatorAngle(p);
+  const q = fixtureFrame(kit, p, room.point, 0, angle);
   const { w, d, box, beam, round } = q;
-  const near = localFrame(props, (x + u) / 2, (z + v) / 2, (index || 0) * half);
+  const near = localFrame(props, (x + u) / 2, (z + v) / 2, angle);
   if (type === "projection") {
     box(0, 1.266, 0, w, 1.448, 0.121, black);
     box(0, 1.266, 0.064, w - 0.083, 1.37, 0.024, 0x31343b);
@@ -286,34 +386,82 @@ function simulator(kit, props, p, room) {
     box(0, 1.232, 0.068, w - 0.089, 0.474, 0.033, blue);
     near.box(0, 1.304, 0.086, w * 0.582, 0.03, 0.008, white);
   } else if (type === "sphere") {
-    q.sphere(0, 1.019, 0, 0.862, 0xffd621);
+    cabins.shell(p, angle, true);
     round(0, 0.114, 0, 0.425, 0.195, iron);
+    seat(q, 0, 0.044, black, 0.819);
     for (const a of end) {
-      beam([0, 0.233, a * 0.545], [0, 1.907, a * 0.428], 0.051, grey);
-      for (let i = -2; i < 3; i++) {
-        const t = i * 0.368,
-          j = t - 0.174,
-          k = t + 0.174;
-        for (const s of end)
-          beam(
-            [j, 0.429 + s * 0.332, a * 0.996],
-            [k, 0.429 - s * 0.332, a * 0.996],
-            0.037,
-            yellow,
+      beam([a * 0.134, 1.488, -0.072], [0, 0.916, 0.087], 0.057, red);
+      near.box(a * 0.095, 1.345, -0.029, 0.057, 0.033, 0.032, steel);
+      beam([a * 0.455, 0.042, 0.318], [a * 0.32, 0.789, -0.186], 0.062, iron);
+      beam(
+        [a * 0.82, 0.091, -0.492],
+        [a * 0.742, 1.168, -0.129],
+        0.115,
+        yellow,
+      );
+      box(a * 0.723, 1.184, -0.08, 0.172, 0.364, 0.25, yellow);
+      for (const b of end) {
+        near.box(a * 0.972, 0.394, b * 0.991, 0.054, 0.77, 0.054, yellow);
+        near.box(a * 0.972, 0.056, b * 0.991, 0.141, 0.084, 0.195, yellow);
+      }
+      for (let i = 0; i < 5; i++) {
+        const j = (i - 2.5) * 0.389,
+          k = j + 0.389;
+        for (const s of end) {
+          const y0 = 0.429 + s * 0.332,
+            y1 = 0.429 - s * 0.332;
+          near.beam(
+            [j, y0, a * 0.991],
+            [k, y1, a * 0.991],
+            0.034,
+            s === 1 ? yellow : black,
           );
+          near.beam(
+            [a * 0.972, y0, j],
+            [a * 0.972, y1, k],
+            0.034,
+            s === 1 ? yellow : black,
+          );
+        }
       }
     }
-    box(0, 1.896, 0, 0.136, 0.092, 0.883, black);
+    near.box(0, 0.943, 0.092, 0.099, 0.104, 0.042, black);
   } else if (type === "harness") {
     round(0, 0.075, 0, 0.713, 0.129, ink);
+    round(0, 0.129, 0, 0.694, 0.028, 0x228cc4);
     round(0, 0.159, 0, 0.545, 0.064, black);
+    box(0, 0.07, 0.723, 0.503, 0.126, 0.235, iron);
+    near.box(0, 0.141, 0.723, 0.441, 0.02, 0.197, grey);
+    near.box(0, 0.021, 0.843, 0.504, 0.033, 0.019, 0x218ab9);
+    // One mast at the back and a cantilever centred over the platform.
+    box(0, 1.076, -0.596, 0.177, 2.073, 0.155, 0x353c44);
+    box(0, 2.054, -0.239, 0.14, 0.142, 0.876, 0x353c44);
+    near.box(0, 1.491, -0.596, 0.184, 0.077, 0.166, 0x218ab9);
+    near.box(0, 2.054, 0.202, 0.066, 0.048, 0.02, 0x218ab9, 0, "light");
     for (const a of end) {
-      beam([a * 0.647, 0.046, 0], [a * 0.433, 1.958, 0], 0.084, 0x353c44);
-      beam([a * 0.433, 1.958, 0], [0, 2.064, 0], 0.082, grey);
+      beam(
+        [a * 0.154, 0.115, -0.65],
+        [a * 0.069, 1.252, -0.592],
+        0.073,
+        0x353c44,
+      );
+      beam([a * 0.062, 1.853, -0.599], [a * 0.05, 2.062, -0.304], 0.053, grey);
       near.box(a * 0.142, 1.465, 0, 0.029, 1.138, 0.061, black);
+      near.box(a * 0.142, 1.724, 0, 0.034, 0.14, 0.069, 0x218ab9);
+      near.beam([a * 0.16, 1.731, 0], [a * 0.211, 1.412, 0.131], 0.037, black);
+      near.beam(
+        [a * 0.21, 1.418, 0.126],
+        [a * 0.184, 1.012, 0.128],
+        0.061,
+        black,
+      );
+      near.box(a * 0.184, 1.308, 0.108, 0.093, 0.235, 0.122, ink);
     }
     round(0, 0.983, 0, 0.263, 0.085, ink);
-    box(0, 1.96, 0, 0.166, 0.116, 0.255, blue);
+    near.box(0, 1.157, 0.141, 0.32, 0.304, 0.115, black);
+    near.box(0, 1.65, 0, 0.228, 0.129, 0.153, black);
+    near.box(0, 1.665, -0.084, 0.184, 0.096, 0.042, iron);
+    box(0, 1.96, 0, 0.324, 0.116, 0.192, black);
   } else if (type === "fence") {
     const point = (i, y) => [
       Math.cos((i * Math.PI) / 3) * 1.153,
@@ -325,10 +473,38 @@ function simulator(kit, props, p, room) {
       beam(point(i, 0.94), point(i + 1, 0.94), 0.046, black);
       if (i === 1) continue;
       beam(point(i, 0.39), point(i + 1, 0.39), 0.035, grey);
+      const left = point(i, 0),
+        right = point(i + 1, 0);
+      for (let j = 1; j <= 7; j++) {
+        const t = j / 8,
+          x = left[0] * (1 - t) + right[0] * t,
+          z = left[2] * (1 - t) + right[2] * t;
+        near.box(x, 0.489, z, 0.01, 0.889, 0.01, black);
+        const y = 0.049 + 0.111 * j;
+        near.beam(point(i, y), point(i + 1, y), 0.009, black);
+      }
     }
-    round(0, 0.079, 0, 0.684, 0.126, iron);
+    round(0, 0.063, 0, 0.684, 0.104, red);
+    round(0, 0.122, 0, 0.617, 0.037, black);
     round(0, 0.24, 0, 0.178, 0.255, black);
-    seat(q, 0, 0.084, red);
+    box(0, 0.427, -0.194, 0.681, 0.488, 0.396, red);
+    box(0, 0.494, 0.229, 0.63, 0.189, 0.272, steel);
+    box(0, 1.114, -0.253, 0.608, 0.722, 0.189, red);
+    seat(q, 0, 0.084, red, 0.577);
+    box(0, 0.385, 0.273, 0.635, 0.068, 0.198, black);
+    near.box(0, 0.398, 0.375, 0.572, 0.027, 0.021, 0xd1e8ff, 0, "light");
+    for (const s of end) {
+      beam([s * 0.29, 0.639, -0.026], [s * 0.29, 1.406, -0.212], 0.139, red);
+      near.box(s * 0.302, 1.19, -0.034, 0.072, 0.342, 0.061, black);
+      near.box(s * 0.315, 0.899, 0.051, 0.051, 0.249, 0.076, iron);
+      near.box(s * 0.19, 1.051, -0.009, 0.067, 0.426, 0.09, black);
+      near.beam(
+        [s * 0.212, 1.116, 0.075],
+        [s * 0.109, 0.716, 0.187],
+        0.045,
+        black,
+      );
+    }
   } else if (type === "motion") {
     box(0, 0.094, 0, w * 0.906, 0.159, d * 0.83, ink);
     for (const a of end) {
@@ -343,6 +519,17 @@ function simulator(kit, props, p, room) {
           white,
         );
     }
+  } else if (type === "racer" && index === 1) {
+    // The red pod opposite the east face of the central utility room.
+    cabins.shell(p, angle, false);
+    round(0, 0.065, 0, 0.637, 0.071, black);
+    seat(q, 0, 0.008, red, 0.585);
+    for (const s of end) {
+      beam([s * 0.19, 0.53, 0.147], [s * 0.184, 0.168, 0.703], 0.055, iron);
+      near.box(s * 0.253, 0.719, 0.04, 0.05, 0.048, 0.294, black);
+    }
+    box(0, 0.169, 0.706, 0.41, 0.051, 0.189, grey);
+    box(0, 0.188, 0.706, 0.354, 0.019, 0.168, black);
   } else if (type === "racer") {
     box(0, 0.117, 0, w * 0.776, 0.189, d * 0.897, black);
     for (const a of end) {
@@ -372,8 +559,8 @@ export function altairPier(kit, x, z, w, d) {
   kit.box(x, 0.071, z, w + 0.007, 0.141, d + 0.007, grey);
 }
 function experiment(kit, props, p, room, panes) {
-  const { x, z, u, v, type, index } = p;
-  const angle = (index ?? (u - x < v - z ? 1 : 0)) * half;
+  const { x, z, u, v, type } = p;
+  const angle = experimentAngle(p);
   const q = fixtureFrame(kit, p, room.point, 0, angle);
   const { w, d, box, beam } = q;
   const near = localFrame(props, (x + u) / 2, (z + v) / 2, angle);
@@ -530,10 +717,7 @@ function experiment(kit, props, p, room, panes) {
     }
     return;
   }
-  const count = Math.max(
-    1,
-    Math.floor(w / (type === "microscopes" ? 0.46 : 1.04)),
-  );
+  const count = stationCount(w, type);
   if (type === "extractors") {
     box(0, 2.013, -0.273, w, 0.136, 0.154, steel);
     for (let i = 0; i < count; i++) {
@@ -558,9 +742,7 @@ function experiment(kit, props, p, room, panes) {
         beam([t, 1.15, s * 0.308], [t, 1.227, s * 0.377], 0.033, black);
         near.box(t, 1.129, s * 0.29, 0.086, 0.093, 0.106, grey);
       }
-    } else if (
-      ["electronics", "junior", "extractors", "control"].includes(type)
-    ) {
+    } else if (terminals.includes(type)) {
       if (type !== "junior") {
         near.box(t, 0.217, d / 2 - 0.153, 0.054, 0.371, 0.052, iron);
         near.box(
@@ -630,6 +812,7 @@ export function altairLabs(kit, f, tile, details, finishes) {
   const rows = shown(f);
   if (!rows.length) return [];
   const panes = glassPanels("Альтаир · перегородки и окна");
+  const cabins = cabinShells();
   const props = details.fittings();
   for (const w of f.walls || [])
     if (w.altairGlass) altairPane(kit, props, panes, w);
@@ -640,12 +823,14 @@ export function altairLabs(kit, f, tile, details, finishes) {
     for (const p of r.fixtures) {
       if (p.type === "pier")
         altairPier(kit, (p.x + p.u) / 2, (p.z + p.v) / 2, p.u - p.x, p.v - p.z);
-      else if (vr) simulator(kit, props, p, r);
+      else if (vr) simulator(kit, props, p, r, cabins);
       else experiment(kit, props, p, r, panes);
     }
   }
   const ids = rows.map((r) => r.id);
   tile(ids, { tint: 0xd9d8d1, repeat: 2.33 });
+  const covers = cabins.finish();
+  if (covers) finishes.push(covers);
   const glass = panes.finish();
   if (glass) finishes.push(glass);
   return ids;

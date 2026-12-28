@@ -18,8 +18,8 @@ import { computersPlan } from "./o-computers.js";
 import { materialsPlan, materialsDetail } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
-import { altairClassPlan } from "./altair-classes.js";
-import { altairLabPlan } from "./altair-labs.js";
+import { altairClassPlan, altairClassDetail } from "./altair-classes.js";
+import { altairLabPlan, altairLabDetail } from "./altair-labs.js";
 import { altairPlan } from "./altair.js";
 import { polymerPlan, polymerDetail } from "./pirogovskaya-machines.js";
 import { limitPlanDetail } from "./equipment-plan.js";
@@ -3613,6 +3613,8 @@ export class AtlasScene {
     if (this.plan) {
       const strokes = [
         polymerDetail,
+        altairClassDetail,
+        altairLabDetail,
         printerDetail,
         vrBayDetail,
         materialsDetail,
