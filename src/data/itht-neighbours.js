@@ -45,6 +45,8 @@ const outlines = {
   "2rl": ["Н-113-3", "Н", "c3edeb71", "2pv", "2r2"],
   "2rp": ["Н-103.4", "Н", "5e80f14f", "2q6", "2q0"],
   "2rq": ["Н-104", "Н", "b2792d71", "2py", "2rk"],
+  // 3-22 is nearby on the same sheet, without a shared boundary.
+  "4e9": ["3-22", null, "535ebde7", "4gb"],
   "4gb": ["Актовый зал", null, "630c1efe"],
   "4gk": ["З-08", "З", "3a593b69", "4gb", "4gz"],
   "4gz": ["З-09", "З", "0b91410b", "4gb", "4gk"],
@@ -144,6 +146,17 @@ export function planNeighbourHint(room, floor) {
     ) > 0.001
   )
     return null;
+  if (key === "4e9") {
+    const hall = checked(spec[3]);
+    return hall
+      ? {
+          label: "Ориентир на плане",
+          note: "Отметка «3-22» рядом с актовым залом. Корпус и вход в помещение не подтверждены. Сверьте номер на месте.",
+          viaRoomId: hall.id,
+          viaLabel: "актовый зал",
+        }
+      : null;
+  }
   const adjacent = spec.slice(3).map(checked);
   if (adjacent.some((a) => !a)) return null;
   let via = adjacent[0],

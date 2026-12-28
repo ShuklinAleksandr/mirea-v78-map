@@ -104,3 +104,28 @@ test("В-86 · другая дверь, номер, форма или этаж �
       assert.equal(entranceHint({ ...p, ...d }, raw), null);
   }
 });
+
+test("3-22 остаётся номером без корпуса и двери, актовый зал служит только ориентиром", () => {
+  const room = places.find((p) => p.id === "v-86--floor-4--4e9");
+  const f = rawFloors.find((p) => p.id === room.floorId);
+  const a = f.polygons.find((p) => p.id === room.id);
+  const h = entranceHint(room, f);
+  assert.ok(h?.viaRoomId);
+  assert.deepEqual(entranceHint(presentPlaceIdentity(room), f), h);
+  assert.equal(h.adjoining, undefined);
+  assert.match(h.note, /Корпус и вход.*не подтверждены/);
+  const b = f.polygons.find((p) => p.id === h.viaRoomId);
+  assert.equal(b.label, "Актовый зал");
+  assert.equal(commonWall(a, b), 0);
+  assert.ok(
+    a.points.some(([x, z]) =>
+      b.points.some(([u, v]) => Math.hypot(u - x, z - v) < 1),
+    ),
+  );
+  assert.equal(findIRouteOptions(graph, entry, room.id, opts).code, "no-path");
+  assert.equal(entranceHint({ ...room, label: "З-22" }, f), null);
+  assert.equal(
+    entranceHint(room, { ...f, polygons: f.polygons.filter((p) => p !== b) }),
+    null,
+  );
+});
