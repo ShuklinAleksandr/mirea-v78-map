@@ -2,6 +2,7 @@
 // Local X points from the mirror to the courtyard. Z increases towards
 // the turnstiles. One lower portal and one intermediate landing feed two
 // returns. The landing by 202 is distinct from the next upward departure.
+import { throughSecondFloor } from "./stromynka-suites.js";
 import { planOutlineKey } from "./plan-guard.js";
 import { fitWalkingSurface } from "./walk-surface.js";
 import { rect } from "./standard-stairs.js";
@@ -530,7 +531,7 @@ export function withParadeAccess(graph) {
 }
 const through = (nodes, id) =>
   nodes.some((n) => n.id === id || n.sourceNodeIds?.includes(id));
-export function paradeStart(g, from, nodes) {
+export function paradeStart(g, from, nodes, to) {
   if (
     !g.stromynkaMain ||
     from !== entrance ||
@@ -540,7 +541,11 @@ export function paradeStart(g, from, nodes) {
   const turn = nodes.findIndex((n) => n.floorId !== lower);
   const first = turn === -1 ? nodes : nodes.slice(0, turn);
   if (through(first, lo + "parade-foot"))
-    return "За турникетами поверните налево к главной лестнице";
+    return (
+      (throughSecondFloor(g, nodes, to)
+        ? "Путь на другую сторону здания идёт через 2 этаж. "
+        : "") + "За турникетами поверните налево к главной лестнице"
+    );
   if (through(first, lo + "door:zf"))
     return "За турникетами идите прямо в длинный коридор";
   if (first.at(-1)?.id === corridorPoint)

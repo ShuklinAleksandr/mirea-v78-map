@@ -462,12 +462,42 @@ function wayfinding(g, nodes, steps, incoming, outgoing) {
     through("s-20:floor-2:2we:door:2qx")
   )
     walk.text = "Выйдите с ректорской лестницы к кабинету 321";
+  if (
+    walk &&
+    incoming?.stromynkaShaft === "beta" &&
+    through("s-20:floor-0:12q:door:xd")
+  )
+    walk.text = "От бета-лестницы пройдите к общему входу 188";
+  if (
+    walk &&
+    incoming?.stromynkaShaft === "cafe" &&
+    through("s-20:floor-0:11s:door:yp")
+  )
+    walk.text = "От вкусной лестницы пройдите к общему входу 183";
   for (const s of steps) {
     if (s.kind !== "turn" || !s.direction) continue;
     const n = nodes.find((n) => same(n.position, s.position));
     if (!n) continue;
     const way = s.direction === "right" ? "направо" : "налево";
     adminTurn(g, nodes, s, n, way);
+    if (
+      ["s-20:floor-1:1yk:door:1tp", "s-20:floor-1:20v:door:1tp"].includes(n.id)
+    )
+      s.text = "Рядом с ректорской лестницей поверните " + way;
+    if (
+      ["s-20:floor-1:1z5:door:1ul", "s-20:floor-1:1zy:door:1ul"].includes(n.id)
+    )
+      s.text = "В холле у вкусной лестницы поверните " + way;
+    if (
+      n.id === "s-20:floor-1:1xw:door:1w7" &&
+      incoming?.stromynkaShaft === "beta"
+    )
+      s.text = "У выхода с бета-лестницы поверните " + way;
+    if (
+      n.id === "s-20:floor-1:1z5:door:1ve" &&
+      outgoing?.stromynkaShaft === "cafe"
+    )
+      s.text = "Поверните " + way + " на вкусную лестницу";
     if (n.id === "s-20:floor-2:crossing:327:turn")
       s.text = "У кабинета 327 поверните " + way;
     if (

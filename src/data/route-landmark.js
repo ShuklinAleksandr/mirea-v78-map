@@ -189,7 +189,7 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
       "Вход в эту часть помещения не показан. Уточните проход у сотрудников.";
     message = (atStart ? "Начните у " : "Вы у ") + door + ". " + directions;
   } else if (
-    graph.campusId === "v-86" &&
+    ["v-86", "s-20"].includes(graph.campusId) &&
     graph.innerApproaches?.links[id]?.door === landmark.via &&
     graph.innerApproaches.links[id].outerEdge === landmark.edge
   ) {

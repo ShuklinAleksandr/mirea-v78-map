@@ -30,7 +30,8 @@ export function planEntranceAccess(graph, fromId, toId) {
   );
   function registered(id, edge) {
     const outside =
-      graph.campusId === "v-86" && graph.innerApproaches?.exits[id];
+      ["v-86", "s-20"].includes(graph.campusId) &&
+      graph.innerApproaches?.exits[id];
     return (
       !outside ||
       edge.id === outside.edge ||

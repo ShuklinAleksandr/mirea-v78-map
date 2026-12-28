@@ -3,7 +3,8 @@
 // the source graph. The generator checks both sides of every mapped opening.
 import entries from "./inner-approaches.json" with { type: "json" };
 import { branchCrossing } from "./itht-branches.js";
-import { ithtSuiteCue } from "./itht-suites.js";
+import { suiteCrossing, stromynkaSuiteLabel } from "./stromynka-suites.js";
+import { ithtSuiteLabel, ithtSuiteCue } from "./itht-suites.js";
 const views = new WeakMap();
 
 export function withInnerApproaches(graph) {
@@ -95,7 +96,7 @@ export function withInnerApproaches(graph) {
 // the only missing part between endpoints in the same suite.
 export function innerRoomGap(graph, known, from, to, start, end) {
   const links = graph.innerApproaches?.links;
-  if (!links || graph.campusId !== "v-86") return;
+  if (!links || !["v-86", "s-20"].includes(graph.campusId)) return;
   // A part with no plotted door can still share a corridor landmark
   // with the named suite. Avoid a "route" between two copies of that pin.
   const entrance = (id, marker) => {
@@ -118,7 +119,9 @@ export function innerRoomGap(graph, known, from, to, start, end) {
   };
 }
 
-export { ithtSuiteLabel as innerRoomLabel } from "./itht-suites.js";
+export function innerRoomLabel(graph, id) {
+  return stromynkaSuiteLabel(graph, id) ?? ithtSuiteLabel(graph, id);
+}
 
 // The standard two-metre turn window can span an entire vestibule.
 // Resolve these short approaches on either side of the door separately.
@@ -207,6 +210,11 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
       while (index > 0 && nodes[index - 1].areaId === link.door) index--;
       if (index > 0) index--;
     }
+    if (
+      graph.campusId === "s-20" &&
+      suiteCrossing(segment, steps, area, entrance, arrive, at, index)
+    )
+      continue;
     const position = points[index];
     const turn = steps.find(
       (s) =>

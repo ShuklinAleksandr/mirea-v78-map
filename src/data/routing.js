@@ -1005,7 +1005,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         from.label === "Главный вход"
           ? "Начните у главного входа"
           : startDoor
-            ? (paradeStart(graph, fromId, routeNodes) ??
+            ? (paradeStart(graph, fromId, routeNodes, toId) ??
               oUpperCue(graph, fromId, startDoor, true) ??
               analysisCue(graph, fromId, startDoor, true) ??
               oLabCue(graph, fromId, startDoor, true) ??

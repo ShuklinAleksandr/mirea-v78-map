@@ -1,41 +1,97 @@
 {
   "effective": {
-    "links": 318,
-    "envelopes": 680,
+    "links": 336,
+    "envelopes": 713,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 107,
+    "rooms": 114,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "effective-raw": {
-    "links": 318,
-    "envelopes": 681,
+    "links": 336,
+    "envelopes": 715,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 107,
+    "rooms": 114,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "original": {
-    "links": 318,
-    "envelopes": 845,
-    "crossing": 107,
-    "insideMargin": 180,
-    "rooms": 107,
-    "roomsCrossed": 51,
-    "roomsInsideMargin": 62
+    "links": 336,
+    "envelopes": 890,
+    "crossing": 116,
+    "insideMargin": 199,
+    "rooms": 114,
+    "roomsCrossed": 57,
+    "roomsInsideMargin": 69
   },
   "original-raw": {
-    "links": 318,
-    "envelopes": 847,
-    "crossing": 113,
-    "insideMargin": 188,
-    "rooms": 107,
-    "roomsCrossed": 52,
-    "roomsInsideMargin": 63
+    "links": 336,
+    "envelopes": 892,
+    "crossing": 122,
+    "insideMargin": 206,
+    "rooms": 114,
+    "roomsCrossed": 58,
+    "roomsInsideMargin": 70
   },
   "cutaway": [
+    {
+      "room": "s-20--floor-0--147",
+      "label": "186",
+      "links": 1,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.5217
+    },
+    {
+      "room": "s-20--floor-1--1xz",
+      "label": "231",
+      "links": 1,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.8529
+    },
+    {
+      "room": "s-20--floor-1--1yu",
+      "label": "200",
+      "links": 10,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": null
+    },
+    {
+      "room": "s-20--floor-1--208",
+      "label": "231",
+      "links": 3,
+      "before": 3,
+      "after": 0,
+      "minimumAfter": 0.5813
+    },
+    {
+      "room": "s-20--floor-3--3bb",
+      "label": "432",
+      "links": 1,
+      "before": 2,
+      "after": 0,
+      "minimumAfter": 0.6286
+    },
+    {
+      "room": "s-20--floor-3--3bh",
+      "label": "407",
+      "links": 1,
+      "before": 1,
+      "after": 0,
+      "minimumAfter": 0.6477
+    },
+    {
+      "room": "s-20--floor-3--3d5",
+      "label": "430",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 0.7367
+    },
     {
       "room": "v-78--floor-0--1xd",
       "label": "Б-115",

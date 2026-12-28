@@ -1,3 +1,4 @@
+import { suiteVestibule } from "../data/stromynka-suites.js";
 import { pointInLocationPolygon } from "../location.js";
 import { ithtSuitePart } from "../data/itht-suites.js";
 import { sportsSupport } from "../data/sports-complex.js";
@@ -31,6 +32,7 @@ export function classroomKind(p, floor) {
     p.t310 ||
     p.kClass ||
     p.underParade ||
+    suiteVestibule(p) ||
     // Strominka 029–032 survey the doors of the administration offices,
     // not teaching spaces. Leave the unseen interiors unassigned.
     (floor?.adminGallery &&

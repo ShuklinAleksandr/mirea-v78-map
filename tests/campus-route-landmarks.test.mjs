@@ -25,8 +25,8 @@ test("missing access identifies the correct side even when the other room uses a
     // Eight previously isolated places in М-126 and М-127 now have a path.
     // Т-119 now has a stop in the corridor, outside the laboratory.
     [chemistry, entry, clinic, 115],
-    // The third-floor corridor beyond 383 now reaches the southern wing.
-    [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 27],
+    // Seven places behind the vestibules of 183 and 188 now have routes.
+    [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 20],
   ]) {
     assert.equal(findNavigationRoute(graph, entrance, marker).partial, true);
     const isolated = Object.keys(graph.rooms).filter(
@@ -54,7 +54,15 @@ test("failure diagnostics preserve paths within a detached wing and respect bloc
   const b = "s-20--floor-0--104";
   const c = "s-20--floor-0--108";
   assert.equal(findNavigationRoute(graph, a, b).ok, true);
-  const both = findNavigationRoute(graph, a, c);
+  // 188.2 has a doorway off the common 188 entrance. Only 11-13-2 is
+  // isolated on this request. Check the original two-sided case as well.
+  assert.deepEqual(findNavigationRoute(graph, a, c).unavailableEndpoints, [
+    "from",
+  ]);
+  assert.deepEqual(findNavigationRoute(graph, c, a).unavailableEndpoints, [
+    "to",
+  ]);
+  const both = findNavigationRoute(graph, a, "s-20--floor-0--112");
   assert.deepEqual(both.unavailableEndpoints, ["from", "to"]);
   assert.match(both.message, /обеих точек/);
   const blocked = findNavigationRoute(chemistry, clinic, entry, {

@@ -7,6 +7,7 @@ import {
 import stairLandmarks from "./stair-landmarks.json" with { type: "json" };
 import { annexPlace, siteLocation } from "./itht-links.js";
 import { conferenceNote, isConference } from "./conference.js";
+import { suiteLandmark } from "./stromynka-suites.js";
 import { vrObservation } from "./vr-places.js";
 import { tHall, tHallListing } from "./t-corridor.js";
 import { numberedChoice } from "./numbered-rooms.js";
@@ -411,7 +412,9 @@ export function placeLocation(room, floor, landmarks = null) {
       ? `До двери ${landing.label} около ${landing.distanceMeters} м`
       : landmark
         ? `Ориентир: ${landmark.label} · ${buildingLabel(landmark.building, "inline")} · ${physicalLabel(landmark.physicalLevel).toLocaleLowerCase("ru")}`
-        : room?.entranceLandmark || numberedChoice(room),
+        : room?.entranceLandmark ||
+          suiteLandmark(room, floor) ||
+          numberedChoice(room),
     landmarkEvidence: landing || landmark || null,
     locationEvidence: observed
       ? observed.evidence || { type: "campus-photo", date: "2026-12-19" }

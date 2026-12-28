@@ -1,3 +1,4 @@
+import { suiteVestibule } from "../data/stromynka-suites.js";
 import {
   paradeProfile as P,
   paradePoint,
@@ -175,7 +176,9 @@ export function stromynkaInterior(kit, areas, floor, tile) {
     "s-20--floor-0--11j",
     ...[29, 171, 85].map((i) => "s-20-floor1-area-" + i),
   ];
-  tile(halls, { tint: 0xd9d3c9 });
+  tile([...halls, ...floor.polygons.filter(suiteVestibule).map((p) => p.id)], {
+    tint: 0xd9d3c9,
+  });
   corridor(kit, areas, floor.walls, floor.doors);
   if (floor.stromynkaMain && areas.has("s-20-floor1-area-29")) paradeLobby(kit);
   if (has("11j")) vestibule(kit);

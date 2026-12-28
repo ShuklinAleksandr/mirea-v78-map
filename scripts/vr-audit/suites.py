@@ -18,6 +18,54 @@ from source import ROOT, read
 # from outside to inside and scoped to the current endpoint. Columns:
 # parent (area number if unlabelled), child, source edge, source SVG opening.
 ENTRIES = {
+    # Stromynka. The two sides of the short vestibule at the beta
+    # staircase both carry the number 188. They are the route to
+    # the three named labs, never a path for unrelated journeys.
+    ("s-20", 1): [
+        [
+            (25, "12q", 930, 5),
+            ("12q", "12n", 1004, 68),
+            ("12n", "108", 918, 88),
+            ("12n", "12v", 1005, 76),
+            ("12n", "10p", 963, 70),
+            ("12n", "153", 949, 50),
+            ("12n", "10c", 956, 3),
+            ("12q", "14s", 1006, 10),
+            ("12q", "147", 944, 92),
+            ("147", "13w", 945, 13),
+        ],
+        [
+            (84, "11s", 980, 53),
+            ("11s", "10x", 972, 2),
+            ("10x", "12y", 973, 48),
+            ("12y", "14n", 1007, 6),
+            ("11s", "13c", 1000, 36),
+            ("13c", "11z", 1001, 27),
+            ("11z", 11, 922, 44),
+            (11, 58, 920, 9),
+            (11, "11f", 921, 14),
+        ],
+    ],
+    ("s-20", 2): [
+        [
+            (150, "208", 1589, 101),
+            ("208", "205", 1566, 35),
+            ("208", "1xz", 1588, 60),
+            ("1xz", "206", 1567, 59),
+        ],
+        [
+            (40, "1yu", 1613, 121),
+            ("1yu", "1x8", 1604, 32),
+            ("1yu", "20d", 1666, 33),
+            ("1yu", "20p", 1667, 8),
+            ("1yu", "20x", 1668, 79),
+        ],
+    ],
+    ("s-20", 4): [
+        [(23, "3bb", 2660, 29), ("3bb", "3dh", 2661, 56)],
+        [(14, "3bh", 2669, 18), ("3bh", "3br", 2670, 45)],
+        [(23, "3d5", 2711, 60), ("3d5", "3cy", 2718, 19)],
+    ],
     ("v-86", 1): [
         [(31, "2ob", 2605, 19), ("2ob", "2nk", 2609, 27)],
         [(276, "2t9", 2693, 114), ("2t9", "2t0", 2681, 109)],
@@ -154,7 +202,7 @@ def compile_sets():
 
         def key(value):
             if isinstance(value, str):
-                sheet = level + 2 if campus == "v-86" else level
+                sheet = level + {"v-86": 2, "s-20": -1}.get(campus, 0)
                 return f"{campus}--floor-{sheet}--{value}"
             return f"{floor_id}-area-{value}"
 
