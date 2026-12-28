@@ -204,7 +204,7 @@ export async function checkCampusSwitcher(browser, url) {
           ["s-20", "menuitemradio", "Карта"],
           ["mp-1", "menuitemradio", "Карта"],
           ["sg-22", "menuitem", "Схема"],
-          ["sh-23", "menuitem", "Справка"],
+          ["sh-23", "menuitem", "Схема"],
           ["u-7", "menuitem", "Справка"],
           ["stavropol", "menuitem", "Справка"],
           ["fryazino", "menuitem", "Справка"],
@@ -215,6 +215,19 @@ export async function checkCampusSwitcher(browser, url) {
         await menu.getByRole("menuitemradio", { checked: true }).innerText(),
         /Вернадского,?\s+78/,
       );
+      if (!phone) {
+        const before = page.url();
+        await activate(menu.locator('[data-directory-campus="sh-23"]'));
+        const guide = menu.locator("figure.directory-guide");
+        assert.match(await guide.innerText(), /204 → 261А/);
+        assert.match(
+          await guide.getByRole("img").getAttribute("aria-label"),
+          /мемориала/,
+        );
+        assert.equal(await menu.locator("[data-switch-campus]").count(), 0);
+        await activate(menu.locator("#campus-menu-back"));
+        assert.equal(page.url(), before);
+      }
       if (phone && width > height) {
         const last = infoRows.last();
         assert.ok(
