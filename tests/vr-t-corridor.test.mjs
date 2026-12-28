@@ -129,12 +129,25 @@ test("All 342 directed pairs on Т3 retain their doors and stay within the corri
       if (a === b) continue;
       const r = route(a, b);
       if ([a, b].some((r) => missing.includes(r.id))) {
-        assert.ok(!r.ok);
+        assert.ok(r.ok && r.partial);
+        for (const [request, point, leg] of [
+          [a, r.start, r.firstLeg],
+          [b, r.end, r.lastLeg],
+        ]) {
+          if (!missing.includes(request.id)) {
+            assert.equal(point.roomId, request.id);
+            continue;
+          }
+          assert.equal(point.roomId, "corridor:" + request.id);
+          assert.equal(leg.geometryAvailable, false);
+          assert.ok(!r.nodes.some((n) => n.areaId === request.id));
+        }
+        assert.ok(!route(a, b, ["v-86:edge:4436"]).ok);
         summary.missing++;
-        continue;
+      } else {
+        assert.ok(r.ok && !r.partial, a.label + " to " + b.label);
+        summary.reached++;
       }
-      assert.ok(r.ok && !r.partial, a.label + " to " + b.label);
-      summary.reached++;
       assert.equal(r.transitions.length, 0);
       assert.equal(r.segments.length, 1);
       const s = r.segments[0];
@@ -146,7 +159,7 @@ test("All 342 directed pairs on Т3 retain their doors and stay within the corri
             (n) => n.position[1] === 9.48 && inside(n.position, area("5c5")),
           ),
         );
-        summary.aisle++;
+        if (!r.partial) summary.aisle++;
       }
       for (const [i, n] of s.nodes.entries()) {
         if (!i) continue;

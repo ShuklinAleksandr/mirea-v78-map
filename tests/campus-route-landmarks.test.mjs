@@ -35,10 +35,18 @@ test("missing access identifies the correct side even when the other room uses a
     );
     // Keep the original population in the accounting. Seventeen of
     // the 115 places now have a stop on the adjoining corridor itself.
-    const newStops = Object.keys(graph.rooms).filter((id) => {
-      const marker = routeLandmark(graph, id);
+    const view = withCampusAccess(graph);
+    const stops = Object.keys(graph.rooms).filter((id) => {
+      const marker = routeLandmark(view, id);
       return marker?.via.startsWith("corridor:") && !marker.previous;
     });
+    const newStops = stops.filter((id) => !isolated.includes(id));
+    // Local stops never turn a gap in the approach from the entrance
+    // into an apparent connection.
+    assert.equal(
+      stops.length - newStops.length,
+      graph.campusId === "v-86" ? 11 : 2,
+    );
     assert.equal(newStops.length, graph.campusId === "v-86" ? 17 : 0);
     for (const id of newStops) {
       assert.equal(findRoute(graph, entrance, id).code, "no-path");

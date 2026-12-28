@@ -2,6 +2,7 @@
 // wall are for deriving the side of arrival only. There is NO edge to that
 // wall or to the target room. See scripts/vr-audit/corridor_stops.py.
 import controls from "./corridor-controls.json" with { type: "json" };
+import { tHall } from "./t-corridor.js";
 import { adjacentDirections } from "./corridor-side.js";
 import { nearPortal } from "./standard-stairs.js";
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
@@ -82,7 +83,9 @@ function validated(g) {
       e.cost < 0 ||
       !Number.isFinite(e.distanceMeters) ||
       e.distanceMeters <= 0 ||
-      g.rooms[section.area]
+      (section.area === tHall
+        ? !g.tHall || g.rooms[tHall]?.kind !== "corridor"
+        : g.rooms[section.area])
     )
       continue;
     const valid = section.ends.every(([id, p]) => {

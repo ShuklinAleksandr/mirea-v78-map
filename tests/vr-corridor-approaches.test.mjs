@@ -27,12 +27,28 @@ function wallDistance([x, z], p) {
   );
 }
 
-for (const [campus, entry, count] of [
+for (const [campus, entry, count, links, area, disconnected] of [
   ["v-78", "v-78--floor-2--9yb", 10],
-  ["v-86", "v-86--floor-3--2ni", 20],
+  ["v-86", "v-86--floor-3--2ni", 20, [837, 838, 840, 841, 2838, 2839]],
+  ["s-20", "s-20--floor-0--12x", 2, [92, 700], "191", "s-20--floor-0--11j"],
+  ["v-86", "v-86--floor-0--h4", 3, [421, 423], "Л0", "v-86--floor-3--2ni"],
+  [
+    "v-86",
+    "v-86--floor-3--2py",
+    5,
+    [1021, 1085, 1086],
+    "Н1",
+    "v-86--floor-3--2ni",
+  ],
+  ["v-86", "v-86--floor-5--5b5", 2, [4436], "Т3", "v-86--floor-3--2ni"],
+  ["v-86", "v-86--floor-8--6uq", 1, [5441], "О6", "v-86--floor-3--2ni"],
 ]) {
+  const subject = area ? campus + " " + area : campus;
   const { graph, floors, rawFloors, blocked } = load(campus);
-  const sections = controls[campus].sections;
+  const all = controls[campus].sections;
+  const sections = all.filter(
+    (s) => !links || links.includes(Number(s.edge.split(":").at(-1))),
+  );
   const ids = sections.flatMap((s) => s.targets.map((t) => t[0]));
   const route = (a, b, blockedEdgeIds = []) =>
     findIRouteOptions(graph, a, b, {
@@ -43,11 +59,14 @@ for (const [campus, entry, count] of [
   const start = routeLandmark(graph, ids[0]).corridor;
   const view = withCorridorEndpoints(graph, entry, start);
   test(
-    campus +
+    subject +
       " · every new stop lies inside the corridor, opposite its own shared wall and outside every room",
     () => {
       assert.equal(ids.length, count);
-      assert.equal(view.nodes.length, graph.nodes.length + count);
+      assert.equal(
+        view.nodes.length,
+        graph.nodes.length + all.reduce((n, s) => n + s.targets.length, 0),
+      );
       assert.equal(graph.corridorEndpoints, undefined);
       assert.ok(graph.edges.every((e, i) => e === view.edges[i]));
       for (const s of sections) {
@@ -87,7 +106,18 @@ for (const [campus, entry, count] of [
               wallDistance(wall, hall) < 0.00001,
           );
           assert.ok(Math.abs(wallDistance(p, room) - stop.meters) < 0.051);
-          assert.ok(distance(p, wall) < 1.7);
+          assert.ok(
+            distance(p, wall) < (["Т3", "О6"].includes(area) ? 1.75 : 1.7),
+          );
+          if (disconnected)
+            for (const [a, b] of [
+              [id, disconnected],
+              [disconnected, id],
+            ]) {
+              const missing = route(a, b);
+              assert.equal(missing.code, "no-path");
+              assert.ok(!missing.segments);
+            }
           for (let i = 0; i < 20; i++)
             assert.ok(
               inside(
@@ -131,7 +161,7 @@ for (const [campus, entry, count] of [
     },
   );
   test(
-    campus +
+    subject +
       " · every ordered stop pair retains two distinct unmeasured legs without a detour on a shared edge",
     () => {
       for (const a of ids)
@@ -154,7 +184,7 @@ for (const [campus, entry, count] of [
     },
   );
   test(
-    campus +
+    subject +
       " · controls reject a substituted node, shifted source geometry, changed room or moved corridor",
     () => {
       const id = ids[0],

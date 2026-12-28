@@ -21,8 +21,9 @@ const entry = "v-86--floor-3--2ni";
 const cases = [
   ["o6", 390, 844, entry, "v-86--floor-8--6uo", ["landing", "hall"]],
   ["t3", 1280, 800, "v-86--floor-5--5bi", entry, ["hall", "landing"]],
-  ["o6-part", 360, 740, entry, "v-86--floor-8--6ut", ["landing"]],
-  ["t3-part", 812, 375, "v-86--floor-5--5bw", entry, ["landing"]],
+  ["o6-part", 360, 740, entry, "v-86--floor-8--6ut", ["landing", "hall"]],
+  ["o6-landing", 384, 800, entry, "v-86--floor-8--6um", ["landing"]],
+  ["t3-part", 812, 375, "v-86--floor-5--5bw", entry, ["hall", "landing"]],
 ];
 async function run([name, width, height, from, to, ids]) {
   const page = await browser.newPage({

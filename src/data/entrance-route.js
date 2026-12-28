@@ -6,6 +6,7 @@ import {
 } from "./route-landmark.js";
 import { printerGap } from "./stromynka-printers.js";
 import { galleryGap } from "./k-gallery.js";
+import { withTCorridorAccess } from "./t-corridor.js";
 import { towerGap } from "./itht-towers.js";
 import { withCosmosAccess } from "./cosmos.js";
 import { withDigitalAccess } from "./g302.js";
@@ -312,7 +313,7 @@ function routeWithLandmarks(graph, from, to, options) {
   if (known.ok || known.code !== "no-path") return known;
   const fromId = roomKey(from),
     toId = roomKey(to);
-  graph = withFirstFloorAccess(graph);
+  graph = withTCorridorAccess(withFirstFloorAccess(graph));
   const start = routeLandmark(graph, fromId),
     end = routeLandmark(graph, toId);
   const gap = innerRoomGap(graph, known, fromId, toId, start, end);

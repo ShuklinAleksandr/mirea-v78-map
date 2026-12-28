@@ -16,8 +16,8 @@ const choose = (a, b, id) =>
   withRouteSections(graph, a, b, options, direct(a, b), id);
 const ids = (r) => r.sectionChoices.map((s) => s.id);
 const upstairs = [
-  ["О", 6, 5813, 5651, 9, ["6um", "6ut"]],
-  ["Т", 3, 5803, 4535, 17, ["5bw", "5c3"]],
+  ["О", 6, 5813, 5651, 10, ["6um"]],
+  ["Т", 3, 5803, 4535, 19, []],
 ];
 
 for (const [building, level, stair, door, count, unmapped] of upstairs) {
@@ -74,7 +74,25 @@ for (const [building, level, stair, door, count, unmapped] of upstairs) {
               (atStart ? r.requestedOrigin : r.requestedDestination).roomId,
               atStart ? a : b,
             );
-            assert.equal((atStart ? r.end : r.start).roomId, atStart ? b : a);
+            const nearWall =
+              section === "hall" &&
+              ["6ut", "5bw", "5c3"].includes(id.split("--").at(-1));
+            const other = atStart ? b : a;
+            assert.equal(
+              (atStart ? r.end : r.start).roomId,
+              nearWall ? "corridor:" + other : other,
+            );
+            if (nearWall) {
+              assert.equal(
+                (atStart ? r.requestedDestination : r.requestedOrigin).roomId,
+                id,
+              );
+              assert.ok(
+                r.firstLeg &&
+                  r.lastLeg &&
+                  r.steps.every((s) => s.kind !== "arrive"),
+              );
+            }
             assert.match(
               (atStart ? r.steps[0] : r.steps.at(-1)).text,
               /не подтверждён/,

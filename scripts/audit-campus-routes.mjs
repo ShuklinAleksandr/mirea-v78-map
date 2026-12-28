@@ -5,6 +5,7 @@ import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { routeLandmark } from "../src/data/route-landmark.js";
 import { findIRouteOptions } from "../src/data/i-route-options.js";
 import { presentPlaceIdentity } from "../src/data/place-location.js";
+import { tHall } from "../src/data/t-corridor.js";
 import { publicStops } from "../src/data/hall-stops.js";
 
 // Additional campus catalog audit. For V-78, use audit-all-routes.mjs,
@@ -119,7 +120,11 @@ for (const campus of selected) {
           assert.equal(n.kind, "waypoint");
           assert.equal(n.roomId, null);
           assert.equal(n.floorId, requested.floorId);
-          assert.ok(!graph.rooms[n.areaId]);
+          if (n.areaId === tHall) {
+            assert.ok(graph.tHall && graph.rooms[tHall].kind === "corridor");
+            assert.equal(marker.corridor.originAreaId, tHall);
+            assert.equal(n.floorId, "v-86-floor3");
+          } else assert.ok(!graph.rooms[n.areaId]);
           assert.equal(endpoint.endpointKind, "corridor");
           assert.deepEqual(endpoint.point, n.position);
           assert.deepEqual(n.position, marker.corridor.position);

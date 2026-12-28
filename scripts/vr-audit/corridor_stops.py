@@ -17,8 +17,17 @@ OUT = ROOT / "src/data/corridor-controls.json"
 # Campus, source sheet, room suffix, parent edge, stop fraction.
 # Т1 is on the third numbered drawing, К2 on the fourth.
 SECTIONS = {
+    # Two local stops within the isolated 2 / 3 / 191 group. No approach
+    # to this corridor from the campus entrance is known.
+    "s-20": {0: [(92, {"12p": 0.48}), (700, {"13q": 0.54})]},
     "v-86": {
+        # The public passages on the Л0 and Н1 sheets remain separate from
+        # the entrance network. These positions are only useful locally.
+        0: [(421, {"in": 0.84, "go": 0.98}), (423, {"gv": 0.08})],
         3: [
+            (1021, {"2ps": 0.01, "2q0": 0.176, "2rk": 0.591}),
+            (1085, {"2pw": 0.471}),
+            (1086, {"2qg": 0.481}),
             (837, {"2pa": 0.154, "2ow": 0.343, "2p7": 0.69, "2p9": 0.848}),
             (838, {"2ok": 0.5}),
             (
@@ -45,6 +54,8 @@ SECTIONS = {
             ),
         ],
         4: [(2838, {"4e8": 0.22, "4eg": 0.85}), (2839, {"4e3": 0.62})],
+        5: [(4436, {"5c3": 0.389, "5bw": 0.677})],
+        8: [(5441, {"6ut": 0.944})],
     },
     "v-78": {
         0: [
@@ -82,7 +93,12 @@ def compile_campus(campus, levels):
             a, b = (nodes[edge[k]] for k in ("from", "to"))
             fid = a["floorId"]
             assert b["floorId"] == fid and b["areaId"] == a["areaId"]
-            assert a["areaId"] not in graph["rooms"]
+            # The twenty recorded door crossings in t-corridor.js identify
+            # this specific polygon as the hall, despite its duplicate name.
+            if a["areaId"] == "v-86--floor-5--5c5":
+                assert code == 4436 and graph["rooms"][a["areaId"]]["label"] == "Т-316"
+            else:
+                assert a["areaId"] not in graph["rooms"]
             assert (
                 edge["eligible"]
                 and edge["bidirectional"]
@@ -124,7 +140,7 @@ def compile_campus(campus, levels):
                 normal = LineString([pt, wall])
                 assert public.buffer(0.00001).covers(normal)
                 assert (
-                    normal.length < 1.7
+                    normal.length < (1.75 if code in (4436, 5441) else 1.7)
                     and abs(shape.distance(pt) - normal.length) < 0.0001
                 )
                 section["targets"].append(
