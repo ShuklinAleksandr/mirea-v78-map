@@ -719,3 +719,88 @@ for (const plan of [true, false])
       }
     },
   );
+
+for (const plan of [true, false])
+  test(
+    (plan ? "2D" : "3D") +
+      " · граница пути прямо на лестнице видна крупно без фиктивной длины",
+    (t) => {
+      const view = harness(plan);
+      t.after(() => {
+        view.setRouteGuidance(null);
+        view.model.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
+      });
+      const point = [35.6415, 9.2675],
+        lower = [38.5245, 8.9195];
+      const landing = {
+        floorId: "f1",
+        points: [point],
+        nodes: [{ kind: "stairs", position: point }],
+      };
+      const approach = { floorId: "f2", points: [lower, [43, 9]] };
+      const padding = { left: 16, right: 66, top: 92, bottom: 275 };
+      for (const start of [true, false]) {
+        const transition = start
+          ? {
+              kind: "stairs",
+              fromFloorId: "f1",
+              toFloorId: "f2",
+              point,
+              targetPoint: lower,
+            }
+          : {
+              kind: "stairs",
+              fromFloorId: "f2",
+              toFloorId: "f1",
+              point: lower,
+              targetPoint: point,
+            };
+        const route = {
+          segments: start ? [landing, approach] : [approach, landing],
+          transitions: [transition],
+          horizontalDistanceMeters: Math.hypot(43 - lower[0], 9 - lower[1]),
+          distanceMeters: null,
+          steps: [],
+        };
+        const sample = sampleRouteGuidance(
+          createRouteGuidance(route),
+          start ? 0 : 1,
+          0,
+        );
+        assert.equal(sample.length, 0);
+        const preview = { ...sample, previewSection: true };
+        const span = (data, changes = {}) => {
+          view.route = { ...route, ...changes };
+          assert.ok(view.setRouteGuidance(data, { animate: true, padding }));
+          return view.lastBounds[2] - view.lastBounds[0];
+        };
+        assert.equal(span(preview), 10);
+        assert.equal(span(sample), 26);
+        assert.equal(span(preview, { schematic: true }), 26);
+        assert.equal(span(preview, { horizontalDistanceMeters: null }), 26);
+        assert.equal(
+          span(preview, { transitions: [{ ...transition, kind: "passage" }] }),
+          26,
+        );
+        assert.equal(
+          span(preview, {
+            transitions: [{ ...transition, point: lower, targetPoint: lower }],
+          }),
+          26,
+        );
+        const other = {
+          ...landing,
+          nodes: [{ kind: "door", position: point }],
+        };
+        assert.equal(
+          span(preview, {
+            segments: start ? [other, approach] : [approach, other],
+          }),
+          26,
+        );
+      }
+    },
+  );

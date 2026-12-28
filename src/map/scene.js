@@ -2209,19 +2209,42 @@ export class AtlasScene {
     // A flight has no measured length. Its *horizontal* approach still
     // has one. Use the actual section on screen, never a sum over floors.
     const single = this.route?.segments?.length === 1;
+    const segment = this.route?.segments?.[sample.sourceSegmentIndex];
     const metres = single
       ? this.route.distanceMeters
       : this.route?.transitions?.length &&
           Number.isFinite(this.route.horizontalDistanceMeters) &&
-          this.route.segments?.[sample.sourceSegmentIndex]?.floorId ===
-            sample.floorId
+          segment?.floorId === sample.floorId
         ? sample.length
         : null;
+    // A trip may start directly on the stairs. Frame that single
+    // recorded landing without assigning a length to the flight.
+    const landing =
+      !single &&
+      metres === 0 &&
+      segment?.points?.length === 1 &&
+      segment.nodes?.[0]?.kind === "stairs" &&
+      sample.cameraPoints.length === 1 &&
+      this.route.transitions.some((t) => {
+        if (t.kind !== "stairs") return false;
+        const point =
+          t.fromFloorId === sample.floorId
+            ? t.point
+            : t.toFloorId === sample.floorId
+              ? t.targetPoint
+              : null;
+        return (
+          validPoint(point) &&
+          point.every(
+            (v, i) => v === segment.points[0][i] && v === sample.position[i],
+          )
+        );
+      });
     const previewRadius =
       sample.previewSection &&
       !this.route?.schematic &&
       Number.isFinite(metres) &&
-      metres > 0
+      (metres > 0 || landing)
         ? THREE.MathUtils.clamp(metres / 2, single ? 4 : 5, 13)
         : 13;
     const halfWidth = sample.previewSection
