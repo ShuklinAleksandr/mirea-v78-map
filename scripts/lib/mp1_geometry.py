@@ -46,11 +46,16 @@ def polygons(region):
                   key=lambda p: p.bounds)
 
 
-def wall_changes(walls, surface, extra, lines):
+def wall_changes(walls, surface, extra, lines, rooms):
     # The SVG stores a closed outline per fill (even at the joint of two
     # corridor sections). Keep any exterior / room-facing part of a stroke.
     # The inset stops a coincident boundary from being lost to round-off.
-    interior = surface.buffer(-.0001, quad_segs=1)
+    # The source closes each fill separately. A short graphic stroke
+    # over a room, or a border between its constituent rectangles, is
+    # not a partition. Inset each room separately to preserve boundaries
+    # between different destinations, even when two of them touch.
+    interior = unary_union([region.buffer(-.0001, quad_segs=1)
+                            for region in [surface, *rooms]])
     omitted, added = [], []
 
     def add(parts):
@@ -74,10 +79,22 @@ def wall_changes(walls, surface, extra, lines):
             require(piece.disjoint(lines), f"wall {j} crosses path: {piece.wkt}")
     if not extra.is_empty:
         add(extra.boundary.intersection(surface.boundary))
-    return {"omitWalls": omitted, "addWalls": added}
+    # The infill can share an exact edge with the retained boundary.
+    # A reversed copy must not draw a second face over an existing wall.
+    def key(a, b):
+        return tuple(sorted((tuple(a), tuple(b))))
+
+    skip = set(omitted)
+    seen = {key(w["a"], w["b"]) for i, w in enumerate(walls) if i not in skip}
+    kept = []
+    for a, b in added:
+        if key(a, b) not in seen:
+            kept.append([a, b])
+            seen.add(key(a, b))
+    return {"omitWalls": omitted, "addWalls": kept}
 
 
-def build_surface(level, floor, osm):
+def build_surface(level, floor, osm, rooms):
     lines = unary_union([LineString(path) for path in LINES[level].values()])
     paths, obstacles, shapes = [], [], []
     for p in floor["polygons"]:
@@ -98,7 +115,7 @@ def build_surface(level, floor, osm):
     require(forbidden.disjoint(lines), f"{floor['id']}: crosses a room")
     # Keep the original SVG intact. Only the actual difference is rendered.
     extra = source_patches.difference(unary_union(shapes))
-    overlay = wall_changes(floor["walls"], surface, extra, lines)
+    overlay = wall_changes(floor["walls"], surface, extra, lines, rooms)
     overlay["svgSha256"] = floor["source"]["svgSha256"]
     overlay["fills"] = [area_record(p) for p in polygons(extra) if p.area > .0001]
     areas = {}

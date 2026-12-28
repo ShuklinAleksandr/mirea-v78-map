@@ -18,6 +18,32 @@ export function withPirogovskayaPlaces(places) {
   ];
 }
 
+// The SVG is a painting of overlapping rectangles. Keep its silhouette,
+// giving each piece of floor one pickable face. Some rooms have multiple
+// shapes under the same ID. A single record replaces the entire group.
+function visibleFaces(view, faces) {
+  if (!faces) return view;
+  const seen = new Set();
+  const polygons = [];
+  for (const p of view.polygons) {
+    const parts = faces[p.id];
+    if (!parts) {
+      polygons.push(p);
+      continue;
+    }
+    if (seen.has(p.id)) continue;
+    seen.add(p.id);
+    for (const [i, shape] of parts.entries()) {
+      polygons.push({
+        ...p,
+        ...shape,
+        ...(i ? { id: p.id + "-piece-" + i, sourceAreaId: p.id } : {}),
+      });
+    }
+  }
+  return { ...view, polygons };
+}
+
 export function withPirogovskayaPlan(floor) {
   if (floor?.campusId !== "mp-1" || floor.hasPirogovskayaPassages) return floor;
   if (cache.has(floor)) return cache.get(floor);
@@ -79,7 +105,7 @@ export function withPirogovskayaPlan(floor) {
       ...(plan.signs || []),
     ],
   };
-  const view = withSignalGallery(result);
+  const view = visibleFaces(withSignalGallery(result), plan.faces);
   cache.set(floor, view);
   return view;
 }

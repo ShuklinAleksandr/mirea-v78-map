@@ -1,0 +1,168 @@
+[
+  {
+    "id": "mp-1-floor0",
+    "beforeIntersections": 105,
+    "afterFaces": 174,
+    "footprintDelta": 5e-08,
+    "doubleArea": 6e-08,
+    "repeatedLine": 0.0,
+    "merged": [
+      {
+        "id": "mp-1-floor0--room--51cded26041cd27e",
+        "label": "А-044",
+        "sourceParts": 2,
+        "replaces": []
+      },
+      {
+        "id": "mp-1-floor0--room--8ca22df238ec8753",
+        "label": "А-034а",
+        "sourceParts": 2,
+        "replaces": []
+      },
+      {
+        "id": "mp-1-floor0--room--c6c59d49a4038c18",
+        "label": "А-035а",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor0-area-102"
+        ]
+      },
+      {
+        "id": "mp-1-floor0--room--96d8392e32b8c643",
+        "label": "А-035",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor0-area-101"
+        ]
+      },
+      {
+        "id": "mp-1-floor0--room--cbf77ce804ecdf4a",
+        "label": "А-006",
+        "sourceParts": 3,
+        "replaces": []
+      },
+      {
+        "id": "mp-1-floor0--room--1ac914e40301337d",
+        "label": "Б-004а",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor0-area-179"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mp-1-floor1",
+    "beforeIntersections": 149,
+    "afterFaces": 221,
+    "footprintDelta": 9e-08,
+    "doubleArea": 5e-08,
+    "repeatedLine": 0.0,
+    "merged": [
+      {
+        "id": "mp-1-floor1--room--925c876063ec74d6",
+        "label": "А-142",
+        "sourceParts": 2,
+        "replaces": []
+      },
+      {
+        "id": "mp-1-floor1--room--e6c34038cfc8b638",
+        "label": "А-146",
+        "sourceParts": 2,
+        "replaces": []
+      },
+      {
+        "id": "mp-1-floor1--room--3609336d746e62e4",
+        "label": "А-112",
+        "sourceParts": 2,
+        "replaces": []
+      }
+    ]
+  },
+  {
+    "id": "mp-1-floor2",
+    "beforeIntersections": 101,
+    "afterFaces": 164,
+    "footprintDelta": 1.4e-07,
+    "doubleArea": 4e-08,
+    "repeatedLine": 0.0,
+    "merged": [
+      {
+        "id": "mp-1-floor2--room--65bb0479ba78c3f6",
+        "label": "А-210",
+        "sourceParts": 2,
+        "replaces": []
+      }
+    ]
+  },
+  {
+    "id": "mp-1-floor3",
+    "beforeIntersections": 84,
+    "afterFaces": 168,
+    "footprintDelta": 3e-08,
+    "doubleArea": 1e-08,
+    "repeatedLine": 0.0,
+    "merged": []
+  },
+  {
+    "id": "mp-1-floor4",
+    "beforeIntersections": 75,
+    "afterFaces": 171,
+    "footprintDelta": 5e-08,
+    "doubleArea": 2e-08,
+    "repeatedLine": 0.0,
+    "merged": [
+      {
+        "id": "mp-1-floor4--room--48aabe6445355564",
+        "label": "А-464",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor4-area-92"
+        ]
+      },
+      {
+        "id": "mp-1-floor4--room--4627d735c69ef87e",
+        "label": "А-456",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor4-area-104"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mp-1-floor5",
+    "beforeIntersections": 42,
+    "afterFaces": 96,
+    "footprintDelta": 0.0,
+    "doubleArea": 0.0,
+    "repeatedLine": 0.0,
+    "merged": [
+      {
+        "id": "mp-1-floor5--room--d396e0563ffe76e5",
+        "label": "А-521",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor5-area-51",
+          "mp-1-floor5-area-40"
+        ]
+      },
+      {
+        "id": "mp-1-floor5--room--fea122a749b38784",
+        "label": "А-505",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor5-area-64"
+        ]
+      },
+      {
+        "id": "mp-1-floor5--room--2d4876b929949656",
+        "label": "А-510",
+        "sourceParts": 1,
+        "replaces": [
+          "mp-1-floor5-area-72"
+        ]
+      }
+    ]
+  }
+]

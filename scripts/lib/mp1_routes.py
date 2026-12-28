@@ -9,6 +9,7 @@ from shapely import LineString, Point, get_parts
 
 from .mp1_geometry import area_record, build_surface, require
 from .mp1_gallery import register_gallery
+from .mp1_contours import drawing
 from .mp1_osm import Reference, SNAPSHOT
 from .mp1_passages import SHAFTS, restricted_exit
 from .mp1_places import approaches, building, entrances, rooms, stairs, LANDMARKS
@@ -66,7 +67,9 @@ def edge(graph, a, b, cost, kind="corridor", **extra):
 
 def add_floor(graph, floor, level, osm, symbols, review, landings):
     fid = floor["id"]
-    areas, overlay, lines, surface = build_surface(level, floor, osm)
+    faces, interiors = drawing(floor, level, osm)
+    areas, overlay, lines, surface = build_surface(level, floor, osm, interiors.values())
+    overlay["faces"] = faces
     graph["floors"][fid]["walkAreas"] = [
         {"id": key, "kind": "circulation", **area_record(shape)}
         for key, shape in areas.items()
