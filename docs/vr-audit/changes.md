@@ -4479,3 +4479,31 @@
 **Проверка.** А-245 ↔ А-233, четыре угла в двух направлениях.
 
 **Границы проверки.** Лист условный.
+
+## MP-A61-RISE · mp-1 · А · 2 · A
+
+`mp-1-floor2--room--518fb2e63c4f9e26`
+
+**До.** Один сквозной центральный проход вместо поперечного и двух подъёмов. Пропущены галереи и оба спуска к боковым дверям.
+
+**Изменение.** Согласованы план и рельеф. Два верхних подъёма, боковые спуски, балконы, плоские нижние ряды, высокий экран, парные доски и мониторы.
+
+**Основания.** 194 направления, сравнение со схемой и фото 7 Студсоюза в публикации 10475. См. pirogovskaya-halls.md. [itht-057](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_af0bd54c-6f18-4a69-93ed-ba99ae42bd8f) [itht-058](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_575b4fb6-eac5-482f-b30d-e96f9412578d) [itht-059](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_55a2d689-5383-4a48-8d69-909b24706e7b) [itht-060](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_158d3b9f-072f-4045-b153-81f375f4ba27) [itht-061](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_14c64a51-241b-426e-bcbe-d1aaeb51d31c) [itht-062](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_f0a1022c-90e2-402c-ab8a-7b741ff89391) [itht-063](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_0712fba7-01ab-4601-bf2d-d0389430dfea) [itht-064](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_68aa6e55-563d-485c-8869-cb32725af1b1)
+
+**Проверка.** vr-pirogovskaya-halls, mp-lecture-all, mp-drop, mp-amphi-plan, mp-61-approach.
+
+**Границы проверки.** Уровни дверей снаружи не установлены, это внутренние ступени.
+
+## MP-A63-SEATS · mp-1 · А · 2 · B
+
+`mp-1-floor2--room--f4ee31029414545a`
+
+**До.** Два одинаковых блока скамей с проходом по оси зала на всём протяжении.
+
+**Изменение.** Показаны четыре нижние кромки, поперечный проход, три верхние секции и две лестницы. Белая поверхность и два раздельных стола.
+
+**Основания.** Именно фото 5 с подписью А-63 в публикации Студсоюза 10475 и план. См. pirogovskaya-halls.md.
+
+**Проверка.** vr-pirogovskaya-halls, mp-white-all, mp-amphi-phone.
+
+**Границы проверки.** Сцены 047–056 тура подписаны А-60 и остаются с D. Их двери не переносились.

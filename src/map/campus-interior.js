@@ -61,6 +61,7 @@ import {
 import { withStromynkaFloor } from "../data/stromynka-towers.js";
 import { adminInterior } from "./stromynka-gallery.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
+import { amphitheatres } from "./pirogovskaya-halls.js";
 import { printedApproaches } from "./pirogovskaya-thresholds.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
 import { signalGalleryInterior } from "./pirogovskaya-gallery.js";
@@ -193,7 +194,9 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   if (museum.glass) finishes.push(museum.glass);
   const admin = adminInterior(kit, floor, tile);
 
+  const theatre = amphitheatres(kit, floor);
   const labs = [
+    ...theatre.ids,
     ...signalGalleryInterior(kit, floor, tile),
     ...(admin ? [admin.id] : []),
     ...bioInterior(kit, floor, tile, details),
@@ -243,6 +246,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   const entries = printedApproaches(floor);
   const group = details.finish(v86 || entries);
   if (entries) group.add(entries);
+  theatre.attach(group);
   admin?.addTo(group);
   for (const finish of finishes) group.add(finish);
   if (v86?.children.length) group.add(v86);

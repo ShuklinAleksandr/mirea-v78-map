@@ -5,14 +5,14 @@
     "distinctRooms": 235,
     "roomsAB": 114,
     "roomConfidence": {
-      "A": 55,
-      "B": 59,
+      "A": 56,
+      "B": 58,
       "C": 112,
       "D": 9
     },
     "scenesByConfidence": {
-      "A": 216,
-      "B": 233,
+      "A": 224,
+      "B": 225,
       "C": 390,
       "D": 42
     },
@@ -37,14 +37,14 @@
       "distinctRooms": 14,
       "roomsAB": 12,
       "roomConfidence": {
-        "A": 9,
-        "B": 3,
+        "A": 10,
+        "B": 2,
         "C": 1,
         "D": 1
       },
       "scenesByConfidence": {
-        "A": 32,
-        "B": 17,
+        "A": 40,
+        "B": 9,
         "C": 1,
         "D": 10
       },

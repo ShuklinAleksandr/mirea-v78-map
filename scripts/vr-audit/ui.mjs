@@ -307,6 +307,68 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  "mp-lecture-all": kGo([17.266, 2, -29.65], [8.65, 22.7, 22.9], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-stage-all": kGo([17.266, 2.2, -34.2], [1, 3.54, 16.9], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-deck": kGo([17.266, 2.2, -27.1], [-1.2, 0.048, -15.1], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-drop": kGo([10.29, 1.005, -27.6], [0.51, 0.977, -5.24], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-amphi-plan": kGo([17.26, 0.15, -29.62], null, {
+    campus: "mp-1",
+    floor: 2,
+    plan: 25,
+    labels: true,
+  }),
+  "mp-white-all": kGo([-16.97, 2.45, -34], [-2.2, 3.62, 17.4], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-amphi-phone": kMobile(
+    "mp-1-floor2--room--518fb2e63c4f9e26",
+    "mp-1-floor2--room--f4ee31029414545a",
+    { campus: "mp-1", floor: 2, showLast: true },
+  ),
+  "mp-61-approach": kMobile(
+    "mp-1-main-entrance",
+    "mp-1-floor2--room--518fb2e63c4f9e26",
+    { campus: "mp-1", floor: 2, showLast: true },
+  ),
+  "mp-lecture": kGo([17.266, 2, -30], [6.5, 15, 16], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-stage": kGo([17.266, 2.4, -35.6], [2.5, 2.6, 14], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-desks": kGo([17.266, 2.3, -25.5], [0, -0.25, -12.5], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-hall-plan": kGo([17.26, 0.15, -29], null, {
+    campus: "mp-1",
+    floor: 2,
+    plan: 21,
+    labels: true,
+  }),
+  "mp-white": kGo([-16.97, 2.45, -36], [-2.2, 2.62, 14.4], {
+    campus: "mp-1",
+    floor: 2,
+  }),
+  "mp-crossing": kGo([17.266, 1.26, -30.31], [-7.36, 0.98, -0.31], {
+    campus: "mp-1",
+    floor: 2,
+  }),
   "mp-passage-ab": kMobile(
     "mp-1-main-entrance",
     "mp-1-floor4--room--9437c6ef5daab74a",

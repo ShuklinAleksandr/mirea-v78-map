@@ -17,6 +17,7 @@ import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
+import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
 import { thresholdPlan } from "./pirogovskaya-thresholds.js";
 import { instrumentPlan } from "./stromynka-instruments.js";
 import { electronicsPlan } from "./stromynka-electronics.js";
@@ -3612,6 +3613,7 @@ export class AtlasScene {
         materialsPlan,
         signalPlan,
         thresholdPlan,
+        amphitheatrePlan,
         instrumentPlan,
         electronicsPlan,
         forensicPlan,
@@ -6202,6 +6204,13 @@ export class AtlasScene {
             this.qualityProfile?.detail === false,
           );
         else updateClassroomDetails(this.hallDetails, this.controls.target);
+        if (this.floor?.id === "mp-1-floor2" && !this.stackDisplay)
+          updateAmphitheatres(
+            this.hallDetails,
+            this.camera.position,
+            this.controls.target,
+            Boolean(this.route),
+          );
         if (this.floor?.id === "s-20-floor3" && !this.stackDisplay)
           updateAdminView(
             this.hallDetails,

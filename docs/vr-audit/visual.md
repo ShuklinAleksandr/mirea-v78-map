@@ -902,3 +902,16 @@
 | ![Цепочка поворотов без номеров](screens/mp-path-ab-before.png) | ![Номера перед переходом А–Б](screens/mp-path-ab-after.png) |
 | ![Обратный путь заканчивался у А-010](screens/mp-path-ba-before.png) | ![Продолжение от А-010 к А-006](screens/mp-path-ba-after.png) |
 | ![Необязательная смена этажа между А-245 и А-233](screens/mp-gallery-open-before.png) | ![Сохраняются этаж и плавный обход проёма по галерее](screens/mp-gallery-open-after.png) |
+
+## Малая Пироговская, корпус А. Два яруса А-61 и белая кафедра А-63
+
+В [виде от кафедры А-61](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_575b4fb6-eac5-482f-b30d-e96f9412578d) хорошо видны две лестницы на трибуну. Для [спуска к боковой двери](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_af0bd54c-6f18-4a69-93ed-ba99ae42bd8f) поверните камеру на −101° и опустите взгляд. В [виде с галереи](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_14c64a51-241b-426e-bcbe-d1aaeb51d31c) виден свободный поперечный проход. У белого зала учитывается [фотография с подписью А-63](https://t.me/sumirea/10475). Тождество с залом под названием А-60 в туре [остаётся спорным](pirogovskaya-halls.md).
+
+| До | После |
+| --- | --- |
+| ![Один разрыв во всех рядах](screens/mp-lecture-all-before.png) | ![Внизу две секции, выше три, по сторонам галереи](screens/mp-lecture-all-after.png) |
+| ![Один проход на трибуну](screens/mp-deck-before.png) | ![С кафедры видны две лестницы и три верхних секции](screens/mp-deck-after.png) |
+| ![Две доски и низкая панель](screens/mp-stage-all-before.png) | ![Экран над двумя досками и четыре монитора перед кафедрой](screens/mp-stage-all-after.png) |
+| ![Возле боковой стены нет спуска](screens/mp-drop-before.png) | ![Четыре кромки, площадка и двустворчатая дверь под галереей](screens/mp-drop-after.png) |
+| ![Свободный прямоугольник на 2D-плане](screens/mp-amphi-plan-before.png) | ![Разделение рядов и ступени в 2D](screens/mp-amphi-plan-after.png) |
+| ![Плоский зал А-63](screens/mp-white-all-before.png) | ![Нижний ярус с коротким подъёмом и белой раздельной кафедрой](screens/mp-white-all-after.png) |
