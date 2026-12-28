@@ -7,14 +7,14 @@
     "roomConfidence": {
       "A": 55,
       "B": 58,
-      "C": 114,
-      "D": 9
+      "C": 113,
+      "D": 10
     },
     "scenesByConfidence": {
       "A": 216,
       "B": 230,
-      "C": 398,
-      "D": 37
+      "C": 393,
+      "D": 42
     },
     "withMapObject": 273
   },
@@ -58,14 +58,14 @@
       "roomConfidence": {
         "A": 17,
         "B": 1,
-        "C": 10,
-        "D": 5
+        "C": 9,
+        "D": 6
       },
       "scenesByConfidence": {
         "A": 47,
         "B": 1,
-        "C": 34,
-        "D": 11
+        "C": 29,
+        "D": 16
       },
       "withMapObject": 48
     },

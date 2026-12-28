@@ -1,3 +1,4 @@
+import { withForensicAccess, withForensicFloor } from "./stromynka-399.js";
 import { withVrBayFloor } from "./stromynka-vr.js";
 import { withClassFloor } from "./stromynka-classes.js";
 import { withPrinterFloor } from "./stromynka-printers.js";
@@ -207,7 +208,7 @@ export function withStromynkaFloor(raw) {
     });
   }
   const value = {
-    ...withAdminFloor(thirdFloorPassages(f)),
+    ...withForensicFloor(withAdminFloor(thirdFloorPassages(f))),
     stromynkaUpper: true,
     markers: [...f.markers, ...extra],
     transitions: [...f.transitions, ...extra],
@@ -305,15 +306,17 @@ export function withStromynkaAccess(graph) {
       geometrySource: "stromynka-plans",
     });
   }
-  const result = withAdminAccess(
-    thirdFloorAccess({
-      ...graph,
-      stromynkaUpper: true,
-      edges,
-      nodes: graph.nodes.map((n) =>
-        gates.has(n.id) ? { ...n, kind: "stairs" } : n,
-      ),
-    }),
+  const result = withForensicAccess(
+    withAdminAccess(
+      thirdFloorAccess({
+        ...graph,
+        stromynkaUpper: true,
+        edges,
+        nodes: graph.nodes.map((n) =>
+          gates.has(n.id) ? { ...n, kind: "stairs" } : n,
+        ),
+      }),
+    ),
   );
   graphs.set(graph, result);
   return result;

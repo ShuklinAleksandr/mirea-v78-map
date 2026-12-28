@@ -15,6 +15,7 @@ import { oUpperPlan } from "./o-upper.js";
 import { catalysisPlan } from "./catalysis.js";
 import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
+import { forensicPlan } from "./stromynka-399.js";
 import { vrBayPlan } from "./stromynka-vr.js";
 import { classPlan } from "./stromynka-classes.js";
 import { printerPlan } from "./stromynka-printers.js";
@@ -3603,6 +3604,7 @@ export class AtlasScene {
         sLabPlan,
         printerPlan,
         classPlan,
+        forensicPlan,
         vrBayPlan,
         computersPlan,
         analysisPlan,

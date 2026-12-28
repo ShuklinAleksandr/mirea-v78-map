@@ -124,28 +124,43 @@ function stromynkaClass(
   typeLabel,
   description,
   aliases,
+  level = 2,
 ) {
   return {
     campusId: "s-20",
     building: "Основной",
-    floorId: "s-20-floor2",
-    level: 2,
-    physicalLevel: 2,
+    floorId: "s-20-floor" + level,
+    level,
+    physicalLevel: level,
     label,
     kind: "room",
     center,
-    nodeId: "s-20:floor-1:" + k + ":anchor",
+    nodeId: "s-20:floor-" + (level - 1) + ":" + k + ":anchor",
     typeLabel,
     description,
     aliases,
     evidence: {
       type: "virtual-tour-and-plan",
-      physicalLevel: 2,
-      scene: "strominka-0" + scene,
+      physicalLevel: level,
+      scene: "strominka-" + String(scene).padStart(3, "0"),
     },
   };
 }
 const observations = {
+  "s-20--floor-2--2wh": stromynkaClass(
+    "2wh",
+    "399б",
+    [24.5803, 68.389],
+    51,
+    "Криминалистика по экскурсии",
+    "Напротив 372, между 399а и 399в. В экскурсии лаборатория криминалистики снята в 399б. В перечне оборудования она указана в 385. Перед занятием сверьтесь с расписанием.",
+    [
+      "Криминалистическая лаборатория по экскурсии",
+      "Криминалистика",
+      "Лаборатория криминалистики в туре",
+    ],
+    3,
+  ),
   "s-20--floor-1--204": stromynkaClass(
     "204",
     "254б",

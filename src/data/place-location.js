@@ -438,6 +438,12 @@ export function placeDescription(room) {
   const vr = vrObservation(room);
   if (vr) return vr.description;
   if (
+    (room?.roomId || room?.id) === "s-20--floor-2--2sw" &&
+    room.label === "385" &&
+    room.floorId === "s-20-floor3"
+  )
+    return "В перечне оборудования криминалистическая лаборатория указана в 385. В туре показана другая комната с номером 399б. Сверьте номер занятия с расписанием.";
+  if (
     (room?.roomId || room?.id) === "s-20--floor-1--1zv" &&
     room.label === "250" &&
     room.floorId === "s-20-floor2"
