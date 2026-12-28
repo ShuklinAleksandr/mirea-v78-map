@@ -3708,6 +3708,15 @@ const cases = {
   "inventory-route": {
     campus:"v-78", floor:2, full:true, mobile:true, inventoryRoute:true,
   },
+  ...Object.fromEntries([
+    ["g424","v-78",3,"v-78--floor-3--cux","v-78--floor-3--cvi"],
+    ["g201","v-78",1,"v-78--floor-1--6eh","v-78--floor-1--6eo"],
+    ["k112","v-86",1,"v-86--floor-3--2rh","v-86--floor-3--2ni"],
+    ["s244","s-20",2,"s-20--floor-1--1y3","s-20--floor-0--11j"],
+    ["altair","v-86",2,"v-86-floor2-area-225","v-86--floor-4--4jx"],
+  ].map(([name,campus,floor,room,toFromAisle])=>["aisle-"+name,{
+    campus, floor, room, toFromAisle, full:true, mobile:true,
+  }])),
   "g201-card": {
     campus: "v-78",
     floor: 1,
@@ -4220,6 +4229,26 @@ async function render(browser, name, c) {
         if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
           throw Error("Auto-start after switching rooms");
       }
+    }
+    if (after && c.toFromAisle) {
+      await page.locator("#room-from").click();
+      await page.evaluate(async ({room,toFromAisle})=>{
+        const {routes,state}=window.__atlas;
+        const loc=state.userLocation;
+        if(!loc?.roomAisle || loc.placeId!==room || routes.getEndpoints().from?.id!==room)
+          throw Error("Lost named origin "+JSON.stringify(loc));
+        const destination=state.search.find(p=>p.id===toFromAisle);
+        if(!destination || !routes.useCurrentLocation({open:false,quiet:true}))
+          throw Error("Invalid aisle point or destination");
+        routes.setEndpoint("to",destination,{open:true,focus:false});
+        await routes.build({allowAutoStart:false});
+      },c);
+      await page.waitForFunction(({toFromAisle})=>{
+        const {routes,state}=window.__atlas;
+        const r=routes.getRoute(),p=state.userLocation?.point;
+        return r?.ok && r.start.endpointKind==="user-location" &&
+          r.end.roomId===toFromAisle && r.start.point.every((v,i)=>Math.abs(v-p[i])<.00001);
+      },c,{timeout:8500});
     }
     if ((c.expandPlace || c.subject) && after) {
       const card = page.locator("#room-card");

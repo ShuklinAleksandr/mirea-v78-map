@@ -1,3 +1,4 @@
+import { roomStart } from "./room-starts.js";
 import { buildingLabel } from "./wayfinding-labels.js";
 import { pointOf } from "./utils.js";
 import { placeLocation } from "./place-location.js";
@@ -18,9 +19,18 @@ export function isCurrentUserLocation(location, now = Date.now()) {
 }
 
 /** A manually chosen location never borrows an adjacent room or a GPS floor. */
-export function manualPlaceLocation(place, floor, campusId, now = Date.now()) {
-  const point = pointOf(place);
-  if (!point || !floor?.id || !campusId) return null;
+export function manualPlaceLocation(
+  place,
+  floor,
+  campusId,
+  now = Date.now(),
+  { forCalibration = false } = {},
+) {
+  const center = pointOf(place);
+  if (!center || !floor?.id || !campusId) return null;
+  const point = forCalibration
+    ? null
+    : roomStart(place, floor, campusId, center);
   const identity = placeLocation(place, floor);
   return {
     source: "manual",
@@ -29,7 +39,8 @@ export function manualPlaceLocation(place, floor, campusId, now = Date.now()) {
     building: identity.building,
     physicalLevel: identity.physicalLevel,
     floorEvidence: "manual",
-    point,
+    point: point || center,
+    ...(point ? { roomAisle: true } : {}),
     placeId:
       place.routingStatus === "display-only-no-source-transition"
         ? null
@@ -110,7 +121,9 @@ export function describeUserLocation(location, floors = []) {
         ? "цоколь"
         : `${level} этаж`
       : "этаж уточняется",
-    "указано вручную",
+    location.roomAisle
+      ? "проход в комнате · указано вручную"
+      : "указано вручную",
   ]
     .filter(Boolean)
     .join(" · ");

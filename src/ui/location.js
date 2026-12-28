@@ -492,8 +492,8 @@ export function bindLocation({
     return true;
   }
   function assignManual(location, { record = false } = {}) {
-    // A room-card action uses a catalogue centre. Only an explicitly confirmed
-    // crosshair pin is a control point for checking geographic registration.
+    // A room-card action uses a representative point. Only an explicitly
+    // confirmed crosshair pin is a control for geographic registration.
     const recordNote = record ? recordRefinement(location) : "";
     floorSelection = normalizeTrackingFloor(location, state.floorData);
     if (tracking.enabled) {
@@ -523,7 +523,12 @@ export function bindLocation({
         tracking.reason = "Точка указана вручную.";
       }
       publish(location);
-      toast("Точка уточнена", { success: true });
+      toast(
+        location.roomAisle
+          ? "Метка в проходе. Точное место можно указать на плане."
+          : "Точка уточнена",
+        { success: true },
+      );
     }
     return true;
   }
@@ -862,7 +867,13 @@ export function bindLocation({
     },
     setPlace(place) {
       const floor = state.floorData.find((f) => f.id === place.floorId);
-      const location = manualPlaceLocation(place, floor, state.campus?.id);
+      const location = manualPlaceLocation(
+        place,
+        floor,
+        state.campus?.id,
+        Date.now(),
+        { forCalibration: tracking.enabled },
+      );
       if (!location) return false;
       const indexed = state.search?.find(
         (item) => item.id === place.roomId || item.id === place.id,
