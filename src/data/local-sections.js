@@ -4,6 +4,7 @@
 // Never use a room number alone (two rooms 2 and seven Н-105 polygons).
 import controls from "./corridor-controls.json" with { type: "json" };
 import { towerTransition } from "./itht-towers.js";
+import { corridorApproach } from "./corridor-approaches.js";
 import { siteLinks } from "./itht-links.js";
 
 const wings = [
@@ -66,28 +67,36 @@ const edge = (g, number, kind) =>
 
 // In Л the other piece stops at the lower end of the flight from Л-116.
 // Keep its own landing name separate from the Л-036 clinic's directions.
-function lowerLanding(g) {
-  const flight = edge(g, 5787, "stairs");
+function reviewedLanding(g, number) {
+  const upperStop = number === 5792;
+  const flight = edge(g, number, "stairs");
   if (!flight) return;
   const lower = g.nodes.find((n) => n.id === flight.from),
     upper = g.nodes.find((n) => n.id === flight.to);
   if (
     lower?.kind !== "stairs" ||
     upper?.kind !== "stairs" ||
-    !samePosition(lower.position, [29.0205, 26.8585]) ||
-    !samePosition(upper.position, [28.4295, 27.0555]) ||
-    towerTransition(g, flight, lower, upper)?.siteStep !== 5787
+    !samePosition(
+      lower.position,
+      upperStop ? [-25.9925, 56.0895] : [29.0205, 26.8585],
+    ) ||
+    !samePosition(
+      upper.position,
+      upperStop ? [-25.1175, 54.8465] : [28.4295, 27.0555],
+    ) ||
+    towerTransition(g, flight, lower, upper)?.siteStep !== number
   )
     return;
+  const stop = upperStop ? upper : lower;
   return {
-    id: flight.id + "@stairs:" + lower.position.join(","),
+    id: flight.id + "@stairs:" + stop.position.join(","),
     kind: "stairs",
-    floorId: lower.floorId,
+    floorId: stop.floorId,
     campusId: g.campusId,
-    position: lower.position,
-    nodeId: lower.id,
+    position: stop.position,
+    nodeId: stop.id,
     sourceIds: [flight.id],
-    label: siteLinks[5787].at[0],
+    label: siteLinks[number].at[upperStop ? 1 : 0],
   };
 }
 
@@ -126,7 +135,7 @@ export function localBreak(g, id, leaving) {
     return;
   const pieces = [];
   if (w.building === "Л") {
-    const landing = lowerLanding(g);
+    const landing = reviewedLanding(g, 5787);
     if (landing)
       pieces.push({
         id: "landing",
@@ -170,4 +179,171 @@ export function sectionEndpointMatches(route, piece) {
     [opening.from, opening.to].every((n) => door.sourceNodeIds.includes(n)) &&
     route.edges.some((e) => e.id === opening.id)
   );
+}
+// The remaining outlines do not have a known entrance. Offer the user a
+// separate trip to an identified landmark, never an inter-room connection.
+// Each row has a known end (door, landing, or previously reviewed corridor).
+const references = new Map();
+function group(campus, sheet, level, building, definitions) {
+  const prefix = campus + "--floor-" + sheet + "--";
+  for (const [
+    suffix,
+    label,
+    ref,
+    name,
+    door,
+    position,
+    detail = "",
+  ] of definitions) {
+    references.set(prefix + suffix, {
+      campus,
+      floorId: campus + "-floor" + level,
+      level,
+      building,
+      label,
+      ref: door ? prefix + ref : ref,
+      name,
+      door,
+      position,
+      detail,
+    });
+  }
+}
+// Five doors in the two parts of М-127/16. Each reference room borders
+// the unmarked outline. The route must stop on the visitor's side of it.
+group("v-86", 3, 1, "М", [
+  ...[
+    ["2uu", 3],
+    ["2uz", 4],
+  ].map(([key, n]) => [
+    key,
+    "М-127/" + n,
+    "2uo",
+    "М-127/1",
+    2730,
+    [-42.370995, -0.282255],
+  ]),
+  ["2ux", "М-127/5", "2va", "М-127/6", 2732, [-42.295095, -8.205995]],
+  ["2vl", "М-127/8", "2vw", "М-127/7", 2737, [-42.26712, -10.436775]],
+  ["2w1", "М-127/11", "2uc", "М-127/9", 2728, [-38.975655, -13.244295]],
+  ["2vj", "М-127/12", "2vx", "М-127/10", 2738, [-37.51743, -11.322875]],
+]);
+group(
+  "v-86",
+  3,
+  1,
+  "К",
+  ["2qq", "2qu"].map((key) => [
+    key,
+    "К-115",
+    "2q7",
+    "К-116",
+    2625,
+    [26.20296, 2.89852],
+  ]),
+);
+group("v-86", 3, 1, "Т", [
+  ["2og", "Т-115", "2p5", "Т-114", 2617, [109.280815, 10.827305]],
+]);
+group(
+  "v-86",
+  4,
+  2,
+  "К",
+  ["4e7", "4eb", "4ee", "4ef"].map((key) => [key, "К-205", 5792]),
+);
+group("v-86", 0, 0, "Л", [["ii", "Л-036.1", 5787]]);
+group("s-20", 3, 4, "Основной", [
+  ["3di", "06а", "3cl", "401", 2666, [-51.520015, 13.4128], " в торце холла"],
+]);
+group("s-20", 0, 1, "Основной", [["112", "2.2", "s-20--floor-0--109"]]);
+
+function doorReference(g, d, leaving) {
+  const { ref, name, door, position, detail } = d;
+  const target = g.rooms[ref];
+  const opening = edge(g, door, "door");
+  if (!opening || !sameWing(target, d) || target.label !== name) return;
+  const [a, b] = [opening.from, opening.to].map((q) =>
+    g.nodes.find((n) => n.id === q),
+  );
+  if (
+    ![a, b].every((n) => n?.kind === "door" && n.floorId === d.floorId) ||
+    a.areaId === b.areaId ||
+    ![a.areaId, b.areaId].includes(ref) ||
+    !samePosition(
+      a.position.map((v, i) => (v + b.position[i]) / 2),
+      position,
+    )
+  )
+    return;
+  return {
+    point: {
+      id: ref,
+      kind: "room",
+      label: name,
+      approachLabel: "Дверь " + name + detail,
+    },
+    position,
+    opening,
+    label: (leaving ? "От двери " : "До двери ") + name + detail,
+    location: "у двери " + name + detail,
+  };
+}
+
+function referencePoint(g, d, leaving) {
+  if (d.door) return doorReference(g, d, leaving);
+  if (typeof d.ref === "number") {
+    const point = reviewedLanding(g, d.ref);
+    if (!point || point.floorId !== d.floorId) return;
+    const site = d.ref === 5792 ? "у К-205" : "у Л-021";
+    return {
+      point,
+      label: (leaving ? "С площадки " : "До площадки ") + site,
+      location: "на площадке " + site,
+    };
+  }
+  const point = corridorApproach(g, d.ref)?.corridor;
+  if (
+    point?.floorId !== d.floorId ||
+    point?.label !== "Коридор у 2.3" ||
+    !samePosition(point.position, [19.752476, -58.220012])
+  )
+    return;
+  return {
+    point,
+    label: (leaving ? "Из коридора" : "До коридора") + " у 2.3",
+    location: "в коридоре у 2.3",
+  };
+}
+
+export function referenceBreak(g, id, leaving) {
+  const d = references.get(id),
+    room = g.rooms[id];
+  const p = controls[g.campusId];
+  if (
+    !d ||
+    !p ||
+    d.campus !== g.campusId ||
+    g.units !== "meters" ||
+    p.graph !== g.source?.sha256 ||
+    !p.geometry[d.floorId] ||
+    p.geometry[d.floorId] !== g.source.geometrySha256?.[d.floorId] ||
+    !sameWing(room, d) ||
+    room.label !== d.label ||
+    !g.nodes.some(
+      (n) => n.id === room.nodeId && n.areaId === id && n.floorId === d.floorId,
+    ) ||
+    g.nodes.some((n) => n.areaId === id && n.kind === "door")
+  )
+    return;
+  const piece = referencePoint(g, d, leaving);
+  if (!piece) return;
+  const gap = leaving
+    ? "Путь из «" +
+      room.label +
+      "» к ориентиру не подтверждён. Уточните выход на месте."
+    : "Путь от ориентира до «" +
+      room.label +
+      "» не подтверждён. Уточните вход на месте.";
+  return { pieces: [{ ...piece, id: "reference", atStart: leaving }], gap };
 }

@@ -313,9 +313,13 @@ export function bindRoutes({
     const currentRevision = revision;
     $("#route-sections-title").textContent = result?.routeSection
       ? "Показан отдельный участок"
-      : choices.length > 1
-        ? "Можно посмотреть по отдельности"
-        : "Можно посмотреть отдельный участок";
+      : choices[0]?.id === "reference"
+        ? result.unavailableEndpoints?.includes("from")
+          ? "Доступен путь от ориентира"
+          : "Доступен путь только до ориентира"
+        : choices.length > 1
+          ? "Можно посмотреть по отдельности"
+          : "Можно посмотреть отдельный участок";
     [$("#route-section-first"), $("#route-section-second")].forEach(
       (button, i) => {
         const choice = choices[i];
@@ -1987,7 +1991,9 @@ export function bindRoutes({
         throw Error("Не удалось открыть площадку");
       const campusRevision = state.loading;
       let startDoor, endDoor;
-      const sectionId = ["landing", "hall"].includes(preferredOptionId)
+      const sectionId = ["landing", "hall", "reference"].includes(
+        preferredOptionId,
+      )
         ? preferredOptionId
         : undefined;
       let result = await calculate(a, b, id, undefined, sectionId);

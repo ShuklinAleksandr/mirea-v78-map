@@ -1,5 +1,9 @@
 import { findIRouteOptions } from "./i-route-options.js";
-import { localBreak, sectionEndpointMatches } from "./local-sections.js";
+import {
+  localBreak,
+  referenceBreak,
+  sectionEndpointMatches,
+} from "./local-sections.js";
 import { towerBreak } from "./tower-breaks.js";
 
 const key = (v) => (typeof v === "string" ? v : v?.roomId || v?.id);
@@ -54,7 +58,9 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
   const target = key(leaving ? from : to);
   const room = graph.rooms[target];
   const info =
-    towerPieces(graph, room, leaving) || localBreak(graph, target, leaving);
+    towerPieces(graph, room, leaving) ||
+    localBreak(graph, target, leaving) ||
+    referenceBreak(graph, target, leaving);
   if (!info) return failure;
   const { pieces, gap } = info;
   const choices = [];

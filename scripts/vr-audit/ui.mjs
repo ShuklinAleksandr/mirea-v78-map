@@ -3264,6 +3264,24 @@ const cases = {
   "marks-r116-card": {
     campus:"v-86", floor:1, room:"v-86--floor-3--2ue", mobile:true, full:true, cardMarks:3,
   },
+  ...Object.fromEntries([
+    ["m127-gap","v-86--floor-3--2w1", "М-127/9",false, false],
+    ["m127","v-86--floor-3--2w1", "М-127/9"],
+    ["m127-back","v-86--floor-3--2ux", "М-127/6",true],
+    ["k205","v-86--floor-4--4ee","площадки у К-205"],
+    ["l036","v-86--floor-0--ii","площадки у Л-021"],
+    ["s22","s-20--floor-0--112","коридора у 2.3"],
+    ["06a-back","s-20--floor-3--3di","двери 401 в торце холла",true],
+    ["k115","v-86--floor-3--2qq","двери К-116"],
+  ].map(([name,target,checkReference,reverse=false,selectReference=true])=>{
+    const campus=target.slice(0,4);
+    const gate=campus==="v-86"?entrance86:"s-20--floor-0--11j";
+    return ["ref-"+name,{
+      campus, floor: 1, checkReference, selectReference, full:true, mobile:true,
+      from: reverse?target:gate, to: reverse?gate:target,
+      viewport: name.startsWith("m127")?{width:320,height:640}:undefined,
+    }];
+  })),
   "sensors-111-card": {
     campus:"s-20", floor:1, room:"s-20--floor-0--13y",
     full:true,mobile:true,expandPlace:true,
@@ -3395,7 +3413,7 @@ async function render(browser, name, c) {
       const floorId = c.campus + "-floor" + c.floor;
       const route = routes.getRoute();
 
-      if (c.from && !route?.ok && !c.dialog && !c.gap)
+      if (c.from && !route?.ok && !c.dialog && !c.gap && !c.checkReference)
         throw new Error("Cannot build " + c.from + " → " + c.to);
       if (!c.full) {
         if (c.exterior) {
@@ -3576,6 +3594,30 @@ async function render(browser, name, c) {
         (await page.locator("#results button.guide-area").count()) !== 1 ||
         (await page.locator("#results button[data-id]").count()) !== 0)
         throw Error("Unverified room used as a pin or guide missing: " + shown);
+    }
+    if (after && c.checkReference) {
+      const button = page.locator("#route-section-first");
+      await button.waitFor({state:"visible",timeout:6000});
+      if (!(await button.innerText()).includes(c.checkReference) ||
+          await page.evaluate(() => !!window.__atlas.routes.getRoute()) ||
+          await page.locator("#route-section-second").isVisible())
+        throw Error("Incorrect initial landmark or unsolicited route");
+      if (c.selectReference) {
+        const verify = async () => {
+          await page.waitForFunction(({from,to})=>{
+            const route=window.__atlas?.routes.getRoute();
+            const p=new URLSearchParams(location.hash.slice(1));
+            return route?.partial && route.routeSection?.id==="reference" &&
+              p.get("routeOption")==="reference" && p.get("from")===from && p.get("to")===to;
+          },c,{timeout:8500});
+          if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
+            throw Error("Auto-start after landmark selection");
+        };
+        await button.click({timeout:5000});
+        await verify();
+        await page.reload();
+        await verify();
+      }
     }
     if (c.cardMarks && after) {
       const group = page.locator("#room-card .numbered-places");
