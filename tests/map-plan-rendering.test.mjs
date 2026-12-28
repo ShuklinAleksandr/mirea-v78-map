@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
+import { wingStops } from "../src/data/wing-stops.js";
 import { AtlasScene } from "../src/map/scene.js";
 import { mapQuality } from "../src/map/quality.js";
 
@@ -12,6 +13,7 @@ test("the 2D floor uses unlit room fills and pickable flat stair symbols", () =>
       "utf8",
     ),
   );
+  const labels = new Map();
   const view = Object.assign(Object.create(AtlasScene.prototype), {
     plan: true,
     model: new THREE.Group(),
@@ -19,15 +21,25 @@ test("the 2D floor uses unlit room fills and pickable flat stair symbols", () =>
     selection: new THREE.Group(),
     hover: new THREE.Group(),
     labelLayer: { replaceChildren() {} },
-    addLabel(text) {
+    addLabel(text, p, y, kind, onClick, id) {
       assert.equal(typeof text, "string");
-      return {};
+      return {
+        setAttribute(name, value) {
+          if (name === "aria-label") labels.set(id, { value, text, onClick });
+        },
+      };
     },
     setRouteGuidance() {},
     invalidate() {},
     refreshUserLocation() {},
   });
   view.setFloor(floor, null, { fit: false });
+  for (const stop of wingStops) {
+    const badge = labels.get(stop.id);
+    assert.equal(badge?.text, stop.shortLabel);
+    assert.equal(badge.value, stop.label);
+    assert.equal(typeof badge.onClick, "function");
+  }
   const stairs = view.model.getObjectByName("Stair symbols");
   assert.ok(view.pickables.includes(stairs));
   assert.ok(stairs.userData.faceRooms.some((room) => room.kind === "stairs"));

@@ -3,6 +3,7 @@ import {
   hallAtms,
   withPublicStops,
 } from "../src/data/hall-stops.js";
+import { wingStops } from "../src/data/wing-stops.js";
 import { cyberVending } from "../src/data/vending.js";
 import { withCampusAccess } from "../src/data/routing.js";
 import {
@@ -48,7 +49,9 @@ test("map cards and the routing graph agree about every selectable V-78 anchor",
   assert.ok(available.has(cyberVending.id));
   assert.ok(available.has(hallAtms.id));
   assert.ok(available.has(cyberCafe.id));
-  assert.equal(available.size, 1219);
+  assert.equal(wingStops.length, 4);
+  for (const exit of wingStops) assert.ok(available.has(exit.id), exit.id);
+  assert.equal(available.size, 1219 + wingStops.length);
   // Three unlinked ЛК-10 drawings are now explicitly display-only.
   for (const i of [2, 3, 4]) {
     const id = "photo-stair:v78-А-" + i + "-ЛК-10";

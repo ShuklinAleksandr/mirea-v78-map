@@ -27,8 +27,13 @@ const harness = () =>
     selection: new THREE.Group(),
     hover: new THREE.Group(),
     labelLayer: { replaceChildren() {} },
-    addLabel() {
-      return {};
+    labelNames: new Map(),
+    addLabel(text, p, y, kind, onClick, id) {
+      return {
+        setAttribute: (name, value) => {
+          if (name === "aria-label") this.labelNames.set(id, value);
+        },
+      };
     },
     setRouteGuidance() {},
     invalidate() {},
@@ -242,6 +247,10 @@ test("shared indoor components stay whole with selected-wing focus bounds and re
     assert.ok(a.renderFloor.polygons.some((polygon) => polygon.id === id));
   view.setFloor(floors[2], "Г", { fit: false });
   assert.equal(view.building, "Г");
+  const exits = [...view.labelNames].filter(([id]) =>
+    id?.startsWith("v-78-passage-"),
+  );
+  assert.deepEqual(exits, [["v-78-passage-a-g", "Холл Г у перехода из А"]]);
   assert.equal(view.clipPlanes, null);
   view.model.traverse((object) => {
     for (const material of [object.material].flat().filter(Boolean))
