@@ -25,6 +25,15 @@ const cases = {
     counts: [1690, 1276, 280],
     step: 0.12,
   },
+  catalysis: {
+    campus: "v-86",
+    level: 2,
+    rooms: ["4j7"],
+    doors: [3941],
+    counts: [1599, 1291, 181],
+    target: "v-86--floor-3--2ni",
+    step: 0.12,
+  },
   tPair: {
     campus: "v-86",
     level: 2,

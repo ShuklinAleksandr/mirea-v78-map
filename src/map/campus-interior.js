@@ -12,6 +12,8 @@ import {
 } from "./classroom-layout.js";
 import { rGalleryInterior } from "./r-gallery.js";
 import { withPhysicalFloor } from "../data/o-physical.js";
+import { withCatalysisFloor } from "../data/catalysis.js";
+import { catalysisInterior } from "./catalysis.js";
 import { withTPairFloor } from "../data/t-pair.js";
 import { tPairInterior } from "./t-pair.js";
 import { withBioFloor } from "../data/t119.js";
@@ -135,6 +137,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
+  floor = withCatalysisFloor(floor);
   floor = withBioFloor(
     withTPairFloor(withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)))),
   );
@@ -176,6 +179,7 @@ export function createCampusInterior(
   const labs = [
     ...bioInterior(kit, floor, tile, details),
     ...tPairInterior(kit, floor, tile, details),
+    ...catalysisInterior(kit, floor, tile, details),
     ...physicalInterior(kit, floor, tile, details),
     ...museum.ids,
     ...t310Interior(kit, floor, tile),

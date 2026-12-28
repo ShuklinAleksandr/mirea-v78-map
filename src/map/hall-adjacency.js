@@ -3,6 +3,7 @@ import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
 import { withOUpperFloor } from "../data/o-upper.js";
+import { withCatalysisFloor } from "../data/catalysis.js";
 import { withTPairFloor } from "../data/t-pair.js";
 import { withBioFloor } from "../data/t119.js";
 import { withPhysicalFloor } from "../data/o-physical.js";
@@ -36,7 +37,9 @@ export function getObservedFloorView(floor) {
               withTCorridorFloor(
                 withMuseumFloor(
                   withKVestibuleFloor(
-                    withTPairFloor(withBioFloor(withPhysicalFloor(floor))),
+                    withCatalysisFloor(
+                      withTPairFloor(withBioFloor(withPhysicalFloor(floor))),
+                    ),
                   ),
                 ),
               ),

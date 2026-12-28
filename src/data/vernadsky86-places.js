@@ -3,6 +3,41 @@
 import { ithtSuiteNotes } from "./itht-suites.js";
 const observations = {
   ...ithtSuiteNotes,
+  "v-86--floor-4--4j4": {
+    kind: "room",
+    building: "С",
+    floorId: "v-86-floor2",
+    sourceLabel: "С-227",
+    aliases: [
+      "Учебно-научный центр каталитических и массообменных процессов",
+      "УНЦ катализа",
+      "Центр катализа",
+      "Каталитические и массообменные процессы",
+    ],
+    entrance: "Следующая дверь за С-227а от лестницы С",
+    evidence: {
+      type: "university-inventory-and-plan",
+      physicalLevel: 2,
+      scene: "itht-145",
+    },
+    description:
+      "В перечне университета центр указан под номером С-227. От лестницы С идите прямо по коридору второго этажа. Справа сначала будет большой зал С-227а, за ним отдельный вход С-227.",
+  },
+  "v-86--floor-4--4j7": {
+    kind: "room",
+    building: "С",
+    floorId: "v-86-floor2",
+    sourceLabel: "С-227а",
+    aliases: ["Зал с мостками С-227а", "Лабораторный зал центра катализа"],
+    entrance: "Первая дверь справа в коридоре после лестницы С",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 2,
+      scene: "itht-151",
+    },
+    description:
+      "На втором этаже от лестницы С пройдите прямо через небольшой холл. Первая дверь справа за холлом ведёт в длинный зал с голубыми мостками. К С-227 пройдите дальше по коридору. Лестница внутри зала служит для доступа к оборудованию.",
+  },
   "v-86--floor-4--4i6": {
     kind: "room",
     building: "Т",
@@ -445,9 +480,12 @@ export function v86DisplayPlace(room, item) {
       ...new Set([...(room.searchAliases || []), ...(item.aliases || [])]),
     ],
     ...(!item.evidence ||
-    ["virtual-tour-and-plan", "plan-conflict", "campus-photo"].includes(
-      item.evidence.type,
-    )
+    [
+      "virtual-tour-and-plan",
+      "university-inventory-and-plan",
+      "plan-conflict",
+      "campus-photo",
+    ].includes(item.evidence.type)
       ? { photoHint: item.description }
       : {}),
     ...(item.entrance ? { entranceLandmark: item.entrance } : {}),

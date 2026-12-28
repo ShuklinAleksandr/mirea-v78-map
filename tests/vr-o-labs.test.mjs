@@ -53,6 +53,15 @@ import {
   withTPairAccess,
   withTPairFloor,
 } from "../src/data/t-pair.js";
+import {
+  catHall,
+  catalysisDoors,
+  catalysisRooms,
+  catalysisSteps,
+  withCatalysisFloor,
+  withCatalysisAccess,
+} from "../src/data/catalysis.js";
+import { catalysisInterior, catalysisPlan } from "../src/map/catalysis.js";
 import { tPairInterior, tPairPlan } from "../src/map/t-pair.js";
 import { oLabInterior, oLabPlan } from "../src/map/o-labs.js";
 
@@ -174,6 +183,28 @@ const o601 = "v-86--floor-8--6uq",
 const labPlans = [
   {
     level: 2,
+    corridor: 187,
+    flag: "catalysis",
+    areaFlag: "catalysis",
+    building: "С",
+    sills: 1,
+    reason: "catalysis",
+    ids: [catHall],
+    firstDoor: [3941],
+    centres: [[-16.871815, -8.113905]],
+    removed: 1,
+    fixtureCount: 35,
+    target: entry,
+    minimum: 779,
+    renderRoom: catalysisInterior,
+    rooms: catalysisRooms,
+    doors: catalysisDoors,
+    access: withCatalysisAccess,
+    plan: withCatalysisFloor,
+    existing: true,
+  },
+  {
+    level: 2,
     corridor: 120,
     flag: "tPair",
     areaFlag: "tPair",
@@ -269,6 +300,7 @@ for (const {
   flag,
   building = "О",
   areaFlag = "oLab",
+  existing = false,
   sills = 0,
   reason,
   ids,
@@ -328,7 +360,7 @@ for (const {
       }
       for (const edit of [
         (g) => (g.source.geometrySha256[f.id] = "other"),
-        (g) => (g.rooms[ids[1]].label = "other"),
+        (g) => (g.rooms[ids.at(-1)].label = "other"),
         (g) =>
           (g.nodes.find((n) => n.id === g.rooms[ids[0]].nodeId).position[1] +=
             0.001),
@@ -359,7 +391,7 @@ for (const {
       assert.equal(f.walls.length, raw.walls.length - (level === 1 ? 1 : 0));
       assert.equal(
         only.walls.filter((w, i) => w !== raw.walls[i]).length,
-        2 * oOpenings.length + sills,
+        existing ? sills : 2 * oOpenings.length + sills,
       );
       assert.equal(
         only.doors.filter((d, i) => d !== raw.doors[i]).length,
@@ -377,7 +409,10 @@ for (const {
           d,
           render.doors.find((e) => e.id === t.id),
         );
-        assert.deepEqual(d.sourceEndpoints, t.original);
+        if (existing) {
+          assert.equal(d.source, "source-svg-door-opening");
+          assert.deepEqual([d.a, d.b], t.original);
+        } else assert.deepEqual(d.sourceEndpoints, t.original);
         assert.ok(near(t.centre, centres[i]));
         for (const p of [d.a, d.b])
           assert.equal(
@@ -819,4 +854,72 @@ test("Т-216 keeps the two basins beside the island. Т-228 has the cut front an
       Math.abs(a.z - b.v) < 0.01 && Math.abs(a.x + a.u - b.x - b.u) < 0.01,
     );
   }
+});
+
+test("The inventory number С-227 and the long hall retain separate doors. The inspection platforms never substitute for the С stair", () => {
+  const small = "v-86--floor-4--4j4",
+    upper = "v-86--floor-5--59w";
+  const items = places.map((p) => presentPlaceIdentity(p));
+  const find = (query) => findPlaces(items, { query });
+  assert.equal(find("УНЦ катализа")[0].id, small);
+  assert.equal(find("С227")[0].id, small);
+  assert.equal(find("С227а")[0].id, catHall);
+  assert.equal(find("зал с мостками")[0].id, catHall);
+  assert.match(
+    placeDescription(find("центр катализа")[0]),
+    /отдельный вход С-227/,
+  );
+  for (const id of [entry, small, upper]) {
+    for (const [a, b] of [
+      [id, catHall],
+      [catHall, id],
+    ]) {
+      const r = path(a, b);
+      assert.ok(r.ok && !r.partial);
+      assert.match(
+        words(r),
+        a === catHall
+          ? /нишу у рабочего стола/
+          : /голубые металлические мостки/,
+      );
+      if (id === small)
+        assert.deepEqual(doors(r), a === small ? [3939, 3941] : [3941, 3939]);
+      if (id === upper) assert.match(words(r), /лестнице корпуса С/);
+      assert.ok(!path(a, b, [3941]).ok);
+    }
+  }
+  assert.equal(catalysisPlan(raw), null);
+  assert.ok(
+    catalysisPlan(f).length > 715 && catalysisPlan(f).every(Number.isFinite),
+  );
+  assert.equal(withCatalysisFloor(floors[3]), floors[3]);
+});
+test("The return flight turns toward the corridor. Both ends are supported, and the tilted rails fit within the storey", () => {
+  const { flights, mid, top, decks } = catalysisSteps;
+  assert.ok(Math.abs(mid / top - 0.486) < 0.001);
+  const [first, second] = flights;
+  assert.deepEqual(
+    flights.map((k) => k.risers),
+    [9, 10],
+  );
+  assert.ok(first.end[0] > first.start[0] && first.start[2] === first.end[2]);
+  assert.ok(
+    second.end[2] < second.start[2] && second.start[0] === second.end[0],
+  );
+  assert.ok(first.end[2] > second.start[2] && first.end[1] === second.start[1]);
+  for (const [x, y, z] of [first.end, second.start, second.end]) {
+    assert.ok(
+      decks.some(
+        ([a, b, c, d, h]) => a <= x && x <= c && b <= z && z <= d && y === h,
+      ),
+    );
+  }
+  const group = createCampusInterior(raw);
+  assert.ok(group.userData.observedRoomIds.includes(catHall));
+  assert.ok(!group.userData.roomIds.includes(catHall));
+  const kit = withContactShadows(landmarkKit("С-227а"));
+  catalysisInterior(kit, f);
+  const models = kit.finish();
+  const bounds = new THREE.Box3().setFromObject(models);
+  assert.ok(bounds.max.y > 3.32 && bounds.max.y < 3.46);
 });

@@ -12,6 +12,7 @@ import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
 import { rGalleryPlan } from "./r-gallery.js";
 import { oUpperPlan } from "./o-upper.js";
+import { catalysisPlan } from "./catalysis.js";
 import { tPairPlan } from "./t-pair.js";
 import { bioPlan } from "./t119.js";
 import { physicalPlan } from "./o-physical.js";
@@ -3573,6 +3574,7 @@ export class AtlasScene {
         kClassesPlan,
         oLabPlan,
         tPairPlan,
+        catalysisPlan,
         bioPlan,
         physicalPlan,
         oUpperPlan,
@@ -3900,7 +3902,7 @@ export class AtlasScene {
       if (wall.kSill) return 0.09;
       if (
         !this.stackDisplay &&
-        (wall.labSill || wall.bioSill || wall.tPairSill)
+        (wall.labSill || wall.bioSill || wall.tPairSill || wall.catalysisSill)
       )
         return 0.879;
       if (wall.source === "conference-apron") return 0.902;

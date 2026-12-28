@@ -274,6 +274,19 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "cat-aisles": kGo([-14.48, 0.67, -11.87], [-6.04, 15.92, 3.2], { floor: 2 }),
+  "cat-flight": kGo([-14.53, 1.61, -15.32], [1.73, 7.07, 4.69], { floor: 2 }),
+  "cat-steps": kGo([-14.25, 1.646, -15.27], [-0.17, 4.88, 6.72], { floor: 2 }),
+  "cat-plan": kGo([-15.04, 0.22, -11.83], null, {
+    floor: 2,
+    plan: 17.2,
+    from: "v-86--floor-4--4j4",
+    to: "v-86--floor-4--4j7",
+  }),
+  "cat-route": kMobile("v-86--floor-3--2ni", "v-86--floor-4--4j7", {
+    showLast: true,
+    floor: 1,
+  }),
   "a211-near": {
     campus: "v-78",
     floor: 2,

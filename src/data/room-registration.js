@@ -43,6 +43,11 @@ export function registerRoomOpenings(f, thresholds) {
       !nearPortal(d.b, original[1])
     )
       return null;
+    // An already matching threshold still validates its adjacent walls.
+    // Preserve the measured door, including its original provenance.
+    const unchanged = ["a", "b"].every((key) =>
+      opening[key].every((v, i) => v === d[key][i]),
+    );
     const confidence = "approximate-plan-registration";
     for (const [end, far] of [
       ["a", a],
@@ -60,8 +65,9 @@ export function registerRoomOpenings(f, thresholds) {
         return null;
       const k = nearPortal(w.a, d[end]) ? "a" : "b";
       if (!nearPortal(w[k === "a" ? "b" : "a"], far)) return null;
-      changes.set(w, { ...w, [k]: opening[end], confidence });
+      changes.set(w, unchanged ? w : { ...w, [k]: opening[end], confidence });
     }
+    if (unchanged) continue;
     changes.set(d, {
       ...d,
       ...opening,

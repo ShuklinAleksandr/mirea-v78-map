@@ -60,6 +60,7 @@ export function indoorOpenings(walls, doors, floorId) {
       door.rFrame ||
       door.kClass ||
       door.tPair ||
+      door.catalysis ||
       door.oLab ||
       door.sharedOpeningIds ||
       !door.a ||

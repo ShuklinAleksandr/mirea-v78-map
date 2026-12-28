@@ -14,7 +14,9 @@ def ray(x, y, width):
     return np.array([np.cos(phi) * np.cos(el), np.sin(phi) * np.cos(el), np.sin(el)])
 
 
-def angular_fit(priors, cameras, marks, model, omit=None, width=1680, noise=0.012):
+def angular_fit(
+    priors, cameras, marks, model, omit=None, width=1680, noise=0.012, platforms=None
+):
     bearings = {}
     for i, series in marks.items():
         bearings[i] = np.array(
@@ -44,6 +46,10 @@ def angular_fit(priors, cameras, marks, model, omit=None, width=1680, noise=0.01
         for i, delta in errors(p, cams):
             r.extend((delta / noise).ravel())
             _, _, height, _, pitch, roll = cams[i]
+            # Keep camera height relative to the deck under the tripod,
+            # including multi-level observations inside a single room.
+            if platforms and i in platforms:
+                height -= p[platforms[i]]
             r.extend([(height - 1.55) / 0.18, pitch / 1.1, roll / 1.1])
         return r
 

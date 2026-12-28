@@ -4,6 +4,7 @@ import {
   towerEndpoint,
 } from "./itht-towers.js";
 import { withOUpperAccess, oUpperCue } from "./o-upper.js";
+import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
@@ -135,7 +136,9 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
-  graph = withTPairAccess(withBioAccess(withPhysicalAccess(graph)));
+  graph = withCatalysisAccess(
+    withTPairAccess(withBioAccess(withPhysicalAccess(graph))),
+  );
   graph = withOLabAccess(withKClassesAccess(withRGalleryAccess(graph)));
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
@@ -970,6 +973,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
               oLabCue(graph, fromId, startDoor, true) ??
               physicalCue(graph, fromId, startDoor, true) ??
               tPairCue(graph, fromId, startDoor, true) ??
+              catalysisCue(graph, fromId, startDoor, true) ??
               rStart(graph, fromId) ??
               `${startLabel}. Начните у двери`)
             : `Начало пути · ${startLabel}`,
@@ -1078,6 +1082,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           oLabCue(graph, toId, endDoor) ??
           physicalCue(graph, toId, endDoor) ??
           tPairCue(graph, toId, endDoor) ??
+          catalysisCue(graph, toId, endDoor) ??
           innerRoomLabel(graph, toId) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
