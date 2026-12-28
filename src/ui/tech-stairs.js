@@ -361,7 +361,7 @@ export function techStairs(card, room) {
     button.textContent = name;
     button.onclick = () => {
       show(i);
-      caption.scrollIntoView({block:"nearest"});
+      caption.scrollIntoView({ block: "nearest" });
     };
     options.append(button);
   }
