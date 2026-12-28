@@ -85,7 +85,89 @@ function cosmosPlace(label, center, node, scene, description, hall = false) {
     ...(hall ? { sourceLabel: "Холл космоцента" } : {}),
   };
 }
+function stromynkaOffice(
+  k,
+  label,
+  center,
+  scene,
+  cue,
+  description,
+  aliases = [],
+) {
+  return {
+    campusId: "s-20",
+    building: "Основной",
+    floorId: "s-20-floor3",
+    level: 3,
+    physicalLevel: 3,
+    label,
+    kind: "room",
+    center,
+    nodeId: "s-20:floor-2:" + k + ":anchor",
+    typeLabel: "Административный корпус",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 3,
+      scene: "strominka-0" + scene,
+    },
+    cue,
+    description,
+    aliases,
+  };
+}
+
 const observations = {
+  "s-20--floor-2--2sp": stromynkaOffice(
+    "2sp",
+    "306",
+    [-48.0775, -14.172],
+    29,
+    "напротив 307а",
+    "Напротив входа в 307а. Светлая табличка справа от двери 306.",
+  ),
+  "s-20--floor-2--2te": stromynkaOffice(
+    "2te",
+    "307а",
+    [-55.8105, -13.5015],
+    29,
+    "возле доски объявлений",
+    "Напротив 306. Слева от двери доска объявлений и табличка «Учебно-методическое управление».",
+    ["Учебно-методическое управление", "Учебно методическое управление"],
+  ),
+  "s-20--floor-2--2td": stromynkaOffice(
+    "2td",
+    "309",
+    [-58.289, -25.344],
+    30,
+    "с тремя табличками справа",
+    "Справа от двери в коридоре две золотистые таблички, под ними жёлтая.",
+  ),
+  "s-20--floor-2--2u9": stromynkaOffice(
+    "2u9",
+    "311",
+    [-58.3265, -33.1855],
+    31,
+    "напротив ряда портретов",
+    "Над дверью ряд светильников. На противоположной стене девять портретов под надписью «Руководители университета».",
+    ["Галерея портретов", "Портреты руководителей университета"],
+  ),
+  "s-20--floor-2--2wd": stromynkaOffice(
+    "2wd",
+    "312",
+    [-48.0694, -40.132],
+    32,
+    "с жёлтой табличкой «Ректорат»",
+    "Справа от двери две светлые таблички и жёлтая «Ректорат». Напротив стенд с фотографиями.",
+    ["Ректорат", "Ректорат Стромынка"],
+  ),
+  "s-20--floor-2--2ti": stromynkaOffice(
+    "2ti",
+    "315",
+    [-58.3315, -40.8665],
+    32,
+    "рядом с аркой со стороны 317",
+    "За белой аркой, если идти от 313 к 317. Дверь 312 по другую сторону арки на противоположной стене.",
+  ),
   // The university's accessibility video shows a yellow room plaque
   // (00:58) and the tactile diagram at the entrance to А2 (01:07).
   // Keep the plan's composite number, even with its former search name.

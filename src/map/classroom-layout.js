@@ -31,6 +31,11 @@ export function classroomKind(p, floor) {
     p.t310 ||
     p.kClass ||
     p.underParade ||
+    // Strominka 029–032 survey the doors of the administration offices,
+    // not teaching spaces. Leave the unseen interiors unassigned.
+    (floor?.adminGallery &&
+      p.id.startsWith("s-20--floor-2--") &&
+      /^(?:304|305а|306|307а|309|311|312|313|314|315|317)$/u.test(p.label)) ||
     p.oLab ||
     p.tPair ||
     p.oComputers ||

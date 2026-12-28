@@ -274,6 +274,53 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "s20-rector-search": {
+    campus: "s-20",
+    floor: 3,
+    query: "Ректорат",
+    emptyBefore: true,
+    full: true,
+    mobile: true,
+  },
+  "s20-arch": kGo([-53.196, 1.732, -30.214], [-0.06, 0.141, 5.48], {
+    campus: "s-20",
+    floor: 3,
+  }),
+  "s20-rector": kGo([-51.36, 1.659, -39.157], [-4.775, 0.396, 1.339], {
+    campus: "s-20",
+    floor: 3,
+  }),
+  "s20-portraits": kGo([-51.25, 1.754, -33.108], [-8.305, 1.325, -0.424], {
+    campus: "s-20",
+    floor: 3,
+  }),
+  "s20-gallery": kGo([-53.19, 1.448, -34.378], [7.514, 8.514, -5.17], {
+    campus: "s-20",
+    floor: 3,
+  }),
+  "s20-gallery-plan": kGo([-53.31, 0.1, -38.019], null, {
+    campus: "s-20",
+    floor: 3,
+    plan: 16.1,
+    from: "s-20--floor-2--2u9",
+    to: "s-20--floor-2--2wd",
+  }),
+  "s20-gallery-walk": kGo([-53.33, 1.15, -36.92], [6.061, 8.82, -4.2], {
+    campus: "s-20",
+    floor: 3,
+    from: "s-20--floor-2--2u9",
+    to: "s-20--floor-2--2wd",
+  }),
+  "s20-312": kMobile("s-20--floor-0--11j", "s-20--floor-2--2wd", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
+  "s20-311": kMobile("s-20--floor-0--11j", "s-20--floor-2--2u9", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
   "s20-beta-search": {
     campus: "s-20",
     floor: 3,

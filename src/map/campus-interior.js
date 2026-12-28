@@ -50,7 +50,8 @@ import {
   iron,
   walnut,
 } from "./interior-furniture.js";
-import { withParadeFloor } from "../data/stromynka-main.js";
+import { withStromynkaFloor } from "../data/stromynka-towers.js";
+import { adminInterior } from "./stromynka-gallery.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
 import { vernadsky78Interior } from "./vernadsky78-interior.js";
@@ -142,7 +143,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
-  floor = withParadeFloor(floor);
+  floor = withStromynkaFloor(floor);
   floor = withCatalysisFloor(withComputersFloor(withAnalysisFloor(floor)));
   floor = withBioFloor(
     withTPairFloor(withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)))),
@@ -182,7 +183,10 @@ export function createCampusInterior(
   const foliage = rGalleryInterior(kit, floor, tile);
   if (foliage) finishes.push(foliage);
   if (museum.glass) finishes.push(museum.glass);
+  const admin = adminInterior(kit, floor, tile);
+
   const labs = [
+    ...(admin ? [admin.id] : []),
     ...bioInterior(kit, floor, tile, details),
     ...tPairInterior(kit, floor, tile, details),
     ...computersInterior(kit, floor, tile, details),
@@ -220,6 +224,7 @@ export function createCampusInterior(
   const v86 =
     id === "v-86" ? createV86Interior(floor, flatGeometry, kit) : null;
   const group = details.finish(v86);
+  admin?.addTo(group);
   for (const finish of finishes) group.add(finish);
   if (v86?.children.length) group.add(v86);
   group.userData = {

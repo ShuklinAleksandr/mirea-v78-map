@@ -25,6 +25,11 @@ import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
 import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
+import {
+  adminPlan,
+  adminFootprints,
+  updateAdminView,
+} from "./stromynka-gallery.js";
 import { paradePlan } from "./stromynka-interior.js";
 import { dClassPlan } from "./d-class.js";
 import { iStairScreen } from "./i-hall.js";
@@ -3572,11 +3577,16 @@ export class AtlasScene {
       ),
     );
     if (kRise) drawn = kWallView(drawn, kRise);
+    if (this.plan && renderFloor.adminGallery) {
+      const feet = adminFootprints(renderFloor);
+      if (feet) this.model.add(feet);
+    }
     if (this.plan && renderFloor.kVestibule)
       this.model.add(planOutline(kPlan(renderFloor)));
     if (this.plan)
       for (const plan of [
         paradePlan,
+        adminPlan,
         dClassPlan,
         g322Plan,
         digitalPlan,
@@ -3600,7 +3610,7 @@ export class AtlasScene {
         const rows = plan(renderFloor);
         if (rows) {
           const desks = planOutline(rows);
-          desks.material.color.setHex(0x9caec2);
+          desks.material.color.setHex(plan === adminPlan ? 0x597c86 : 0x9caec2);
           this.model.add(desks);
         }
       }
@@ -6138,6 +6148,12 @@ export class AtlasScene {
             this.qualityProfile?.detail === false,
           );
         else updateClassroomDetails(this.hallDetails, this.controls.target);
+        if (this.floor?.id === "s-20-floor3" && !this.stackDisplay)
+          updateAdminView(
+            this.hallDetails,
+            this.camera.position,
+            Boolean(this.route),
+          );
         this.winterExterior?.updateBatches?.(this.camera, this.controls.target);
         this.updateRoute();
         this.updateLabels();

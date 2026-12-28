@@ -22,6 +22,7 @@ import {
   paradeStart,
   paradeWalk,
 } from "./stromynka-main.js";
+import { adminCue } from "./stromynka-gallery.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
@@ -1012,6 +1013,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
               computersCue(graph, fromId, startDoor, true) ??
               tPairCue(graph, fromId, startDoor, true) ??
               catalysisCue(graph, fromId, startDoor, true) ??
+              adminCue(graph, fromId, startDoor, true) ??
               rStart(graph, fromId) ??
               `${startLabel}. Начните у двери`)
             : `Начало пути · ${startLabel}`,
@@ -1123,6 +1125,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
         ? `Конец пути · ${endLabel}`
         : (stairEnd ??
           museumArrival(graph, toId, endDoor) ??
+          adminCue(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
           oUpperCue(graph, toId, endDoor) ??

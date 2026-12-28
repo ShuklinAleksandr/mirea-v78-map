@@ -1,4 +1,9 @@
 import { thirdFloorPassages, thirdFloorAccess } from "./stromynka-crossings.js";
+import {
+  withAdminFloor,
+  withAdminAccess,
+  adminTurn,
+} from "./stromynka-gallery.js";
 import { planOutlineKey } from "./plan-guard.js";
 import {
   withParadeFloor,
@@ -196,7 +201,7 @@ export function withStromynkaFloor(raw) {
     });
   }
   const value = {
-    ...thirdFloorPassages(f),
+    ...withAdminFloor(thirdFloorPassages(f)),
     stromynkaUpper: true,
     markers: [...f.markers, ...extra],
     transitions: [...f.transitions, ...extra],
@@ -294,14 +299,16 @@ export function withStromynkaAccess(graph) {
       geometrySource: "stromynka-plans",
     });
   }
-  const result = thirdFloorAccess({
-    ...graph,
-    stromynkaUpper: true,
-    edges,
-    nodes: graph.nodes.map((n) =>
-      gates.has(n.id) ? { ...n, kind: "stairs" } : n,
-    ),
-  });
+  const result = withAdminAccess(
+    thirdFloorAccess({
+      ...graph,
+      stromynkaUpper: true,
+      edges,
+      nodes: graph.nodes.map((n) =>
+        gates.has(n.id) ? { ...n, kind: "stairs" } : n,
+      ),
+    }),
+  );
   graphs.set(graph, result);
   return result;
 }
@@ -460,6 +467,7 @@ function wayfinding(g, nodes, steps, incoming, outgoing) {
     const n = nodes.find((n) => same(n.position, s.position));
     if (!n) continue;
     const way = s.direction === "right" ? "направо" : "налево";
+    adminTurn(g, nodes, s, n, way);
     if (n.id === "s-20:floor-2:crossing:327:turn")
       s.text = "У кабинета 327 поверните " + way;
     if (
