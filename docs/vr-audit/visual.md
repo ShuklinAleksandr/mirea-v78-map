@@ -820,3 +820,23 @@
 | ![Б-404 к запертой двери у Б-504](screens/mp-locked-before.png) | ![Сначала к Б-412, затем в зелёный холл](screens/mp-locked-after.png) |
 | ![Подход со стороны Б-505](screens/mp-locked-back-before.png) | ![Спуск у Б-511](screens/mp-locked-back-after.png) |
 | ![К ближайшей клетке](screens/mp-locked-plan-before.png) | ![Вдоль коридора к другому выходу](screens/mp-locked-plan-after.png) |
+
+## Малая Пироговская, пятый этаж Б и музей войск связи
+
+В [разборе планировки](pirogovskaya-b.md) приведены направления взгляда в официальных сферах. Ракурсы в таблице сняты в приложении на одном и том же участке. Точки маршрута стоят в коридоре. Надписи на дверях и положение остекления помогают отличить концы этажа.
+
+| До | После |
+| --- | --- |
+| ![Пустой холл у Б-511](screens/mp-museum-up-before.png) | ![Коричневая рама с открытым проходом и вывеской](screens/mp-museum-up-after.png) |
+| ![Торец у Б-511 без дверей](screens/mp-end-before.png) | ![Б-511 слева и Б-512 справа, манекен между ними](screens/mp-end-after.png) |
+| ![Такой же холл у Б-504](screens/mp-museum-low-before.png) | ![Белая перегородка с замком и тумба у угла](screens/mp-museum-low-after.png) |
+| ![Прежняя торцевая стена](screens/mp-end-504-before.png) | ![Б-504, стенд и низкая витрина справа](screens/mp-end-504-after.png) |
+| ![Участок у аудитории без деталей](screens/mp-museum-case-before.png) | ![Низкие витрины по сторонам двери Б-502](screens/mp-museum-case-after.png) |
+| ![Стены коридора без опорных знаков](screens/mp-museum-signs-before.png) | ![Ряд табличек, стенды и аппаратные столы напротив верхних окон](screens/mp-museum-signs-after.png) |
+| ![Номера у центров старых контуров](screens/mp-signs-before.png) | ![Б-507–509 по табличкам и очертания мебели](screens/mp-signs-after.png) |
+| ![Условная лаборатория](screens/mp-502-before.png) | ![Лекционный зал с боковыми проходами, шестью окнами и простенком](screens/mp-502-after.png) |
+| ![Передняя часть аудитории без доски](screens/mp-502-board-before.png) | ![Экран над доской, кафедра и монитор на стойке](screens/mp-502-board-after.png) |
+| ![Глухая стена коридора](screens/mp-502-windows-before.png) | ![Дверь между фрамугами и разрыв в боковых рядах парт](screens/mp-502-windows-after.png) |
+| ![Б-512 отсутствует в поиске](screens/mp-512-search-before.png) | ![Вход с правой стороны торца](screens/mp-512-search-after.png) |
+| ![Нет отдельной цели для музея](screens/mp-museum-search-before.png) | ![Карточка музея с режимом доступа под вопросом](screens/mp-museum-search-after.png) |
+| ![Прежние шаги у Б-511](screens/mp-museum-navigation-before.png) | ![На пути к Б-505 есть указания по витринам и двери напротив остекления](screens/mp-museum-navigation-after.png) |

@@ -37,7 +37,8 @@ export function partialRouteInfo(route) {
       destination,
       summary: `До ориентира «${via}»`,
       instruction: leg.message,
-      note: `Дальше путь к ${destination} уточните на месте.`,
+      note:
+        leg.approachNote || `Дальше путь к ${destination} уточните на месте.`,
       completion: `Путь до ориентира «${via}» завершён.`,
     };
   if (leg.kind === "area-landmark" && leg.directions) {
@@ -151,17 +152,18 @@ export function routePreviewInfo(route) {
         : `${start} → ${finish}`,
       note: [
         route.accessNote,
-        shared
-          ? start === finish
-            ? `Общий ориентир — ${start}. Сверьтесь с табличками.`
-            : "Одна точка на схеме. Сверьтесь с табличками."
-          : end?.note ||
-            (first
-              ? `Начните у ориентира «${start}».`
-              : !route.accessNote &&
-                (route.end.endpointKind === "schematic-approach"
-                  ? "Путь до коридора. Вход уточните на месте."
-                  : "Сверяйтесь с указателями на месте.")),
+        route.approachNote ||
+          (shared
+            ? start === finish
+              ? `Общий ориентир — ${start}. Сверьтесь с табличками.`
+              : "Одна точка на схеме. Сверьтесь с табличками."
+            : [first?.approachNote, end?.note].filter(Boolean).join(" ") ||
+              (first
+                ? `Начните у ориентира «${start}».`
+                : !route.accessNote &&
+                  (route.end.endpointKind === "schematic-approach"
+                    ? "Путь до коридора. Вход уточните на месте."
+                    : "Сверяйтесь с указателями на месте."))),
       ]
         .filter(Boolean)
         .join(" "),

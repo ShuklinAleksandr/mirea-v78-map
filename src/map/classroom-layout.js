@@ -23,6 +23,8 @@ export function classroomKind(p, floor) {
   if (
     p?.kind !== "room" ||
     p.sharedEntranceHall ||
+    p.signalClass ||
+    (floor?.signalGallery && p.label === "Б-504а") ||
     p.dClass ||
     p.g322 ||
     p.g302 ||

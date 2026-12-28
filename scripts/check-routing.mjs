@@ -88,7 +88,19 @@ function checkRoute(route, graph, fromId, toId) {
   const concatenated = route.segments.flatMap((segment) => segment.nodes);
   assert.deepEqual(concatenated, route.nodes);
   assert.equal(route.transitions.length, route.segments.length - 1);
-  assert.equal(route.steps[0].kind, "start");
+  // Two different signs may share one schematic approach. There is only
+  // an arrival cue in this case and no fictitious first walking step.
+  const sameStop =
+    graph.status === "schematic" &&
+    graph.rooms[fromId].nodeId === graph.rooms[toId].nodeId;
+  assert.equal(!!route.sharedApproach, sameStop);
+  if (sameStop) {
+    assert.equal(route.edges.length, 0);
+    assert.equal(route.steps.length, 1);
+    assert.ok(route.commonLabel && route.steps[0].text);
+    assert.deepEqual(route.steps[0].position, route.graphNodes[0].position);
+    assert.equal(route.steps[0].floorId, graph.rooms[toId].floorId);
+  } else assert.equal(route.steps[0].kind, "start");
   assert.equal(
     route.steps.at(-1).kind,
     route.lastLeg ? "manual-entry" : "arrive",

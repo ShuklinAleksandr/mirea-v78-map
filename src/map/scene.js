@@ -16,6 +16,7 @@ import { catalysisPlan } from "./catalysis.js";
 import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
+import { signalPlan } from "./pirogovskaya-gallery.js";
 import { instrumentPlan } from "./stromynka-instruments.js";
 import { electronicsPlan } from "./stromynka-electronics.js";
 import { forensicPlan } from "./stromynka-399.js";
@@ -3608,6 +3609,7 @@ export class AtlasScene {
         printerPlan,
         classPlan,
         materialsPlan,
+        signalPlan,
         instrumentPlan,
         electronicsPlan,
         forensicPlan,
@@ -3677,6 +3679,23 @@ export class AtlasScene {
     }
     if (renderFloor.hasPirogovskayaPassages && !this.stackDisplay) {
       for (const gate of renderFloor.markers) {
+        if (gate.corridorSign && (!building || building === gate.building)) {
+          this.addLabel(
+            gate.label,
+            gate.center,
+            this.plan ? 0.33 : 1.55,
+            "room",
+            () => this.callbacks.onRoom?.(gate),
+            gate.id,
+            1.05,
+            {
+              category: "room",
+              roomNumber: /\d/.test(gate.label),
+              floorId: renderFloor.id,
+            },
+          );
+          continue;
+        }
         if (
           gate.kind !== "entrance" ||
           (building && building !== gate.building)
@@ -3943,6 +3962,7 @@ export class AtlasScene {
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
       if (wall.kSill) return 0.09;
+      if (!this.stackDisplay && wall.signalSill) return 0.128;
       if (
         !this.stackDisplay &&
         (wall.labSill ||

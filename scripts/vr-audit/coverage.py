@@ -25,6 +25,17 @@ def collect():
             raw = read(ROOT / "public" / floor["url"].lstrip("/"))
             for item in raw["polygons"] + raw["doors"] + raw["markers"]:
                 objects[item["id"]] = campus["id"]
+    # Separate schematic destinations can be grounded in a physical sign
+    # without inventing a polygon on the original sheet.
+    overlay = read(ROOT / "src/data/pirogovskaya-navigation.json")
+    graph = read(ROOT / "public/data/routing/mp-1.json")
+    for floor_id, floor in overlay.items():
+        for item in floor.get("signs", []):
+            key = item["id"]
+            assert item["campusId"] == "mp-1" and key not in objects
+            assert item["floorId"] == graph["rooms"][key]["floorId"] == floor_id
+            assert item["label"] == graph["rooms"][key]["label"]
+            objects[key] = "mp-1"
     for entry in data["tours"]:
         tour = entry["key"]
         rows = lines(REPORT / "scenes" / (tour + ".jsonl"))

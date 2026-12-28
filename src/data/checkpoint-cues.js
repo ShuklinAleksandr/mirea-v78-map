@@ -1,3 +1,4 @@
+import { galleryCheckpoint } from "./pirogovskaya-directions.js";
 import { withRouteCheckpoints } from "../map/route-guidance.js";
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
@@ -259,7 +260,10 @@ export function withCheckpointCues(result, graph, floors) {
   const route = withRouteCheckpoints(result);
   if (!route.hasCheckpoints) return result;
   const steps = route.steps.map((step, i, steps) => {
-    if (step.kind !== "checkpoint" || graph.units !== "meters") return step;
+    if (step.kind !== "checkpoint") return step;
+    if (graph.campusId === "mp-1" && graph.units === "map-units")
+      return galleryCheckpoint(step);
+    if (graph.units !== "meters") return step;
     const previous = steps[i - 1]?.checkpoint;
     const gap =
       previous?.sectionIndex === step.checkpoint.sectionIndex

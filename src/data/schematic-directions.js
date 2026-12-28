@@ -1,3 +1,4 @@
+import { galleryDirections } from "./pirogovskaya-directions.js";
 // The schematic has useful topology but no measured door offsets, stair
 // lengths or verified walking speed. Its markers must not read like GPS fixes.
 export function schematicDirections(route, from, to) {
@@ -165,5 +166,5 @@ export function schematicDirections(route, from, to) {
         : `Ориентиры «${a}» и «${b}» находятся в одной точке схемы. Сверьтесь с табличками на месте`;
     route.steps = [{ ...finish, text }];
   }
-  return route;
+  return galleryDirections(route, from, to);
 }

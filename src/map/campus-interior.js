@@ -62,6 +62,7 @@ import { withStromynkaFloor } from "../data/stromynka-towers.js";
 import { adminInterior } from "./stromynka-gallery.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
+import { signalGalleryInterior } from "./pirogovskaya-gallery.js";
 import { vernadsky78Interior } from "./vernadsky78-interior.js";
 import { createV86Interior } from "./vernadsky86-interior.js";
 
@@ -192,6 +193,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   const admin = adminInterior(kit, floor, tile);
 
   const labs = [
+    ...signalGalleryInterior(kit, floor, tile),
     ...(admin ? [admin.id] : []),
     ...bioInterior(kit, floor, tile, details),
     ...tPairInterior(kit, floor, tile, details),

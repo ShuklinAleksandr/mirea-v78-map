@@ -52,7 +52,8 @@ const counts = {
 function check(from, to) {
   const [a, origin] = from;
   const [b, target] = to;
-  const r = withRouteCheckpoints(findRoute(graph, a, b));
+  const raw = findRoute(graph, a, b);
+  const r = withRouteCheckpoints(raw);
   if (a === b) {
     counts.identical++;
     return r.code === "same-place" && !r.ok ? null : "self";
@@ -85,8 +86,24 @@ function check(from, to) {
   if (r.sharedApproach !== (expected === 0)) return "shared";
   if (r.sharedApproach) {
     counts.sameApproach++;
-    if (r.steps.length !== 1 || !r.commonLabel) return "shared steps";
+    if (
+      r.steps.length !== 1 ||
+      !r.commonLabel ||
+      r.edges.length ||
+      origin.nodeId !== target.nodeId ||
+      !r.steps[0].text
+    )
+      return "shared steps";
+  } else if (raw.steps[0]?.kind !== "start") return "departure";
+  // A checkpoint can combine the departure with the first staircase or an
+  // immediately adjacent turn. Both endpoint instructions must survive.
+  for (const i of [0, -1]) {
+    const original = raw.steps.at(i)?.text?.replace(/\.\s*$/, "");
+    if (!original || !r.steps.at(i)?.text?.includes(original))
+      return i ? "lost arrival message" : "lost departure message";
   }
+  if (r.steps.at(-1)?.kind !== (r.lastLeg ? "manual-entry" : "arrive"))
+    return "arrival";
   if (
     !!r.firstLeg !== (origin.endpointKind === "schematic-landmark") ||
     !!r.lastLeg !== (target.endpointKind === "schematic-landmark") ||

@@ -19,6 +19,11 @@ function floorPlaces(floor) {
       if (polygon.roomId && !byId.has(polygon.roomId))
         byId.set(polygon.roomId, polygon);
     }
+    // A verified sign can replace a contradictory room contour. Retain its
+    // old bookmark even when the map is reopened before the catalogue loads.
+    for (const sign of view.markers || []) {
+      if (sign.corridorSign) byId.set(sign.id, sign);
+    }
     for (const marker of getMapStairMarkers(floor)) {
       byId.set(marker.id, marker);
       if (marker.legacyId) byId.set(marker.legacyId, marker);

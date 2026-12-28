@@ -63,7 +63,8 @@ test("the supplements match all six immutable MP-1 plans and work identically in
 });
 
 test("old place IDs, neighbouring signs and both Б-005 rooms remain distinct in lookup", () => {
-  assert.equal(places.length, 494);
+  // Original catalogue, six entrance markers and three distinct signs.
+  assert.equal(places.length, 488 + 6 + 3);
   assert.deepEqual(
     new Set(places.map((p) => p.id)),
     new Set(Object.keys(g.rooms)),

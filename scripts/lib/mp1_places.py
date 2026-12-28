@@ -5,6 +5,7 @@ from shapely import LineString, Point, Polygon, unary_union
 from shapely.ops import nearest_points
 
 from .mp1_geometry import require
+from .mp1_gallery import sign_stop
 from .mp1_passages import SHAFTS, restricted_exit
 
 # Name the landings after visible neighbours. Codes are internal and do not
@@ -112,6 +113,8 @@ def approaches(places, review, level, surface):
                     via_label = "Туалет у А-252"
             require(geom.distance(Point(xy)) < 27, f"{name} far from {target}")
             extra.update(endpointKind="schematic-landmark", viaLabel=via_label)
+        elif sign_stop(name, target, surface, level):
+            xy = target
         else:
             xy = target
             stop = Point(xy)

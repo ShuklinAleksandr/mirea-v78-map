@@ -1,4 +1,5 @@
 import polygonClipping from "polygon-clipping";
+import { withPirogovskayaPlan } from "../data/pirogovskaya-navigation.js";
 import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
@@ -32,6 +33,7 @@ import adjacency from "../data/hall-adjacency.json" with { type: "json" };
 const epsilon = 1e-7;
 const cached = new WeakMap();
 export function getObservedFloorView(floor) {
+  if (floor?.campusId === "mp-1") return withPirogovskayaPlan(floor);
   if (floor?.campusId === "s-20") return withStromynkaFloor(floor);
   if (floor?.campusId === "v-86")
     return withOUpperFloor(

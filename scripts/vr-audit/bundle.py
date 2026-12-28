@@ -15,7 +15,15 @@ def ray(x, y, width):
 
 
 def angular_fit(
-    priors, cameras, marks, model, omit=None, width=1680, noise=0.012, platforms=None
+    priors,
+    cameras,
+    marks,
+    model,
+    omit=None,
+    width=1680,
+    noise=0.012,
+    platforms=None,
+    initial=None,
 ):
     bearings = {}
     for i, series in marks.items():
@@ -53,7 +61,7 @@ def angular_fit(
             r.extend([(height - 1.55) / 0.18, pitch / 1.1, roll / 1.1])
         return r
 
-    init = [x for x, _ in priors.values()] + [
+    init = [(initial or {}).get(k, x) for k, (x, _) in priors.items()] + [
         v for pose in cameras.values() for v in [*pose, 0.0, 0.0]
     ]
     result = least_squares(residual, init, loss="soft_l1", max_nfev=135)

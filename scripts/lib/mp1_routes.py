@@ -8,6 +8,7 @@ import re
 from shapely import LineString, Point, get_parts
 
 from .mp1_geometry import area_record, build_surface, require
+from .mp1_gallery import register_gallery
 from .mp1_osm import Reference, SNAPSHOT
 from .mp1_passages import SHAFTS, restricted_exit
 from .mp1_places import approaches, building, entrances, rooms, stairs, LANDMARKS
@@ -76,6 +77,10 @@ def add_floor(graph, floor, level, osm, symbols, review, landings):
         items.append((key, label, "stairs", xy, detail))
         edits[key] = {"label": label, "building": building(xy), **props}
     overlay["changes"] = edits
+    if level == 5:
+        overlay["signs"] = register_gallery(
+            floor, surface, places, review, edits, items
+        )
     if level == 1:
         overlay["entrances"] = list(entrances(floor, osm))
         for place in overlay["entrances"]:
@@ -83,6 +88,11 @@ def add_floor(graph, floor, level, osm, symbols, review, landings):
                           {"endpointKind": "schematic-entrance"}))
 
     points = [xy for _, _, _, xy, _ in items]
+    if level == 5:
+        # Two previous stops now share another address's approach. Use the
+        # first for the museum lintel, retain the second in front of Б-504.
+        # Splitting here keeps every edge ID bound to its old pair of nodes.
+        points += [(-36.2, 12.93), (-36.2, 45.19)]
     if level == 0:
         # Identify just the underground connector, not both approach corridors.
         points += [(-14.55, 5.64), (-23.52, 12.02)]

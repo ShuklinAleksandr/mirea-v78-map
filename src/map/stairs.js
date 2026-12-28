@@ -1103,7 +1103,7 @@ export function getMapStairMarkers(floor, cache = stairCacheFor(floor)) {
   const byLayout = new Map(photos.map((marker) => [marker.layoutId, marker]));
   const unmatched = [];
   for (const marker of getFloorMarkers(floor)) {
-    if (marker.kind === "entrance") continue;
+    if (marker.kind === "entrance" || marker.corridorSign) continue;
     const layout = matchStairLayout(marker, floor, layouts);
     const photo = layout && byLayout.get(layout.id);
     if (!photo) {

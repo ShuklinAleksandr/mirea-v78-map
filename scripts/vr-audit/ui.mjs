@@ -274,6 +274,93 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "mp-end": kGo([-36.103, 1.22, 7.99], [0.052, 1.97, 4.657], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-end-504": kGo([-36.24, 1.31, 46.09], [-0.61, 2.218, -4.859], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-502": kGo([-29.93, 0.84, 29.24], [11.3, 25.17, 13], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-502-board": kGo([-29.83, 1.19, 21.98], [-3.13, 7.61, 10.153], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-502-windows": kGo([-33.39, 1.32, 27.7], [12.245, 9.663, -5.052], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-signs": kGo([-36, 0.15, 26.8], null, {
+    campus: "mp-1",
+    floor: 5,
+    plan: 21,
+    labels: true,
+  }),
+  "mp-museum-low-plan": kGo([-36.2, 0.1, 41], null, {
+    campus: "mp-1",
+    floor: 5,
+    plan: 16,
+    labels: true,
+  }),
+  "mp-museum-up-plan": kGo([-36.2, 0.1, 12.7], null, {
+    campus: "mp-1",
+    floor: 5,
+    plan: 17,
+    labels: true,
+  }),
+  "mp-museum-case": kGo([-35.52, 0.98, 28.42], [-12.6, 14.4, 8.48], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-museum-signs": kGo([-36.2, 0.93, 26.5], [11.884, 13.2, -4.58], {
+    campus: "mp-1",
+    floor: 5,
+  }),
+  "mp-museum-navigation": kMobile(
+    "mp-1-floor5--room--c2b34a2617a614e5",
+    "mp-1-floor5--room--86bd0fed3ac5843c",
+    { campus: "mp-1", floor: 5, showLast: true },
+  ),
+  "mp-museum-509": kMobile(
+    "mp-1-floor5--room--62d334de00bf76e8",
+    "mp-1-floor5--room--70c4c3b941ec5400",
+    { campus: "mp-1", floor: 5 },
+  ),
+  "mp-503-pair": kMobile(
+    "mp-1-floor5-sign-b503",
+    "mp-1-floor5--room--31acdda771f4ae6a",
+    { campus: "mp-1", floor: 5, details: false },
+  ),
+  "mp-512-pair": kMobile(
+    "mp-1-floor5--room--c2b34a2617a614e5",
+    "mp-1-floor5-sign-b512",
+    { campus: "mp-1", floor: 5, details: false },
+  ),
+  "mp-512-route": kMobile("mp-1-main-entrance", "mp-1-floor5-sign-b512", {
+    campus: "mp-1",
+    floor: 1,
+    showLast: true,
+  }),
+  "mp-museum-search": {
+    campus: "mp-1",
+    floor: 5,
+    query: "музей войск связи",
+    emptyBefore: true,
+    full: true,
+    mobile: true,
+  },
+  "mp-512-search": {
+    campus: "mp-1",
+    floor: 5,
+    query: "Б-512",
+    emptyBefore: true,
+    full: true,
+    mobile: true,
+  },
   "mp-locked": kMobile(
     "mp-1-floor4--room--8c7ead5f99cdbe90",
     "mp-1-floor5--room--c7759e640be75ffc",
@@ -2552,7 +2639,7 @@ async function render(browser, name, c) {
             sportsUpper: c.upper,
           });
         scene.setProjection(Boolean(c.plan), { fit: false });
-        scene.setCleanMap(true);
+        scene.setCleanMap(!c.labels);
         if (c.stack) scene.setRouteOverview(true, { focusFloorId: floorId });
         scene.transition = null;
         const { camera, controls } = scene;
