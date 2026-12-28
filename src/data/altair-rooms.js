@@ -317,8 +317,11 @@ export function altairProfile(room, item) {
     ...(description
       ? {
           photoHint: description,
-          placeEvidence:
-            detail?.ref || "altair-" + String(profile[0]).padStart(3, "0"),
+          placeEvidence: {
+            type: "virtual-tour-and-plan",
+            scene:
+              detail?.ref || "altair-" + String(profile[0]).padStart(3, "0"),
+          },
         }
       : {}),
     searchAliases: [

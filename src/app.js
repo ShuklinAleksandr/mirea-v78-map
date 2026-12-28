@@ -95,6 +95,7 @@ import { bindDesktopNavigation } from "./ui/desktop.js";
 import { isCurrentUserLocation } from "./data/user-location.js";
 import { resolveRoom, geometryEvidence } from "./data/utils.js";
 import {
+  placeCaution,
   placeDescription,
   placeLocation,
   presentPlaceIdentity,
@@ -1445,6 +1446,20 @@ function openStairTarget(target, { keepCamera = false } = {}) {
   }
   if (!keepCamera) selectRoom(target.targetMarker, true);
 }
+const sourceNotes = {
+  "plan-conflict": "План и панорама расходятся.",
+  "virtual-tour-and-plan":
+    "Ориентиры сверены с панорамами и планом. Размеры в модели приблизительные.",
+  "virtual-tour-and-campus-photo":
+    "Вход и ориентиры сверены с панорамами и фотографиями. Размеры в модели приблизительные.",
+  "campus-photo": "Ориентиры сверены с фотографиями кампуса.",
+  "campus-video-and-plan": "Ориентиры сверены с видео университета и планом.",
+  "university-announcement": "По сообщению университета.",
+  "university-inventory-and-plan":
+    "По перечню оборудования университета и плану.",
+  "floor-plan": "По поэтажному плану. Уточните доступ на месте.",
+};
+
 function selectRoom(room, focus = true) {
   if (!room || !state.floor || !state.campus || state.mode !== "floor") return;
   scene.placeMap?.clear();
@@ -1486,24 +1501,18 @@ function selectRoom(room, focus = true) {
     (availableTargets.length
       ? "Выберите этаж, чтобы посмотреть продолжение пути."
       : "Переход на другой этаж пока не указан.");
+  const caution = placeCaution(room, state.floor);
   const evidence =
-    room.placeEvidence?.type === "plan-conflict"
-      ? "План и панорама расходятся."
-      : room.placeEvidence?.type === "virtual-tour-and-plan"
-        ? "Ориентиры сверены с панорамами и планом. Размеры в модели приблизительные."
-        : room.placeEvidence?.type === "virtual-tour-and-campus-photo"
-          ? "Вход и ориентиры сверены с панорамами и фотографиями. Размеры в модели приблизительные."
-          : room.placeEvidence?.type === "campus-photo"
-            ? "Ориентиры сверены с фотографиями кампуса"
-            : room.shapeReviewStatus === "requires-correction" ||
-                room.shapeReviewStatus === "bti-plan" ||
-                room.shapeReviewStatus === "user-confirmed-schematic" ||
-                room.shapeReviewStatus === "user-authorized-schematic" ||
-                room.displayEvidence?.type === "user-confirmed-room-adjacency"
-              ? geometryEvidence(room, state.campus).label
-              : room.existenceStatus === "user-confirmed-existence"
-                ? "Спуск подтверждён командой · форма приблизительная"
-                : "Местоположение по плану";
+    sourceNotes[room.placeEvidence?.type] ||
+    (room.shapeReviewStatus === "requires-correction" ||
+    room.shapeReviewStatus === "bti-plan" ||
+    room.shapeReviewStatus === "user-confirmed-schematic" ||
+    room.shapeReviewStatus === "user-authorized-schematic" ||
+    room.displayEvidence?.type === "user-confirmed-room-adjacency"
+      ? geometryEvidence(room, state.campus).label
+      : room.existenceStatus === "user-confirmed-existence"
+        ? "Спуск подтверждён командой · форма приблизительная"
+        : "Местоположение по плану");
   const placeInfo = placeLocation(room, state.floor, placeLandmarks.hints);
   const sharedLanding =
     room.towerLanding || room.localCluster || room.localLanding;
@@ -1539,14 +1548,15 @@ function selectRoom(room, focus = true) {
     : sportsSupport(room) && room.kind === "room"
       ? "Помещение"
       : room.placeType || kindNames[room.kind] || "Место на карте";
-  const description =
+  const details =
     sportsDescription(room) ||
     (room.kind === "stairs"
       ? stairDescription
-      : room.kind === "room"
-        ? room.photoHint || ""
-        : placeDescription(room));
-  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${landmarkNote ? `<p class="room-note">${escape(landmarkNote)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
+      : room.photoHint ||
+        placeDescription(room, { generic: room.kind !== "room" }));
+  const description =
+    details === landmarkNote || (caution && !room.photoHint) ? "" : details;
+  card.innerHTML = `<button class="card-close icon-button" aria-label="Закрыть карточку">${icon("close", 17)}</button><div class="eyebrow">${escape(roomType)}</div><h2>${escape(title)}</h2><p class="room-location">${escape(subtitle)}</p>${landmarkNote ? `<p class="room-note">${escape(landmarkNote)}</p>` : ""}${caution ? `<p class="room-note place-caution">${escape(caution)}</p>` : ""}${description ? `<details class="place-details"><summary>Подробнее о месте</summary><p class="room-note">${escape(description)}</p><p class="source-status">${escape(evidence)}</p></details>` : ""}${
     availableTargets.length
       ? `<div class="stair-targets">${availableTargets
           .map(

@@ -445,7 +445,100 @@ export function placeLocation(room, floor, landmarks = null) {
   };
 }
 
-export function placeDescription(room) {
+// A number on a tour, a room on a plan and a photographed sign can
+// disagree. Never use the disputed number as an alias or a route target.
+const cautions = new Map([
+  [
+    "s-20--floor-1--1zv",
+    [
+      "s-20-floor2",
+      "250",
+      "Ищете зал из экскурсии? Выберите «Зал VR» между 248 и 252. На плане это 254б.",
+    ],
+  ],
+  [
+    "s-20--floor-1--204",
+    [
+      "s-20-floor2",
+      "254б",
+      "В экскурсии этот зал подписан «250». На плане 250 и 254б находятся в разных местах.",
+    ],
+  ],
+  [
+    "s-20--floor-2--2sw",
+    [
+      "s-20-floor3",
+      "385",
+      "В перечне оборудования лаборатория криминалистики указана в 385, в экскурсии она в 399б. Сверьтесь с расписанием.",
+    ],
+  ],
+  [
+    "s-20--floor-2--2wh",
+    [
+      "s-20-floor3",
+      "399б",
+      "В перечне оборудования лаборатория указана в 385. Сверьтесь с расписанием.",
+    ],
+  ],
+  [
+    "mp-1-floor1--room--5de407f74b904bde",
+    [
+      "mp-1-floor1",
+      "А-110",
+      "В экскурсии этот интерьер подписан и как А-152. Сверьте номер на двери.",
+    ],
+  ],
+  [
+    "mp-1-floor1--room--4708afcd3c038be8",
+    [
+      "mp-1-floor1",
+      "А-152",
+      "В экскурсии этот интерьер подписан и как А-110. Сверьте номер на двери.",
+    ],
+  ],
+  [
+    "mp-1-floor1--room--d0b152b7af460ee8",
+    [
+      "mp-1-floor1",
+      "А-111",
+      "В экскурсии этот интерьер подписан и как А-151. Сверьте номер на двери.",
+    ],
+  ],
+  [
+    "mp-1-floor1--room--8725d165ac490b68",
+    [
+      "mp-1-floor1",
+      "А-151",
+      "В экскурсии этот интерьер подписан и как А-111. Сверьте номер на двери.",
+    ],
+  ],
+  [
+    "mp-1-floor2--room--f4ee31029414545a",
+    [
+      "mp-1-floor2",
+      "А-63",
+      "В экскурсии похожий зал подписан «А-60». Это совпадение не подтверждено.",
+    ],
+  ],
+]);
+
+export function placeCaution(room, floor) {
+  if (room?.kind !== "room") return "";
+  const floorId = floor?.id || room.floorId;
+  if (room.floorId && room.floorId !== floorId) return "";
+  const item = cautions.get(room.roomId || room.id);
+  if (item && floorId === item[0] && room.label === item[1]) return item[2];
+  if (
+    floorId === "mp-1-floor5" &&
+    room.corridorSign &&
+    room.galleryNote &&
+    /^Б-5(?:0[5-9]|1[01])$/u.test(room.label)
+  )
+    return "На карте отмечена табличка в коридоре. Границы помещения за дверью требуют проверки.";
+  return "";
+}
+
+export function placeDescription(room, { generic = true } = {}) {
   const mp = pirogovskayaRoom(room);
   if (mp) return mp.hint;
   if (room?.floorId === "mp-1-floor5" && room.galleryNote)
@@ -499,6 +592,7 @@ export function placeDescription(room) {
     case "entrance":
       return "Вход по подписи исходного плана.";
     default:
+      if (!generic) return "";
       return room?.label
         ? "Занятость аудитории не отслеживается."
         : "Назначение помещения пока не уточнено.";

@@ -2090,6 +2090,13 @@ dialog::backdrop {
   font-size: 14px;
   margin: 8px 0 16px;
 }
+.room-card .place-caution {
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--green);
+  color: inherit;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .place-details {
   margin: 12px 0;
   color: var(--muted);

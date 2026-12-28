@@ -304,7 +304,7 @@ export function findPlaces(
       normalizePlaceQuery(room.label).includes(q) ||
       // A printed number can be a two-character exact alias (№2).
       // Never strip № globally. 3 and №3 are different rooms on Stromynka.
-      ((q.length >= 3 || /^№\d$/u.test(q)) &&
+      ((q.length >= 3 || /^(?:№\d|[vв]к)$/u.test(q)) &&
         room.searchAliases?.some((alias) =>
           q.length < 3
             ? normalizePlaceQuery(alias) === q
