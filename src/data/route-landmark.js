@@ -1,3 +1,4 @@
+import { entryForPart } from "./numbered-rooms.js";
 import { paradeApproach, underParade } from "./stromynka-main.js";
 import { bioApproach, t119 } from "./t119.js";
 import { auditorium, conferenceLanding } from "./conference.js";
@@ -223,6 +224,21 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     message = atStart
       ? `Начните у входа в ${via.label}. Уточните выход из «${label}» на месте.`
       : `Вы у входа в ${via.label}. Уточните проход к «${label}» на месте.`;
+  } else if (
+    entryForPart({ ...room, id }, [{ ...via, id: landmark.via }]) &&
+    room.building === via.building
+  ) {
+    // A saved interior outline can have the same number as its verified
+    // entry. Do not send someone from the numbered door to the same door.
+    directions = atStart
+      ? "Путь из выбранной части помещения до этой двери на плане не показан."
+      : "Дальше проход к выбранной части помещения на плане не показан. Уточните его на месте.";
+    if (graph.electronics && id === "s-20--floor-2--2vs")
+      directions += " Проход через лабораторию 333 не подтверждён.";
+    message =
+      (atStart
+        ? `Начните у входа в ${via.label}. `
+        : `Вы у входа в ${via.label}. `) + directions;
   } else if (landmark.via === "v-78--floor-0--24d" && locker?.uncertain) {
     directions = locker.description;
     message = atStart
