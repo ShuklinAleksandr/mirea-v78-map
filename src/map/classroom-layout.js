@@ -40,6 +40,8 @@ export function classroomKind(p, floor) {
       /^(?:304|305а|306|307а|309|311|312|313|314|315|317)$/u.test(p.label)) ||
     p.oLab ||
     p.tPair ||
+    p.sLab ||
+    p.sLabHall ||
     p.oComputers ||
     p.oAnalysis ||
     p.catalysis ||

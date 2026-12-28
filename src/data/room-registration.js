@@ -218,9 +218,10 @@ export function registeredRoom(
 // footprints stay exact, so pins can still start beside a bench.
 export function aisleBarriers(rooms, padding = 0.181) {
   return rooms.flatMap(({ fixtures, angle, point }) =>
-    fixtures.map(({ x, z, u, v, areaId }) => ({
+    fixtures.map(({ x, z, u, v, areaId, clearance }) => ({
       areaId,
-      points: fixturePolygon(x, z, u, v, point, angle, padding),
+      // Allow a non-rectangular landing or a flight on a second axis.
+      points: clearance || fixturePolygon(x, z, u, v, point, angle, padding),
     })),
   );
 }

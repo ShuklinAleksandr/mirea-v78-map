@@ -8,14 +8,14 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ? | 2 | 1 | 0 | 0 | 0 |
 | mp-1 | 60 | 18 | 14 | 12 | 49 |
-| s-20 | 93 | 39 | 33 | 18 | 52 |
+| s-20 | 93 | 39 | 33 | 16 | 48 |
 | sg-22 | 14 | 6 | 6 | 2 | 0 |
 | sh-23 | 68 | 28 | 21 | 4 | 0 |
 | u-7 | 68 | 30 | 14 | 12 | 0 |
 | v-78 | 324 | 117 | 90 | 26 | 72 |
 | v-86 | 180 | 44 | 37 | 19 | 104 |
 | v-86-2 | 72 | 30 | 21 | 20 | 0 |
-| Всего | 881 | 313 | 236 | 113 | 277 |
+| Всего | 881 | 313 | 236 | 111 | 273 |
 
 Один интерьер может быть снят с нескольких позиций. Подсчёт по полю roomKey исключает повторы, холлы, коридоры, тамбуры, лестницы, общие зоны и графические сетки. Секции, которые различимы по стенам, дверям или отдельной рабочей зоне, могут иметь один номер в плане. A/B включает идентификацию по месту в здании без цифровой карты. C/D не считаются подтверждёнными адресами. Для строк с двумя турами указан полный код каждой сцены.
 
@@ -79,9 +79,9 @@
 | 111.2, интеллектуальные сенсорные системы | Основной | 1 | A | [strominka-062](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14624) [strominka-063](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14650) | В туре номер с точкой, на плане с косой чертой. |
 | 112, обработка сигналов | Основной | 1 | A | [strominka-064](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14656) |  |
 | 114, прототипирование | Основной | 1 | A | [strominka-065](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14706) [strominka-066](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14482) |  |
-| 188.1, цифровые измерения | Основной | 1 | A | [strominka-067](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14996) [strominka-068](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14866) |  |
-| 188.2, системная интеграция | Основной | 1 | A | [strominka-069](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14384) | В глубине комнаты есть подъём к двери. Связь со вторым этажом не установлена. |
-| 188.3, встраиваемые измерительные системы | Основной | 1 | A | [strominka-070](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15204) [strominka-071](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15144) |  |
+| 188.1, цифровые измерения | Основной | 1 | D | [strominka-067](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14996) [strominka-068](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14866) | Подпись тура 188.1. Две створки в стене доски совпадают с дверью 70. Там у Кота МИРЭА 188.1, в Пульсе 188.3. Первая ссылка на номер в Пульсе, вторая на физическое помещение по двери. |
+| 188.2, системная интеграция | Основной | 1 | A | [strominka-069](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14384) | Внутри шесть ступеней по диагонали и пять вдоль стены. За верхней дверью продолжение неизвестно. |
+| 188.3, встраиваемые измерительные системы | Основной | 1 | D | [strominka-070](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15204) [strominka-071](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15144) | Подпись тура 188.3. Одна створка в боковой стене у колонны совпадает с дверью 76. Там у Кота МИРЭА 188.3, в Пульсе 188.1. Первая ссылка на номер в Пульсе, вторая на физическое помещение по двери. |
 | Прецизионная обработка материалов | - | - | C | [strominka-072](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14428) [strominka-073](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14970) |  |
 | Студия дополненной и виртуальной реальности | - | - | C | [strominka-074](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14988) |  |
 | 6, компьютерный класс | - | - | D | [strominka-075](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14938) | В поиске карты нет этого номера. |

@@ -274,6 +274,40 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "s20-lab-steps": kGo([51.957, 1.428, 69.071], [-3.022, 6.734, -10.392], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-lab-middle": kGo([50.776, 0.61, 65.35], [1.317, 16.524, -11.317], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-lab-west": kGo([44.822, 0.452, 65.849], [2.12, 19.04, 13.54], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-lab-east": kGo([56.581, 0.493, 65.252], [2.42, 16.821, -12.452], {
+    campus: "s-20",
+    floor: 1,
+  }),
+  "s20-lab-plan": kGo([50.81, 0.1, 64.63], null, {
+    campus: "s-20",
+    floor: 1,
+    plan: 25.65,
+  }),
+  "s20-lab-entry": kGo([50.384, 0.511, 59.493], [1.8, 11.31, -4.087], {
+    ...(!after ? { gap: true, details: false } : {}),
+    campus: "s-20",
+    floor: 1,
+    from: "s-20--floor-0--11j",
+    to: "s-20--floor-0--12v",
+  }),
+  "s20-lab-mobile": kMobile("s-20--floor-0--11j", "s-20--floor-0--12v", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+    ...(!after ? { gap: true, details: false } : {}),
+  }),
   "s20-188-nav": kMobile("s-20--floor-0--11j", "s-20--floor-0--108", {
     ...(!after ? { gap: true, details: false } : {}),
     campus: "s-20",

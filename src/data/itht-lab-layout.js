@@ -1,4 +1,4 @@
-// Bind rooms to a checked ITHT plan.
+// Bind rooms to a checked plan. ITHT is the default campus.
 // The plan and graph adapters use the same reference frames and thresholds.
 // Callers handling suites check internal connections before binding the graph.
 import { planOutlineKey } from "./plan-guard.js";
@@ -9,6 +9,7 @@ import {
 } from "./room-registration.js";
 
 export function labLayout({
+  campusId = "v-86",
   floor,
   building,
   hash,
@@ -32,7 +33,7 @@ export function labLayout({
   function view(f) {
     if (
       f?.id !== floor ||
-      f.campusId !== "v-86" ||
+      f.campusId !== campusId ||
       f.units !== "meters" ||
       f[flag]
     )
@@ -82,7 +83,7 @@ export function labLayout({
   }
   function access(g) {
     if (
-      g?.campusId !== "v-86" ||
+      g?.campusId !== campusId ||
       g[flag] ||
       g.units !== "meters" ||
       g.source?.geometrySha256?.[floor] !== hash

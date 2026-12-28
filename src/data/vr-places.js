@@ -117,6 +117,30 @@ function stromynkaOffice(
 }
 
 const observations = {
+  "s-20--floor-0--108": {
+    campusId: "s-20",
+    building: "Основной",
+    floorId: "s-20-floor1",
+    level: 1,
+    physicalLevel: 1,
+    label: "188.2",
+    kind: "room",
+    center: [50.8377, 66.192],
+    nodeId: "s-20:floor-0:108:anchor",
+    typeLabel: "Лаборатория системной интеграции",
+    aliases: [
+      "Системная интеграция",
+      "Управляющие системы",
+      "Лаборатория системной интеграции и управляющих систем",
+    ],
+    description:
+      "В блоке 188 идите прямо до средней двери. У доски одинарная белая дверь. В глубине лаборатории поворотная лестница. Куда ведёт верхняя дверь, неизвестно.",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "strominka-069",
+    },
+  },
   "s-20--floor-2--2sp": stromynkaOffice(
     "2sp",
     "306",

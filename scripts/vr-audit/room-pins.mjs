@@ -34,6 +34,15 @@ const cases = {
     counts: [4709, 634, 71],
     stair: "s-20:stairs:main:1-2",
   },
+  sLabs: {
+    campus: "s-20",
+    level: 1,
+    rooms: ["108", "12v", "10p"],
+    doors: [918, 1005, 963],
+    counts: [8394, 5860, 894],
+    target: "s-20--floor-0--11j",
+    step: 0.12,
+  },
   sGallery: {
     campus: "s-20",
     level: 2,
