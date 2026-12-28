@@ -1,4 +1,5 @@
 import { galleryDirections } from "./pirogovskaya-directions.js";
+import { pirogovskayaSignposts } from "./pirogovskaya-signposts.js";
 import { pirogovskayaTurns } from "./pirogovskaya-turns.js";
 // Distinguish opposite ends without making the room a corridor. These
 // landmarks follow the actual corridor branches in the drawing.
@@ -102,7 +103,7 @@ function separateWings(route) {
 
 // The schematic has useful topology but no measured door offsets, stair
 // lengths or verified walking speed. Its markers must not read like GPS fixes.
-export function schematicDirections(route, from, to) {
+export function schematicDirections(route, from, to, graph) {
   // A manual pin snapped to a junction can add zero-length connector edges.
   // They do not imply walking through a passage or leaving a landing.
   const edgeIndex = route.edges.findIndex(
@@ -304,5 +305,5 @@ export function schematicDirections(route, from, to) {
     route.steps = [{ ...finish, text: finalText }];
   }
   pirogovskayaTurns(route);
-  return galleryDirections(route, from, to);
+  return pirogovskayaSignposts(galleryDirections(route, from, to), graph);
 }

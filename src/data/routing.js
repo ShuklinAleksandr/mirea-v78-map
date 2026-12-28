@@ -1291,7 +1291,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     if (!transitions.length) result.distanceStatus = "registered-schematic";
   }
   return graph.status === "schematic"
-    ? schematicDirections(result, from, to)
+    ? schematicDirections(result, from, to, graph)
     : from.endpointKind === "hall-landmark" ||
         to.endpointKind === "hall-landmark"
       ? hallDirections(result)

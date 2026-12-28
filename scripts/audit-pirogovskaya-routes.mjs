@@ -2,7 +2,7 @@
 // changes to the archive, path review, shortest path or turn instructions.
 import { readFileSync } from "node:fs";
 import { findRoute } from "../src/data/routing.js";
-import { withRouteCheckpoints } from "../src/map/route-guidance.js";
+import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 
 const graph = JSON.parse(
   readFileSync(new URL("../public/data/routing/mp-1.json", import.meta.url)),
@@ -90,13 +90,97 @@ const counts = {
   sameFloorDetours: 0,
   extraNodePairs,
   instructions: 0,
+  roomTurns: 0,
+  stairTurns: 0,
+  roomCheckpoints: 0,
   errors: 0,
 };
+// Compare the actual on-screen hints to the review sheet. In particular
+// check the *joint*, not just that a room of this number exists somewhere.
+const printed = new Map(
+  readFileSync(new URL("./mp1-thresholds.tsv", import.meta.url), "utf8")
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((row) => {
+      const [sheet, stroke, label, , x, z, u, v] = row.split("\t");
+      return [
+        "mp-1-floor" + sheet + "-area-" + stroke,
+        { label, at: [+x, +z], stop: [+u, +v] },
+      ];
+    }),
+);
+const near = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-4;
+function checkCue(r, s) {
+  const c = s.planCue,
+    place = graph.rooms[c.roomId];
+  const section = r.segments[s.checkpoint.sectionIndex];
+  const i = section.nodes.findIndex((n) => n.id === c.nodeId);
+  const at = section.nodes[i];
+  if (
+    !at ||
+    at.floorId !== s.floorId ||
+    place.floorId !== s.floorId ||
+    !near(at.position, c.position) ||
+    !s.text.includes(c.label)
+  )
+    return "wrong landmark or visit";
+  if (!c.stroke) {
+    if (
+      at.kind !== "landing" ||
+      at.landmark !== c.label ||
+      place.nodeId !== at.id ||
+      !r.transitions.some(
+        (t) =>
+          t.fromFloorId === s.floorId &&
+          near(t.point, at.position) &&
+          t.sourceEdgeId !== "mp-1:e468",
+      )
+    )
+      return "wrong staircase cue";
+    counts.stairTurns++;
+    return;
+  }
+  const mark = printed.get(c.stroke);
+  const threshold = place.thresholds?.find((m) => m.stroke === c.stroke);
+  if (
+    mark?.label !== c.label ||
+    c.label !== place.label ||
+    !near(mark.at, at.position) ||
+    !threshold ||
+    !near(mark.stop, graph.nodes[index.get(threshold.nodeId)].position) ||
+    !near(c.point, threshold.point)
+  )
+    return "unreviewed signpost";
+  if (!c.side) {
+    if (
+      threshold.nodeId !== r.graphNodes.at(-1).id ||
+      ![r.end.roomId, r.lastLeg?.viaRoomId].includes(c.roomId)
+    )
+      return "wrong terminal cue";
+  } else {
+    if (!i || !s.text.includes(c.side)) return "missing side";
+    const [x, z] = at.position,
+      [u, v] = section.nodes[i - 1].position;
+    const bearing = Math.atan2(z - v, x - u),
+      wall = Math.atan2(c.point[1] - z, c.point[0] - x);
+    const sin = Math.sin(wall - bearing);
+    if (Math.abs(sin) < 0.84 || c.side !== (sin > 0 ? "справа" : "слева"))
+      return "wrong side";
+  }
+  if (s.kind === "checkpoint") {
+    if (
+      Math.hypot(s.position[0] - mark.at[0], s.position[1] - mark.at[1]) > 2.501
+    )
+      return "distant cue";
+    counts.roomCheckpoints++;
+  } else counts.roomTurns++;
+}
 function check(from, to) {
   const [a, origin] = from;
   const [b, target] = to;
   const raw = findRoute(graph, a, b);
-  const r = withRouteCheckpoints(raw);
+  const r = withCheckpointCues(raw, graph, []);
   if (a === b) {
     counts.identical++;
     return r.code === "same-place" && !r.ok ? null : "self";
@@ -240,6 +324,10 @@ function check(from, to) {
       return "out of order";
     if (!s.text || /undefined|NaN|null/.test(s.text))
       return "invalid instruction";
+    if (s.planCue) {
+      const error = checkCue(r, s);
+      if (error) return error;
+    }
     section = sectionIndex;
     position = distance;
     counts.instructions++;
@@ -281,6 +369,9 @@ if (
   counts.errors ||
   extraNodePairs ||
   !counts.directed ||
+  !counts.stairTurns ||
+  !counts.roomTurns ||
+  !counts.roomCheckpoints ||
   [exits, entrances].some((hits) => hits.size !== graph.stats.printedApproaches)
 )
   process.exitCode = 1;

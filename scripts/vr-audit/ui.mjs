@@ -551,6 +551,16 @@ const cases = {
     "mp-1-floor2--room--f4ee31029414545a",
     { campus: "mp-1", floor: 2, showLast: true },
   ),
+  "mp-154-turn": kMobile(
+    "mp-1-main-entrance",
+    "mp-1-floor1--room--ef57f8334b2946c7",
+    { campus: "mp-1", floor: 1, focusCue: "слева — А-110", visibleNumber:"А-110" },
+  ),
+  "mp-004-return": kMobile(
+    "mp-1-floor0--room--bbed74e69e46b9a9",
+    "mp-1-main-entrance",
+    { campus: "mp-1", floor: 0, focusCue: "справа — Б-001", visibleNumber:"Б-001" },
+  ),
   "mp-61-approach": kMobile(
     "mp-1-main-entrance",
     "mp-1-floor2--room--518fb2e63c4f9e26",
@@ -3332,6 +3342,10 @@ async function render(browser, name, c) {
           .first()
           .click({ timeout: 5000 });
         await page.waitForTimeout(800);
+        if(c.visibleNumber && after)
+          await page.locator(".map-label.room-number:visible")
+            .filter({hasText:new RegExp("^"+c.visibleNumber+"$")})
+            .first().waitFor({state:"visible",timeout:3500});
       }
     }
     await page.evaluate(async () => {

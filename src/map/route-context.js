@@ -9,7 +9,11 @@ export function routeRoomNumbers(floor, route) {
   const priority = new Set(
     (route.steps || [])
       .filter((s) => s.floorId === floor.id)
-      .map((s) => s.landmarkRoomId)
+      .map(
+        (s) =>
+          s.landmarkRoomId ||
+          (route.schematic && s.planCue?.stroke ? s.planCue.roomId : null),
+      )
       .filter(Boolean),
   );
   if (route.schematic) {

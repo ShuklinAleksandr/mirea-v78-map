@@ -1,3 +1,4 @@
+import { pirogovskayaCheckpoint } from "./pirogovskaya-signposts.js";
 import { galleryCheckpoint } from "./pirogovskaya-directions.js";
 import { withRouteCheckpoints } from "../map/route-guidance.js";
 import { createRouteTrackingSurfaceGuard } from "./route-tracking-surface.js";
@@ -261,8 +262,12 @@ export function withCheckpointCues(result, graph, floors) {
   if (!route.hasCheckpoints) return result;
   const steps = route.steps.map((step, i, steps) => {
     if (step.kind !== "checkpoint") return step;
-    if (graph.campusId === "mp-1" && graph.units === "map-units")
-      return galleryCheckpoint(step);
+    if (graph.campusId === "mp-1" && graph.units === "map-units") {
+      const museum = galleryCheckpoint(step);
+      return museum !== step
+        ? museum
+        : pirogovskayaCheckpoint(step, route, graph);
+    }
     if (graph.units !== "meters") return step;
     const previous = steps[i - 1]?.checkpoint;
     const gap =
