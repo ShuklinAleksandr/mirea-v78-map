@@ -1248,6 +1248,39 @@ const cases = {
     plan: 22.7,
     campus: "mp-1",
   }),
+  "mp-red-rail": kGo([34.41, 1.103, -21.75], [0.56, 0.65, -2.61], {
+    floor: 1,
+    campus: "mp-1",
+  }),
+  "mp-frame": kGo([31.47, 1.102, -21.77], [1.35, 0.72, -2.53], {
+    floor: 1,
+    campus: "mp-1",
+  }),
+  "mp-press-dial": kGo([28.93, 1.13, -27.65], [1.946, 0.58, -0.695], {
+    floor: 1,
+    campus: "mp-1",
+  }),
+  "mp-press-screen": kGo([28.99, 1.092, -24.48], [2.14, 0.83, -1.45], {
+    floor: 1,
+    campus: "mp-1",
+  }),
+  "mp-island": kGo([32.21, 1.107, -29.211], [2.91, 1.47, 1.73], {
+    floor: 1,
+    campus: "mp-1",
+  }),
+  "mp-tools-plan": kGo([32.2, 0, -28.43], null, {
+    floor: 1,
+    plan: 19.5,
+    campus: "mp-1",
+  }),
+  "mp-blue-panel": kGo([28.52, 1.14, -35.61], [3.32, 1.168, 0.614], {
+    floor: 1,
+    campus: "mp-1",
+  }),
+  "mp-furnace": kGo([28.56, 1.123, -30.23], [2.65, 0.855, -1.512], {
+    floor: 1,
+    campus: "mp-1",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,

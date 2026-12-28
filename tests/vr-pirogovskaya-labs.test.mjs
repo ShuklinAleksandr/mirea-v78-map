@@ -185,3 +185,42 @@ test("МП-1. Поиск по признакам сохраняет разные
   }
   assert.deepEqual(polymerLayouts({ ...floor, id: "v-86-floor1" }), []);
 });
+
+test("А-154 · под трубами каждый предмет находится в своём контуре, оба прохода свободны", () => {
+  const p = polygon("А-154");
+  const layout = layouts.find((q) => q.id === p.id);
+  const group = createCampusInterior({
+    ...floor,
+    polygons: [p],
+    walls: [],
+    doors: [],
+    markers: [],
+    printedThresholds: [],
+  });
+  const matrix = new THREE.Matrix4(),
+    counts = {};
+  for (const m of group.children) {
+    if (!m.isInstancedMesh || m.name === "Тени у пола") continue;
+    m.geometry.computeBoundingBox();
+    for (let i = 0; i < m.count; i++) {
+      m.getMatrixAt(i, matrix);
+      const { min, max } = m.geometry.boundingBox.clone().applyMatrix4(matrix);
+      // Overhead ducts span multiple equipment footprints by design.
+      if (min.y > 2.7) continue;
+      const owner = layout.places.find((o) => {
+        const [x, z, u, v] = footprint(o.points);
+        return (
+          min.x >= x - 1e-5 &&
+          max.x <= u + 1e-5 &&
+          min.z >= z - 1e-5 &&
+          max.z <= v + 1e-5
+        );
+      });
+      assert.ok(owner, JSON.stringify([min, max]));
+      counts[owner.type] = (counts[owner.type] ?? 0) + 1;
+    }
+  }
+  assert.equal(Object.keys(counts).length, 12);
+  assert.ok(counts.island >= 200 && counts.mill > 100 && counts.hydraulic > 70);
+  assert.equal(counts.panes, 20);
+});

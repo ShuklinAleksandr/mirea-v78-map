@@ -98,7 +98,7 @@ export function polymerLayouts(floor) {
         // Relative hood centres from six cameras. Leave the west approach,
         // both sides of the island and its southern turn unobstructed.
         at("island", -0.048, 1.627, 8.43, 1.847, half);
-        at("mill", -0.753, 7.605, 1.822, 1.277, Math.PI);
+        at("mill", -0.753, 7.605, 1.822, 1.277, Math.PI, 2);
         at("mill", 2.181, 7.582, 2.017, 1.406, Math.PI, 1);
         at("rack", -4.511, 4.754, 1.603, 0.733, half);
         at("hydraulic", -3.262, 4.818, 1.474, 1.339, half, 1);
@@ -217,7 +217,12 @@ function instrumentPlan(lines, { x, z, a, type, w, d, arg }) {
       for (const s of sides) rect(s * w * 0.25, 0, w * 0.5 - 0.192, d - 0.22);
       break;
     case "island":
-      if (!arg) rect(w * 0.372, 0, 1.941, 0.658);
+      if (!arg) {
+        rect(w * 0.372, 0, 1.941, 0.658);
+        rect(1.588, 0.461, 0.842, 0.669);
+        rect(1.575, -0.36, 0.742, 0.708);
+        for (const s of sides) rect(1.575 + s * 0.213, -0.354, 0.24, 0.344);
+      }
       break;
     case "dial":
       rect(-0.052, -0.038, 0.672, 0.492);
@@ -229,10 +234,18 @@ function instrumentPlan(lines, { x, z, a, type, w, d, arg }) {
     case "mill":
       for (const v of [-0.205, 0.203]) rect(0, v, w * 0.58, 0.376);
       for (const s of sides) rect(s * w * 0.369, 0, w * 0.201, d * 0.803);
+      if (arg === 1) rect(0, 0, 1.016, 0.546);
+      else rect(0, d * 0.273, 0.458, d * 0.398);
       break;
     case "hydraulic":
-      rect(0, -0.098, w * 0.709, d * 0.502);
-      rect(0, d * 0.295, w * 0.486, d * 0.272);
+      if (arg) {
+        rect(0, 0, 0.898, 0.788);
+        rect(0, 0, 0.628, 0.465);
+      } else {
+        rect(0, -0.098, w * 0.602, d * 0.502);
+        rect(0, d * 0.299, w * 0.275, d * 0.236);
+        line(w * 0.381 - 0.14, 0.358, w * 0.381 + 0.14, 0.358);
+      }
       break;
     case "mixer":
       rect(0, 0.221, 0.518, 1.265);
@@ -366,6 +379,40 @@ function consoleBench(f) {
       break;
   }
 }
+// itht-205 and 208. Two small devices share the tiled island near
+// the tall cabinet. Keep the two long sides and far turn clear.
+function islandTools(f) {
+  const { box, w, d } = f;
+  const front = 1.588;
+  box(front, 1.083, 0.461, 0.829, 0.376, 0.662, 0xe1d7b6);
+  box(front, 1.274, 0.461, 0.842, 0.036, 0.669, 0xd4c59f);
+  for (const end of sides) {
+    for (let j = 0; j < 3; j++)
+      f.round(front + end * 0.317, 1.303, 0.27 + j * 0.186, 0.038, 0.032, iron);
+    box(front + end * 0.198, 1.074, 0.801, 0.03, 0.119, 0.022, steel);
+  }
+  box(front, 1.087, 0.809, 0.193, 0.036, 0.038, slate);
+  const u = 1.575;
+  box(u, 0.919, -0.36, 0.742, 0.053, 0.708, 0xc3aa82);
+  for (const side of sides) {
+    const x = u + side * 0.213;
+    box(x, 1.083, -0.354, 0.24, 0.296, 0.344, 0x537361);
+    f.round(x, 1.378, -0.354, 0.026, 0.34, steel);
+    box(x, 1.498, -0.343, 0.167, 0.063, 0.243, 0x649078);
+    box(x, 1.271, -0.347, 0.106, 0.031, 0.203, iron);
+  }
+  for (let j = 0; j < 12; j++) {
+    const x = w * ((j + 0.5) / 12 - 0.5);
+    for (const s of sides) {
+      box(x, 0.449, s * (d / 2 - 0.024), w / 12 - 0.013, 0.72, 0.018, chalk);
+      for (const y of [0.272, 0.449, 0.626]) {
+        box(x, y, s * (d / 2 - 0.013), w / 12 - 0.021, 0.009, 0.008, 0xaba9a4);
+        box(x, y - 0.044, s * (d / 2 - 0.009), 0.182, 0.017, 0.016, steel);
+      }
+    }
+  }
+}
+
 function island(f) {
   const { box, w, d, arg } = f;
   if (arg) {
@@ -376,6 +423,7 @@ function island(f) {
         monitorSeat(f, w * ((i + 0.5) / arg - 0.5), s * (d / 2 + 0.189), s);
   } else {
     cupboard(f, 0.816, 12, porcelain);
+    islandTools(f);
     box(0, 0.851, 0, w, 0.069, d, 0xf6edd0);
     for (let j = 1; j < 12; j++)
       box(w * (j / 12 - 0.5), 0.889, 0, 0.014, 0.008, d, 0xccbea1);
@@ -462,36 +510,126 @@ function supply(kit, p, layout) {
     kit.beam([target, 2.894, f.z], [f.x, 2.894, f.z], 0.126, steel);
   }
 }
-function rubber(f) {
-  const { type, w, d, box, arg, round } = f;
-  const body = type === "blue" || arg ? 0x3569a2 : 0x858d94;
-  box(0, 0.097, 0, w * 0.983, 0.188, d, iron);
-  if (type === "mill") {
-    box(0, 0.428, 0, w * 0.942, 0.497, d * 0.858, body);
+// itht-204 and 209. The grey unit near the shelf has a frame up to
+// its hood. Only the blue rollers beside it carry the red perimeter rail.
+function rollers(f) {
+  const { box, w, d, arg } = f;
+  const coloured = arg === 1,
+    framed = arg === 2;
+  const body = coloured ? 0x3569a2 : 0x858d94;
+  box(0, 0.428, 0, w * 0.942, 0.497, d * 0.858, coloured ? 0x76807e : steel);
+  for (const s of sides) {
+    box(s * w * 0.364, 0.806, 0, w * 0.163, 0.871, d * 0.773, body);
+    box(
+      s * w * 0.369,
+      1.238,
+      0,
+      w * 0.201,
+      0.108,
+      d * 0.803,
+      coloured ? body : steel,
+    );
+    f.dot(s * w * 0.36, 0.958, d * 0.39, 0.099, steel);
+    f.dot(s * w * 0.36, 0.958, d * 0.408, 0.056, slate);
+  }
+  for (const z of [-0.205, 0.203])
+    f.roller(0, 0.962, z, 0.188, w * 0.58, 0xb7c0c5);
+  if (coloured) {
+    box(0, 0.32, d * 0.438, 0.706, 0.148, 0.058, 0xb84127);
     for (const s of sides) {
-      box(s * w * 0.364, 0.806, 0, w * 0.163, 0.871, d * 0.773, body);
-      box(s * w * 0.369, 1.238, 0, w * 0.201, 0.108, d * 0.803, steel);
-      box(s * w * 0.379, 1.383, 0, 0.039, 0.266, 0.036, red);
+      const u = s * w * 0.368;
+      box(u, 1.221, d * 0.419, 0.382, 0.124, 0.092, 0xccc8ae);
+      for (let j = -2; j <= 2; j++)
+        f.dot(
+          u + j * 0.069,
+          1.221,
+          d * 0.457,
+          0.022,
+          s === 1 ? (j === 0 ? tangerine : black) : steel,
+        );
+      for (const side of sides)
+        box(s * 0.502, 1.389, side * 0.273, 0.028, 0.276, 0.028, slate);
+      box(0, 1.52, s * 0.273, 1.048, 0.032, 0.033, red);
+      box(s * 0.508, 1.52, 0, 0.031, 0.032, 0.573, body);
     }
-    for (const z of [-0.205, 0.203])
-      f.roller(0, 0.962, z, 0.188, w * 0.58, 0xb7c0c5);
-    box(0, 1.493, 0, w * 0.779, 0.042, 0.044, red);
-    canopy(f, 1.826, w * 0.695, d * 0.74);
-  } else if (type === "hydraulic") {
+  } else {
+    const top = framed ? 1.794 : 1.415;
+    for (const s of sides) {
+      for (const side of sides)
+        box(
+          s * w * 0.299,
+          (1.19 + top) / 2,
+          side * d * 0.276,
+          0.026,
+          top - 1.19,
+          0.026,
+          slate,
+        );
+      box(0, top, s * d * 0.276, w * 0.627, 0.024, 0.026, slate);
+      box(s * 0.234, 0.724, d * 0.273, 0.026, 0.091, d * 0.4, iron);
+    }
+    box(0, 0.688, d * 0.273, 0.458, 0.035, d * 0.398, slate);
+  }
+  canopy(f, 1.826, w * 0.695, d * 0.74);
+}
+
+// The first machine has a transparent enclosure (204). The other two
+// have exposed tables and separate dials on posts, visible in 205/206.
+function press(f) {
+  const { w, d, box, arg, dot } = f;
+  if (arg) {
+    box(0, 0.502, 0, w * 0.665, 0.709, d * 0.654, 0x8894a8);
+    dot(0, 0.512, d * 0.33, 0.126, steel);
+    box(0, 1.041, -0.096, 0.544, 0.401, 0.358, slate);
+    box(0, 1.24, 0, 0.628, 0.045, 0.465, iron);
+    for (const s of sides) {
+      box(s * 0.449, 1.318, 0, 0.021, 0.904, 0.788, 0xd4e5e3, 0, "glass");
+      for (const end of sides)
+        box(s * 0.449, 1.318, end * 0.394, 0.025, 0.932, 0.025, steel);
+    }
+    box(0, 1.318, 0.393, 0.889, 0.903, 0.026, 0xd4e5e3, 0, "glass");
+  } else {
     box(0, 0.477, -0.118, w * 0.711, 0.571, d * 0.674, slate);
     for (const s of sides) {
-      box(s * w * 0.287, 1.037, -0.085, 0.134, 1.47, d * 0.392, body);
-      box(s * w * 0.287, 0.827, d * 0.277, 0.112, 0.079, d * 0.348, steel);
+      box(s * w * 0.241, 1.037, -0.085, 0.134, 1.47, d * 0.392, steel);
+      box(s * w * 0.371, 0.827, d * 0.277, 0.065, 0.079, d * 0.348, steel);
     }
     for (const y of [0.801, 1.427, 1.655])
-      box(0, y, -0.098, w * 0.709, 0.135, d * 0.502, body);
+      box(0, y, -0.098, w * 0.602, 0.135, d * 0.502, 0x858d94);
     for (let j = 0; j < 5; j++)
-      box(0, 0.797, d * (0.159 + j * 0.068), w * 0.486, 0.092, 0.055, steel);
-    box(0.361, 1.146, -0.419, 0.045, 0.528, 0.057, iron);
-    f.dot(0.364, 1.452, -0.409, 0.141, iron);
-    f.dot(0.364, 1.452, -0.379, 0.119, porcelain);
-    canopy(f, 1.791, w * 0.612, d * 0.634);
-  } else if (type === "mixer") {
+      f.roller(0, 0.812, d * (0.175 + j * 0.062), 0.041, w * 0.713, steel);
+    box(0, 0.88, d * 0.299, w * 0.275, 0.048, d * 0.236, slate);
+    const x = w * 0.381;
+    box(x, 1.155, 0.31, 0.042, 0.72, 0.045, iron);
+    dot(x, 1.481, 0.358, 0.14, iron, 0, 0.106);
+    dot(x, 1.481, 0.416, 0.119, porcelain, 0, 0.013);
+    for (let i = -3; i <= 3; i++) {
+      const a = i * 0.589;
+      box(
+        x + 0.094 * Math.sin(a),
+        1.481 + 0.094 * Math.cos(a),
+        0.425,
+        0.009,
+        0.022,
+        0.007,
+        ink,
+        0,
+        "stone",
+        -a,
+      );
+    }
+    box(x - 0.032, 1.469, 0.429, 0.114, 0.012, 0.008, ink, 0, "stone", 0.344);
+  }
+  canopy(f, 1.791, w * 0.612, d * 0.634);
+}
+
+function rubber(f) {
+  const { type, w, d, box, round } = f;
+  const body = type === "blue" ? 0x3569a2 : 0x858d94;
+  box(0, 0.097, 0, w * 0.983, 0.188, d, iron);
+  if (type === "mill") rollers(f);
+  else if (type === "hydraulic") press(f);
+  else if (type === "mixer") {
     box(0, 0.703, -0.317, 0.72, 1.03, 1.127, slate);
     box(0, 1.053, 0.221, 0.518, 0.406, 1.265, steel);
     round(0, 1.466, 0.172, 0.158, 0.57, steel);
@@ -500,19 +638,38 @@ function rubber(f) {
     canopy(f, 1.974, 0.968, 1.061);
   } else {
     box(0, 0.991, -0.032, w * 0.947, 1.661, d * 0.891, body);
-    box(0, 1.141, d * 0.427, w * 0.803, 0.563, 0.082, iron);
-    box(
-      0,
-      1.149,
-      d * 0.46,
-      w * 0.719,
-      0.461,
-      0.031,
-      type === "blue" ? 0x1d3b5f : black,
-    );
-    box(0, 0.799, d * 0.422, w * 0.825, 0.037, 0.199, steel);
-    for (const s of sides)
-      box(s * w * 0.27, 1.621, d * 0.431, w * 0.173, 0.145, 0.06, chalk);
+    // Two different fronts on the room's solid wall (205–207).
+    if (type === "blue") {
+      box(0, 0.951, d * 0.428, 2.053, 1.563, 0.062, steel);
+      for (const s of sides)
+        box(s * 0.513, 0.451, d * 0.462, 0.961, 0.494, 0.042, navy);
+      box(-0.483, 1.225, d * 0.457, 1.023, 0.94, 0.048, navy);
+      box(-0.483, 1.185, d * 0.478, 0.709, 0.582, 0.027, 0x1d3b5f);
+      box(-0.483, 1.194, d * 0.49, 0.694, 0.042, 0.016, slate);
+      box(0.453, 1.477, d * 0.46, 0.462, 0.226, 0.034, ink);
+      box(0.453, 1.477, d * 0.473, 0.389, 0.166, 0.013, slate);
+      for (let j = 0; j < 5; j++)
+        f.dot(
+          0.232 + j * 0.111,
+          1.143,
+          d * 0.465,
+          0.032,
+          j === 1 ? red : black,
+        );
+      for (let j = 0; j < 7; j++)
+        box(0.51, 0.286 + j * 0.058, d * 0.48, 0.761, 0.019, 0.011, 0x1d3b5f);
+    } else {
+      box(-0.121, 1.141, d * 0.427, 0.829, 0.563, 0.082, iron);
+      box(-0.121, 1.149, d * 0.46, 0.742, 0.461, 0.031, black);
+      box(-0.121, 1.149, d * 0.481, 0.742, 0.047, 0.031, steel);
+      box(-0.106, 0.831, d * 0.42, 0.93, 0.037, 0.199, steel);
+      box(0.433, 1.102, d * 0.436, 0.197, 0.697, 0.082, edge);
+      box(0.433, 1.209, d * 0.469, 0.098, 0.155, 0.02, ink);
+      f.dot(0.433, 1.004, d * 0.471, 0.032, black);
+      box(0.013, 0.517, d * 0.428, 0.975, 0.502, 0.055, steel);
+      box(-0.327, 0.594, d * 0.457, 0.037, 0.22, 0.047, iron);
+      f.dot(0.204, 0.618, d * 0.452, 0.032, red);
+    }
     canopy(f, 1.883, w * 0.759, d * 0.86);
   }
 }
@@ -674,9 +831,9 @@ function wallMark(f) {
   if (type === "panes") {
     box(0, 1.669, 0, w, 1.586, 0.067, 0x90b4cf);
     for (const j of [-2, -1, 0, 1, 2])
-      box(j * w * 0.25, 1.666, 0.022, 0.038, 1.598, 0.046, chalk);
+      box(j * (w - 0.04) * 0.25, 1.666, 0.021, 0.038, 1.598, 0.044, chalk);
     for (const j of [-1, 0, 1])
-      box(0, 1.666 + j * 0.794, 0.025, w, 0.036, 0.048, chalk);
+      box(0, 1.666 + j * 0.794, 0.022, w, 0.036, 0.043, chalk);
   } else {
     box(0, 1.446, 0, w, 1.468, 0.054, blue);
     for (let j = 0; j < 13; j++)
