@@ -1,0 +1,2763 @@
+[
+  {
+    "campus": "v-78",
+    "building": "А",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 5,
+      "B": 5,
+      "C": 1,
+      "D": 0
+    },
+    "withMapObject": 5,
+    "scenes": [
+      "mirea-294",
+      "mirea-295",
+      "mirea-301",
+      "mirea-302",
+      "mirea-303",
+      "mirea-304",
+      "mirea-305",
+      "mirea-306",
+      "mirea-307",
+      "mirea-308",
+      "mirea-309"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "А",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 5,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 5,
+    "scenes": [
+      "mirea-001",
+      "mirea-002",
+      "mirea-003",
+      "mirea-317",
+      "mirea-318"
+    ],
+    "notes": "Лист с переходами к Б3, В3, Г3, Д3."
+  },
+  {
+    "campus": "v-78",
+    "building": "А",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "А",
+    "level": "3–4",
+    "sheets": [
+      3,
+      4
+    ],
+    "sceneCounts": {
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 1,
+    "scenes": [
+      "mirea-260"
+    ],
+    "notes": "Стеклянная лестница ИИТ. Отнесена к связке, не к обоим этажам сразу."
+  },
+  {
+    "campus": "v-78",
+    "building": "А",
+    "level": "антресоль",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 5,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-296",
+      "mirea-297",
+      "mirea-298",
+      "mirea-299",
+      "mirea-300"
+    ],
+    "notes": "Верхние классы связаны с карточкой А‑128 на А1. Номера этажа и привязки отдельных комнат нет."
+  },
+  {
+    "campus": "v-78",
+    "building": "А",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 6,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 6,
+    "scenes": [
+      "mirea-271",
+      "mirea-272",
+      "mirea-273",
+      "mirea-274",
+      "mirea-275",
+      "mirea-276"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "Б",
+    "level": "1",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Б",
+    "level": "2",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Б",
+    "level": "3",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 1,
+    "scenes": [
+      "mirea-004"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "Б",
+    "level": "4",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 14,
+      "B": 0,
+      "C": 5,
+      "D": 0
+    },
+    "withMapObject": 14,
+    "scenes": [
+      "mirea-034",
+      "mirea-035",
+      "mirea-036",
+      "mirea-037",
+      "mirea-038",
+      "mirea-039",
+      "mirea-040",
+      "mirea-041",
+      "mirea-042",
+      "mirea-043",
+      "mirea-044",
+      "mirea-045",
+      "mirea-046",
+      "mirea-047",
+      "mirea-048",
+      "mirea-049",
+      "mirea-050",
+      "mirea-051",
+      "mirea-052"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "Б",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 4,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-005",
+      "mirea-006",
+      "mirea-007",
+      "mirea-008"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-78",
+    "building": "В",
+    "level": "1",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "В",
+    "level": "2",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 2,
+      "B": 0,
+      "C": 12,
+      "D": 0
+    },
+    "withMapObject": 2,
+    "scenes": [
+      "mirea-104",
+      "mirea-105",
+      "mirea-106",
+      "mirea-107",
+      "mirea-108",
+      "mirea-109",
+      "mirea-110",
+      "mirea-111",
+      "mirea-112",
+      "mirea-113",
+      "mirea-114",
+      "mirea-115",
+      "mirea-116",
+      "mirea-117"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "В",
+    "level": "3",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 1,
+      "B": 4,
+      "C": 3,
+      "D": 0
+    },
+    "withMapObject": 5,
+    "scenes": [
+      "mirea-073",
+      "mirea-076",
+      "mirea-077",
+      "mirea-078",
+      "mirea-079",
+      "mirea-080",
+      "mirea-081",
+      "mirea-082"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "В",
+    "level": "4",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "В",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 2,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-074",
+      "mirea-075"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-78",
+    "building": "Г",
+    "level": "1",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Г",
+    "level": "2",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Г",
+    "level": "3",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 8,
+      "B": 9,
+      "C": 0,
+      "D": 1
+    },
+    "withMapObject": 17,
+    "scenes": [
+      "mirea-132",
+      "mirea-140",
+      "mirea-141",
+      "mirea-142",
+      "mirea-143",
+      "mirea-144",
+      "mirea-145",
+      "mirea-146",
+      "mirea-147",
+      "mirea-148",
+      "mirea-149",
+      "mirea-150",
+      "mirea-151",
+      "mirea-289",
+      "mirea-290",
+      "mirea-291",
+      "mirea-292",
+      "mirea-293"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "Г",
+    "level": "4",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Д",
+    "level": "1",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Д",
+    "level": "2",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Д",
+    "level": "3",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 3,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 3,
+    "scenes": [
+      "mirea-286",
+      "mirea-287",
+      "mirea-288"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "Д",
+    "level": "4",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Е",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "Е",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "И",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 5,
+      "B": 6,
+      "C": 12,
+      "D": 0
+    },
+    "withMapObject": 11,
+    "scenes": [
+      "mirea-238",
+      "mirea-239",
+      "mirea-240",
+      "mirea-241",
+      "mirea-242",
+      "mirea-243",
+      "mirea-244",
+      "mirea-245",
+      "mirea-246",
+      "mirea-247",
+      "mirea-248",
+      "mirea-249",
+      "mirea-250",
+      "mirea-251",
+      "mirea-252",
+      "mirea-253",
+      "mirea-254",
+      "mirea-255",
+      "mirea-256",
+      "mirea-257",
+      "mirea-258",
+      "mirea-259",
+      "mirea-327"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-78",
+    "building": "И",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 11,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "museum-001",
+      "museum-002",
+      "museum-003",
+      "museum-004",
+      "museum-005",
+      "museum-006",
+      "museum-007",
+      "museum-008",
+      "museum-009",
+      "museum-010",
+      "museum-011"
+    ],
+    "notes": "Музей здесь по объявлению университета. Уточнить дверь и номер."
+  },
+  {
+    "campus": "v-78",
+    "building": "И",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-78",
+    "building": "ИВЦ",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Номер в каталоге. Реальная отметка второго конца 20726 не измерена."
+  },
+  {
+    "campus": "v-78",
+    "building": "Спорткомплекс",
+    "level": "низ",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Вход и раздевалки. Спуск внутри галереи от Д2."
+  },
+  {
+    "campus": "v-78",
+    "building": "Спорткомплекс",
+    "level": "зал",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Верхний план, лестница из нижнего холла."
+  },
+  {
+    "campus": "v-78",
+    "building": "Черепаха",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 2,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 2,
+    "scenes": [
+      "mirea-319",
+      "mirea-320"
+    ],
+    "notes": "Отдельный объём. Буква корпуса не установлена."
+  },
+  {
+    "campus": "v-78",
+    "building": "-",
+    "level": "2",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 15,
+      "D": 13
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-009",
+      "mirea-010",
+      "mirea-011",
+      "mirea-012",
+      "mirea-013",
+      "mirea-014",
+      "mirea-015",
+      "mirea-016",
+      "mirea-017",
+      "mirea-018",
+      "mirea-019",
+      "mirea-020",
+      "mirea-021",
+      "mirea-022",
+      "mirea-023",
+      "mirea-024",
+      "mirea-025",
+      "mirea-026",
+      "mirea-027",
+      "mirea-028",
+      "mirea-029",
+      "mirea-030",
+      "mirea-031",
+      "mirea-032",
+      "mirea-033",
+      "mirea-101",
+      "mirea-102",
+      "mirea-103"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-78",
+    "building": "-",
+    "level": "3",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 7,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-094",
+      "mirea-095",
+      "mirea-096",
+      "mirea-097",
+      "mirea-098",
+      "mirea-099",
+      "mirea-100"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-78",
+    "building": "-",
+    "level": "антресоль",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 5,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-264",
+      "mirea-265",
+      "mirea-266",
+      "mirea-283",
+      "mirea-284"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-78",
+    "building": "-",
+    "level": "4",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 31,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-053",
+      "mirea-054",
+      "mirea-055",
+      "mirea-056",
+      "mirea-057",
+      "mirea-058",
+      "mirea-059",
+      "mirea-060",
+      "mirea-061",
+      "mirea-062",
+      "mirea-063",
+      "mirea-064",
+      "mirea-065",
+      "mirea-066",
+      "mirea-067",
+      "mirea-068",
+      "mirea-069",
+      "mirea-070",
+      "mirea-071",
+      "mirea-072",
+      "mirea-083",
+      "mirea-084",
+      "mirea-085",
+      "mirea-086",
+      "mirea-087",
+      "mirea-088",
+      "mirea-089",
+      "mirea-090",
+      "mirea-091",
+      "mirea-092",
+      "mirea-093"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-78",
+    "building": "-",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 120,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-133",
+      "mirea-134",
+      "mirea-135",
+      "mirea-136",
+      "mirea-137",
+      "mirea-138",
+      "mirea-139",
+      "mirea-152",
+      "mirea-153",
+      "mirea-154",
+      "mirea-155",
+      "mirea-156",
+      "mirea-157",
+      "mirea-158",
+      "mirea-159",
+      "mirea-160",
+      "mirea-161",
+      "mirea-162",
+      "mirea-163",
+      "mirea-164",
+      "mirea-165",
+      "mirea-166",
+      "mirea-167",
+      "mirea-168",
+      "mirea-169",
+      "mirea-170",
+      "mirea-171",
+      "mirea-172",
+      "mirea-173",
+      "mirea-174",
+      "mirea-175",
+      "mirea-176",
+      "mirea-177",
+      "mirea-178",
+      "mirea-179",
+      "mirea-180",
+      "mirea-181",
+      "mirea-182",
+      "mirea-183",
+      "mirea-184",
+      "mirea-185",
+      "mirea-186",
+      "mirea-187",
+      "mirea-188",
+      "mirea-189",
+      "mirea-190",
+      "mirea-191",
+      "mirea-192",
+      "mirea-193",
+      "mirea-194",
+      "mirea-195",
+      "mirea-196",
+      "mirea-197",
+      "mirea-198",
+      "mirea-199",
+      "mirea-200",
+      "mirea-201",
+      "mirea-202",
+      "mirea-203",
+      "mirea-204",
+      "mirea-205",
+      "mirea-206",
+      "mirea-207",
+      "mirea-208",
+      "mirea-209",
+      "mirea-210",
+      "mirea-211",
+      "mirea-212",
+      "mirea-213",
+      "mirea-214",
+      "mirea-215",
+      "mirea-216",
+      "mirea-217",
+      "mirea-218",
+      "mirea-219",
+      "mirea-220",
+      "mirea-221",
+      "mirea-222",
+      "mirea-223",
+      "mirea-224",
+      "mirea-225",
+      "mirea-226",
+      "mirea-227",
+      "mirea-228",
+      "mirea-229",
+      "mirea-230",
+      "mirea-231",
+      "mirea-232",
+      "mirea-233",
+      "mirea-234",
+      "mirea-235",
+      "mirea-236",
+      "mirea-237",
+      "mirea-261",
+      "mirea-262",
+      "mirea-263",
+      "mirea-267",
+      "mirea-268",
+      "mirea-269",
+      "mirea-270",
+      "mirea-277",
+      "mirea-278",
+      "mirea-279",
+      "mirea-280",
+      "mirea-281",
+      "mirea-282",
+      "mirea-285",
+      "mirea-310",
+      "mirea-311",
+      "mirea-312",
+      "mirea-313",
+      "mirea-314",
+      "mirea-315",
+      "mirea-316",
+      "mirea-321",
+      "mirea-322",
+      "mirea-323",
+      "mirea-324",
+      "mirea-325",
+      "mirea-326"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-86",
+    "building": "К",
+    "level": "0",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Нижний холл и дверь в Л. Панорамы верхнего входа не переносим вниз."
+  },
+  {
+    "campus": "v-86",
+    "building": "К",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 20,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 20,
+    "scenes": [
+      "itht-001",
+      "itht-002",
+      "itht-015",
+      "itht-016",
+      "itht-017",
+      "itht-018",
+      "itht-019",
+      "itht-020",
+      "museum-itht-001",
+      "museum-itht-002",
+      "museum-itht-003",
+      "museum-itht-004",
+      "museum-itht-005",
+      "museum-itht-006",
+      "museum-itht-007",
+      "museum-itht-008",
+      "museum-itht-009",
+      "museum-itht-010",
+      "museum-itht-011",
+      "museum-itht-012"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "К",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "Л",
+    "level": "0",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "Л",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "М",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "Р",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 6,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 6,
+    "scenes": [
+      "itht-080",
+      "itht-081",
+      "itht-082",
+      "itht-083",
+      "itht-084",
+      "itht-085"
+    ],
+    "notes": "У Р‑105 подтверждён открытый стык."
+  },
+  {
+    "campus": "v-86",
+    "building": "Р",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 7,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-073",
+      "itht-074",
+      "itht-075",
+      "itht-076",
+      "itht-077",
+      "itht-078",
+      "itht-079"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-86",
+    "building": "Н",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Столовая. Между 166 и 183 нет подтверждённого порога."
+  },
+  {
+    "campus": "v-86",
+    "building": "З",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Подход до З‑20. Нет сквозного перехода к З‑08 и З‑09."
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 14,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 14,
+    "scenes": [
+      "itht-021",
+      "itht-022",
+      "itht-023",
+      "itht-024",
+      "itht-025",
+      "itht-026",
+      "itht-027",
+      "itht-028",
+      "itht-029",
+      "itht-030",
+      "itht-031",
+      "itht-032",
+      "itht-033",
+      "itht-034"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 10,
+      "B": 8,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 18,
+    "scenes": [
+      "itht-159",
+      "itht-160",
+      "itht-161",
+      "itht-162",
+      "itht-163",
+      "itht-164",
+      "itht-165",
+      "itht-166",
+      "itht-167",
+      "itht-168",
+      "itht-169",
+      "itht-170",
+      "itht-171",
+      "itht-172",
+      "itht-173",
+      "itht-174",
+      "itht-175",
+      "itht-176"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "5",
+    "sheets": [
+      5
+    ],
+    "sceneCounts": {
+      "A": 8,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 8,
+    "scenes": [
+      "itht-086",
+      "itht-087",
+      "itht-088",
+      "itht-089",
+      "itht-090",
+      "itht-091",
+      "itht-092",
+      "itht-093"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "6",
+    "sheets": [
+      6
+    ],
+    "sceneCounts": {
+      "A": 9,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 9,
+    "scenes": [
+      "itht-102",
+      "itht-103",
+      "itht-104",
+      "itht-105",
+      "itht-106",
+      "itht-107",
+      "itht-108",
+      "itht-109",
+      "itht-110"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "О",
+    "level": "7",
+    "sheets": [
+      7
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Верхняя площадка, 5814. Проверить выход и таблички."
+  },
+  {
+    "campus": "v-86",
+    "building": "С",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "С",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 14,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 14,
+    "scenes": [
+      "itht-145",
+      "itht-146",
+      "itht-147",
+      "itht-148",
+      "itht-149",
+      "itht-150",
+      "itht-151",
+      "itht-152",
+      "itht-153",
+      "itht-154",
+      "itht-155",
+      "itht-156",
+      "itht-157",
+      "itht-158"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "С",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "С",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "С",
+    "level": "5",
+    "sheets": [
+      5
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "С",
+    "level": "6",
+    "sheets": [
+      6
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "Т",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 8,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 8,
+    "scenes": [
+      "itht-035",
+      "itht-036",
+      "itht-037",
+      "itht-038",
+      "itht-039",
+      "itht-040",
+      "itht-041",
+      "itht-042"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "Т",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 3,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 3,
+    "scenes": [
+      "itht-191",
+      "itht-192",
+      "itht-193"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "Т",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 4,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 4,
+    "scenes": [
+      "itht-141",
+      "itht-142",
+      "itht-143",
+      "itht-144"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "v-86",
+    "building": "Т",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "Т",
+    "level": "5",
+    "sheets": [
+      5
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "v-86",
+    "building": "86с2",
+    "level": "0",
+    "sheets": [
+      0
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Нижний переход от М. Сам переход не виден целиком."
+  },
+  {
+    "campus": "v-86",
+    "building": "86с2",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 32,
+      "B": 11,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 43,
+    "scenes": [
+      "altair-001",
+      "altair-002",
+      "altair-003",
+      "altair-004",
+      "altair-005",
+      "altair-006",
+      "altair-007",
+      "altair-008",
+      "altair-009",
+      "altair-010",
+      "altair-011",
+      "altair-012",
+      "altair-013",
+      "altair-014",
+      "altair-015",
+      "altair-045",
+      "altair-046",
+      "altair-047",
+      "altair-048",
+      "altair-049",
+      "altair-050",
+      "altair-051",
+      "altair-052",
+      "altair-053",
+      "altair-054",
+      "altair-055",
+      "altair-056",
+      "altair-057",
+      "altair-058",
+      "altair-059",
+      "altair-060",
+      "altair-061",
+      "altair-062",
+      "altair-063",
+      "altair-064",
+      "altair-065",
+      "altair-066",
+      "altair-067",
+      "altair-068",
+      "altair-069",
+      "altair-070",
+      "altair-071",
+      "altair-072"
+    ],
+    "notes": "Альтаир. Вход 101, боковые лестницы."
+  },
+  {
+    "campus": "v-86",
+    "building": "86с2",
+    "level": "1–2",
+    "sheets": [
+      1,
+      2
+    ],
+    "sceneCounts": {
+      "A": 4,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 4,
+    "scenes": [
+      "altair-016",
+      "altair-017",
+      "altair-018",
+      "altair-044"
+    ],
+    "notes": "Две лестницы по сторонам турникетов."
+  },
+  {
+    "campus": "v-86",
+    "building": "86с2",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 25,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 25,
+    "scenes": [
+      "altair-019",
+      "altair-020",
+      "altair-021",
+      "altair-022",
+      "altair-023",
+      "altair-024",
+      "altair-025",
+      "altair-026",
+      "altair-027",
+      "altair-028",
+      "altair-029",
+      "altair-030",
+      "altair-031",
+      "altair-032",
+      "altair-033",
+      "altair-034",
+      "altair-035",
+      "altair-036",
+      "altair-037",
+      "altair-038",
+      "altair-039",
+      "altair-040",
+      "altair-041",
+      "altair-042",
+      "altair-043"
+    ],
+    "notes": "Альтаир. Вторая группа помещений у зала 200."
+  },
+  {
+    "campus": "v-86",
+    "building": "-",
+    "level": "1",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 12,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-003",
+      "itht-004",
+      "itht-005",
+      "itht-006",
+      "itht-007",
+      "itht-008",
+      "itht-009",
+      "itht-010",
+      "itht-011",
+      "itht-012",
+      "itht-013",
+      "itht-014"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-86",
+    "building": "-",
+    "level": "2",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 18,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-177",
+      "itht-178",
+      "itht-179",
+      "itht-180",
+      "itht-181",
+      "itht-182",
+      "itht-183",
+      "itht-184",
+      "itht-185",
+      "itht-186",
+      "itht-187",
+      "itht-188",
+      "itht-189",
+      "itht-190",
+      "itht-211",
+      "itht-212",
+      "itht-213",
+      "itht-214"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-86",
+    "building": "-",
+    "level": "3",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 17,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-124",
+      "itht-125",
+      "itht-126",
+      "itht-127",
+      "itht-128",
+      "itht-129",
+      "itht-130",
+      "itht-131",
+      "itht-132",
+      "itht-133",
+      "itht-134",
+      "itht-135",
+      "itht-136",
+      "itht-137",
+      "itht-138",
+      "itht-139",
+      "itht-140"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-86",
+    "building": "-",
+    "level": "4",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 14,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-111",
+      "itht-112",
+      "itht-113",
+      "itht-114",
+      "itht-115",
+      "itht-116",
+      "itht-117",
+      "itht-118",
+      "itht-119",
+      "itht-120",
+      "itht-121",
+      "itht-122",
+      "itht-123",
+      "itht-210"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "v-86",
+    "building": "-",
+    "level": "5",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 8,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-094",
+      "itht-095",
+      "itht-096",
+      "itht-097",
+      "itht-098",
+      "itht-099",
+      "itht-100",
+      "itht-101"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "s-20",
+    "building": "Основной",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 14,
+      "B": 4,
+      "C": 0,
+      "D": 4
+    },
+    "withMapObject": 18,
+    "scenes": [
+      "strominka-001",
+      "strominka-062",
+      "strominka-063",
+      "strominka-064",
+      "strominka-065",
+      "strominka-066",
+      "strominka-067",
+      "strominka-068",
+      "strominka-069",
+      "strominka-070",
+      "strominka-071",
+      "strominka-082",
+      "strominka-083",
+      "strominka-084",
+      "strominka-085",
+      "strominka-086",
+      "strominka-087",
+      "strominka-088",
+      "strominka-089",
+      "strominka-090",
+      "strominka-091",
+      "strominka-092"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "s-20",
+    "building": "Основной",
+    "level": "1–2",
+    "sheets": [
+      1,
+      2
+    ],
+    "sceneCounts": {
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 1,
+    "scenes": [
+      "strominka-002"
+    ],
+    "notes": "Одна парадная лестница с разветвлением у зеркала."
+  },
+  {
+    "campus": "s-20",
+    "building": "Основной",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 13,
+      "B": 0,
+      "C": 0,
+      "D": 5
+    },
+    "withMapObject": 13,
+    "scenes": [
+      "strominka-013",
+      "strominka-014",
+      "strominka-015",
+      "strominka-026",
+      "strominka-027",
+      "strominka-028",
+      "strominka-046",
+      "strominka-047",
+      "strominka-048",
+      "strominka-049",
+      "strominka-050",
+      "strominka-075",
+      "strominka-076",
+      "strominka-077",
+      "strominka-078",
+      "strominka-079",
+      "strominka-080",
+      "strominka-081"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "s-20",
+    "building": "Основной",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 12,
+      "B": 0,
+      "C": 0,
+      "D": 2
+    },
+    "withMapObject": 12,
+    "scenes": [
+      "strominka-003",
+      "strominka-004",
+      "strominka-005",
+      "strominka-006",
+      "strominka-007",
+      "strominka-008",
+      "strominka-009",
+      "strominka-010",
+      "strominka-011",
+      "strominka-012",
+      "strominka-051",
+      "strominka-052",
+      "strominka-053",
+      "strominka-093"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "s-20",
+    "building": "Основной",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 3,
+      "B": 0,
+      "C": 0,
+      "D": 5
+    },
+    "withMapObject": 3,
+    "scenes": [
+      "strominka-054",
+      "strominka-055",
+      "strominka-056",
+      "strominka-057",
+      "strominka-058",
+      "strominka-059",
+      "strominka-060",
+      "strominka-061"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "s-20",
+    "building": "Основной",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 10,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "strominka-016",
+      "strominka-017",
+      "strominka-018",
+      "strominka-019",
+      "strominka-020",
+      "strominka-021",
+      "strominka-022",
+      "strominka-023",
+      "strominka-024",
+      "strominka-025"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "s-20",
+    "building": "Административный",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 4,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 4,
+    "scenes": [
+      "strominka-029",
+      "strominka-030",
+      "strominka-031",
+      "strominka-032"
+    ],
+    "notes": "Участок у ректората, общий лист с основным зданием."
+  },
+  {
+    "campus": "s-20",
+    "building": "-",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 16,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "strominka-033",
+      "strominka-034",
+      "strominka-035",
+      "strominka-036",
+      "strominka-037",
+      "strominka-038",
+      "strominka-039",
+      "strominka-040",
+      "strominka-041",
+      "strominka-042",
+      "strominka-043",
+      "strominka-044",
+      "strominka-045",
+      "strominka-072",
+      "strominka-073",
+      "strominka-074"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "-1",
+    "sheets": [
+      -1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Цоколь А. Состояние прохода в Б неизвестно."
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 12,
+      "B": 4,
+      "C": 0,
+      "D": 4
+    },
+    "withMapObject": 16,
+    "scenes": [
+      "itht-043",
+      "itht-044",
+      "itht-045",
+      "itht-046",
+      "itht-194",
+      "itht-195",
+      "itht-196",
+      "itht-197",
+      "itht-198",
+      "itht-199",
+      "itht-200",
+      "itht-201",
+      "itht-202",
+      "itht-203",
+      "itht-204",
+      "itht-205",
+      "itht-206",
+      "itht-207",
+      "itht-208",
+      "itht-209"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 8,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 8,
+    "scenes": [
+      "itht-057",
+      "itht-058",
+      "itht-059",
+      "itht-060",
+      "itht-061",
+      "itht-062",
+      "itht-063",
+      "itht-064"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "5",
+    "sheets": [
+      5
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "mp-1",
+    "building": "А",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 10
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "itht-047",
+      "itht-048",
+      "itht-049",
+      "itht-050",
+      "itht-051",
+      "itht-052",
+      "itht-053",
+      "itht-054",
+      "itht-055",
+      "itht-056"
+    ],
+    "notes": "Нужны номер и соседняя дверь."
+  },
+  {
+    "campus": "mp-1",
+    "building": "Б",
+    "level": "-1",
+    "sheets": [
+      -1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Цоколь Б. Поворот у Б‑012."
+  },
+  {
+    "campus": "mp-1",
+    "building": "Б",
+    "level": "1",
+    "sheets": [
+      1
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 7,
+      "C": 0,
+      "D": 1
+    },
+    "withMapObject": 7,
+    "scenes": [
+      "itht-065",
+      "itht-066",
+      "itht-067",
+      "itht-068",
+      "itht-069",
+      "itht-070",
+      "itht-071",
+      "itht-072"
+    ],
+    "notes": ""
+  },
+  {
+    "campus": "mp-1",
+    "building": "Б",
+    "level": "2",
+    "sheets": [
+      2
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "mp-1",
+    "building": "Б",
+    "level": "3",
+    "sheets": [
+      3
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "mp-1",
+    "building": "Б",
+    "level": "4",
+    "sheets": [
+      4
+    ],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [],
+    "notes": "Только план и другие источники."
+  },
+  {
+    "campus": "mp-1",
+    "building": "Б",
+    "level": "5",
+    "sheets": [
+      5
+    ],
+    "sceneCounts": {
+      "A": 10,
+      "B": 4,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 14,
+    "scenes": [
+      "military-012",
+      "military-013",
+      "military-014",
+      "military-015",
+      "military-016",
+      "military-017",
+      "military-018",
+      "military-019",
+      "military-020",
+      "military-021",
+      "military-022",
+      "military-023",
+      "military-024",
+      "military-025"
+    ],
+    "notes": "Подход от открытой лестницы Б1. Вторая лестница закрыта между 4 и 5."
+  },
+  {
+    "campus": "sg-22",
+    "building": "Площадка",
+    "level": "6",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 6,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-124",
+      "mirea-125",
+      "mirea-126",
+      "mirea-127",
+      "mirea-128",
+      "mirea-129"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "sg-22",
+    "building": "Площадка",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 8,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "mirea-118",
+      "mirea-119",
+      "mirea-120",
+      "mirea-121",
+      "mirea-122",
+      "mirea-123",
+      "mirea-130",
+      "mirea-131"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "sh-23",
+    "building": "Колледж",
+    "level": "1",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 2,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "college-001",
+      "college-002"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "sh-23",
+    "building": "Колледж",
+    "level": "2",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 10,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "college-060",
+      "college-061",
+      "college-062",
+      "college-063",
+      "college-064",
+      "college-065",
+      "college-066",
+      "college-067",
+      "college-068",
+      "college-069"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "sh-23",
+    "building": "Колледж",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 12,
+      "C": 44,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "college-003",
+      "college-004",
+      "college-005",
+      "college-006",
+      "college-007",
+      "college-008",
+      "college-009",
+      "college-010",
+      "college-011",
+      "college-012",
+      "college-013",
+      "college-014",
+      "college-015",
+      "college-016",
+      "college-017",
+      "college-018",
+      "college-019",
+      "college-020",
+      "college-021",
+      "college-022",
+      "college-023",
+      "college-024",
+      "college-025",
+      "college-026",
+      "college-027",
+      "college-028",
+      "college-029",
+      "college-030",
+      "college-031",
+      "college-032",
+      "college-033",
+      "college-034",
+      "college-035",
+      "college-036",
+      "college-037",
+      "college-038",
+      "college-039",
+      "college-040",
+      "college-041",
+      "college-042",
+      "college-043",
+      "college-044",
+      "college-045",
+      "college-046",
+      "college-047",
+      "college-048",
+      "college-049",
+      "college-050",
+      "college-051",
+      "college-052",
+      "college-053",
+      "college-054",
+      "college-055",
+      "college-056",
+      "college-057",
+      "college-058"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "ц",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 9,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-027",
+      "military-028",
+      "military-029",
+      "military-030",
+      "military-031",
+      "military-032",
+      "military-033",
+      "military-034",
+      "military-035"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "ц–1",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 1,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-026"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "1",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 12,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-037",
+      "military-038",
+      "military-039",
+      "military-040",
+      "military-041",
+      "military-042",
+      "military-043",
+      "military-044",
+      "military-045",
+      "military-046",
+      "military-047",
+      "military-048"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "1–2",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 1,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-036"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "2",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 16,
+      "C": 2,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-050",
+      "military-051",
+      "military-052",
+      "military-053",
+      "military-054",
+      "military-055",
+      "military-056",
+      "military-057",
+      "military-058",
+      "military-059",
+      "military-060",
+      "military-061",
+      "military-062",
+      "military-063",
+      "military-064",
+      "military-065",
+      "military-066",
+      "military-067"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "2–3",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 1,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-049"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "3",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 15,
+      "C": 0,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-068",
+      "military-069",
+      "military-070",
+      "military-071",
+      "military-072",
+      "military-073",
+      "military-074",
+      "military-075",
+      "military-076",
+      "military-077",
+      "military-078",
+      "military-079",
+      "military-080",
+      "military-081",
+      "military-082"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "u-7",
+    "building": "ВУЦ",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 2,
+      "B": 8,
+      "C": 1,
+      "D": 0
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "military-001",
+      "military-002",
+      "military-003",
+      "military-004",
+      "military-005",
+      "military-006",
+      "military-007",
+      "military-008",
+      "military-009",
+      "military-010",
+      "military-011"
+    ],
+    "notes": "Нет поэтажной карты."
+  },
+  {
+    "campus": "?",
+    "building": "-",
+    "level": "-",
+    "sheets": [],
+    "sceneCounts": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 2
+    },
+    "withMapObject": 0,
+    "scenes": [
+      "strominka-094",
+      "college-059"
+    ],
+    "notes": "Сетка без интерьера."
+  }
+]
