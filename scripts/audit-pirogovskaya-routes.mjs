@@ -40,7 +40,7 @@ const places = Object.entries(graph.rooms);
 const stops = new Map(
   places.map(([id, r]) => [
     id,
-    r.thresholds?.map((t) => t.nodeId) || [r.nodeId],
+    (r.thresholds || r.suiteOptions)?.map((t) => t.nodeId) || [r.nodeId],
   ]),
 );
 const entrances = new Set(),

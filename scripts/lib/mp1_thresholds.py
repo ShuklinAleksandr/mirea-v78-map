@@ -32,13 +32,17 @@ TURNS = {
 
 
 def approach_stroke(floor, record, area, rooms, graph):
-    """The actual symbol must touch just one registered room and the reviewed
-    walk area. Determine the normal from that room, not from its centroid."""
+    """Each inspected symbol must match just one room and a walk area.
+    Determine the normal from that room, not from its centroid."""
     key = floor["id"] + "-area-" + record["stroke"]
     marker = next(p for p in floor["polygons"] if p["id"] == key)
     glyph = shape(marker)
     require(marker["kind"] == "circulation" and len(marker["points"]) == 4, key)
-    targets = [k for k, r in rooms.items() if glyph.distance(r) < 0.004]
+    # Only the lower А-037а stroke stops 0.0363 plan units short of
+    # its wall. Its twin at А-037б and the corridor are collinear. Never
+    # snap other detached marks to their nearest rooms.
+    offset = 0.0363 if key == "mp-1-floor0-area-11" else 0
+    targets = [k for k, r in rooms.items() if glyph.distance(r) < 0.004 + offset]
     require(len(targets) == 1, (key, targets))
     target = targets[0]
     meta = graph["rooms"][target]
@@ -49,7 +53,10 @@ def approach_stroke(floor, record, area, rooms, graph):
     region = rooms[target]
     point = nearest_points(region.boundary, glyph.centroid)[0]
     x, z = point.coords[0]
-    require(glyph.buffer(0.004).covers(point) and glyph.distance(area) < 0.004, key)
+    require(
+        abs(glyph.distance(point) - offset) < 0.004 and glyph.distance(area) < 0.004,
+        key,
+    )
     sides = [
         (u, v)
         for u, v in [(0, 1), (0, -1), (1, 0), (-1, 0)]
@@ -155,7 +162,8 @@ def register_floor(graph, floor, layer, n, osm, reviewed):
         sight = LineString([stop, point])
         require(area.contains_properly(Point(stop)) and sight.length < 2.8, key)
         require(
-            sight.difference(area.union(glyph).buffer(0.005)).length < 0.006,
+            sight.difference(area.union(glyph).buffer(0.005)).length
+            < 0.006 + glyph.distance(Point(point)),
             (key, sight.wkt),
         )
         require(sight.disjoint(barriers), key)
@@ -260,7 +268,7 @@ def register_thresholds(graph, floors, overlay, osm):
         for record in DictReader(f, delimiter="\t"):
             groups[int(record["sheet"])].append(record)
     require(
-        [len(groups[n]) for n in range(6)] == [48, 47, 46, 38, 38, 19],
+        [len(groups[n]) for n in range(6)] == [49, 47, 46, 38, 38, 19],
         "reviewed strokes",
     )
     for n, reviewed in sorted(groups.items()):
@@ -270,7 +278,7 @@ def register_thresholds(graph, floors, overlay, osm):
     counts = Counter(
         len(p["thresholds"]) for p in places.values() if p.get("thresholds")
     )
-    require(counts == {1: 222, 2: 7}, counts)
+    require(counts == {1: 223, 2: 7}, counts)
     for p in places.values():
         if p.get("viaRoomId"):
             via = places[p["viaRoomId"]]

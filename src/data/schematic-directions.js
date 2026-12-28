@@ -18,8 +18,11 @@ const sideOf = new Map([
   ["4-area-38", "А-413"],
 ]);
 function entranceHint(room) {
-  const key = room.threshold?.stroke.replace(/^mp-1-floor/, "");
-  const side = room.thresholds?.length > 1 && sideOf.get(key);
+  const key = (room.threshold?.stroke || room.viaStroke)?.replace(
+    /^mp-1-floor/,
+    "",
+  );
+  const side = sideOf.get(key);
   return side ? " со стороны " + side : "";
 }
 
@@ -43,6 +46,22 @@ function approachSide(route, mark) {
     break;
   }
   return "";
+}
+
+function corridorLabel(label) {
+  return label === "Туалет у А-252" ? "туалета рядом с А-252" : label;
+}
+
+function insideNote(source, first) {
+  const links = first ? [...source.innerLabels].reverse() : source.innerLabels;
+  const via = links.length ? " через " + links.join(" и ") : "";
+  return `Внутренний проход ${first ? "от" : "к"} ${source.label}${via} уточните на месте.`;
+}
+
+function insideMessage(source, first) {
+  if (!source.innerMarks) return;
+  const at = corridorLabel(source.viaLabel) + entranceHint(source);
+  return `${first ? "Начните" : "Остановитесь"} в коридоре у ${at}. ${insideNote(source, first)}`;
 }
 
 // The schematic has useful topology but no measured door offsets, stair
@@ -134,9 +153,11 @@ export function schematicDirections(route, from, to) {
   ]) {
     if (source.endpointKind !== "schematic-landmark") continue;
     const { viaRoomId, viaLabel, label } = source;
-    const message = first
-      ? `Начните у ориентира «${viaLabel}». Путь от ${label} до него не нанесён`
-      : `Ориентир — «${viaLabel}». Дальше путь к ${label} уточните на месте`;
+    const message =
+      insideMessage(source, first) ||
+      (first
+        ? `Начните у ориентира «${viaLabel}». Путь от ${label} до него не нанесён`
+        : `Ориентир — «${viaLabel}». Дальше путь к ${label} уточните на месте`);
     route.partial = true;
     route[first ? "requestedOrigin" : "requestedDestination"] = {
       roomId: point.roomId,
@@ -149,6 +170,13 @@ export function schematicDirections(route, from, to) {
       label,
       viaLabel,
       viaRoomId,
+      ...(source.innerMarks
+        ? {
+            viaStroke: source.viaStroke,
+            innerLabels: source.innerLabels,
+            approachNote: insideNote(source, first),
+          }
+        : {}),
       message,
     };
     if (first) start.text = message;
@@ -212,7 +240,22 @@ export function schematicDirections(route, from, to) {
       : a === b
         ? `Ориентир для ${from.label} и ${to.label} — ${a}. Сверьтесь с табличками на месте`
         : `Ориентиры «${a}» и «${b}» находятся в одной точке схемы. Сверьтесь с табличками на месте`;
-    route.steps = [{ ...finish, text }];
+    const nested = from.innerMarks || to.innerMarks;
+    const together = [route.firstLeg?.approachNote, route.lastLeg?.approachNote]
+      .filter(Boolean)
+      .join(" ");
+    const sameRoom =
+      (from.viaRoomId || route.start.roomId) ===
+      (to.viaRoomId || route.end.roomId);
+    if (nested && sameRoom) route.commonLabel = from.viaLabel || to.viaLabel;
+    const shared =
+      nested && sameRoom && !manual
+        ? `Общий ориентир у ${corridorLabel(route.commonLabel)}${entranceHint(from) || entranceHint(to)}. ${together}`
+        : manual && nested
+          ? (route.lastLeg || route.firstLeg).message
+          : text;
+    if (nested) route.approachNote = shared;
+    route.steps = [{ ...finish, text: shared }];
   }
   return galleryDirections(route, from, to);
 }

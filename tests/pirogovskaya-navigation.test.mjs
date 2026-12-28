@@ -153,7 +153,7 @@ function crosses(a, b, c, d) {
 
 test("the 437 original lines and all new approaches stay inside walking areas and clear of walls and gallery openings", () => {
   const lines = g.edges.filter((e) => e.kind === "corridor");
-  assert.equal(lines.length, 681);
+  assert.equal(lines.length, 682);
   assert.equal(
     new Set(
       lines
@@ -235,8 +235,14 @@ test("unmapped door approaches are explicitly partial on both ends, even at a sh
     const r = route(entry, id),
       reverse = route(id, entry);
     assert.ok(r.partial && reverse.partial);
-    assert.equal(r.lastLeg.viaLabel, p.viaLabel);
-    assert.equal(reverse.firstLeg.viaLabel, p.viaLabel);
+    for (const [leg, stop] of [
+      [r.lastLeg, r.graphNodes.at(-1)],
+      [reverse.firstLeg, reverse.graphNodes[0]],
+    ]) {
+      const selected = p.suiteOptions?.find((t) => t.nodeId === stop.id) || p;
+      assert.equal(leg.viaLabel, selected.viaLabel);
+      assert.equal(leg.viaRoomId, selected.viaRoomId);
+    }
     assert.equal(r.lastLeg.geometryAvailable, false);
     assert.equal(reverse.firstLeg.geometryAvailable, false);
     assert.equal(r.steps.at(-1).kind, "manual-entry");

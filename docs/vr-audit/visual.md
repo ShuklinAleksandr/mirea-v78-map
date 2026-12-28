@@ -869,3 +869,13 @@
 | ![Путь от А-413 без пояснения](screens/mp-two-b-before.png) | ![Указана сторона А-413](screens/mp-two-b-after.png) |
 | ![Гладкая стена у А-005](screens/mp-a006-turn-before.png) | ![Вход в А-006 на нужной стороне](screens/mp-a006-turn-after.png) |
 | ![Торец коридора в Б, штрихи слиты со стеной](screens/mp-b012-end-before.png) | ![Б-010 и Б-011 обозначены отдельно](screens/mp-b012-end-after.png) |
+
+## Малая Пироговская, внутренние помещения
+
+Связи на [листах 3 и 4](pirogovskaya-plan.md) дают ориентир и пояснение для последнего участка пути. Если оба конца совмещены, приложение не рисует обход через другой этаж.
+
+| До | После |
+| --- | --- |
+| ![Между А-320 и А-321 предлагался путь в соседнюю часть этажа](screens/mp-private-stair-before.png) | ![Общий ориентир у А-320 и пояснение про тамбур](screens/mp-private-stair-after.png) |
+| ![А-443б ошибочно объединялась с А-442](screens/mp-private-small-before.png) | ![Коридорный ориентир А-443, через А-443а](screens/mp-private-small-after.png) |
+| ![От А-413 к А-456а через другой конец этажа](screens/mp-private-green-before.png) | ![Ближайшая из двух отметок А-456 у А-413](screens/mp-private-green-after.png) |

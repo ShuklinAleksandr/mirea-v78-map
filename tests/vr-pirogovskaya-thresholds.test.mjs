@@ -26,7 +26,7 @@ const pin = (f, point) =>
     point,
     timestamp: Date.now(),
   }).endpoint;
-test("MP-1 · all 236 printed approach points share one archive symbol, wall, room, corridor and manual stop", () => {
+test("MP-1 · all 237 printed approach points share one archive symbol, wall, room, corridor and manual stop", () => {
   const source = readFileSync(
     new URL("../scripts/mp1-thresholds.tsv", import.meta.url),
   );
@@ -36,7 +36,7 @@ test("MP-1 · all 236 printed approach points share one archive symbol, wall, ro
   );
   assert.deepEqual(
     floors.map((f) => f.printedThresholds.length),
-    [48, 47, 46, 38, 38, 19],
+    [49, 47, 46, 38, 38, 19],
   );
   const strokes = new Set(),
     targets = new Set();
@@ -79,9 +79,9 @@ test("MP-1 · all 236 printed approach points share one archive symbol, wall, ro
       targets.add(t.roomId);
     }
   }
-  assert.equal(strokes.size, 236);
-  assert.equal(targets.size, 229);
-  assert.equal(graph.stats.printedApproaches, 236);
+  assert.equal(strokes.size, 237);
+  assert.equal(targets.size, 230);
+  assert.equal(graph.stats.printedApproaches, 237);
 });
 test("The plan and cutaway use the same corridor face, including deep entries, isolated buildings and lowered walls", () => {
   for (const f of floors) {

@@ -521,14 +521,18 @@ function endpointAnchors(graph, value, otherId) {
   if (
     graph.campusId === "mp-1" &&
     graph.status === "schematic" &&
-    room?.thresholds?.length &&
+    room &&
     value?.kind !== "plan-landmark-door"
-  )
-    return room.thresholds.map((t) => ({
-      ...room,
-      nodeId: t.nodeId,
-      threshold: t,
-    }));
+  ) {
+    if (room.suiteOptions?.length)
+      return room.suiteOptions.map((option) => ({ ...room, ...option }));
+    if (room.thresholds?.length)
+      return room.thresholds.map((t) => ({
+        ...room,
+        nodeId: t.nodeId,
+        threshold: t,
+      }));
+  }
   if (value?.kind !== "plan-landmark-door")
     return room ? [room] : stairEndpointCandidates(graph, value);
   if (!room) return [];

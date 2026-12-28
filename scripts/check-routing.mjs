@@ -50,9 +50,10 @@ const pointOnSegment = (p, a, b) => {
 function checkRoute(route, graph, fromId, toId) {
   const stops = (id) => {
     const room = graph.rooms[id];
-    if (graph.status === "schematic" && room.thresholds?.length) {
-      assert.equal(room.nodeId, room.thresholds[0].nodeId);
-      return room.thresholds.map((t) => t.nodeId);
+    const marks = room.thresholds || room.suiteOptions;
+    if (graph.status === "schematic" && marks?.length) {
+      assert.equal(room.nodeId, marks[0].nodeId);
+      return marks.map((t) => t.nodeId);
     }
     return [room.nodeId];
   };

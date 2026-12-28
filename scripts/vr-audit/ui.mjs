@@ -274,6 +274,49 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "mp-private-green": kMobile(
+    "mp-1-floor4--room--dc62acf8ef70cd6a",
+    "mp-1-floor4--room--9c1a715178c3094b",
+    { campus: "mp-1", floor: 4, showLast: true },
+  ),
+  "mp-private-small": kMobile(
+    "mp-1-floor4--room--f47a20e4d3543075",
+    "mp-1-floor4--room--63a5d70a4ae3e06c",
+    { campus: "mp-1", floor: 4, details: false },
+  ),
+  "mp-private-pocket": kMobile(
+    "mp-1-floor3--room--7126bae14f2b0b6c",
+    "mp-1-floor3--room--c901c6fc8b6f8679",
+    { campus: "mp-1", floor: 3, showLast: true },
+  ),
+  "mp-private-stair": kMobile(
+    "mp-1-floor3--room--5515a3622581a939",
+    "mp-1-floor3--room--c901c6fc8b6f8679",
+    { campus: "mp-1", floor: 3, details: false },
+  ),
+  "mp-private-notice": kMobile(
+    "mp-1-floor3--room--39e0600975d981f8",
+    "mp-1-floor3--room--c901c6fc8b6f8679",
+    { campus: "mp-1", floor: 3, details: false, full: true },
+  ),
+  "mp-walk-only": kMobile(
+    "mp-1-floor2--room--d3042358c88a2408",
+    "mp-1-floor2--room--3cc62f07e92acb63",
+    { campus: "mp-1", floor: 2, details: false, full: true },
+  ),
+  "mp-5-5": kMobile(
+    "mp-1-floor5--room--59e0d098645debb7",
+    "mp-1-floor5--room--eb8ac4c0e134f125",
+    { campus: "mp-1", floor: 5, showLast: true },
+  ),
+  "mp-stay-2d": kGo([-2, 0.01, -27], null, {
+    campus: "mp-1",
+    floor: 2,
+    plan: 58,
+    from: "mp-1-floor2--room--d3042358c88a2408",
+    to: "mp-1-floor2--room--3cc62f07e92acb63",
+    labels: true,
+  }),
   "mp-a006-turn": kGo([1.745, 0.741, 1.044], [4.27, 5.04, -0.94], {
     campus: "mp-1",
     floor: 0,
