@@ -66,6 +66,9 @@ export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
   function cone(x, y, z, r, h, color, angle = 0) {
     add("cone", x, y, z, r, h, r, color, angle);
   }
+  function dome(x, y, z, r, color, style = "glass") {
+    add("dome", x, y, z, r, r, r, color, 0, 0, style);
+  }
   function sphere(x, y, z, r, color, style = "stone") {
     add("sphere", x, y, z, r, r, r, color, 0, 0, style);
   }
@@ -205,10 +208,20 @@ export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
                     )
                   : shape === "cone"
                     ? new THREE.ConeGeometry(1, 1, 9)
-                    : new THREE.IcosahedronGeometry(
-                        1,
-                        shape === "blossom" ? 0 : sphereDetail,
-                      );
+                    : shape === "dome"
+                      ? new THREE.SphereGeometry(
+                          1,
+                          16,
+                          6,
+                          0,
+                          Math.PI * 2,
+                          0,
+                          Math.PI / 2,
+                        )
+                      : new THREE.IcosahedronGeometry(
+                          1,
+                          shape === "blossom" ? 0 : sphereDetail,
+                        );
       const [color, darkColor, winterLight, winterDark] = materials[style];
       const material =
         style === "light" || style === "blue"
@@ -247,6 +260,7 @@ export function landmarkKit(name, baseY = 0, { sphereDetail = 1 } = {}) {
     panel,
     cone,
     sphere,
+    dome,
     oval,
     blossom,
     beam,

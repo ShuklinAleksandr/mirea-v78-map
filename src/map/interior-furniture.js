@@ -37,6 +37,10 @@ export function localFrame(kit, x, z, angle = 0, base = 0) {
       const [a, b] = local(u, v);
       kit.dot(a, y + base, b, r, color, angle + turn, depth);
     },
+    dome(u, y, v, r, color, style = "glass") {
+      const [a, b] = local(u, v);
+      kit.dome(a, y + base, b, r, color, style);
+    },
     sphere(u, y, v, r, color, style = "stone") {
       const [a, b] = local(u, v);
       kit.sphere(a, y + base, b, r, color, style);

@@ -38,7 +38,7 @@ import { oLabPlan, oLabDetail } from "./o-labs.js";
 import { kClassesPlan, kClassesDetail } from "./k-classes.js";
 import { t310Plan, t310Detail } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
-import { cosmosPlan } from "./cosmos.js";
+import { cosmosPlan, cosmosDetail } from "./cosmos.js";
 import { laserPlan, laserDetail } from "./v316.js";
 import { digitalPlan, digitalDetail } from "./g302.js";
 import { g322Plan, g322Detail } from "./g322.js";
@@ -3624,6 +3624,7 @@ export class AtlasScene {
         digitalDetail,
         laserDetail,
         iitDetail,
+        cosmosDetail,
         dClassDetail,
         g322Detail,
         bioDetail,

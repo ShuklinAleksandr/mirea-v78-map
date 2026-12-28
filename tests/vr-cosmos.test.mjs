@@ -11,7 +11,7 @@ import {
   cosmosLocal,
   cosmosHall,
 } from "../src/data/cosmos.js";
-import { cosmosPlan, cosmosInterior } from "../src/map/cosmos.js";
+import { cosmosPlan, cosmosDetail, cosmosInterior } from "../src/map/cosmos.js";
 import { createCampusInterior } from "../src/map/campus-interior.js";
 import { getObservedFloorView } from "../src/map/hall-adjacency.js";
 import { indoorOpenings } from "../src/map/indoor-scale.js";
@@ -233,6 +233,8 @@ test("Б4 · 2D and 3D use the same positions, internal doors, four glass patter
     },
     shade() {},
     sphere() {},
+    dot() {},
+    dome() {},
     round() {},
     sign(...args) {
       label.push(args);
@@ -276,4 +278,85 @@ test("Б4 · 2D and 3D use the same positions, internal doors, four glass patter
     assert.ok(group.userData.observedRoomIds.includes(k));
     assert.ok(!group.userData.roomIds.includes(k));
   }
+});
+
+test("Б4 · приборы и кресла видны на плане только в границах проверенных препятствий", () => {
+  assert.deepEqual(cosmosDetail(raw), []);
+  assert.deepEqual(
+    cosmosDetail({
+      ...floor,
+      polygons: floor.polygons.filter((p) => p.id !== cosmosHall),
+    }),
+    [],
+  );
+  const lines = cosmosDetail(floor),
+    counts = {};
+  for (let i = 0; i < lines.length; i += 6) {
+    const [x, y, z, X, Y, Z] = lines.slice(i, i + 6);
+    assert.equal(y, 0.146);
+    assert.equal(Y, y);
+    assert.ok(Math.hypot(X - x, Z - z) > 0.01);
+    const owners = cosmosFixtures.filter(
+      (q) => inside([x, z], q) && inside([X, Z], q),
+    );
+    assert.equal(owners.length, 1, [x, z, X, Z].join(" "));
+    const key = owners[0].cell;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  assert.deepEqual(counts, {
+    cu2: 140,
+    ctg: 148,
+    cu5: 210,
+    cto: 267,
+    cub: 256,
+    ctw: 147,
+  });
+  const hall = polygon(floor, cosmosHall);
+  assert.equal(
+    cosmosDetail({ ...floor, polygons: [hall, polygon(floor, lab[1])] }).length,
+    counts.cu2 * 6,
+  );
+});
+
+test("Б4 · mirea-041…047. Колпак только в Б-422, телефоны в Б-423, стойка и ящики в Б-424", () => {
+  const owners = {};
+  function record(key, x, z) {
+    const fixture = cosmosFixtures.find((q) => inside([x, z], q));
+    assert.ok(fixture, key);
+    (owners[key] ??= new Set()).add(fixture.areaId);
+  }
+  cosmosInterior(
+    {
+      box(x, y, z, w, h, d, c) {
+        if (y === 0.865 && c === 0x151d27) record("phone", x, z);
+        if (y === 0.553 && h === 0.308) record("drawer", x, z);
+        if (y === 1.575 && c === 0x4bb39f) record("server", x, z);
+      },
+      dome(x, y, z, r) {
+        for (const [u, v] of [
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r],
+        ])
+          record("dome", x + u, z + v);
+      },
+      dot(x, y, z) {
+        record("dish", x, z);
+      },
+      round() {},
+      shade() {},
+      beam() {},
+      sign() {},
+    },
+    floor,
+    () => {},
+  );
+  assert.deepEqual(owners, {
+    phone: new Set([lab[3]]),
+    drawer: new Set([lab[4]]),
+    server: new Set([lab[4]]),
+    dome: new Set([lab[2]]),
+    dish: new Set([lab[2]]),
+  });
 });

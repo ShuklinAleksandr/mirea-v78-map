@@ -5,6 +5,7 @@ import {
   cosmosLabs,
   cosmosPoint,
 } from "../data/cosmos.js";
+import { planFrame } from "./equipment-plan.js";
 import { localFrame, table } from "./interior-furniture.js";
 const yaw = -Math.atan2(cosmosFrame.axisU[1], cosmosFrame.axisU[0]),
   p2 = Math.PI / 2;
@@ -236,7 +237,9 @@ function monitor(kit, x, wide) {
   box(x, 1.045, -0.196, wide ? 0.429 : 0.347, 0.238, 0.012, 0x233d57);
   box(x - 0.022, 0.791, 0.007, 0.337, 0.026, 0.109, ink);
 }
-function bench(base, o) {
+// Both renderers use the same local centres. Keep schematic station counts
+// inside the surveyed obstacle envelopes, including chairs and deep shelves.
+function benchLayout(o) {
   const w = o.u - o.x,
     d = o.v - o.z,
     ux = (o.x + o.u) / 2,
@@ -244,15 +247,117 @@ function bench(base, o) {
   const double = o.angle === 0 && d > w;
   const length = double || o.angle === p2 || o.angle === -p2 ? d : w;
   const span = double ? p2 : o.angle;
+  const faces = (double ? [-1, 1] : [1]).map((side) => ({
+    z: double ? side * 0.47 : 0,
+    turn: side === 1 ? 0 : Math.PI,
+    stations: Array.from({ length: o.count }, (_, i) => ({
+      s: ((i + 0.5) / o.count - 0.5) * (length - 0.075),
+      wide: length / o.count > 0.94,
+      device: o.cell !== "ctw" && ((i + side) % 3 !== 0 || !double),
+      // mirea-044/045, 046/047, 038/039 respectively.
+      accessory:
+        o.cell === "cu5"
+          ? "board"
+          : o.cell === "cto"
+            ? i % 2 === 0
+              ? "phone"
+              : "meter"
+            : o.cell === "cub"
+              ? "pad"
+              : null,
+    })),
+  }));
+  return { ux, vz, length, span, double, faces };
+}
+
+function hallSeats(o, draw) {
+  const w = (o.u - o.x) / o.count;
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < o.count; i++)
+      draw(o.x + (i + 0.5) * w, o.z + 0.34 + j * 0.76);
+}
+
+export function cosmosDetail(f) {
+  const lines = [];
+  if (!active(f)) return lines;
+  const base = planFrame(lines, ...cosmosFrame.origin, yaw);
+  const rooms = new Set(f.polygons.map((p) => p.id));
+  for (const o of cosmosFixtures) {
+    if (!rooms.has(o.areaId)) continue;
+    const x = (o.x + o.u) / 2,
+      z = (o.z + o.v) / 2;
+    if (o.type === "bench") {
+      const { ux, vz, length, span, faces } = benchLayout(o);
+      const b = base.subframe(ux, vz, span);
+      for (const row of faces) {
+        const { rect, circle, line } = b.subframe(0, row.z, row.turn);
+        rect(0, -0.102, length - 0.047, 0.644);
+        for (const { s, wide, accessory } of row.stations) {
+          line(
+            s - (wide ? 0.23 : 0.19),
+            -0.221,
+            s + (wide ? 0.23 : 0.19),
+            -0.221,
+          );
+          rect(s - 0.022, 0.007, 0.337, 0.109);
+          if (accessory) {
+            const u = s + (accessory === "board" ? -0.319 : 0.305);
+            rect(u, -0.043, 0.177, 0.226);
+            if (accessory === "phone") line(u - 0.048, -0.114, u - 0.048, 0.03);
+          }
+          circle(s, 0.264, 0.168, 0, 6);
+        }
+      }
+    } else if (o.type === "seats") {
+      hallSeats(o, (u, v) => {
+        base.rect(u, v, 0.454, 0.418);
+        base.line(u - 0.205, v + 0.126, u + 0.205, v + 0.126);
+      });
+    } else if (o.type === "case") {
+      base.circle(x, z, 0.312);
+      base.line(x + 0.132, z - 0.193, x + 0.132, z + 0.193);
+      base.line(x - 0.177, z, x + 0.132, z);
+    } else if (o.type === "rack") {
+      for (const offset of [-0.111, 0, 0.111])
+        base.line(x - 0.17, z + offset, x + 0.17, z + offset);
+    } else if (o.type === "console") {
+      base.monitor(x, z - 0.221, 0.461, 0.228, 0.337, 0.109);
+    }
+  }
+  return lines;
+}
+
+// Desktop equipment is schematic. Avoid putting extra objects in the
+// walking lanes for the sake of displaying a full-size keyboard or stool.
+function accessory(frame, s, type) {
+  if (!type) return;
+  const { box } = frame;
+  const x = s + (type === "board" ? -0.319 : 0.305);
+  if (type === "phone") {
+    box(x, 0.806, -0.043, 0.177, 0.083, 0.226, ink);
+    box(x + 0.02, 0.851, -0.092, 0.09, 0.012, 0.072, steel);
+    box(x - 0.05, 0.865, -0.047, 0.044, 0.044, 0.199, 0x151d27);
+    for (const z of [-0.127, 0.033])
+      box(x - 0.05, 0.853, z, 0.062, 0.052, 0.055, 0x151d27);
+  } else if (type === "meter") {
+    box(x, 0.839, -0.043, 0.177, 0.148, 0.226, white);
+    box(x - 0.028, 0.845, 0.073, 0.092, 0.078, 0.012, ink);
+    box(x + 0.052, 0.845, 0.073, 0.041, 0.104, 0.012, steel);
+  } else {
+    const dark = type === "board";
+    box(x, 0.786, -0.043, 0.177, 0.042, 0.226, dark ? ink : blue);
+    box(x, 0.811, -0.043, 0.156, 0.016, 0.198, dark ? 0x384342 : white);
+    for (const z of [-0.087, -0.049, -0.011])
+      box(x, 0.825, z, 0.116, 0.011, 0.016, dark ? steel : blue);
+  }
+}
+
+function bench(base, o) {
+  const { ux, vz, length, span, double, faces } = benchLayout(o);
   const b = localFrame(base, ux, vz, span);
   b.shade(0, 0, length - 0.06, double ? 1.66 : 0.845);
-  for (const side of double ? [-1, 1] : [1]) {
-    const face = localFrame(
-      b,
-      0,
-      double ? side * 0.47 : 0,
-      side === 1 ? 0 : Math.PI,
-    );
+  for (const row of faces) {
+    const face = localFrame(b, 0, row.z, row.turn);
     const { box } = face;
     box(0, 0.738, -0.102, length - 0.047, 0.052, 0.644, white);
     for (let i = 0; i <= o.count; i++) {
@@ -262,39 +367,52 @@ function bench(base, o) {
     }
     box(0, 1.699, -0.302, length - 0.085, 0.045, 0.244, white);
     box(0, 1.368, -0.319, length - 0.071, 0.029, 0.211, alu);
-    for (let i = 0; i < o.count; i++) {
-      const s = ((i + 0.5) / o.count - 0.5) * (length - 0.075);
-      monitor(face, s, length / o.count > 0.94);
-      if ((i + side) % 3 !== 0) {
-        box(s, 1.457, -0.309, 0.27, 0.12, 0.17, i % 3 ? steel : 0xb8cfc4);
-        box(s - 0.051, 1.461, -0.215, 0.107, 0.068, 0.025, ink);
+    for (const { s, wide, device, accessory: type } of row.stations) {
+      monitor(face, s, wide);
+      accessory(face, s, type);
+      if (device) {
+        const vintage = o.cell === "ctg";
+        box(s, 1.457, -0.309, 0.27, 0.12, 0.17, vintage ? 0x9ca99e : steel);
+        box(
+          s - 0.051,
+          1.461,
+          -0.215,
+          0.107,
+          0.068,
+          0.025,
+          vintage ? 0xcdc6b3 : ink,
+        );
+        box(s + 0.073, 1.46, -0.21, 0.053, 0.084, 0.026, white);
       }
       face.round(s, 0.448, 0.264, 0.168, 0.062, ink);
       face.round(s, 0.224, 0.264, 0.032, 0.408, steel);
       face.round(s, 0.053, 0.264, 0.116, 0.048, ink);
+      if (["cu5", "ctw", "cto"].includes(o.cell)) {
+        box(s, 0.547, 0.394, 0.058, 0.224, 0.037, steel);
+        box(s, 0.72, 0.415, 0.316, 0.239, 0.044, ink);
+      }
+      if (o.cell === "ctw") {
+        box(s + 0.342, 0.553, -0.087, 0.237, 0.308, 0.468, white);
+        for (const y of [0.486, 0.583, 0.681])
+          box(s + 0.342, y, 0.151, 0.192, 0.016, 0.018, steel);
+      }
     }
   }
 }
 
 function seating(base, o) {
-  const w = (o.u - o.x) / o.count;
-  for (let j = 0; j < 3; j++)
-    for (let i = 0; i < o.count; i++) {
-      const frame = localFrame(
-        base,
-        o.x + (i + 0.5) * w,
-        o.z + 0.34 + j * 0.76,
-      );
-      const { box, shade } = frame;
-      shade(0, 0, 0.49, 0.5);
-      box(0, 0.448, 0, 0.454, 0.085, 0.418, 0xd3be9c);
-      box(0, 0.731, 0.187, 0.415, 0.491, 0.075, 0xe3ceab);
-      for (const d of [-0.229, 0.229]) {
-        box(d, 0.602, -0.025, 0.045, 0.043, 0.322, ink);
-        box(d, 0.297, -0.149, 0.028, 0.594, 0.03, steel);
-        box(d, 0.047, 0.029, 0.032, 0.031, 0.403, steel);
-      }
+  hallSeats(o, (x, z) => {
+    const frame = localFrame(base, x, z);
+    const { box, shade } = frame;
+    shade(0, 0, 0.49, 0.5);
+    box(0, 0.448, 0, 0.454, 0.085, 0.418, 0xd3be9c);
+    box(0, 0.731, 0.187, 0.415, 0.491, 0.075, 0xe3ceab);
+    for (const d of [-0.229, 0.229]) {
+      box(d, 0.602, -0.025, 0.045, 0.043, 0.322, ink);
+      box(d, 0.297, -0.149, 0.028, 0.594, 0.03, steel);
+      box(d, 0.047, 0.029, 0.032, 0.031, 0.403, steel);
     }
+  });
 }
 function projection(ctx, w, h) {
   const blue = ctx.createLinearGradient(0, 0, 0, h);
@@ -353,11 +471,66 @@ function central(kit, base) {
       );
   }
 }
+// mirea-045. The round shield has an upright disc inside it and a
+// separate skirt. The entire assembly stays in Б-422’s reserved square.
+function coveredRig(base, x, z) {
+  const { box, round, dot, dome } = localFrame(base, x, z);
+  box(0, 0.372, 0, 0.388, 0.706, 0.423, white);
+  for (const s of [-1, 1]) {
+    box(0, 0.065, s * 0.244, 0.814, 0.052, 0.043, steel);
+    box(s * 0.185, 0.37, 0, 0.046, 0.63, 0.495, steel);
+  }
+  round(0, 0.747, 0, 0.316, 0.049, white);
+  round(0, 0.936, 0, 0.312, 0.342, 0xaccfdd, "glass");
+  dome(0, 1.107, 0, 0.312, 0xaccfdd);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    round(0.311 * Math.cos(a), 0.935, 0.311 * Math.sin(a), 0.007, 0.341, alu);
+  }
+  box(-0.066, 0.894, 0, 0.136, 0.253, 0.136, ink);
+  box(-0.011, 1.038, 0, 0.274, 0.067, 0.079, steel, 0, "stone", 0.216);
+  dot(0.132, 1.076, 0, 0.193, ink, p2, 0.025);
+  dot(0.147, 1.076, 0, 0.061, steel, p2, 0.013);
+}
+
+function cabinet(base, o, x, z) {
+  const { box } = localFrame(base, x, z, -p2);
+  const w = o.v - o.z,
+    d = o.u - o.x;
+  const server = o.cell === "ctw";
+  const tint = server ? ink : alu;
+  box(0, 1, -0.032, w, 2, d - 0.064, tint);
+  if (server) {
+    for (let i = 0; i < 10; i++)
+      box(
+        0,
+        0.19 + i * 0.173,
+        d / 2 - 0.056,
+        w - 0.125,
+        0.127,
+        0.026,
+        i % 3 ? 0x141b27 : 0x414754,
+      );
+    box(0, 1, d / 2 - 0.03, w - 0.062, 1.911, 0.022, 0x4c6069, 0, "glass");
+    box(0, 1.575, d / 2 - 0.012, 0.23, 0.036, 0.018, 0x4bb39f);
+  } else {
+    box(0, 1, d / 2 - 0.036, w - 0.029, 1.943, 0.044, alu);
+  }
+  box(
+    w / 2 - 0.07,
+    0.87,
+    d / 2 - 0.011,
+    0.046,
+    0.193,
+    0.021,
+    server ? steel : ink,
+  );
+}
 export function cosmosInterior(kit, f, tile) {
   if (!active(f)) return [];
   const base = localFrame(kit, ...cosmosFrame.origin, yaw);
   const ids = cosmosLabs.filter((a) => a.label !== "Б-421").map((a) => a.id);
-  const { box, round } = base;
+  const { box } = base;
   for (const o of cosmosFixtures) {
     const x = (o.x + o.u) * 0.5,
       z = (o.z + o.v) * 0.5;
@@ -373,12 +546,10 @@ export function cosmosInterior(kit, f, tile) {
         box(x, 0.521, z - 0.228, o.u - o.x - 0.144, 0.394, 0.033, alu);
         break;
       case "rack":
-        box(x, 1, z, o.u - o.x, 2, o.v - o.z, o.cell === "cto" ? alu : ink);
+        cabinet(base, o, x, z);
         break;
       case "case":
-        box(x, 0.377, z, 0.84, 0.754, 0.649, white);
-        round(x, 1.025, z, 0.287, 0.473, 0xaccfdd, "glass");
-        base.sphere(x, 0.98, z, 0.188, steel);
+        coveredRig(base, x, z);
         break;
       case "console":
         table(base, x, z, 0.761, 0.583, steel);
