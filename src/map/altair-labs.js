@@ -28,9 +28,24 @@ export function altairLabPlan(f) {
       .filter((a) => !["sphere", "fence"].includes(a.type)),
   );
   for (const { fixtures } of rows)
-    for (const { x, z, u, v, type } of fixtures) {
+    for (const { x, z, u, v, type, index } of fixtures) {
       const line = (a, b, c, d) => lines.push(a, 0.14, b, c, 0.14, d);
-      if (type === "fence" || type === "sphere") {
+      if (type === "console") {
+        const a = index * half,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        const point = ([p, q]) => [
+          (x + u) / 2 + p * c + q * s,
+          (z + v) / 2 - p * s + q * c,
+        ];
+        const pts = [
+          [-0.574, 0.291],
+          [-0.206, 0.462],
+          [0.206, 0.462],
+          [0.574, 0.291],
+        ].map(point);
+        for (let i = 1; i < pts.length; i++) line(...pts[i - 1], ...pts[i]);
+      } else if (type === "fence" || type === "sphere") {
         const n = type === "fence" ? 6 : 24;
         const point = (i) => [
           (x + u + (u - x) * Math.cos((2 * Math.PI * i) / n)) / 2,
@@ -190,6 +205,9 @@ function wing(kit, props, f) {
   for (const [x, z, a, n, c] of [
     [-81.024, 2.112, 0, "101", "#204481"],
     [-89.736, 4.217, Math.PI, "102", "#338042"],
+    [-93.889, 4.247, Math.PI, "103", "#338042"],
+    [-89.194, -0.532, half, "104", "#338042"],
+    [-89.179, -3.271, half, "105", "#338042"],
     [-70.864, 1.783, -half, "108", "#bc7e25"],
   ]) {
     box(x, 1.059, z, 0.402, 0.262, 0.023, parseInt(c.slice(1), 16), a);
@@ -203,14 +221,26 @@ function wing(kit, props, f) {
       { angle: a, background: c, color: "#ffffff", resolution: 128 },
     );
   }
-  for (const ref of ["altair-101", "233", "241", "229", "235"]) {
+  for (const ref of [
+    "altair-101",
+    "233",
+    "241",
+    "229",
+    "235",
+    "230",
+    "237",
+    "226",
+    "227",
+    "239",
+    "236",
+  ]) {
     const d = f.doors.find((d) => d.id === f.id + "-door-" + ref);
     if (!d) continue;
     const [x, z] = d.a.map((v, i) => (v + d.b[i]) * 0.5),
       angle = -Math.atan2(d.b[1] - d.a[1], d.b[0] - d.a[0]);
     const frame = localFrame(kit, x, z, angle);
     const w = Math.hypot(d.b[1] - d.a[1], d.b[0] - d.a[0]);
-    const glass = ref === "233" || ref === "241";
+    const glass = ref === "233" || ref === "241" || ref === "230";
     frame.box(0, 2.067, 0, w, 0.077, 0.122, glass ? porcelain : grey);
     for (const k of end)
       frame.box(
@@ -347,6 +377,32 @@ function experiment(kit, props, p, room, panes) {
   const q = fixtureFrame(kit, p, room.point, 0, angle);
   const { w, d, box, beam } = q;
   const near = localFrame(props, (x + u) / 2, (z + v) / 2, angle);
+  if (type === "console") return programmingSeat(q, near);
+  if (type === "drawers") {
+    cupboard(q, 1.31, 1, blue, false);
+    for (let i = 0; i < 8; i++) {
+      near.box(0, 0.222 + i * 0.133, d / 2, w - 0.035, 0.095, 0.037, 0x243b84);
+      for (const s of end)
+        near.box(
+          w * 0.208 * s,
+          0.222 + i * 0.133,
+          d / 2 + 0.011,
+          0.115,
+          0.045,
+          0.026,
+          porcelain,
+        );
+    }
+    return;
+  }
+  if (type === "flip") {
+    box(0, 1.183, 0, w, 0.835, 0.068, white);
+    for (const s of end) {
+      box(s * (w / 2 - 0.061), 0.41, 0, 0.027, 0.805, 0.045, grey);
+      near.box(s * (w / 2 - 0.061), 0.049, 0, 0.033, 0.036, d - 0.016, grey);
+    }
+    return;
+  }
   if (type === "sideGlass" || type === "endGlass") {
     altairPane(kit, props, panes, {
       a: [x, z],
@@ -413,7 +469,10 @@ function experiment(kit, props, p, room, panes) {
     return;
   }
   const raised =
-    type === "shelves" || type === "electronics" || type === "components";
+    type === "shelves" ||
+    type === "electronics" ||
+    type === "components" ||
+    type === "extractors";
   const closed = ["wash", "bath", "stills", "bench", "hood"].includes(type);
   if (closed)
     cupboard({ box: near.box, w, d }, 0.767, Math.ceil(w / 0.542), white);
@@ -423,17 +482,72 @@ function experiment(kit, props, p, room, panes) {
   box(0, 0.721, 0, w, 0.095, d - 0.015, steel);
   box(0, 0.79, 0, w, 0.064, d, porcelain);
   if (raised) {
-    const r = type === "electronics" ? -0.238 : 0;
+    const r = type === "electronics" || type === "extractors" ? -0.238 : 0;
     const shelf = type === "shelves" ? 0.356 : 0.247;
     for (const a of end)
       box(a * (w / 2 - 0.05), 1.209, r, 0.031, 0.883, 0.041, steel);
     box(0, 1.587, r, w, 0.036, shelf, white);
     near.box(0, 1.549, r, w - 0.211, 0.037, 0.044, 0xffefb5);
   }
+  if (type === "chess") {
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 8; j++) {
+        const a = i * 0.078 - 0.227,
+          b = j * 0.078 - 0.267;
+        near.box(
+          a,
+          0.832,
+          b,
+          0.078,
+          0.018,
+          0.078,
+          (i + j) % 2 ? porcelain : black,
+        );
+        if (j < 2 || j > 5)
+          near.box(
+            a,
+            0.879,
+            b,
+            0.049,
+            j === 1 || j === 6 ? 0.074 : 0.12,
+            0.05,
+            j < 2 ? blue : red,
+          );
+      }
+    for (const s of end)
+      near.box(s * 0.891, 0.862, 0.031, 0.395, 0.101, 0.413, steel);
+    return;
+  }
+  if (type === "printerBank") {
+    const count = Math.floor(w / 0.553);
+    for (let i = 0; i < count; i++) {
+      const t = w * ((i + 0.5) / count - 0.5);
+      box(t, 1.054, 0, 0.439, 0.459, 0.386, iron);
+      near.box(t, 1.055, 0.186, 0.347, 0.365, 0.039, 0x304459);
+      near.box(t, 1.063, 0.206, 0.289, 0.027, 0.014, steel);
+      near.box(t, 1.09, 0.218, 0.048, 0.111, 0.023, black);
+      near.box(t, 1.266, 0.201, 0.073, 0.021, 0.022, white);
+    }
+    return;
+  }
   const count = Math.max(
     1,
     Math.floor(w / (type === "microscopes" ? 0.46 : 1.04)),
   );
+  if (type === "extractors") {
+    box(0, 2.013, -0.273, w, 0.136, 0.154, steel);
+    for (let i = 0; i < count; i++) {
+      const t = w * ((i + 0.5) / count - 0.5),
+        orange = 0xeb7f24;
+      const a = [t + 0.176, 2.004, -0.256],
+        b = [t - 0.232, 1.693, 0.01],
+        c = [t - 0.011, 1.365, 0.143];
+      beam(a, b, 0.113, orange);
+      beam(b, c, 0.111, orange);
+      near.box(...b, 0.134, 0.135, 0.134, grey);
+      near.box(t - 0.024, 1.335, 0.143, 0.199, 0.071, 0.168, black);
+    }
+  }
   for (let i = 0; i < count; i++) {
     const t = (i + 0.5 - count / 2) * (w / count);
     if (type === "microscopes") {
@@ -444,7 +558,22 @@ function experiment(kit, props, p, room, panes) {
         beam([t, 1.15, s * 0.308], [t, 1.227, s * 0.377], 0.033, black);
         near.box(t, 1.129, s * 0.29, 0.086, 0.093, 0.106, grey);
       }
-    } else if (type === "electronics" || type === "junior") {
+    } else if (
+      ["electronics", "junior", "extractors", "control"].includes(type)
+    ) {
+      if (type !== "junior") {
+        near.box(t, 0.217, d / 2 - 0.153, 0.054, 0.371, 0.052, iron);
+        near.box(
+          t,
+          0.425,
+          d / 2 - 0.153,
+          0.282,
+          0.076,
+          0.238,
+          type === "control" ? blue : black,
+        );
+        near.box(t, 0.064, d / 2 - 0.153, 0.281, 0.05, 0.187, grey);
+      }
       near.box(t, 0.994, -0.164, 0.327, 0.055, 0.244, grey);
       near.box(t, 1.121, -0.152, 0.526, 0.338, 0.057, black);
       near.box(t, 1.121, -0.116, 0.476, 0.287, 0.022, i % 2 ? 0x2d538e : ink);
@@ -507,6 +636,7 @@ export function altairLabs(kit, f, tile, details, finishes) {
   if (rows.includes(altairGround[0])) wing(kit, props, f);
   for (const r of rows) {
     const vr = r === altairGround[0];
+    if (r.id === "v-86-floor1-area-381") codingWall(kit, props);
     for (const p of r.fixtures) {
       if (p.type === "pier")
         altairPier(kit, (p.x + p.u) / 2, (p.z + p.v) / 2, p.u - p.x, p.v - p.z);
@@ -519,4 +649,101 @@ export function altairLabs(kit, f, tile, details, finishes) {
   const glass = panes.finish();
   if (glass) finishes.push(glass);
   return ids;
+}
+
+// In 59–62 the south door is double. At the east wall a single closed leaf
+// and printed blinds are visible. No connection to the adjoining area is known.
+function codingWall(kit, props) {
+  const { box, sign } = kit;
+  box(-90.137, 1.052, -11.983, 0.347, 0.314, 0.03, blue);
+  const q = localFrame(kit, -82.299, -13.513, -half);
+  q.box(0, 1.016, 0, 0.812, 2.025, 0.045, 0x808a94);
+  q.box(0, 2.047, 0, 0.856, 0.068, 0.064, grey);
+  q.box(-0.313, 1.01, 0.047, 0.125, 0.024, 0.044, iron);
+  for (const s of end) q.box(0.419 * s, 1.034, 0, 0.04, 2.061, 0.068, grey);
+  const blinds = localFrame(props, -82.31, -19.502, -half);
+  blinds.box(0, 1.504, 0, 3.892, 1.239, 0.054, porcelain);
+  blinds.box(0, 0.874, 0, 4, 0.065, 0.185, white);
+  for (let i = 0; i < 27; i++) {
+    const t = (i - 13) * 0.141;
+    blinds.box(t, 1.517, 0.038, 0.014, 1.184, 0.015, ash);
+    for (let k = 0; k < 1 + Math.round(2 * Math.sin(i * 0.155) ** 2); k++) {
+      blinds.box(
+        t + 0.051,
+        0.991 + k * 0.114,
+        0.049,
+        0.048,
+        0.067,
+        0.017,
+        0x3e77ac,
+        0,
+        "stone",
+        i % 2 ? 0.61 : -0.61,
+      );
+    }
+  }
+  for (const [z, name] of [
+    [-12.957, "Яндекс Лицей"],
+    [-13.918, "IT ШКОЛА SAMSUNG"],
+  ]) {
+    box(-91.728, 1.019, z, 0.761, 0.271, 0.026, porcelain, half);
+    sign(-91.705, 1.022, z, 0.714, 0.13, [name], {
+      angle: half,
+      background: "#efefec",
+      color: "#264678",
+      resolution: 256,
+    });
+  }
+}
+// Built from short sections along the back of the seat. The three
+// red backs of the monitors face the aisle. The screens face the user.
+function programmingSeat(q, near) {
+  const { box, beam } = q;
+  box(0, 0.112, -0.071, 0.538, 0.211, 1.139, iron);
+  near.box(0, 0.268, -0.167, 0.299, 0.168, 0.325, black);
+  box(0, 0.434, -0.162, 0.446, 0.113, 0.455, red);
+  box(0, 0.735, -0.391, 0.412, 0.608, 0.088, red);
+  near.box(0, 0.43, -0.158, 0.346, 0.13, 0.397, black);
+  near.box(0, 0.746, -0.357, 0.321, 0.567, 0.097, black);
+  near.box(0, 1.035, -0.412, 0.244, 0.193, 0.126, iron);
+  const pts = [
+    [0, 0.252, -0.531],
+    [0, 0.91, -0.607],
+    [0, 1.267, -0.556],
+    [0, 1.554, -0.362],
+    [0, 1.667, -0.109],
+    [0, 1.626, 0.182],
+    [0, 1.441, 0.381],
+    [0, 1.281, 0.458],
+  ];
+  for (let i = 1; i < pts.length; i++) beam(pts[i - 1], pts[i], 0.091, black);
+  near.box(0, 0.747, 0.26, 0.671, 0.047, 0.264, iron);
+  near.box(0, 0.791, 0.236, 0.361, 0.031, 0.123, black);
+  near.box(0, 0.639, 0.202, 0.093, 0.239, 0.117, grey);
+  for (const s of [-1, 0, 1]) {
+    const t = -s * 0.473;
+    const z = s ? 0.38 : 0.47;
+    box(s * 0.387, 1.144, z, 0.412, 0.343, 0.066, iron, -t);
+    near.box(
+      s * 0.387 + s * 0.018,
+      1.144,
+      z + 0.029,
+      0.398,
+      0.303,
+      0.026,
+      red,
+      -t,
+    );
+    near.box(
+      s * 0.387 - s * 0.018,
+      1.144,
+      z - 0.032,
+      0.385,
+      0.293,
+      0.016,
+      0x111726,
+      -t,
+    );
+  }
+  near.box(0, 1.151, 0.516, 0.092, 0.098, 0.012, white, 0, "stone", 0.78);
 }

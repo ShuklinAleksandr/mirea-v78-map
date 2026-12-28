@@ -194,7 +194,11 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
     lectures = [];
   const lab = dClassInterior(props, floor, tile);
   altairLobby(kit, floor, tile, details);
-  const museum = museumInterior(kit, floor, tile);
+  // The main site and the detached annex share one sheet. Draw small
+  // items inside the glass exhibits near the camera, keeping every case,
+  // pane and sign on overview. This leaves space for fixed lab equipment.
+  const exhibition = floor.id === "v-86-floor1" ? details.fittings() : kit;
+  const museum = museumInterior(exhibition, floor, tile);
   const foliage = rGalleryInterior(kit, floor, tile);
   if (foliage) finishes.push(foliage);
   if (museum.glass) finishes.push(museum.glass);

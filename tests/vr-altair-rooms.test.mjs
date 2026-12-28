@@ -123,15 +123,15 @@ function walkable(level, rooms, plan, corridor = false) {
     assert.equal(reachable.size, nodes.length, p.label);
   }
 }
-test("86с2 · all 7 laboratory aisles are connected, clear of the chamber inside 101, solid furniture and piers", () => {
+test("86с2 · all 11 laboratory aisles are connected, clear of the chamber inside 101, solid furniture and piers", () => {
   walkable(1, altairGround, altairLabPlan);
-  assert.equal(floors[1].walls.filter((w) => w.altairGlass).length, 14);
+  assert.equal(floors[1].walls.filter((w) => w.altairGlass).length, 18);
   const gates = floors[1].doors.filter(
     (d) =>
       d.id.startsWith("v-86-floor1-door-") &&
-      [229, 233, 235, 241].includes(+d.id.split("-").at(-1)),
+      [229, 233, 235, 237, 241].includes(+d.id.split("-").at(-1)),
   );
-  assert.equal(gates.length, 4);
+  assert.equal(gates.length, 5);
   for (const d of gates) {
     assert.ok(Math.hypot(d.a[0] - d.b[0], d.a[1] - d.b[1]) > 1.4);
     for (const [i, x] of d.a.entries())
@@ -299,4 +299,49 @@ test("86с2 · shifted or re-labelled sources disable the fitted glass doors and
     g.nodes.find((p) => p.id === e.to).position[1] += 0.21;
     assert.ok(!withAltairAccess(g).altairRooms);
   }
+});
+
+test("86с2 · the programming lab has a single confirmed entrance. The four tech stations keep their individual doors", () => {
+  const catalog = places.map((r) => presentPlaceIdentity(r));
+  for (const [q, suffix, doors, clue] of [
+    ["Радиоволновых систем и комплексов", 407, [2809], /102/],
+    ["Радиоволновых измерений", "2xh", [2807, 2811], /103.*102/],
+    [
+      "Технологических процессов радиоэлектронных средств",
+      "2xk",
+      [2806],
+      /104.*101/,
+    ],
+    ["Микропроцессорных устройств", "2x9", [2804], /105.*104/],
+    ["Программирование 86с2", 381, [2802], /двойная серая дверь/],
+  ]) {
+    const id =
+      typeof suffix === "number"
+        ? "v-86-floor1-area-" + suffix
+        : "v-86--floor-3--" + suffix;
+    assert.deepEqual(
+      findPlaces(catalog, { query: q }).map((r) => r.id),
+      [id],
+    );
+    const direct = via(vestibule, id);
+    assert.ok(direct.ok && !direct.partial);
+    assert.deepEqual(thresholds(direct).slice(-doors.length), doors.map(gate));
+    assert.match(direct.steps.at(-1).text, clue);
+    for (const block of doors)
+      for (const [x, y] of [
+        [vestibule, id],
+        [id, vestibule],
+      ])
+        assert.equal(via(x, y, [gate(block)]).ok, false);
+  }
+  const f = floors[1];
+  for (const r of altairGround) {
+    for (const [i, p] of r.fixtures.entries())
+      for (const other of r.fixtures.slice(i + 1)) {
+        const dx = Math.min(p.u, other.u) - Math.max(p.x, other.x);
+        const dz = Math.min(p.v, other.v) - Math.max(p.z, other.z);
+        assert.ok(dx <= 0 || dz <= 0, r.id + " " + p.type + " " + other.type);
+      }
+  }
+  assert.equal(f.fixedObstacles.filter((p) => p.type === "console").length, 15);
 });

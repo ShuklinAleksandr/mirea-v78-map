@@ -13,7 +13,7 @@ const reason = "altair-labs";
 const id = (n) =>
   typeof n === "string" ? "v-86--floor-3--" + n : "v-86-floor1-area-" + n;
 function lab(n, suffix, fixtures, moves = [], aisles = []) {
-  return registeredRoom(
+  const model = registeredRoom(
     reason,
     id(n),
     "v-86:floor-3:" + suffix + ":",
@@ -23,6 +23,11 @@ function lab(n, suffix, fixtures, moves = [], aisles = []) {
     moves,
     aisles,
   );
+  // In the west labs an aisle must begin at the physical threshold
+  // before turning around the demonstration table or first cabinet.
+  if (["2xh", "2xk", "2x9", "2x6"].includes(suffix))
+    model.walk.connectEntrances = true;
+  return model;
 }
 // 2–7. The little four-walled room is a hole in the lab polygon. Keep
 // its real door and all four sides of the existing circulation ring.
@@ -208,12 +213,176 @@ const junior = lab(
     [-63.684, 3.1],
   ],
 );
-export const altairGround = [vr, radio, racks, micro, hood, chem, junior];
+// The corner workshop has a second row of windows along the printer side.
+// Two distinct approaches around the narrow table of printers end at the sill.
+const signals = lab(
+  "2xh",
+  "2xh",
+  [
+    ["electronics", -96.466, 5.439, -95.598, 11.233, 1],
+    ["electronics", -92.859, 6.544, -91.985, 11.337, -1],
+    ["monitor", -96.016, 4.562, -94.793, 4.773],
+    ["flip", -94.787, 4.624, -93.705, 4.829],
+    ["storage", -92.574, 4.705, -91.986, 6.319, -1],
+    ["drawers", -96.547, 4.571, -96.149, 5.21, 1],
+    ["demonstration", -95.321, 5.886, -93.841, 6.54],
+    ["printerBank", -94.798, 8.209, -94.312, 11.045, 1],
+    ["printerBank", -93.658, 8.209, -93.164, 11.045, -1],
+  ],
+  [
+    ["n0", [-94.24708, 6.85424], [-94.213, 7.144]],
+    ["n1", [-94.24708, 9.21881], [-93.989, 9.697]],
+    ["anchor", [-94.24488, 8.01343], [-93.981, 7.8]],
+  ],
+  [
+    [-93.198, 5.511],
+    [-93.365, 6.988],
+    [-95.198, 7.222],
+    [-95.195, 9.125],
+    [-95.181, 10.89],
+    [-93.983, 10.697],
+  ],
+);
+// Opposite shifts of 226 and 227 are intentional. The fume extractors and
+// the central chessboard distinguish the first lab. The next has an open middle.
+const processes = lab(
+  "2xk",
+  "2xk",
+  [
+    ["extractors", -96.333, -2.433, -91.194, -1.621, 0],
+    ["extractors", -96.32, 1.091, -90.832, 1.93, 2],
+    ["storage", -91.073, -2.474, -89.574, -1.936, 0],
+    ["monitor", -89.754, -0.534, -89.532, 1.015, -1],
+    ["drawers", -89.932, 1.318, -89.544, 1.938, -1],
+    ["chess", -93.707, -0.621, -91.287, 0.172],
+    ["printerBank", -94.982, -0.614, -93.842, 0.178, 0],
+    ["demonstration", -96.455, -1.102, -95.83, 0.784, 1],
+  ],
+  [
+    ["n0", [-91.69335, -0.31096], [-91.736, -1.131]],
+    ["n1", [-94.27788, -0.25597], [-94.274, -1.151]],
+    ["n2", [-95.43267, 0.78884], [-95.379, 0.653]],
+    ["anchor", [-93.0285, -0.25212], [-92.997, -1.113]],
+  ],
+  [
+    [-90.518, -1.133],
+    [-90.513, -0.129],
+    [-90.547, 0.621],
+    [-91.944, 0.623],
+    [-93.776, 0.63],
+    [-95.406, -1.167],
+    [-95.387, -0.302],
+  ],
+);
+const chips = lab(
+  "2x9",
+  "2x9",
+  [
+    ["electronics", -94.493, -7.327, -89.668, -6.482, 0],
+    ["electronics", -96.287, -3.641, -90.652, -2.813, 2],
+    ["monitor", -89.698, -6.263, -89.472, -4.702, -1],
+    ["drawers", -90.062, -3.375, -89.473, -2.894, 2],
+    ["storage", -96.379, -7.337, -94.739, -6.797, 0],
+    ["flip", -96.146, -6.501, -95.896, -5.509, 1],
+    ["demonstration", -91.553, -5.926, -90.749, -4.329, 1],
+  ],
+  [
+    ["n0", [-91.80223, -5.08189], [-92.168, -5.067]],
+    ["n1", [-94.22179, -5.0269], [-94.288, -5.043]],
+    ["anchor", [-92.67437, -5.09069], [-93.193, -5.064]],
+  ],
+  [
+    [-90.166, -4.013],
+    [-91.158, -3.982],
+    [-92.149, -4.067],
+    [-95.695, -4.957],
+    [-92.135, -6.183],
+    [-90.167, -5.893],
+  ],
+);
+// Four views of the programming lab. A central post, four back-to-back
+// stations in the middle and the perimeter banks are separate obstacles.
+// The single closed door on the far side is not a public shortcut.
+const consoleAt = (x, z, a) => [
+  "console",
+  x - 0.754,
+  z - 0.765,
+  x + 0.754,
+  z + 0.765,
+  a,
+];
+const coding = lab(
+  381,
+  "2x6",
+  [
+    ["pier", -87.299, -17.262, -86.843, -16.785],
+    ...[-90.807, -83.295].flatMap((x, k) =>
+      [-18.726, -16.917, -14.971].map((z) => consoleAt(x, z, k ? -1 : 1)),
+    ),
+    ...[-90.708, -88.936, -87.062, -85.129, -83.317].map((x, i) =>
+      consoleAt(x, -20.636, i === 0 ? 0.5 : i === 4 ? -0.5 : 0),
+    ),
+    ...[-87.99, -86.174].flatMap((x, i) =>
+      [-18.332, -15.636].map((z) => consoleAt(x, z, i ? 1 : -1)),
+    ),
+    ["control", -86.527, -13.503, -84.795, -12.664, 2],
+    ["monitor", -84.689, -12.558, -83.411, -12.356, 2],
+    ["demonstration", -83.252, -12.87, -82.512, -12.309, 2],
+    ["pier", -87.332, -12.534, -86.832, -12.118],
+    ["pier", -87.324, -21.76, -86.831, -21.462],
+    ["pier", -91.714, -17.269, -91.568, -16.824],
+    ["pier", -82.518, -17.233, -82.283, -16.809],
+  ],
+  [
+    ["n0", [-89.32713, -19.36224], [-89.406, -19.62]],
+    ["n1", [-83.16825, -12.92841], [-84.629, -13.889]],
+    ["anchor", [-87.02085, -16.94983], [-87.166, -14.271]],
+  ],
+  [
+    [-89.269, -13.205],
+    [-89.327, -14.785],
+    [-89.315, -16.952],
+    [-89.315, -18.407],
+    [-87.986, -19.555],
+    [-86.084, -19.562],
+    [-84.736, -19.557],
+    [-84.688, -18.134],
+    [-84.707, -17.046],
+    [-84.679, -16.223],
+    [-87.965, -17.041],
+    [-86.149, -17.054],
+    [-85.295, -14.261],
+    [-88.212, -14.182],
+    [-90.818, -13.693],
+    [-83.426, -13.613],
+  ],
+);
+export const altairGround = [
+  vr,
+  radio,
+  racks,
+  micro,
+  hood,
+  chem,
+  junior,
+  signals,
+  processes,
+  chips,
+  coding,
+];
 const benches = altairGround.slice(1);
 export function fitAltairLabs(g) {
-  const bound = g.rooms[junior.id];
-  if (bound?.label !== "108" || bound.nodeId !== junior.walk.prefix + "anchor")
-    return null;
+  for (const [lab, label] of [
+    [junior, "108"],
+    [signals, "103"],
+    [processes, "104"],
+    [chips, "105"],
+    [coding, "Лаборатория программирования"],
+  ]) {
+    const bound = g.rooms[lab.id];
+    if (bound?.label !== label || bound.nodeId !== lab.walk.prefix + "anchor")
+      return null;
+  }
   const labGraph = registerRoomAisles(g, {
     reason,
     thresholds: [],
@@ -231,15 +400,33 @@ export function fitAltairLabs(g) {
 }
 
 // Preserve each threshold's axis and both of its graph approaches. Unlike
-// the two independent entrance leaves, these four are double doors with
-// a single clear opening. Local source endpoints round to 0.1 mm.
+// the two independent entrance leaves these have one clear width. The
+// passage before 103 has an open jamb. Door 237 has two visible leaves.
 const wide = [
+  [230, [-91.7796, 2.8859], [-91.7791, 3.6858], 1.103],
+  [237, [-89.5624, -12.0799], [-88.7626, -12.0687], 1.492],
   [229, [-72.8053, 6.2261], [-72.7831, 5.4265], 1.442],
   [235, [-87.2456, 2.9284], [-87.2451, 3.7283], 1.464],
   [233, [-72.7442, -10.9395], [-72.741, -10.1396], 1.416],
   [241, [-87.1347, -10.0404], [-87.1271, -10.8404], 1.416],
 ];
 const windows = [
+  [
+    [-96.7766, 4.3417],
+    [-96.6353, 11.7093],
+  ],
+  [
+    [-96.6353, 11.7093],
+    [-91.7989, 11.7154],
+  ],
+  [
+    [-96.6963, -2.6205],
+    [-96.7524, 2.1344],
+  ],
+  [
+    [-96.6183, -7.4943],
+    [-96.6963, -2.6205],
+  ],
   [
     [-91.7989, 11.7154],
     [-87.3425, 11.8143],

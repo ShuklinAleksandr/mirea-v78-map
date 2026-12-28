@@ -135,3 +135,25 @@ test("On the full A2 sheet the detailed labs, ordinary seats and supports return
     assert.deepEqual(pick(128.48, 16.12, 3.8, modest), first);
   }
 });
+
+test("The V86 inset and museum recover the small fittings after switching sites without losing seats on modest screens", () => {
+  const group = assembled(load("v-86").floors[1]);
+  const pick = focus(group);
+  for (const modest of [true, false]) {
+    const points = [
+      [-0.8, 50.83, 2.51],
+      [4.2, 50.89, 2.34],
+      [-93, -0.3, 2.4],
+      [-87.16, -17, 4.2],
+    ];
+    const views = () =>
+      points.map(([x, z, r]) => {
+        const view = pick(x, z, r, modest);
+        assert.ok(view.fine.length > 20, [x, z, view.fine.length].join(" "));
+        assert.ok(view.stats[0] <= 12 && view.stats[1] <= 116000);
+        return view.fine.map((q) => q.join(" ")).sort();
+      });
+    const first = views();
+    assert.deepEqual(views(), first);
+  }
+});

@@ -67,6 +67,22 @@ const ground = [
     ],
   ],
   [
+    381,
+    "2x6",
+    "de4da1b0",
+    "Лаборатория программирования",
+    [-87.0752, -18.2542],
+    [-87.02085, -16.94983],
+    2802,
+    59,
+    "В конце левого крыла за 105. Двойная серая дверь, внутри чёрные кресла с красными экранами. Номер на табличке не читается.",
+    [
+      "Лаборатория программирования Альтаир",
+      "Тренажёры Альтаир",
+      "Программирование 86с2",
+    ],
+  ],
+  [
     372,
     "2wx",
     "050f0d76",
@@ -221,6 +237,30 @@ const byId = new Map(altairRooms.map((p) => [p.id, p]));
 export const primary101 = area(1, 374);
 export const vestibule = area(1, 399);
 const profiles = {
+  103: [
+    49,
+    "Техстанция радиоволновых измерений и сигнальных процессов. Миновав вход в 102, пройдите в короткий коридор. Слева дверь с зелёной табличкой.",
+    [
+      "Техстанция радиоволновых измерений и сигнальных процессов",
+      "Радиоволновые измерения Альтаир",
+    ],
+  ],
+  104: [
+    53,
+    "Техстанция технологических процессов радиоэлектронных средств. Первая из двух дверей с зелёными табличками напротив стекла 101. Внутри оранжевые вытяжные рукава.",
+    [
+      "Техстанция технологических процессов радиоэлектронных средств",
+      "Технологические процессы Альтаир",
+    ],
+  ],
+  105: [
+    57,
+    "Техстанция микропроцессорных устройств и технологий. Из холла по коридору со стеклянной стеной, вторая зелёная табличка после поворота.",
+    [
+      "Техстанция микропроцессорных устройств и технологий",
+      "Микропроцессоры Альтаир",
+    ],
+  ],
   108: [
     68,
     "Лаборатория юных исследователей. От правой лестницы по жёлтой полосе в коридор. Стеклянная дверь справа.",
@@ -271,6 +311,7 @@ export function altairProfile(room, item) {
   const detail = byId.get(room.id),
     profile = profiles[item.label];
   const aliases = detail?.aliases || profile?.[2] || [];
+  const station = aliases.find((name) => name.startsWith("Техстанция "));
   const description = detail?.description || profile?.[1];
   return {
     ...(description
@@ -284,6 +325,16 @@ export function altairProfile(room, item) {
       ...new Set([
         ...(room.searchAliases || []),
         ...aliases,
+        ...(station
+          ? [
+              station.slice("Техстанция ".length),
+              "Техстанция " + room.label,
+              "Альтаир техстанция " + room.label,
+              ...aliases
+                .filter((name) => name.endsWith(" Альтаир"))
+                .map((name) => "Альтаир " + name.slice(0, -" Альтаир".length)),
+            ]
+          : []),
         ...[
           "86с2",
           "строение 2",
@@ -419,6 +470,11 @@ function insert(f, portals) {
   return { walls, doors };
 }
 const groundGates = [
+  [226, [-89.2969, -0.8607], [-89.2827, -1.6605]],
+  [227, [-89.279, -4.3913], [-89.2733, -3.5914]],
+  [230, [-91.7796, 2.8859], [-91.7791, 3.6858]],
+  [237, [-89.5624, -12.0799], [-88.7626, -12.0687]],
+  [239, [-93.5647, 4.3523], [-92.7649, 4.3399]],
   [225, [-67.4529, 6.7068], [-66.653, 6.713]],
   [232, [-69.3979, -13.9807], [-68.598, -13.9771]],
   [233, [-72.7442, -10.9395], [-72.741, -10.1396]],
@@ -446,16 +502,22 @@ export function withAltairRoomFloor(f) {
       return f;
   }
   const specific = f.level === 1;
-  const junior = "v-86--floor-3--2xe";
-  if (specific) {
-    const p = f.polygons.find((p) => p.id === junior);
-    if (
-      p?.label !== "108" ||
-      p.inset !== "v86-building-2" ||
-      planOutlineKey(p) !== "4e27c5b2"
-    )
-      return f;
-  }
+  const groundLabel = [
+    ["2xh", "103", "a96a10b3", 49],
+    ["2xk", "104", "b36ab73c", 53],
+    ["2x9", "105", "f7e586ba", 57],
+    ["2xe", "108", "4e27c5b2", 68],
+  ];
+  if (specific)
+    for (const [suffix, number, checksum] of groundLabel) {
+      const p = f.polygons.find((p) => p.id === "v-86--floor-3--" + suffix);
+      if (
+        p?.label !== number ||
+        p.inset !== "v86-building-2" ||
+        planOutlineKey(p) !== checksum
+      )
+        return f;
+    }
   for (const [id, a, b] of specific ? groundGates : []) {
     const d = f.doors.find((d) => d.id === f.id + "-door-" + id);
     if (!same(d?.a, a) || !same(d?.b, b)) return f;
@@ -467,14 +529,14 @@ export function withAltairRoomFloor(f) {
   )
     return f;
   const polygons = f.polygons.map((p) => {
-    if (p.id === junior)
-      return { ...p, altairIdentity: "altair-068", physicalLevel: 1 };
-    const review = !specific && upperLabel.find((t) => p.id === upperId(t[0]));
+    const review = specific
+      ? groundLabel.find((t) => p.id === "v-86--floor-3--" + t[0])
+      : upperLabel.find((t) => p.id === upperId(t[0]));
     if (review)
       return {
         ...p,
         altairIdentity: "altair-" + String(review[3]).padStart(3, "0"),
-        physicalLevel: 2,
+        physicalLevel: f.level,
       };
     const r = byId.get(p.id);
     if (!r) return p;
@@ -705,6 +767,13 @@ export function altairArrival(g, id, door) {
       [upperId("4k5")]: "205 · серая дверь рядом с IT-школой",
       "v-86--floor-3--2xe": "108 · стеклянная дверь с оранжевой полосой",
       [area(1, 407)]: "102 · зелёная табличка у двери техстанции",
+      "v-86--floor-3--2xh": "103 · зелёная табличка за проёмом рядом с 102",
+      "v-86--floor-3--2xk":
+        "104 · зелёная табличка напротив стеклянной стены 101",
+      "v-86--floor-3--2x9":
+        "105 · следующая дверь после 104 по пути от лестницы",
+      [area(1, 381)]:
+        "Лаборатория программирования · двойная серая дверь в торце коридора",
       [area(1, 372)]: "107 · боковая дверь перед выходом, напротив вешалок",
       [area(1, 386)]: "109а · дверь справа в общем тамбуре",
       [area(1, 402)]: "109б · дальняя дверь в общем тамбуре",
