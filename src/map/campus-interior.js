@@ -6,6 +6,8 @@ import { conferenceInterior } from "./conference.js";
 import { cosmosInterior } from "./cosmos.js";
 import { withLaserFloor } from "../data/v316.js";
 import { withSituationFloor } from "../data/situation-centre.js";
+import { withGeoFloor } from "../data/b217.js";
+import { geoInterior } from "./b217.js";
 import { situationInterior } from "./situation-centre.js";
 import { laserInterior } from "./v316.js";
 import { digitalInterior } from "./g302.js";
@@ -159,6 +161,7 @@ function furnish(kit, details, p, plan) {
 }
 
 export function createCampusInterior(floor, flatGeometry, shapes) {
+  floor = withGeoFloor(floor);
   floor = withSituationFloor(
     withLaserFloor(withAltairFloor(withStromynkaFloor(floor))),
   );
@@ -241,6 +244,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
     ...digitalInterior(props, floor, tile),
     ...laserInterior(props, floor, tile),
     ...situationInterior(kit, floor, tile),
+    ...geoInterior(kit, floor, tile),
     ...cosmosInterior(kit, floor, tile),
   ];
   const auditorium = conferenceInterior(kit, floor, flatGeometry);

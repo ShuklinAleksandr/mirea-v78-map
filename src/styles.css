@@ -1070,6 +1070,11 @@ summary:focus-visible {
   color: var(--muted);
   line-height: 1.6;
 }
+.room-card > .eyebrow {
+  padding-right: 50px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .room-card h2 {
   font-size: 22px;
   margin: 12px 0 6px;

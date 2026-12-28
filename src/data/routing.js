@@ -137,6 +137,7 @@ import {
   digitalOptions,
   digitalDirections,
 } from "./g302.js";
+import { withGeoAccess } from "./b217.js";
 import { withSituationAccess } from "./situation-centre.js";
 import { withLaserAccess } from "./v316.js";
 import { withG322Access, g322Options, g322Directions } from "./g322-routing.js";
@@ -196,7 +197,7 @@ export function withCampusAccess(graph) {
     withClassAccess(withPrinterAccess(withSLabAccess(graph))),
   );
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
-  graph = withLaserAccess(graph);
+  graph = withGeoAccess(withLaserAccess(graph));
   return withSituationAccess(
     withCyberVestibuleAccess(
       withVrLocations(withVrBayAccess(withObservedAccess(graph))),

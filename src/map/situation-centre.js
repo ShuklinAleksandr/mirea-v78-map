@@ -151,7 +151,10 @@ function workstation(f, quad) {
 
 // The suspended displays curve inwards around the seat. A segmented
 // vertical arc follows the profile visible in 251, 254 and 256.
-function arc(kit) {
+export function arcTerminal(
+  kit,
+  { back = 0.108, radius = 0.661, casing = 0x939da9 } = {},
+) {
   const { box, beam: bar } = kit;
   box(0, 0.034, 0.211, 0.591, 0.067, 0.955, ink);
   box(0, 0.135, 0.211, 0.574, 0.21, 0.926, graphite);
@@ -162,7 +165,7 @@ function arc(kit) {
   const point = (i) => [
     0,
     1.067 + 0.77 * Math.sin((i * Math.PI) / 14),
-    0.108 + 0.661 * Math.cos((i * Math.PI) / 14),
+    back + radius * Math.cos((i * Math.PI) / 14),
   ];
   for (let i = -3; i < 14; i++) bar(point(i), point(i + 1), 0.101, beam);
   box(0, 1.057, -0.483, 1.079, 0.089, 0.086, iron);
@@ -176,7 +179,7 @@ function arc(kit) {
       0.479,
       1.13,
       0.321,
-      0x939da9,
+      casing,
     );
   }
   box(0, 0.752, -0.034, 0.717, 0.053, 0.284, graphite);
@@ -229,7 +232,7 @@ function furnish(kit, p) {
       row((x, z, turn) => terminal(f, x, z, turn));
       break;
     case "arc":
-      arc(f);
+      arcTerminal(f);
       break;
     case "quad":
     case "desk":

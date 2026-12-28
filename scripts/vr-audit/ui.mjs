@@ -1363,6 +1363,27 @@ const cases = {
     plan: 20.8,
     campus: "v-78",
   }),
+  "geo-217": kGo([179.637, 0.76, -42.994], [-11.039, 16, -4.811], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "geo-217-plan": kGo([179.002, 0.45, -42.682], null, {
+    floor: 1,
+    plan: 23,
+    campus: "v-78",
+  }),
+  "geo-217-entrance": kGo([171.636, 1.1, -40.899], [4.427, 2.21, 0.027], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "geo-217-seats": kGo([176.024, 1.1, -42.063], [-3.97, 1.66, 0.646], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "geo-217-net": kGo([182.058, 0.87, -35.611], [-0.682, 4.7, -4.704], {
+    floor: 1,
+    campus: "v-78",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
@@ -3497,6 +3518,14 @@ const cases = {
     campus: "v-78", floor: 1, room: "v-78--floor-1--6cw",
     full: true, mobile: true, expandPlace: true,
   },
+  "geo-217-narrow": {
+    campus: "v-78", floor: 1, room: "v-78--floor-1--6bt",
+    full: true, mobile: true, expandPlace: true, viewport: {width:280,height:653},
+  },
+  "geo-217-card": {
+    campus: "v-78", floor: 1, room: "v-78--floor-1--6bt",
+    full: true, mobile: true, expandPlace: true,
+  },
   "laser-316-card": {
     campus: "v-78", floor: 2, room: "v-78--floor-2--a1v",
     full: true, mobile: true, expandPlace: true,
@@ -3905,8 +3934,18 @@ async function render(browser, name, c) {
           throw Error("Auto-start after switching rooms");
       }
     }
-    if (c.expandPlace && after)
-      await page.locator("#room-card .place-details summary").click();
+    if (c.expandPlace && after) {
+      const card = page.locator("#room-card");
+      await card.locator(".place-details summary").click();
+      const clipped = await card.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector(".eyebrow"));
+        const close = el.querySelector(".card-close").getBoundingClientRect();
+        return [...range.getClientRects()].some(r =>
+          r.right > close.left && r.top < close.bottom && r.bottom > close.top);
+      });
+      if (clipped) throw Error("Place type overlaps the close button");
+    }
     if (after && ["sensors-111-card","composites-2-card","diagnostics-203-card"].includes(name)) {
       const survey = page.locator("#room-card .room-survey");
       const caption = survey.locator("figcaption");
