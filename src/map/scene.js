@@ -17,7 +17,11 @@ import { analysisPlan, analysisDetail } from "./o-analysis.js";
 import { computersPlan, computersDetail } from "./o-computers.js";
 import { materialsPlan, materialsDetail } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
-import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
+import {
+  amphitheatrePlan,
+  amphitheatreDetail,
+  updateAmphitheatres,
+} from "./pirogovskaya-halls.js";
 import { altairClassPlan, altairClassDetail } from "./altair-classes.js";
 import { altairLabPlan, altairLabDetail } from "./altair-labs.js";
 import { altairPlan } from "./altair.js";
@@ -3625,6 +3629,7 @@ export class AtlasScene {
         laserDetail,
         iitDetail,
         cosmosDetail,
+        amphitheatreDetail,
         dClassDetail,
         g322Detail,
         bioDetail,

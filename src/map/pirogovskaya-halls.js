@@ -1,5 +1,6 @@
 import { pirogovskayaRoom } from "../data/pirogovskaya-labs.js";
 import { landmarkKit } from "./landmark-kit.js";
+import { planFrame } from "./equipment-plan.js";
 import { localFrame } from "./interior-furniture.js";
 
 // Only these two outlines have the proportions and plan references below.
@@ -87,6 +88,47 @@ export function amphitheatrePlan(floor) {
     }
   }
   return path.length ? path : null;
+}
+
+function chairPositions(white, callback) {
+  for (const s of signs)
+    for (let j = 0; j < (white ? 2 : 4); j++)
+      callback(s * ((white ? 1.27 : 0.548) + j * (white ? 1.92 : 1.04)));
+}
+function lecternTops(white, draw) {
+  if (white) for (const s of signs) draw(s * 2.309, 3.669);
+  else draw(0, 8.314);
+}
+
+// The plan already has the outer rails, stair noses and desk centres.
+// Draw the backs separately at reading scale to leave both upper aisles,
+// the middle cross aisle and the lower centre gap easy to follow.
+export function amphitheatreDetail(floor) {
+  const lines = [];
+  for (const p of halls(floor)) {
+    const white = p.id === whiteHall;
+    const hall = planFrame(lines, ...p.center);
+    benches((x, z, w, a) => {
+      const { line } = hall.subframe(x, z, a);
+      line(-w / 2, 0.615, w / 2, 0.615);
+      for (const s of signs) line((s * w) / 2, 0.315, (s * w) / 2, 0.615);
+    }, white);
+    lecternTops(white, (x, w) => hall.rect(x, -6.69, w + 0.03, 0.686));
+    chairPositions(white, (x) => hall.rect(x, -7.451, 0.569, 0.48));
+    for (const s of signs) {
+      hall.line(s * 2.215, -8.419, s * 3.727, -8.419);
+      for (const x of [1.207, 3.19])
+        hall.line(s * x - 0.64, -6.285, s * x + 0.64, -6.285);
+      hall.line(s * 6.519, sideLanding, s * 6.519, 7.766);
+    }
+    if (!white) {
+      hall.rect(4.434, -6.555, 0.455, 0.568);
+      hall
+        .subframe(0, -6.637, Math.PI)
+        .monitor(0, 0, 0.534, 0.22, 0.377, 0.116);
+    }
+  }
+  return lines;
 }
 
 function desks(frame, white) {
@@ -274,8 +316,7 @@ function podium(frame, white) {
     box(x, 1.251, -6.69, w + 0.03, 0.058, 0.686, white ? trim : timber);
     box(x, 0.48, -6.368, w - 0.105, 0.085, 0.068, white ? trim : oak);
   };
-  if (white) for (const s of signs) table(s * 2.309, 3.669);
-  else table(0, 8.314);
+  lecternTops(white, table);
   for (const s of signs) {
     const x = s * 2.971;
     box(x, 1.527, -8.484, 1.512, 1.442, 0.078, 0x584535);
@@ -296,14 +337,28 @@ function podium(frame, white) {
       box(u, 1.387, -6.719, 0.087, 0.243, 0.101, leg);
       box(u, 1.546, -6.74, 0.542, 0.294, 0.067, 0x1d2129);
     }
-    for (let j = 0; j < (white ? 2 : 4); j++) {
-      const x = s * ((white ? 1.27 : 0.548) + j * (white ? 1.92 : 1.04));
-      box(x, 0.832, -7.451, 0.569, 0.079, 0.48, 0x783c36);
-      box(x, 1.092, -7.692, 0.569, 0.55, 0.073, 0x71322c);
-      box(x, 0.606, -7.451, 0.151, 0.407, 0.15, leg);
-    }
   }
+  chairPositions(white, (x) => {
+    box(x, 0.832, -7.451, 0.569, 0.079, 0.48, 0x783c36);
+    box(x, 1.092, -7.692, 0.569, 0.55, 0.073, 0x71322c);
+    box(x, 0.606, -7.451, 0.151, 0.407, 0.15, leg);
+  });
   if (!white) {
+    // itht-058/059, seen from the wood desk and from the cross aisle.
+    // Recessed centre console and microphones belong to А-61 only.
+    for (const s of signs)
+      box(s * 0.398, 1.461, -6.679, 0.035, 0.366, 0.648, timber);
+    box(0, 1.46, -6.37, 0.812, 0.366, 0.056, oak);
+    box(0, 1.364, -6.576, 0.085, 0.168, 0.078, leg);
+    box(0, 1.469, -6.637, 0.534, 0.294, 0.044, screen);
+    box(0, 1.469, -6.664, 0.501, 0.264, 0.014, 0x35383b);
+    box(0, 1.293, -6.857, 0.377, 0.025, 0.116, screen);
+    box(-0.253, 1.301, -6.887, 0.064, 0.042, 0.088, leg);
+    chairPositions(false, (x) => {
+      box(x, 1.294, -6.573, 0.13, 0.028, 0.083, screen);
+      box(x, 1.453, -6.573, 0.014, 0.318, 0.014, screen);
+      box(x, 1.628, -6.573, 0.026, 0.062, 0.026, screen);
+    });
     box(4.434, 0.982, -6.56, 0.354, 1.136, 0.461, cream);
     box(4.434, 1.562, -6.555, 0.455, 0.051, 0.568, 0xf5f3ed);
   }

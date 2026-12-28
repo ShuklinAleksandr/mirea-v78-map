@@ -5,8 +5,10 @@ import { load } from "../scripts/vr-audit/maps.mjs";
 import {
   amphitheatres,
   amphitheatrePlan,
+  amphitheatreDetail,
   updateAmphitheatres,
 } from "../src/map/pirogovskaya-halls.js";
+import { pointInLocationPolygon as inside } from "../src/location.js";
 import { createCampusInterior } from "../src/map/campus-interior.js";
 const { floors } = load("mp-1");
 const floor = floors.find((f) => f.id === "mp-1-floor2");
@@ -128,4 +130,47 @@ test("Unknown room IDs or missing lecture outlines never create this decoration"
   const other = { ...floor, polygons: [{ ...halls[0], id: "elsewhere" }] };
   assert.equal(amphitheatrePlan(other), null);
   assert.deepEqual(amphitheatres({}, other).ids, []);
+});
+
+test("МП-1. Ближний план подчёркивает границы рядов, оставляя лестницы и проходы свободными", () => {
+  for (const p of halls) {
+    const { target, pieces } = sample(p),
+      oak = p.label === "А-61";
+    const detail = amphitheatreDetail(target);
+    assert.equal(detail.length / 6, oak ? 203 : 182);
+    const backs = pieces.filter((q) => q.h === 0.141 && q.c === 0xa5794b);
+    const matches = new Set();
+    for (let i = 0; i < detail.length; i += 6) {
+      const [x, y, z, X, Y, Z] = detail.slice(i, i + 6);
+      assert.equal(y, 0.146);
+      assert.equal(Y, y);
+      const mid = [(x + X) / 2 - p.center[0], (z + Z) / 2 - p.center[1]];
+      const back = backs.find(
+        (q) => Math.hypot(q.x - mid[0], q.z - mid[1]) < 1e-5,
+      );
+      if (back) matches.add(back);
+      for (const [a, b] of [
+        [x, z],
+        [X, Z],
+        [(x + X) / 2, (z + Z) / 2],
+      ]) {
+        assert.ok(inside([a, b], p));
+        const u = Math.abs(a - p.center[0]),
+          v = b - p.center[1];
+        assert.ok(v <= -1.64 || v >= 0.1, "Поперечный проход");
+        if (v >= 0.1) assert.ok(Math.abs(u - 3.1) >= 0.5, "Верхние лестницы");
+        if (v > -6.21 && v < -1.64) assert.ok(u > 0.62, "Нижний проход");
+      }
+    }
+    assert.equal(matches.size, 50);
+    assert.equal(
+      pieces.filter((q) => q.h === 0.318 && q.w === 0.014).length,
+      oak ? 8 : 0,
+    );
+    assert.deepEqual(amphitheatreDetail({ ...target, id: "mp-1-floor3" }), []);
+    assert.deepEqual(
+      amphitheatreDetail({ ...target, polygons: [{ ...p, label: "А-60" }] }),
+      [],
+    );
+  }
 });

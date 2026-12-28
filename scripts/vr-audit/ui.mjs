@@ -1230,6 +1230,24 @@ const cases = {
     floor: 4,
     campus: "v-78",
   }),
+  "mp-oak-centre": kGo([17.26, 1.52, -36.3], [0.711, 1.77, -2.16], {
+    floor: 2,
+    campus: "mp-1",
+  }),
+  "mp-oak-console": kGo([17.26, 1.52, -36.3], [-2.15, 3.98, 7.67], {
+    floor: 2,
+    campus: "mp-1",
+  }),
+  "mp-oak-close": kGo([17.26, 0.1, -29.62], null, {
+    floor: 2,
+    plan: 22.7,
+    campus: "mp-1",
+  }),
+  "mp-white-close": kGo([-16.97, 0.1, -29.62], null, {
+    floor: 2,
+    plan: 22.7,
+    campus: "mp-1",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
