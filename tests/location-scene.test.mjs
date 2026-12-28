@@ -958,3 +958,36 @@ test("a manual anchor with no usable GPS update is explicitly labelled manual an
   );
   view.setUserLocation(null);
 });
+
+test("Я здесь · подпись уступает место финишу короткого маршрута, точка остаётся на месте", (t) => {
+  const view = harness();
+  withLabelDocument(t, view);
+  view.setUserLocation({
+    source: "manual",
+    campusId: "v-78",
+    floorId: "f2",
+    point: [1, 2],
+  });
+  const pin = new THREE.Group();
+  pin.position.set(1, 0, 9);
+  view.routeLayer = { markers: [pin] };
+  const above = view.updateUserLocationOverlay();
+  const { style } = view.userLocationCaption;
+  assert.equal(style.bottom, "14px");
+  pin.position.set(1, 0, -1);
+  const below = view.updateUserLocationOverlay();
+  assert.equal(style.top, "14px");
+  assert.equal(style.bottom, "auto");
+  assert.equal(below.x, above.x);
+  assert.equal(below.y - above.y, 26);
+  assert.deepEqual(view.userLocationLayer.userData.location.point, [1, 2]);
+  pin.visible = false;
+  assert.deepEqual(view.updateUserLocationOverlay(), above);
+  assert.equal(style.top, "auto");
+  pin.visible = true;
+  pin.position.set(1, 0, 5);
+  assert.deepEqual(view.updateUserLocationOverlay(), above);
+  pin.position.set(15, 0, -1);
+  assert.deepEqual(view.updateUserLocationOverlay(), above);
+  view.setUserLocation(null);
+});

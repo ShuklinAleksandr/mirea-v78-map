@@ -791,3 +791,31 @@ test("room focus fits the whole polygon plus context without dwarfing small room
   assert.ok(medium[0] < -9.5 && medium[2] > 11.5);
   assert.ok(medium[2] - medium[0] < 24);
 });
+
+test("Короткий путь от своей метки · подпись финиша остаётся снаружи линии, если свободно", () => {
+  const view = labelHarness(true, 320, 568);
+  const label = badge("route", "route-1", 0, 0, "Г-424");
+  Object.assign(label, {
+    fromUserEnd: true,
+    offsetY: -29,
+    boxWidth: 54,
+    boxHeight: 24,
+  });
+  view.roomLabels = [label];
+  view.updateUserLocationOverlay = () => ({ x: 152, y: 203, w: 80, h: 48 });
+  view.updateLabels();
+  assert.equal(label.el.style.display, "block");
+  assert.ok(Math.abs(label.screenY - 313) < 1);
+  view.labelObstacles = [
+    {
+      getBoundingClientRect: () => ({ x: 0, y: 300, width: 320, height: 190 }),
+    },
+  ];
+  view.updateLabels();
+  assert.equal(label.el.style.display, "block");
+  assert.ok(Math.abs(label.screenY - 255) < 1);
+  view.labelObstacles = [];
+  view.updateUserLocationOverlay = () => ({ x: 154, y: 350, w: 80, h: 48 });
+  view.updateLabels();
+  assert.ok(Math.abs(label.screenY - 255) < 1);
+});

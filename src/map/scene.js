@@ -1353,6 +1353,36 @@ export class AtlasScene {
     const presentation = layer.userData.presentation;
     const label = presentation.label;
     const hasHeading = Boolean(layer.userData.headingPresentation);
+    const w = Math.max(hasHeading ? 84 : 64, label.length * 7 + 18);
+    const gap = hasHeading ? 48 : 14;
+    // The usual caption sits above the dot. On a short walk the next
+    // door can fall directly under it. Flip only the text, never the fix
+    // or the projected route, and reserve its new side for other labels.
+    let below = false;
+    if (
+      visible &&
+      !this.routeOverview &&
+      this.routeLayer?.markers?.length &&
+      y + gap + 33 < height
+    ) {
+      const v = new THREE.Vector3();
+      let aboveBlocked = false,
+        belowBlocked = false;
+      for (const pin of this.routeLayer.markers) {
+        if (!pin.visible) continue;
+        pin.getWorldPosition(v).project(this.camera);
+        if (
+          Math.abs(v.z) >= 1 ||
+          Math.abs(((v.x + 1) * width) / 2 - x) > w / 2 + 13
+        )
+          continue;
+        const dy = ((1 - v.y) * height) / 2 - y;
+        if (Math.abs(dy) < gap - 10 || Math.abs(dy) > gap + 39) continue;
+        if (dy < 0) aboveBlocked = true;
+        else belowBlocked = true;
+      }
+      below = aboveBlocked && !belowBlocked;
+    }
     let overlay = this[`${prefix}Overlay`];
     if (!overlay && globalThis.document?.createElement && this.host.append) {
       overlay = document.createElement("div");
@@ -1395,14 +1425,16 @@ export class AtlasScene {
       );
       this[`${prefix}Caption`].textContent = label;
       // Leave the phone-facing arrow visible when it points toward the label.
-      this[`${prefix}Caption`].style.bottom = hasHeading ? "48px" : "14px";
+      const style = this[`${prefix}Caption`].style;
+      style.bottom = below ? "auto" : gap + "px";
+      style.top = below ? gap + "px" : "auto";
     }
     if (!visible) return null;
     // Actual projected pixels reserve space ahead of room and route labels.
     return {
       x,
-      y: y - (hasHeading ? 24 : 13),
-      w: Math.max(hasHeading ? 84 : 64, label.length * 7 + 18),
+      y: y + (below ? 1 : -1) * (hasHeading ? 24 : 13),
+      w,
       h: hasHeading ? 120 : 48,
     };
   }
@@ -2410,10 +2442,13 @@ export class AtlasScene {
     this.routeLayer.contextRooms = routeRoomNumbers(this.floor, this.route);
     this.scene.add(this.routeLayer.group);
     for (const [index, label] of this.routeLayer.labels.entries()) {
+      const fromUser =
+        label.type === "end" &&
+        this.route.start?.endpointKind === "user-location";
       const element = this.addLabel(
         label.text,
         label.point,
-        (this.route.adjacentDoor ? ROUTE_WAYPOINT_HEIGHT : 0.55) +
+        (this.route.adjacentDoor || fromUser ? ROUTE_WAYPOINT_HEIGHT : 0.55) +
           kOffset(this, label.point),
         "route",
         () => {},
@@ -2421,7 +2456,12 @@ export class AtlasScene {
       );
       element.style.pointerEvents = "none";
       element.setAttribute("aria-hidden", "true");
-      this.roomLabels.at(-1).offsetY = this.route.adjacentDoor ? -34 : -24;
+      this.roomLabels.at(-1).offsetY = this.route.adjacentDoor
+        ? -34
+        : fromUser
+          ? -29
+          : -24;
+      this.roomLabels.at(-1).fromUserEnd = fromUser;
       this.roomLabels.at(-1).routeTransition = label.type === "transition";
     }
     for (const { text, point, id } of requestedRoomLabels(
@@ -6139,6 +6179,24 @@ export class AtlasScene {
             break placement;
           }
         }
+      }
+      // Keep the last metres visible between a nearby user fix and a door.
+      // Prefer the outside of the line, unless it runs into the HUD.
+      if (
+        label.fromUserEnd &&
+        currentPosition &&
+        y > currentPosition.y &&
+        y - currentPosition.y < 128 &&
+        Math.abs(x - currentPosition.x) < w / 2 + 28
+      ) {
+        const lower = y - 2 * label.offsetY;
+        if (
+          x > w / 2 + 4 &&
+          x < width - w / 2 - 4 &&
+          lower < height - inset &&
+          !collides(x, lower)
+        )
+          y = lower;
       }
       // Route labels normally sit directly above their marker. If the end
       // of a name touches the toolbar, allow a small horizontal adjustment
