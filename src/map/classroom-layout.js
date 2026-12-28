@@ -27,6 +27,7 @@ export function classroomKind(p, floor) {
     p.cosmos ||
     p.ithtMuseum ||
     p.t310 ||
+    p.kClass ||
     // Office and service signs in ИТХТ 80 and 83. The tour never goes
     // inside these suites, so keep the interiors of their parts unfilled.
     (floor?.rGallery &&

@@ -209,7 +209,7 @@ function halfFlight(kit, { z, lo, hi, panels }, deck) {
 function auditoriumDoors(kit, floor) {
   const { box } = kit;
   for (const door of floor.doors) {
-    if (door.kPanel) continue;
+    if (door.kPanel || door.kClass) continue;
     const { a, b } = door;
     const landing = kLanding(door);
     if (landing !== null && floor.kApproaches) {

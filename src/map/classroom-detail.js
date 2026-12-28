@@ -44,7 +44,9 @@ function attachDetails(group, rooms, total, companion) {
   const fixed = boxes.count - total;
   let triangles = 0,
     batches = 0;
-  group.traverse((mesh) => {
+  // Include all seasonal and courtyard instances in the floor budget.
+  // Count each companion once, before it is attached by the caller.
+  const count = (mesh) => {
     if (mesh.isInstancedMesh) {
       batches++;
       triangles +=
@@ -53,7 +55,9 @@ function attachDetails(group, rooms, total, companion) {
             mesh.geometry.attributes.position.count)) /
         3;
     }
-  });
+  };
+  group.traverse(count);
+  companion?.traverse(count);
   const capacity = Math.max(
     0,
     Math.min(3800, total + Math.floor((116000 - triangles) / 12)),
@@ -61,9 +65,6 @@ function attachDetails(group, rooms, total, companion) {
   if (total <= capacity) return group;
   // Keep the 12-batch limit even with an interior courtyard and seasonal
   // decorations. At that limit desks and seats keep sharing their buffer.
-  companion?.traverse((mesh) => {
-    if (mesh.isInstancedMesh) batches++;
-  });
   const split = batches < 12 && capacity > 0 && fixed > 0;
   const detail = split ? separateSeats(group, boxes, fixed, total) : boxes;
   const select = instanceBatch(detail, {

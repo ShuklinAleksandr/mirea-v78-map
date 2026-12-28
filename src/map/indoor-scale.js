@@ -58,6 +58,7 @@ export function indoorOpenings(walls, doors, floorId) {
       !isFramedDoor(door) ||
       door.cosmosDoor ||
       door.rFrame ||
+      door.kClass ||
       door.sharedOpeningIds ||
       !door.a ||
       !door.b

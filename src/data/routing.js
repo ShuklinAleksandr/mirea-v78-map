@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { withKClassesAccess } from "./k-classes.js";
 import { galleryArrival } from "./k-gallery.js";
 import { approachDirections } from "./k-approaches.js";
 import {
@@ -128,7 +129,7 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
-  graph = withRGalleryAccess(graph);
+  graph = withKClassesAccess(withRGalleryAccess(graph));
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
   graph = withFirstFloorAccess(graph);

@@ -254,6 +254,24 @@ export function galleryDirections(graph, segment, steps) {
   );
   if (cross(164, 32, "2me") > 0)
     describe(cross(116, 164, "2h0"), "к коридору со скамейками");
+  if (graph.kClasses) {
+    const fromWest = cross(345, 332, "2k6"),
+      toWestHall = cross(332, 345, "2k6");
+    if (fromWest > 0 && cross(332, 116, "2mh") > fromWest)
+      describe(fromWest, "в коридор к К-112");
+    if (toWestHall > 0 && cross(345, 317, "2kg") > toWestHall)
+      describe(toWestHall, "вдоль галереи к К-106");
+    const a = "v-86--floor-3--2rh",
+      b = "v-86--floor-3--2qh";
+    for (const [from, to, start, end] of [
+      [a, b, "2h1", "2h9"],
+      [b, a, "2h9", "2h1"],
+    ]) {
+      const enter = cross(from, 116, start);
+      if (enter > 0 && cross(116, to, end) > enter)
+        describe(enter, "и идите прямо мимо входов на лестничную площадку");
+    }
+  }
   if (cross(54, 12, "2gc") > 0) describe(cross(51, 54, "2fh"), "перед Л-104");
   describe(cross(54, 51, "2fh"), "к читальному залу");
   if (cross(4, 3, "2fw") > 0) describe(cross(12, 4, "2fp"), "в сторону Л-117");
@@ -346,6 +364,18 @@ export function galleryGap(graph, room, id, name, origin) {
 // two separate doors here. Neither source confirms a connecting doorway.
 export function galleryArrival(graph, id, atDoor) {
   if (!atDoor || !graph.kGallery) return;
+  if (
+    graph.kClasses &&
+    id === "v-86--floor-3--2rh" &&
+    graph.rooms[id]?.label === "К-112"
+  )
+    return "К-112 · дверь со стороны К-111";
+  if (
+    graph.kClasses &&
+    id === "v-86--floor-3--2qh" &&
+    graph.rooms[id]?.label === "К-113"
+  )
+    return "К-113 · дверь на углу рядом с мужским туалетом";
   if (id === "v-86--floor-3--2ob" && graph.rooms[id]?.label === "Л-101")
     return "Л-101 · дверь рядом с автоматами";
   if (

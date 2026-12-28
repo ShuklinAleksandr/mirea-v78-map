@@ -11,6 +11,8 @@ import {
   classroomPlan,
 } from "./classroom-layout.js";
 import { rGalleryInterior } from "./r-gallery.js";
+import { withKClassesFloor } from "../data/k-classes.js";
+import { kClassesInterior } from "./k-classes.js";
 import { t310Interior } from "./t310.js";
 import { withRGalleryFloor } from "../data/r-gallery.js";
 import { withT310Floor } from "../data/t310.js";
@@ -123,7 +125,9 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
-  floor = withRGalleryFloor(withT310Floor(withMuseumFloor(floor)));
+  floor = withKClassesFloor(
+    withRGalleryFloor(withT310Floor(withMuseumFloor(floor))),
+  );
   const id = floor.id?.split("-floor")[0];
   if (!["s-20", "mp-1", "v-78", "v-86"].includes(id)) return null;
   const kit = withContactShadows(
@@ -157,6 +161,7 @@ export function createCampusInterior(
   const labs = [
     ...museum.ids,
     ...t310Interior(kit, floor, tile),
+    ...kClassesInterior(kit, floor, tile),
     ...g322Interior(kit, floor, tile),
     ...digitalInterior(kit, floor, tile),
     ...cosmosInterior(kit, floor, tile),

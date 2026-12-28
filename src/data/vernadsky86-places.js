@@ -1,6 +1,34 @@
 // Display annotations only. Coordinates, source labels and route node IDs
 // are retained so existing shared links and route calculations stay valid.
 const observations = {
+  "v-86--floor-3--2rh": {
+    kind: "room",
+    building: "К",
+    sourceLabel: "К-112",
+    aliases: ["Общая учебная аудитория К-112"],
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-018",
+    },
+    entrance: "Со стороны К-111, перед лестничной площадкой",
+    description:
+      "Если идти от К-111, дверь слева до выходов на лестничную площадку. Внутри три ряда светлых парт. Экран на стене рядом с дверью, высокие окна напротив входа.",
+  },
+  "v-86--floor-3--2qh": {
+    kind: "room",
+    building: "К",
+    sourceLabel: "К-113",
+    aliases: ["Общая учебная аудитория К-113", "Компьютерный класс К-113"],
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-015",
+    },
+    entrance: "На углу рядом с мужским туалетом",
+    description:
+      "Из коридора со скамейками поверните к К-113. Дверь на углу сразу за мужским туалетом. На панораме в среднем ряду и со стороны входа стоят компьютеры, вдоль окон стоят обычные парты.",
+  },
   "v-86--floor-3--2v0": {
     kind: "room",
     building: "Р",

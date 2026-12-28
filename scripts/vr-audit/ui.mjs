@@ -310,6 +310,33 @@ const cases = {
     mobile: true,
     full: true,
   },
+  "k112-plan": kGo([-8.21, 0.12, 4.51], null, {
+    plan: 9.64,
+    from: entrance86,
+    to: "v-86--floor-3--2rh",
+  }),
+  "k113-plan": kGo([12.8, 0.12, 4.56], null, {
+    plan: 9.67,
+    from: entrance86,
+    to: "v-86--floor-3--2qh",
+  }),
+  "k112-rear": kGo([-8.0, 1.025, 4.12], [-9.57, 7.36, 2.175]),
+  "k113-rear": kGo([13.19, 1.025, 4.12], [-9.57, 7.36, 2.175]),
+  "k112-front": kGo([-8.92, 0.64, 4.3], [8.04, 9.58, -2.61], {
+    from: entrance86,
+    to: "v-86--floor-3--2rh",
+  }),
+  "k113-front": kGo([12.28, 0.64, 4.22], [8.04, 9.58, -2.61], {
+    from: entrance86,
+    to: "v-86--floor-3--2qh",
+  }),
+  "k113-entry": kGo([15.38, 0.98, 6.795], [-0.454, 2.854, 5.205], {
+    from: entrance86,
+    to: "v-86--floor-3--2qh",
+  }),
+  "k112-113": kMobile("v-86--floor-3--2rh", "v-86--floor-3--2qh", {
+    showLast: true,
+  }),
   "kj-west": kGo([-8.194, 1.08, 55.55], [8.02, 3.8, 1.75], {
     from: entrance86,
     to: "v-86--floor-3--2v0",
