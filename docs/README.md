@@ -10,6 +10,12 @@
 - [Запустить веб-версию локально](../README.md#локальный-запуск) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.39/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39)
 
+## Проверка по восьми экскурсиям от 28 декабря 2026 года
+
+[Итоги работы над картами](vr-audit/result.md) · [Открыть локальное сравнение](vr-audit/review.html) · [Методика и реестры](vr-audit/README.md) · [Что сфотографировать на месте](vr-audit/unconfirmed.tsv)
+
+Изменения доступны в локальной ветке `develop`. Адреса и номера опубликованных версий ниже относятся к предыдущим выпускам.
+
 ## Веб-карта
 
 [Версии в исходном коде](../src/version.js) · [Версия сайта и опубликованный коммит](https://shuklinaleksandr.github.io/mirea-v78-map/build-info.json) · [Проверки перед публикацией](PUBLISHING.md)
