@@ -61,6 +61,7 @@ import {
 import { withStromynkaFloor } from "../data/stromynka-towers.js";
 import { adminInterior } from "./stromynka-gallery.js";
 import { stromynkaInterior } from "./stromynka-interior.js";
+import { printedApproaches } from "./pirogovskaya-thresholds.js";
 import { pirogovskayaInterior, labBench } from "./pirogovskaya-interior.js";
 import { signalGalleryInterior } from "./pirogovskaya-gallery.js";
 import { vernadsky78Interior } from "./vernadsky78-interior.js";
@@ -239,7 +240,9 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   // surfaces and seasonal groups still keep independent visibility.
   const v86 =
     id === "v-86" ? createV86Interior(floor, flatGeometry, kit) : null;
-  const group = details.finish(v86);
+  const entries = printedApproaches(floor);
+  const group = details.finish(v86 || entries);
+  if (entries) group.add(entries);
   admin?.addTo(group);
   for (const finish of finishes) group.add(finish);
   if (v86?.children.length) group.add(v86);

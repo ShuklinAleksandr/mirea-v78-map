@@ -151,9 +151,17 @@ function crosses(a, b, c, d) {
   );
 }
 
-test("all 437 corridor edges stay inside walking areas, clear of room walls and gallery openings", () => {
+test("the 437 original lines and all new approaches stay inside walking areas and clear of walls and gallery openings", () => {
   const lines = g.edges.filter((e) => e.kind === "corridor");
-  assert.equal(lines.length, 437);
+  assert.equal(lines.length, 681);
+  assert.equal(
+    new Set(
+      lines
+        .filter((e) => !e.printedApproach)
+        .map((e) => e.originalSourceEdgeId || e.id),
+    ).size,
+    437,
+  );
   for (const e of lines) {
     const a = nodes.get(e.from),
       b = nodes.get(e.to);

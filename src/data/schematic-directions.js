@@ -1,4 +1,50 @@
 import { galleryDirections } from "./pirogovskaya-directions.js";
+// Distinguish opposite ends without making the room a corridor. These
+// landmarks follow the actual corridor branches in the drawing.
+const sideOf = new Map([
+  ["1-area-64", "А-111"],
+  ["1-area-66", "А-116"],
+  ["2-area-27", "А-220а"],
+  ["2-area-28", "А-210"],
+  ["3-area-34", "А-320"],
+  ["3-area-35", "Ка-311"],
+  ["3-area-56", "А-360"],
+  ["3-area-57", "А-350"],
+  ["4-area-30", "А-460"],
+  ["4-area-31", "А-451"],
+  ["4-area-70", "А-447"],
+  ["4-area-71", "А-421"],
+  ["4-area-36", "А-454"],
+  ["4-area-38", "А-413"],
+]);
+function entranceHint(room) {
+  const key = room.threshold?.stroke.replace(/^mp-1-floor/, "");
+  const side = room.thresholds?.length > 1 && sideOf.get(key);
+  return side ? " со стороны " + side : "";
+}
+
+function approachSide(route, mark) {
+  const end = route.graphNodes.at(-1),
+    [x, z] = end.position;
+  for (let i = route.graphNodes.length - 2; i >= 0; i--) {
+    const n = route.graphNodes[i];
+    if (n.floorId !== end.floorId) break;
+    const dx = x - n.position[0],
+      dz = z - n.position[1];
+    if (Math.hypot(dx, dz) < 0.1) continue;
+    const tx = mark.point[0] - x,
+      tz = mark.point[1] - z;
+    const projection = dx * tx + dz * tz,
+      turn = dx * tz - dz * tx;
+    if (Math.abs(turn) > Math.abs(projection) * 1.6)
+      return turn > 0 ? " справа" : " слева";
+    if (projection > 0 && Math.abs(turn) < projection * 0.6)
+      return " прямо перед вами";
+    break;
+  }
+  return "";
+}
+
 // The schematic has useful topology but no measured door offsets, stair
 // lengths or verified walking speed. Its markers must not read like GPS fixes.
 export function schematicDirections(route, from, to) {
@@ -71,9 +117,11 @@ export function schematicDirections(route, from, to) {
   const start = route.steps[0];
   const finish = route.steps.at(-1);
   if (from.endpointKind === "schematic-approach")
-    start.text = `Начните в коридоре у ${from.label}`;
+    start.text = `Начните в коридоре у ${from.label}${entranceHint(from)}`;
   if (to.endpointKind === "schematic-approach")
-    finish.text = `Ориентир в коридоре у ${to.label}. Сверьтесь с табличкой`;
+    finish.text = to.threshold
+      ? `На схеме вход${approachSide(route, to.threshold)} · ${to.label}${entranceHint(to)}. Сверьтесь с табличкой`
+      : `Ориентир в коридоре у ${to.label}. Сверьтесь с табличкой`;
   if (
     to.endpointKind === "schematic-stairs" ||
     to.endpointKind === "schematic-entrance"

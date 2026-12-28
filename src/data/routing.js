@@ -515,6 +515,20 @@ function endpointAnchors(graph, value, otherId) {
     const observed = v86Observation({ ...room, id });
     if (observed?.label) return [{ ...room, label: observed.label }];
   }
+  // MP-1: the archive depicts several rooms with two openings to the
+  // corridor. Compare the accessible stops at both ends of a journey.
+  // Never connect them through the room or convert a symbol into a door.
+  if (
+    graph.campusId === "mp-1" &&
+    graph.status === "schematic" &&
+    room?.thresholds?.length &&
+    value?.kind !== "plan-landmark-door"
+  )
+    return room.thresholds.map((t) => ({
+      ...room,
+      nodeId: t.nodeId,
+      threshold: t,
+    }));
   if (value?.kind !== "plan-landmark-door")
     return room ? [room] : stairEndpointCandidates(graph, value);
   if (!room) return [];

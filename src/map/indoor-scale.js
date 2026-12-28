@@ -163,7 +163,7 @@ export function setWalkwayHeight(objects, routing) {
     if (!mesh.userData?.cutaway) continue;
     const factor = routing ? 0.64 : 1;
     mesh.scale.y = factor;
-    mesh.position.y = 0.13 * (1 - factor);
+    mesh.position.y = (mesh.userData.cutawayBase ?? 0.13) * (1 - factor);
   }
 }
 

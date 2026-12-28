@@ -48,8 +48,18 @@ const pointOnSegment = (p, a, b) => {
 };
 
 function checkRoute(route, graph, fromId, toId) {
-  assert.equal(route.graphNodes[0].id, graph.rooms[fromId].nodeId);
-  assert.equal(route.graphNodes.at(-1).id, graph.rooms[toId].nodeId);
+  const stops = (id) => {
+    const room = graph.rooms[id];
+    if (graph.status === "schematic" && room.thresholds?.length) {
+      assert.equal(room.nodeId, room.thresholds[0].nodeId);
+      return room.thresholds.map((t) => t.nodeId);
+    }
+    return [room.nodeId];
+  };
+  const origins = stops(fromId),
+    destinations = stops(toId);
+  assert.ok(origins.includes(route.graphNodes[0].id), fromId);
+  assert.ok(destinations.includes(route.graphNodes.at(-1).id), toId);
   assert.equal(route.graphNodes.length, route.edges.length + 1);
   for (let i = 0; i < route.edges.length; i++) {
     const edge = route.edges[i],
@@ -92,7 +102,7 @@ function checkRoute(route, graph, fromId, toId) {
   // an arrival cue in this case and no fictitious first walking step.
   const sameStop =
     graph.status === "schematic" &&
-    graph.rooms[fromId].nodeId === graph.rooms[toId].nodeId;
+    origins.some((id) => destinations.includes(id));
   assert.equal(!!route.sharedApproach, sameStop);
   if (sameStop) {
     assert.equal(route.edges.length, 0);

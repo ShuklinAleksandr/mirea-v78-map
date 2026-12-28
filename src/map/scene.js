@@ -17,6 +17,7 @@ import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
 import { materialsPlan } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
+import { thresholdPlan } from "./pirogovskaya-thresholds.js";
 import { instrumentPlan } from "./stromynka-instruments.js";
 import { electronicsPlan } from "./stromynka-electronics.js";
 import { forensicPlan } from "./stromynka-399.js";
@@ -3610,6 +3611,7 @@ export class AtlasScene {
         classPlan,
         materialsPlan,
         signalPlan,
+        thresholdPlan,
         instrumentPlan,
         electronicsPlan,
         forensicPlan,
@@ -3628,7 +3630,13 @@ export class AtlasScene {
         const rows = plan(renderFloor);
         if (rows) {
           const desks = planOutline(rows);
-          desks.material.color.setHex(plan === adminPlan ? 0x597c86 : 0x9caec2);
+          if (plan === thresholdPlan) {
+            desks.material.color.setHex(0x116c75);
+            desks.material.userData.darkColor = 0x80e0cf;
+          } else
+            desks.material.color.setHex(
+              plan === adminPlan ? 0x597c86 : 0x9caec2,
+            );
           this.model.add(desks);
         }
       }
@@ -3794,6 +3802,13 @@ export class AtlasScene {
         shapes,
       );
       if (extras) this.hallDetails.add(extras);
+      if (renderFloor.printedThresholds) {
+        const faces = extras?.getObjectByName("printed-approaches");
+        if (faces) {
+          this.navigationWalls.push(faces);
+          this.applyNavigationStyle();
+        }
+      }
       this.hallDetails.visible =
         !this.stackDisplay || this.qualityProfile?.detail !== false;
       this.model.add(this.hallDetails);

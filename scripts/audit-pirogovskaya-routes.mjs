@@ -37,6 +37,14 @@ for (const via of index.values()) {
 }
 
 const places = Object.entries(graph.rooms);
+const stops = new Map(
+  places.map(([id, r]) => [
+    id,
+    r.thresholds?.map((t) => t.nodeId) || [r.nodeId],
+  ]),
+);
+const entrances = new Set(),
+  exits = new Set();
 const counts = {
   places: places.length,
   identical: 0,
@@ -67,7 +75,10 @@ function check(from, to) {
     r.horizontalDistanceMeters !== null
   )
     return "false precision";
-  const expected = costs[index.get(origin.nodeId)][index.get(target.nodeId)];
+  let expected = Infinity;
+  for (const u of stops.get(a))
+    for (const v of stops.get(b))
+      expected = Math.min(expected, costs[index.get(u)][index.get(v)]);
   const actual = r.edges.reduce((v, e) => v + e.cost, 0);
   if (
     !Number.isFinite(expected) ||
@@ -76,13 +87,20 @@ function check(from, to) {
   )
     return "cost";
   if (
-    r.graphNodes[0].id !== origin.nodeId ||
-    r.graphNodes.at(-1).id !== target.nodeId ||
+    !stops.get(a).includes(r.graphNodes[0].id) ||
+    !stops.get(b).includes(r.graphNodes.at(-1).id) ||
     r.graphNodes.length !== r.edges.length + 1 ||
     r.start.roomId !== a ||
     r.end.roomId !== b
   )
     return "endpoints";
+  for (const [room, node, hit] of [
+    [origin, r.graphNodes[0], exits],
+    [target, r.graphNodes.at(-1), entrances],
+  ]) {
+    if (room.thresholds)
+      hit.add(room.thresholds.find((t) => t.nodeId === node.id).stroke);
+  }
   if (r.sharedApproach !== (expected === 0)) return "shared";
   if (r.sharedApproach) {
     counts.sameApproach++;
@@ -90,7 +108,7 @@ function check(from, to) {
       r.steps.length !== 1 ||
       !r.commonLabel ||
       r.edges.length ||
-      origin.nodeId !== target.nodeId ||
+      r.graphNodes[0].id !== r.graphNodes.at(-1).id ||
       !r.steps[0].text
     )
       return "shared steps";
@@ -192,9 +210,19 @@ for (const from of places) {
 }
 console.log(
   JSON.stringify(
-    { ...counts, problems: Object.fromEntries(problems) },
+    {
+      ...counts,
+      arrivalMarks: entrances.size,
+      departureMarks: exits.size,
+      problems: Object.fromEntries(problems),
+    },
     null,
     2,
   ),
 );
-if (counts.errors || !counts.directed) process.exitCode = 1;
+if (
+  counts.errors ||
+  !counts.directed ||
+  [exits, entrances].some((hits) => hits.size !== graph.stats.printedApproaches)
+)
+  process.exitCode = 1;

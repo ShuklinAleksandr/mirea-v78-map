@@ -87,6 +87,7 @@ export function withPirogovskayaPlan(floor) {
   const result = {
     ...floor,
     hasPirogovskayaPassages: true,
+    printedThresholds: plan.thresholds,
     polygons: [...polygons, ...additions],
     footprints: [...floor.footprints, ...plan.fills],
     walls: [

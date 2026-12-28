@@ -274,6 +274,42 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "mp-a006-turn": kGo([1.745, 0.741, 1.044], [4.27, 5.04, -0.94], {
+    campus: "mp-1",
+    floor: 0,
+  }),
+  "mp-b012-end": kGo([-34.82, 0.81, 7.3], [1.84, 5.69, 6.65], {
+    campus: "mp-1",
+    floor: 0,
+  }),
+  "mp-two-a": kMobile(
+    "mp-1-floor4--room--fa32e40c1935048a",
+    "mp-1-floor4--room--4627d735c69ef87e",
+    { campus: "mp-1", floor: 4, showLast: true },
+  ),
+  "mp-two-b": kMobile(
+    "mp-1-floor4--room--dc62acf8ef70cd6a",
+    "mp-1-floor4--room--4627d735c69ef87e",
+    { campus: "mp-1", floor: 4, showLast: true },
+  ),
+  "mp-a456-marks": kGo([27.723, 0.851, -18.561], [-2.2, 5.47, 5.68], {
+    campus: "mp-1",
+    floor: 4,
+    from: "mp-1-floor4--room--fa32e40c1935048a",
+    to: "mp-1-floor4--room--4627d735c69ef87e",
+  }),
+  "mp-a113-plan": kGo([27, 0, -43.1], null, {
+    campus: "mp-1",
+    floor: 1,
+    plan: 9,
+    labels: true,
+    from: "mp-1-floor1--room--3609336d746e62e4",
+    to: "mp-1-floor1--room--3f7b8b09b7880040",
+  }),
+  "mp-a110-marks": kGo([12.55, 0.737, -40.63], [2.107, 5.43, 5.471], {
+    campus: "mp-1",
+    floor: 1,
+  }),
   "mp-a006": kGo([-5, 1, 6], [7, 20.56, 13.16], { campus: "mp-1", floor: 0 }),
   "mp-b004a": kGo([-37.5, 0.8, 50.4], [6, 16.56, 10.43], {
     campus: "mp-1",

@@ -10,6 +10,7 @@ from shapely import LineString, Point, get_parts
 from .mp1_geometry import area_record, build_surface, require
 from .mp1_gallery import register_gallery
 from .mp1_contours import drawing
+from .mp1_thresholds import register_thresholds
 from .mp1_osm import Reference, SNAPSHOT
 from .mp1_passages import SHAFTS, restricted_exit
 from .mp1_places import approaches, building, entrances, rooms, stairs, LANDMARKS
@@ -178,6 +179,7 @@ def add_routes(graph, floors, original):
                 access.update(eligible=False, reason="unconfirmed-access-at-b504")
             edge(graph, prev, node, 16, kind="stairs", shaftId=shaft,
                  sourceId=f"osm:way:{SHAFTS[shaft][0][0]}", **access)
+    register_thresholds(graph, floors, overlay, osm)
     validate_connected(graph)
     graph["status"] = "schematic"
     graph["source"].update(
