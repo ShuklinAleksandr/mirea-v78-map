@@ -29,6 +29,7 @@ import {
 import { physicalLevel } from "./utils.js";
 import { entranceStairPortals } from "./entrance-stair-portals.js";
 import { sportsHallLevel } from "./entrance-hints.js";
+import { planOutlineKey } from "./plan-guard.js";
 import { withRoomSubject } from "./room-subjects.js";
 
 const amenityKinds = new Set([
@@ -557,7 +558,17 @@ export function placeCaution(room, floor) {
   if (room?.kind !== "room") return "";
   const floorId = floor?.id || room.floorId;
   if (room.floorId && room.floorId !== floorId) return "";
-  const item = cautions.get(room.roomId || room.id);
+  const id = room.roomId || room.id;
+  if (
+    id === "v-86--floor-5--58q" &&
+    floorId === "v-86-floor3" &&
+    room.label === "223"
+  ) {
+    const contour = floor.polygons?.find((p) => p.id === id);
+    if (contour && planOutlineKey(contour) === "60009bac")
+      return "На плане номер 223 стоит на узкой полосе. Границы помещения и вход не подтверждены. Сверьте номер и корпус на месте.";
+  }
+  const item = cautions.get(id);
   if (item && floorId === item[0] && room.label === item[1]) return item[2];
   if (
     floorId === "mp-1-floor5" &&

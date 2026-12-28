@@ -3729,6 +3729,10 @@ const cases = {
     campus:"v-86", floor, room:"v-86--floor-"+id, nearRoom:"v-86--floor-"+next,
     full:true, mobile:true, viewport:{width:320,height:645},
   }])),
+  "thin-223": {
+    campus:"v-86", floor:3, room:"v-86--floor-5--58q",
+    full:true, mobile:true, viewport:{width:320,height:645},
+  },
   "g201-card": {
     campus: "v-78",
     floor: 1,

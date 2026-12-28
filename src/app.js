@@ -1346,7 +1346,7 @@ function roomPadding(wideFloor = false) {
   return desktopMapPadding();
 }
 const kindNames = {
-  room: "Аудитория",
+  room: "Помещение",
   stairs: "Лестница",
   toilet: "Туалет",
   elevator: "Лифт",

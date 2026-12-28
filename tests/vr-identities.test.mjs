@@ -197,3 +197,30 @@ test("Стромынка · panorama sketches belong only to 111/2 and the possi
     null,
   );
 });
+
+test("Пометка о полосе 223 действует только для исходного контура, не для О-223 и С-223", () => {
+  const { floors, places } = load("v-86");
+  const f = floors.find((x) => x.id === "v-86-floor3");
+  const room = places.find((p) => p.id === "v-86--floor-5--58q");
+  const card = presentPlaceIdentity(
+    resolveRoom(getHallAdjacencyView(f), room) || room,
+    f,
+  );
+  assert.match(placeCaution(card, f), /узкой полосе/);
+  assert.equal(placeCaution(card, { ...f, polygons: [] }), "");
+  const changed = f.polygons.map((p) =>
+    p.id === card.id
+      ? {
+          ...p,
+          points: [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+          ],
+        }
+      : p,
+  );
+  assert.equal(placeCaution(card, { ...f, polygons: changed }), "");
+  for (const other of places.filter((p) => p.label?.endsWith("-223")))
+    assert.equal(placeCaution(other, f), "");
+});
