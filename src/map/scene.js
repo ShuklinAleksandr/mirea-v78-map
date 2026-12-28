@@ -7,6 +7,12 @@ import {
   LARGE_HALL,
 } from "./sports-interior.js";
 import { routeStackStages, routeStageAt } from "./stack-registration.js";
+import { selectionOpenings } from "../data/selection-openings.js";
+import {
+  openingFrame,
+  openingHighlights,
+  matchOpeningFrames,
+} from "./selection-openings.js";
 import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
@@ -2912,6 +2918,7 @@ export class AtlasScene {
         "pickables",
         "floorDisplay",
         "locationFloor",
+        "openingFrames",
         "peerFloor",
         "locationCutouts",
         "locationBarriers",
@@ -2958,6 +2965,7 @@ export class AtlasScene {
       if (this.locationPicking) this.setLocationPicking(false);
     }
     this.locationFloor = null;
+    this.openingFrames = null;
     this.peerFloor = null;
     this.locationCutouts = null;
     this.locationBarriers = null;
@@ -2971,6 +2979,7 @@ export class AtlasScene {
     this.loadRevision = (this.loadRevision || 0) + 1;
     this.selectedId = null;
     this.selectedRoom = null;
+    this.selectedOpenings = [];
     this.routeOverview = false;
     this.buildingOverview = false;
     this.routeLayers = [];
@@ -3999,6 +4008,7 @@ export class AtlasScene {
       this.model.add(this.hallDetails);
     }
     // Source doors plus explicit user-confirmed open corridor corrections.
+    this.openingFrames = drawn.doors;
     const doorGeoms = [];
     const marks = createCheckpointMarks(renderFloor, this.plan);
     if (marks) {
@@ -5247,6 +5257,24 @@ export class AtlasScene {
       ...view,
     });
   }
+  focusOpening(id, padding) {
+    const mark = this.selectedOpenings?.find((d) => d.id === id);
+    if (!this.selectedRoom || !mark || this.mode !== "floor") return;
+    const floor = getObservedFloorView(this.floor);
+    const height =
+      !this.plan && floor.kVestibule && floor.level === 1
+        ? this.floorHeight * kHeight(mark.center, floor)
+        : 0;
+    const { bounds, options } = openingFrame(mark, height, this.plan);
+    if (!this.plan) {
+      // Preserve the current bearing, raising the view above the jambs.
+      const offset = this.camera.position.clone().sub(this.controls.target);
+      const horizontal = Math.hypot(offset.x, offset.z);
+      if (horizontal > 0)
+        options.direction = [offset.x / horizontal, 4, offset.z / horizontal];
+    }
+    this.fit(bounds, true, padding, options);
+  }
   selectRoom(room, { focus = true, padding } = {}) {
     this.invalidate();
     cleanup(this.selection);
@@ -5255,6 +5283,9 @@ export class AtlasScene {
     const id = hallId && room?.sourcePolygonId === hallId ? hallId : room?.id;
     this.selectedId = id;
     this.selectedRoom = room || null;
+    this.selectedOpenings = room
+      ? matchOpeningFrames(selectionOpenings(floor, room), this.openingFrames)
+      : [];
     if (!room) return;
     const polygon = floor?.polygons?.find((p) => p.id === id) || room;
     const pieces =
@@ -5297,6 +5328,17 @@ export class AtlasScene {
         new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(points),
           new THREE.LineBasicMaterial({ color: 0x246bfd }),
+        ),
+      );
+    }
+    if (this.selectedOpenings.length) {
+      const lift =
+        !this.plan && floor.kVestibule && floor.level === 1
+          ? this.floorHeight
+          : 0;
+      this.selection.add(
+        openingHighlights(this.selectedOpenings, (p) =>
+          lift ? lift * kHeight(p, floor) : 0,
         ),
       );
     }

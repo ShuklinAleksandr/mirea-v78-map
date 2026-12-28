@@ -3722,12 +3722,27 @@ const cases = {
     ["n114",1,"3--2pr","3--2r2"],
     ["n111",1,"3--2qb","3--2r0"],
     ["z08",2,"4--4gk","4--4gb"],
+    ["3-22",2,"4--4e9","4--4gb"],
     ["o605",6,"8--6um","8--6ur"],
     ["storage",6,"8--6u9","8--6u8"],
     ["l103",1,"3--2o9","3--2nk"],
   ].map(([name,floor,id,next])=>["near-"+name,{
     campus:"v-86", floor, room:"v-86--floor-"+id, nearRoom:"v-86--floor-"+next,
     full:true, mobile:true, viewport:{width:320,height:645},
+  }])),
+  ...Object.fromEntries([
+    ["gallery","v-78",1,"v-78--floor-1--6eh",4,1,false,390],
+    ["lab","v-78",1,"v-78--floor-1--6bx",1,0,false,320],
+    ["plan","v-78",1,"v-78--floor-1--6dt",1,0,true,360],
+    ["multi","v-78",1,"v-78--floor-1--6ak",13,12,false,320],
+    ["dining","v-86",1,"v-86--floor-3--2r3",1,0,false,337],
+    ["north","v-86",1,"v-86--floor-3--2py",1,0,true,320],
+    ["three","s-20",1,"s-20--floor-0--10b",1,0,false,280],
+    ["s191","s-20",1,"s-20--floor-0--12x",1,0,true,320],
+    ["sign","mp-1",1,"mp-1-floor1--room--3f7b8b09b7880040",2,1,false,390],
+    ["sign-plan","mp-1",1,"mp-1-floor1--room--3f7b8b09b7880040",2,0,true,390],
+  ].map(([name,campus,floor,room,count,index,flat,width])=>["opening-"+name,{
+    campus,floor,room,opening:{count,index,flat},full:true,mobile:true,viewport:{width,height:width<360?650:830},
   }])),
   "thin-223": {
     campus:"v-86", floor:3, room:"v-86--floor-5--58q",
@@ -4244,6 +4259,47 @@ async function render(browser, name, c) {
         },c.chooseMark,{timeout:7500});
         if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
           throw Error("Auto-start after switching rooms");
+      }
+    }
+    if (after && c.opening) {
+      const area=page.locator("#room-card .room-openings");
+      await area.waitFor({state:"visible",timeout:6000});
+      const {count,index,flat}=c.opening;
+      const controls=area.locator("button");
+      if (await controls.count()!==count+1 || !(await area.innerText()).includes(c.campus==="mp-1"?"на схеме":"на плане"))
+        throw Error("Opening label or count");
+      if(flat) await page.evaluate(()=>window.__atlas.scene.setProjection(true,{fit:false}));
+      await area.locator("summary").click();
+      if(await area.evaluate(a=>a.scrollWidth>a.clientWidth+1)) throw Error("Opening panel clipped");
+      for(const i of [index,count,index]) {
+        await controls.nth(i).click({timeout:5000});
+        await page.waitForFunction(()=>!window.__atlas.scene.transition,null,{timeout:5000});
+        // In reduced motion the camera changes immediately, the renderer and
+        // mobile sheet finish updating on the next frames.
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        const problem=await page.evaluate(({i,room,count,flat})=>{
+          const {scene,routes,state}=window.__atlas;
+          if(state.selected?.id!==room || scene.selectedOpenings?.length!==count || scene.plan!==flat ||
+            routes.getRoute()?.ok || !scene.selection.getObjectByName("selection-openings"))return "Lost opening or selected a route";
+          const active=document.querySelector("#room-card [data-opening][aria-pressed=true]");
+          if(i===count)return active ? "Opening still selected after reset" : "";
+          if (active?.dataset.opening!==scene.selectedOpenings[i].id) return "Wrong active opening";
+          const [x,z]=scene.selectedOpenings[i].center;
+          const mesh=scene.selection.getObjectByName("selection-openings");
+          const y=mesh.geometry.attributes.position.getY(i*18+15);
+          scene.camera.updateMatrixWorld();
+          const p=scene.controls.target.clone().set(x,y,z).project(scene.camera);
+          const rect=scene.renderer.domElement.getBoundingClientRect();
+          const left=rect.x+rect.width*(1+p.x)/2,top=rect.y+rect.height*(1-p.y)/2;
+          const card=document.querySelector("#room-card").getBoundingClientRect();
+          if(left<rect.left || left>=rect.right || top<rect.top || top>=rect.bottom ||
+            (left>=card.left && left<card.right && top>=card.top && top<card.bottom))
+            return JSON.stringify({i,left,top,card,x,y,z,target:scene.controls.target,padding:scene.lastFitPadding});
+        },{i,room:c.room,count,flat});
+        if(problem){
+          await page.screenshot({path:path.join(dir,name+"-check.png")});
+          throw Error(problem);
+        }
       }
     }
     if (after && c.nearRoom) {

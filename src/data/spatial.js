@@ -19,7 +19,7 @@ function segmentDistanceSquared(point, a, b) {
     : 0;
   return (point[0] - a[0] - dx * t) ** 2 + (point[1] - a[1] - dz * t) ** 2;
 }
-function ringDistanceSquared(point, ring) {
+export function ringDistanceSquared(point, ring) {
   let distance = Infinity;
   for (let i = 0; i < ring.length; i++)
     distance = Math.min(

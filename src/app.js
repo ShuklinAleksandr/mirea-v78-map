@@ -81,6 +81,7 @@ import {
   resolveRouteFloorContext,
   resolveRoutePassageContext,
 } from "./data/floor-context.js";
+import { roomOpeningControls } from "./ui/room-openings.js";
 import { roomSurvey } from "./ui/room-surveys.js";
 import { techStairs } from "./ui/tech-stairs.js";
 import { bindPlaceMap } from "./ui/place-map.js";
@@ -1718,6 +1719,7 @@ function selectRoom(room, focus = true) {
   }
   $(".card-close").onclick = dismissRoom;
   scene.selectRoom(room, { focus, padding: roomPadding() });
+  roomOpeningControls(card, scene, roomPadding);
   updateUI();
 }
 function findSavedPlace(id) {
@@ -1941,8 +1943,14 @@ new ResizeObserver(([{ target: sidebar }]) => {
     state.focusSelected &&
     !scene.manualCamera &&
     state.mode === "floor"
-  )
-    scene.selectRoom(state.selected, { focus: true, padding: roomPadding() });
+  ) {
+    const active = $("#room-card [data-opening][aria-pressed='true']")?.dataset
+      .opening;
+    if (active && scene.selectedOpenings?.some((d) => d.id === active))
+      scene.focusOpening(active, roomPadding());
+    else
+      scene.selectRoom(state.selected, { focus: true, padding: roomPadding() });
+  }
 }).observe($(".sidebar"));
 
 function restoreInitialCamera(view) {

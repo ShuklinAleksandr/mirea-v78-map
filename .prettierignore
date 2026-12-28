@@ -19,3 +19,6 @@ src/data/pirogovskaya-navigation.json
 
 # Public circulation geometry for the indoor floor colours.
 src/data/passage-areas.json
+
+# Audited spans, one record per place. Rebuild with scripts/vr-audit/selection-openings.mjs.
+src/data/selection-openings.json
