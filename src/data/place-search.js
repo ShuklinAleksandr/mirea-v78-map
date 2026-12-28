@@ -244,13 +244,15 @@ export function exactPlaceName(place, key) {
     !/\d/u.test(key) &&
     /\d/u.test(place.label)
   ) {
+    // A qualified sign is stronger than an inventory alias, but weaker
+    // than a whole existing name (e.g. 244 before “... 242”).
     const qualified = key + normalizePlaceQuery(place.label);
     if (
       place.searchAliases.some(
         (alias) => normalizePlaceQuery(alias) === qualified,
       )
     )
-      return 1;
+      return 0.75;
   }
   return 0;
 }

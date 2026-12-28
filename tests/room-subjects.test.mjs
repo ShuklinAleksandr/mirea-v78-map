@@ -138,3 +138,18 @@ test("Указатели по описи не присваивают конфл�
     "А-254",
   );
 });
+
+test("Стромынка · точное название 244 идёт перед подписью с номером 242 и обеими записями из перечня", () => {
+  const query = "Технологическое обеспечение производства";
+  const places = all["s-20"];
+  assert.deepEqual(
+    findPlaces(places, { query }).map((p) => p.label),
+    ["244", "242", "254", "267"],
+  );
+  for (const number of ["242", "254", "267"]) {
+    assert.equal(
+      findPlaces(places, { query: query + " " + number })[0].label,
+      number,
+    );
+  }
+});
