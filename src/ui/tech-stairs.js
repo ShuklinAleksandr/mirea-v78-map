@@ -24,7 +24,7 @@ function door(x) {
     rect(x + 29, 59, 2, 13, ink)
   );
 }
-function glazing() {
+function glazing(paired = false) {
   return (
     rect(19, 22, 442, 148, "#bed5df") +
     repeated(10, (i) => rect(23 + i * 44, 26, 40, 139, "#f1f7f8")) +
@@ -33,8 +33,21 @@ function glazing() {
         const x = 38 + 46 * i,
           y = 60 + j * 78;
         return (
-          rect(x + 1, y, 29, 16, dark, 1) +
-          rect(x + 4, y + 2, 23, 11, "#7996b6") +
+          rect(
+            x + 1,
+            y,
+            29,
+            16,
+            j === 0 && (!paired || i < 5) ? "#93aaba" : dark,
+            1,
+          ) +
+          rect(
+            x + 4,
+            y + 2,
+            23,
+            11,
+            j === 0 ? (paired && i >= 5 ? "#16293f" : "#c2d4d7") : "#7996b6",
+          ) +
           rect(x + 14, y + 16, 3, 7, dark) +
           rect(x - 2, y + 22, 37, 4, "#9fadb3")
         );
@@ -84,7 +97,7 @@ function tables() {
 }
 function paired() {
   return (
-    glazing() +
+    glazing(true) +
     rect(227, 19, 26, 155, blue) +
     rect(227, 128, 26, 23, "#f9fafb") +
     door(185) +
@@ -150,16 +163,146 @@ function science() {
     '<text x="311" y="82" font-size="31" letter-spacing="3" fill="#334252">НАУКА</text>'
   );
 }
+
+// Elevations are separate views. mirea-301/302 show the two screens
+// across a folding partition. They do not establish the hall footprint.
+function lecture() {
+  const block = (x) =>
+    group(
+      x,
+      0,
+      1,
+      repeated(4, (i) => path(`M${i * 26} 30l62 58H189`, blue, 7)) +
+        rect(47, 37, 115, 69, ink, 3) +
+        rect(51, 41, 107, 61, "#2170ba") +
+        '<circle cx="104" cy="71" r="15" fill="#78c6f4"/>' +
+        rect(42, 123, 128, 5, "#fefefe") +
+        repeated(3, (i) => rect(46 + i * 59, 128, 4, 29, dark)) +
+        repeated(2, (j) =>
+          repeated(5, (i) => {
+            const u = i * 40 + 6,
+              v = j * 32 + 134;
+            return (
+              rect(u + 2, v + 12, 3, 18, dark) +
+              rect(u + 28, v + 12, 3, 18, dark) +
+              rect(u, v, 33, 23, blue, 5) +
+              rect(u + 1, v + 2, 31, 16, "#3476c1", 4)
+            );
+          }),
+        ),
+    );
+  return (
+    rect(0, 0, 480, 26, dark) +
+    repeated(3, (i) => rect(20 + i * 155, 12, 126, 4, "#fff", 2)) +
+    block(15) +
+    block(257) +
+    rect(225, 26, 30, 133, blue) +
+    repeated(4, (i) => rect(208 + i * 4, 25, 3, 133, "#a4a8a6"))
+  );
+}
+
+// mirea-304,305,308. The raised double door is next to four screens.
+// The single grey door on another wall has no verified onward route.
+function projects() {
+  return (
+    rect(0, 0, 480, 159, "#f5f2ea") +
+    rect(10, 66, 79, 92, "#d1d2d3") +
+    rect(14, 69, 71, 85, "#fff") +
+    rect(42, 69, 2, 85, "#a4adb8") +
+    rect(51, 109, 9, 3, ink) +
+    path("M9 154h82l6 10H4Z", "#a9b5b8", 1, "#c8cac8") +
+    rect(4, 164, 93, 9, "#8e949b") +
+    repeated(4, (i) => {
+      const x = 108 + 92 * i;
+      return group(
+        x,
+        0,
+        1,
+        repeated(3, (j) =>
+          path(`M${4 + j * 10} 0v19l14 15v55l15 15v${9 + 6 * j}`, dark, 3),
+        ) +
+          rect(0, 45, 77, 46, ink, 3) +
+          rect(4, 49, 69, 38, i % 2 ? "#2279ab" : "#586494") +
+          rect(11, 76, 45, 3, "#b6d5f3", 1),
+      );
+    }) +
+    rect(103, 143, 368, 7, "#fff") +
+    repeated(5, (i) => rect(107 + 89 * i, 150, 4, 29, ink)) +
+    repeated(6, (i) =>
+      group(
+        114 + 59 * i,
+        0,
+        1,
+        rect(7, 121, 34, 21, ink, 1) +
+          rect(10, 124, 28, 15, "#4181ad") +
+          rect(4, 142, 40, 4, dark) +
+          rect(9, 161, 4, 35, ink) +
+          rect(35, 161, 4, 35, ink) +
+          rect(6, 151, 36, 26, i === 1 ? "#dc8428" : "#3c7db1", 6),
+      ),
+    )
+  );
+}
+
+// Looking from the project tables towards the two glass enclosures
+// (mirea-306, 308, 309). No assumption about a passage between them.
+function printing() {
+  const pane = (x, w) =>
+    rect(x, 27, w, 142, "#b1c8d6") +
+    rect(x + 4, 31, w - 8, 134, "#e4f6fb") +
+    repeated(3, (i) => path(`M${x + 24 + 11 * i} 35l-16 60`, "#fff", 3));
+  const printer = (x, coil) =>
+    group(
+      x,
+      0,
+      1,
+      rect(0, 127, 45, 8, dark, 1) +
+        path("M5 126V85h35v41M6 105h33", ink, 4) +
+        rect(18, 96, 10, 14, ink, 1) +
+        rect(15, 120, 14, 7, coil) +
+        path("M22 84V65", ink, 3) +
+        '<circle cx="22" cy="65" r="13" fill="' +
+        ink +
+        '"/><circle cx="22" cy="65" r="8" fill="' +
+        coil +
+        '"/><circle cx="22" cy="65" r="3" fill="white"/>',
+    );
+  return (
+    rect(0, 0, 480, 169, "#f5f2ea") +
+    pane(12, 143) +
+    pane(221, 246) +
+    rect(21, 83, 27, 64, blue) +
+    rect(65, 67, 26, 53, ink, 2) +
+    rect(69, 71, 18, 42, "#497f9a") +
+    rect(97, 96, 43, 24, dark, 2) +
+    rect(52, 119, 94, 5, "white") +
+    rect(58, 125, 4, 27, dark) +
+    rect(137, 125, 4, 27, dark) +
+    rect(53, 45, 54, 10, "#719ebc", 3) +
+    rect(233, 135, 221, 6, "white") +
+    repeated(4, (i) => rect(237 + i * 69, 141, 4, 23, dark)) +
+    printer(237, "#e68c24") +
+    printer(286, "#568796") +
+    printer(357, "#568796") +
+    rect(411, 88, 36, 47, ink, 2) +
+    rect(416, 94, 26, 31, "#57768d") +
+    rect(341, 30, 3, 135, "#b6d2d7") +
+    rect(335, 95, 3, 22, ink) +
+    rect(347, 95, 3, 22, ink) +
+    path("M16 169H151M226 169H462", "#88b3bd", 3)
+  );
+}
+
 const views = [
   [
     "Столики",
     tables,
-    "Встаньте у круглых столиков лицом к стеклянной стене. Лестница поднимается вправо к двери у синей колонны.",
+    "Встаньте у круглых столиков лицом к стеклянной стене. Лестница поднимается вправо к двери у синей колонны. Наверху класс со светлыми моноблоками.",
   ],
   [
     "Кресла",
     paired,
-    "У синих кресел встаньте спиной к экранам. Левый марш поднимается вправо, правый — влево. У каждой двери своя площадка.",
+    "Встаньте спиной к экранам. Левый марш ведёт вправо к светлым моноблокам, правый — влево к чёрным ПК. Двери по разные стороны колонны, у каждой своя площадка.",
   ],
   [
     "Герб",
@@ -171,6 +314,21 @@ const views = [
     science,
     "У надписи «Наука» лестница поднимается влево за колонну. Под ней есть дверь. Доступ наверх уточните на месте.",
   ],
+  [
+    "Лекторий",
+    lecture,
+    "В лектории два больших экрана на фоне синих полос. Между секциями с синими креслами видна складная перегородка. Лестницы к классам за спиной.",
+  ],
+  [
+    "Проекты",
+    projects,
+    "В проектном классе четыре экрана на стене с чёрными дорожками. Слева от них у белой двойной двери есть ступенька.",
+  ],
+  [
+    "Печать",
+    printing,
+    "Из проектного класса видны две стеклянные перегородки. За узкой — рабочее место оператора, за широкой — 3D-принтеры с катушками.",
+  ],
 ];
 export function techStairs(card, room) {
   if (
@@ -180,12 +338,12 @@ export function techStairs(card, room) {
     return;
   const section = card.querySelector(".place-details");
   if (!section) return;
-  section.querySelector("summary").textContent = "Лестницы внутри А-128";
+  section.querySelector("summary").textContent = "Лестницы и классы А-128";
   const diagram = document.createElement("div");
   diagram.className = "tech-stairs";
   const options = document.createElement("div");
   options.setAttribute("role", "group");
-  options.setAttribute("aria-label", "Найти лестницу по ориентиру");
+  options.setAttribute("aria-label", "Ориентиры внутри А-128");
   const image = document.createElement("div");
   image.setAttribute("aria-hidden", "true");
   const caption = document.createElement("p");
@@ -201,13 +359,16 @@ export function techStairs(card, room) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = name;
-    button.onclick = () => show(i);
+    button.onclick = () => {
+      show(i);
+      caption.scrollIntoView({block:"nearest"});
+    };
     options.append(button);
   }
   diagram.append(options, image, caption);
   section.querySelector("summary").after(diagram);
   section.querySelector(".source-status").textContent =
-    "Схемы по панорамам РТУ МИРЭА. Положение лестниц на плане этажа уточняется.";
+    "Виды по панорамам РТУ МИРЭА. Точные места классов и лестниц на плане этажа уточняются.";
   section.addEventListener("toggle", () => {
     if (!section.open) return;
     const available = section.closest(".sidebar-scroll")?.clientHeight ?? 0;

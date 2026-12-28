@@ -2502,6 +2502,11 @@ const cases = {
   },
   "tech-rows": { ...tech, techView: "Кресла" },
   "tech-crest": { ...tech, techView: "Герб" },
+  "tech-lecture": { ...tech, techView:"Лекторий", techCue:"два больших экрана", viewport:{width:320,height:568} },
+  "tech-projects": { ...tech, techView:"Проекты", techCue:"четыре экрана" },
+  "tech-printing": { ...tech, techView:"Печать", techCue:"3D-принтеры", mobile:false },
+  "tech-print-mini": { ...tech, techView:"Печать", techCue:"3D-принтеры", viewport:{width:320,height:568} },
+  "tech-projects-land": { ...tech, techView:"Проекты", techCue:"четыре экрана", viewport:{width:740,height:360} },
   "tech-science": { ...tech, techView: "Наука", mobile: false },
   conference,
   "conference-view": {
@@ -3704,6 +3709,10 @@ async function render(browser, name, c) {
       await button.click({ timeout: 4000 });
       if ((await button.getAttribute("aria-pressed")) !== "true")
         throw Error("Wrong A128 panel");
+      if (c.techCue && !((await section.locator("[aria-live]").innerText()).includes(c.techCue)))
+        throw Error("Wrong A128 landmark");
+      if ((await section.locator('button[aria-pressed="true"]').count()) !== 1 || (await section.locator("svg").count()) !== 1)
+        throw Error("A128 selection");
       if (
         await section.evaluate((s) =>
           [s, ...s.querySelectorAll("button")].some(
@@ -3713,6 +3722,13 @@ async function render(browser, name, c) {
       )
         throw Error("A128 overflow");
       await page.waitForTimeout(380);
+      const visibility = await section.evaluate(s=>{
+        const area=s.closest(".sidebar-scroll").getBoundingClientRect();
+        const text=s.querySelector("[aria-live]").getBoundingClientRect();
+        const drawing=s.querySelector("svg").getBoundingClientRect();
+        return [drawing.top - Math.max(0,area.top),Math.min(area.bottom,innerHeight)-text.bottom];
+      });
+      if (Math.min(...visibility)<-1) throw Error("A128 clipped diagram "+name+" "+visibility);
     }
     if (c.details) {
       await page.locator("#route-dock-next").click();
