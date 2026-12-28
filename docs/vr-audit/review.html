@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'self'; script-src 'self' file:; img-src 'self' file:; style-src 'self' file: 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>РТУ МИРЭА · Сверка карт</title>
+    <link rel="stylesheet" href="review.css" />
+    <script defer src="review-data.js"></script>
+    <script defer src="review.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="eyebrow">
+          <svg
+            viewBox="0 0 32 32"
+            width="31"
+            height="31"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="32" height="32" rx="8" fill="#204ed6" />
+            <path
+              d="M7 23V9h8v8h10V9h-5m5 8v6H14m-7 0h3"
+              stroke="#fff"
+              stroke-width="2.1"
+              stroke-linejoin="round"
+            />
+            <circle cx="7" cy="23" r="2.3" fill="#b9f1fb" />
+          </svg>
+          РТУ МИРЭА <span class="divider"></span
+          ><span class="date">28 декабря 2026</span>
+        </div>
+        <h1>Сверка карт</h1>
+        <p>Четыре карты · 23 поэтажных плана · Восемь экскурсий 360°</p>
+      </header>
+      <nav aria-label="Разделы исследования" id="sections"></nav>
+      <main>
+        <div class="controls">
+          <label class="query"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              width="19"
+              height="19"
+              aria-hidden="true"
+            >
+              <circle cx="10" cy="10" r="6.8" />
+              <path d="m15 15 6 6" /></svg
+            ><input
+              id="query"
+              type="search"
+              aria-label="Поиск по текущему разделу"
+              placeholder="Поиск"
+          /></label>
+          <select id="campus" aria-label="Адрес по привязке"></select>
+          <select id="extra" aria-label="Дополнительный фильтр"></select>
+          <button type="button" class="reset" id="reset">Сбросить</button>
+        </div>
+        <div class="hint" id="hint"></div>
+        <div id="gallerybar" class="gallerybar">
+          <div id="scope" aria-live="polite"></div>
+          <div class="actionset">
+            <div id="layouts" aria-label="Вид сравнения" role="group">
+              <button type="button" id="pair" aria-pressed="true">Рядом</button>
+              <button type="button" id="split" aria-pressed="false">
+                Шторка
+              </button>
+            </div>
+            <div id="paging" aria-label="Листание" role="group">
+              <button type="button" id="prev" title="Назад" aria-label="Назад">
+                ←
+              </button>
+              <span id="position"></span>
+              <button
+                type="button"
+                id="next"
+                title="Вперёд"
+                aria-label="Вперёд"
+              >
+                →
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="content"></div>
+      </main>
+      <footer>
+        <span>Исходное состояние c69733e · Ветка develop</span>
+        <a href="result.md">Итоговый отчёт</a
+        ><a href="floors.md">Покрытие этажей</a><a href="stairs.md">Лестницы</a
+        ><a href="passages.md">Переходы</a>
+      </footer>
+      <noscript
+        >Для поиска нужен JavaScript.
+        <a href="visual.md">Перейти к списку изображений</a>.</noscript
+      >
+    </div>
+  </body>
+</html>

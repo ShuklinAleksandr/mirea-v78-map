@@ -23,7 +23,9 @@ SITE = "https://virtual-excursions.mirea.ru/"
 def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_suffix(path.suffix + ".tmp")
-    part.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    part.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     part.replace(path)
 
 
@@ -83,7 +85,9 @@ class Client:
                 part.replace(path)
                 return path
             except (requests.RequestException, OSError, ValueError) as err:
-                if attempt == 3 or getattr(getattr(err, "response", None), "status_code", None) in (
+                if attempt == 3 or getattr(
+                    getattr(err, "response", None), "status_code", None
+                ) in (
                     403,
                     404,
                 ):
@@ -100,21 +104,34 @@ def player_scripts(client, player):
             client.get(url)
 
 
-def catalog(client, refresh, with_players=False):
-    page = BeautifulSoup(client.get(LIST, refresh=refresh).read_bytes(), "html.parser")
+def catalog(client, refresh, with_players=False, *, known_only=False):
     entries = {}
-    for link in page.find_all("a", href=True):
-        url = urljoin(LIST, link["href"]).split("#")[0]
-        if url.startswith(SITE) and url.endswith("/index.html"):
-            entries[url.split("/")[3]] = url
+    if known_only:
+        # The public directory and the actual players run on separate hosts.
+        # A check of registered URLs cannot establish that no new tours exist.
+        snapshot = read(REPORT / "tours.json")["tours"]
+        entries = {item["key"]: item["url"] for item in snapshot}
+        if len(entries) != len(snapshot):
+            raise ValueError("Duplicate registered tour")
+        print("Using registered links only. Directory discovery was skipped.")
+    else:
+        page = BeautifulSoup(
+            client.get(LIST, refresh=refresh).read_bytes(), "html.parser"
+        )
+        for link in page.find_all("a", href=True):
+            url = urljoin(LIST, link["href"]).split("#")[0]
+            if url.startswith(SITE) and url.endswith("/index.html"):
+                entries[url.split("/")[3]] = url
     if not entries:
-        raise ValueError("No current tours in university directory")
+        raise ValueError("No tour URLs available")
     tours = []
     errors = []
     for key, url in entries.items():
         try:
             html = client.get(url, refresh=refresh).read_text(encoding="utf-8-sig")
-            redirect = re.search(r"""location\.(?:assign|replace)\(['"]([^'"]+)['"]""", html)
+            redirect = re.search(
+                r"""location\.(?:assign|replace)\(['"]([^'"]+)['"]""", html
+            )
             player = urljoin(url, redirect[1]) if redirect else url
             if player != url:
                 client.get(player, refresh=refresh)
@@ -151,18 +168,48 @@ def catalog(client, refresh, with_players=False):
     if errors:
         save(CACHE / "discovery-partial.json", dict(tours=tours, errors=errors))
         raise SystemExit(1)
+    if known_only:
+        expected = {v["key"]: v for v in snapshot}
+        for item in tours:
+            for field in (
+                "player",
+                "source",
+                "sha256",
+                "count",
+                "firstStateId",
+                "tourProtocolVersion",
+            ):
+                if expected[item["key"]][field] != item[field]:
+                    errors.append((item["key"], field))
+        if errors:
+            save(CACHE / "discovery-changed.json", dict(tours=tours, errors=errors))
+            raise SystemExit("Reviewed snapshot differs. See discovery-changed.json")
+        print(
+            "Matched",
+            len(tours),
+            "registered tours,",
+            sum(v["count"] for v in tours),
+            "states",
+        )
     save(CACHE / "discovery.json", dict(tours=tours, errors=errors))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--refresh", action="store_true", help="recheck catalog, redirects, config and tour"
+        "--refresh",
+        action="store_true",
+        help="recheck catalog, redirects, config and tour",
     )
     parser.add_argument(
         "--players",
         action="store_true",
         help="cache the eight public player scripts for local testing",
     )
+    parser.add_argument(
+        "--known-only",
+        action="store_true",
+        help="use registered URLs when the directory is offline and verify tour checksums",
+    )
     args = parser.parse_args()
-    catalog(Client(), args.refresh, args.players)
+    catalog(Client(), args.refresh, args.players, known_only=args.known_only)

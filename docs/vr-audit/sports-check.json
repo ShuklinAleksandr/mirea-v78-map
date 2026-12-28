@@ -1,0 +1,92 @@
+{
+  "selectable": 1218,
+  "search": 1179,
+  "excluded": 632,
+  "checks": [
+    {
+      "id": "v-78-floor0-area-40",
+      "title": "Спорткомплекс",
+      "direction": "to",
+      "exact": 980,
+      "partial": 237,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78-floor0-area-40",
+      "title": "Спорткомплекс",
+      "direction": "from",
+      "exact": 980,
+      "partial": 237,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78--floor-1--6kk",
+      "title": "верхний зал",
+      "direction": "to",
+      "exact": 980,
+      "partial": 237,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78--floor-1--6kk",
+      "title": "верхний зал",
+      "direction": "from",
+      "exact": 980,
+      "partial": 237,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78--floor-0--24v",
+      "title": "нижний зал",
+      "direction": "to",
+      "exact": 980,
+      "partial": 237,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78--floor-0--24v",
+      "title": "нижний зал",
+      "direction": "from",
+      "exact": 980,
+      "partial": 237,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78--floor-0--24d",
+      "title": "физкультурный зал",
+      "direction": "to",
+      "exact": 981,
+      "partial": 236,
+      "failed": 0,
+      "alternatives": 120
+    },
+    {
+      "id": "v-78--floor-0--24d",
+      "title": "физкультурный зал",
+      "direction": "from",
+      "exact": 981,
+      "partial": 236,
+      "failed": 0,
+      "alternatives": 120
+    }
+  ],
+  "errors": [],
+  "lowerFloor": {
+    "rooms": 63,
+    "to": {
+      "exact": 24,
+      "partial": 39
+    },
+    "from": {
+      "exact": 24,
+      "partial": 39
+    },
+    "underpass": 126
+  }
+}
