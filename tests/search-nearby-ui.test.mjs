@@ -1,4 +1,5 @@
 import { stairSearchRecords } from "../src/data/stair-search.js";
+import { areaSurvey } from "../src/ui/area-surveys.js";
 import { areaGuide } from "../src/data/area-guides.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -125,6 +126,7 @@ function harness(nextInterface = false, onShowArea) {
     stairSearchRecords,
     ...placeSearch,
     areaGuide,
+    areaSurvey,
     rankNearbyPlaces,
     nearbyDistanceLabel,
     canRankNearbyRoutes,

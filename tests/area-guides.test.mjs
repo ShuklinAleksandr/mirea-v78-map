@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { areaSurvey } from "../src/ui/area-surveys.js";
 import { areaGuide } from "../src/data/area-guides.js";
 
 const places = JSON.parse(
@@ -225,8 +226,44 @@ test("Музей РТУ МИРЭА · показываем весь второй
   for (const query of [
     "музей ИТХТ",
     "музей войск связи",
-    "Музей радио",
+    "Музей радиотехники",
     "И-215",
   ])
     assert.equal(areaGuide("v-78", { query }), null);
+});
+
+test("Выставка радио открывает только холл ИРИ на листе А2 и не подменяет музей в И2", () => {
+  for (const query of ["Музей радио", "Выставка истории радио", "радиомузей"]) {
+    const guide = areaGuide("v-78", { query });
+    assert.match(guide.note, /Этаж и номер самого музея не подтверждены/);
+    assert.equal(guide.survey, "radio");
+    assert.equal(guide.areas.length, 1);
+    const [frame] = guide.areas;
+    assert.equal(frame.level, 2);
+    assert.match(frame.label, /холл ИРИ · Б, 3 этаж/);
+    assert.equal(frame.id, undefined);
+    const [x, z, u, v] = frame.bounds;
+    assert.ok(x < 163.96599 && z < 8.04611 && u > 163.96599 && v > 8.04611);
+    for (const campus of ["v-86", "s-20", "mp-1"])
+      assert.equal(areaGuide(campus, { query }), null);
+    assert.equal(areaGuide("v-78", { query, category: "cafeteria" }), null);
+  }
+});
+
+test("Внутренние схемы показывают ориентиры из панорам без точек маршрута", () => {
+  for (const [campus, query, expected] of [
+    ["s-20", "322.1", /три окна/],
+    ["s-20", "322.2", /две двери/],
+    ["s-20", "Sun", /длинный стол/],
+    ["v-78", "Музей РТУ МИРЭА", /синие флаги/],
+    ["v-78", "Музей радио", /кубки и ряд приборов/],
+  ]) {
+    const survey = areaSurvey(areaGuide(campus, { query }).survey);
+    assert.match(survey, expected);
+    assert.match(survey, /role="img" aria-label="[^"]+"/);
+    assert.match(survey, /без масштаба/);
+    assert.doesNotMatch(survey, /href=|data-id=|<button/);
+  }
+  assert.equal(areaSurvey("__proto__"), "");
+  assert.equal(areaSurvey(undefined), "");
 });

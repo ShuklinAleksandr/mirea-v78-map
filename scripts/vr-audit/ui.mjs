@@ -530,9 +530,17 @@ const cases = {
   "passage-a-b-g": {
     campus:"v-78", floor:2, from:"v-78-passage-a-b", to:"v-78-passage-a-g", full:true,mobile:true,details:true,wingLevels:"Б·3 → А·2 → Г·3",
   },
+  "b-radio-guide": {
+    campus:"v-78", floor:1, query:"Музей радио", mobile:true, full:true, emptyBefore:true,
+    checkGuide:"холла ИРИ", survey:"Спираль",
+  },
+  "b-radio-hall": {
+    campus:"v-78", floor:1, query:"Выставка истории радио", mobile:true, full:true, emptyBefore:true,
+    checkGuide:"белая стеклянная", followGuide:"v-78-floor2",
+  },
   "i2-museum-guide": {
     campus:"v-78", floor:1, query:"Музей РТУ МИРЭА", mobile:true, full:true, emptyBefore:true,
-    checkGuide:"бордовой двери",
+    checkGuide:"бордовой двери", survey:"Знамёна",
   },
   "i2-museum-show": {
     campus:"v-78", floor:1, query:"Музей", mobile:true, full:true, emptyBefore:true,
@@ -554,11 +562,11 @@ const cases = {
   },
   "st-322-pair": {
     campus: "s-20", floor: 3, query: "322.1", mobile: true, full: true, emptyBefore: true,
-    checkGuide: "двумя дверями",
+    checkGuide: "двумя дверями", survey:"Ряды",
   },
   "st-sun-rooms": {
     campus: "s-20", floor: 4, query: "Sun", mobile: true, full: true, emptyBefore: true,
-    checkGuide: "границе с 457",
+    checkGuide: "границе с 457", survey:"Общий",
   },
   "mp-printer-spools": kGo([-34.49, 1.11, 3.456], [2.4, 1.29, -1.32], {
     campus: "mp-1",
@@ -3767,6 +3775,22 @@ async function render(browser, name, c) {
         (await page.locator("#results button.guide-area").count()) !== 1 ||
         (await page.locator("#results button[data-id]").count()) !== 0)
         throw Error("Unverified room used as a pin or guide missing: " + shown);
+      if (c.survey) {
+        const panel = page.locator("#results figure.area-survey");
+        await panel.scrollIntoViewIfNeeded();
+        const valid = await panel.evaluate((node, caption) => {
+          const svg = node.querySelector("svg[role=img][aria-label]");
+          if (!svg || !svg.textContent.includes(caption) ||
+            !node.querySelector("figcaption")?.textContent.includes("без масштаба")) return false;
+          const frame = svg.getBoundingClientRect();
+          const labels = Array.from(svg.querySelectorAll("text"), t => t.getBoundingClientRect());
+          return frame.width > 200 && labels.every((t,i) => t.left >= frame.left && t.top >= frame.top &&
+            t.right <= frame.right && t.bottom <= frame.bottom &&
+            labels.slice(i+1).every(u=> t.right <= u.left || t.left >= u.right ||
+              t.bottom <= u.top || t.top >= u.bottom));
+        }, c.survey);
+        if (!valid) throw Error("Clipped or missing interior diagram " + c.survey);
+      }
       if (c.followGuide) {
         await page.locator("#results button.guide-area").click({timeout:5000});
         await page.waitForFunction(floor => window.__atlas?.state?.floor?.id === floor &&

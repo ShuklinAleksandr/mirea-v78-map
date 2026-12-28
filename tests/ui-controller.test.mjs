@@ -38,7 +38,7 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
 import { wingFloorTitle } from "../src/ui/wing-floor-title.js";
-import { unlocatedClass } from "../src/data/area-guides.js";
+import { areaGuide } from "../src/data/area-guides.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
   exactPlaceName,
@@ -266,7 +266,7 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteLocationDisplay,
     findNextPlaces,
     wingFloorTitle,
-    unlocatedClass,
+    areaGuide,
     buildingLabel,
     planLabel,
     physicalLabel,
@@ -4374,4 +4374,25 @@ test("Р-116, 2, 188, 300. Замена одноимённой точки тол
     }
   }
   assert.equal(tested, 22);
+});
+
+test("Музеи без точной двери. Оба поля маршрута объясняют, что известно о расположении", () => {
+  for (const nextInterface of [true, false]) {
+    const h = routeHarness({ nextInterface });
+    h.state.campus = { id: "v-78" };
+    for (const field of ["route-from", "route-to"]) {
+      const input = h.element("#" + field);
+      for (const [query, note] of [
+        ["Музей радио", /холла ИРИ/],
+        ["Музей РТУ МИРЭА", /Корпус И, второй этаж/],
+      ]) {
+        input.value = query;
+        input.oninput();
+        const results = h.element("#route-results").innerHTML;
+        assert.match(results, note);
+        assert.doesNotMatch(results, /data-id=|data-map-destination/);
+        assert.equal(input.value, query);
+      }
+    }
+  }
 });

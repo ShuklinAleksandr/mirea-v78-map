@@ -620,6 +620,23 @@ summary:focus-visible {
   font-size: 12px;
   line-height: 1.6;
 }
+.area-survey {
+  margin: 0;
+  padding: 10px 12px 12px;
+}
+.area-survey svg {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  margin: 8px auto 0;
+  background: #eff5fa;
+  border-radius: 10px;
+}
+.area-survey figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .floor-list {
   display: flex;
   gap: 6px;

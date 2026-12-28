@@ -11,6 +11,7 @@ import {
 } from "../src/data/place-location.js";
 import { derivePlaceLandmarkData } from "../scripts/build-place-landmarks.mjs";
 import { stairSearchRecords } from "../src/data/stair-search.js";
+import { areaSurvey } from "../src/ui/area-surveys.js";
 import { areaGuide } from "../src/data/area-guides.js";
 import * as placeSearch from "../src/data/place-search.js";
 import {
@@ -356,6 +357,7 @@ test("category search rows expose facility location and a separate numbered land
     stairSearchRecords,
     ...placeSearch,
     areaGuide,
+    areaSurvey,
     rankNearbyPlaces,
     nearbyDistanceLabel,
     canRankNearbyRoutes,

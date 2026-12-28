@@ -1,3 +1,4 @@
+import { areaSurvey } from "./area-surveys.js";
 import { areaGuide } from "../data/area-guides.js";
 import { icon } from "./icons.js";
 import { $, escape } from "./dom.js";
@@ -307,6 +308,12 @@ export function bindSearch({
           };
           results.append(button);
         }
+      }
+      if (guide?.survey) {
+        const survey = document.createElement("figure");
+        survey.className = "area-survey";
+        survey.innerHTML = areaSurvey(guide.survey);
+        results.append(survey);
       }
       $("#search-status").textContent = guide
         ? guide.title + ". " + guide.note

@@ -35,7 +35,7 @@ import {
 import { createRouteTrackingSurfaceGuard } from "../data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../data/route-location-display.js";
 import { wingFloorTitle } from "./wing-floor-title.js";
-import { unlocatedClass } from "../data/area-guides.js";
+import { areaGuide } from "../data/area-guides.js";
 import { findNextPlaces } from "../data/next-place-search.js";
 import {
   exactPlaceName,
@@ -878,7 +878,7 @@ export function bindRoutes({
             )
     ).filter((record) => record.label);
     const records = placeSuggestions(matches, query, 30);
-    const area = !records.length && unlocatedClass(state.campus?.id, query);
+    const area = !records.length && areaGuide(state.campus?.id, { query });
     list.innerHTML = records.length
       ? records
           .map((r) => {
@@ -893,7 +893,7 @@ export function bindRoutes({
             return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b><small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
           })
           .join("")
-      : area
+      : area?.survey
         ? `<div class="search-empty" role="status">${escape(area.note)} Выберите подтверждённый номер для маршрута.</div>`
         : nextInterface
           ? '<div class="search-empty">Ничего не найдено. Попробуйте номер аудитории или категорию: еда, туалеты, гардероб.</div>'

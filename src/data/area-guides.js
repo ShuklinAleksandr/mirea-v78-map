@@ -61,9 +61,25 @@ const billiards = {
 // single hall do not identify a room number. Frame the whole wing.
 const universityMuseum = {
   title: "Музей РТУ МИРЭА",
+  survey: "university",
   note: "Корпус И, второй этаж. На фото университета слева от входа виден стенд «Немые свидетели войны». Внутри у бордовой двери синие флаги и сенсорный экран. Номер двери на плане не подтверждён.",
   areas: [
     { level: 2, label: "Показать корпус И · 2 этаж", bounds: [-98, 36, 2, 93] },
+  ],
+};
+
+// mirea-004 links to 005–008 in the tour. This does not establish a
+// physical connection to that hall or even the same floor.
+const radioMuseum = {
+  title: "Музей радио",
+  survey: "radio",
+  note: "В экскурсии выставка открывается из холла ИРИ. Этаж и номер самого музея не подтверждены. На панораме видны белая стеклянная дверь и витрина с кубками.",
+  areas: [
+    {
+      level: 2,
+      label: "Показать холл ИРИ · Б, 3 этаж",
+      bounds: [157, -7, 179, 15],
+    },
   ],
 };
 
@@ -227,6 +243,7 @@ export function unlocatedClass(campusId, query) {
   )
     return {
       title: "Класс 322.1 и 322.2",
+      survey: "class322",
       note: "В экскурсии оба номера показывают один класс с двумя дверями. На старой схеме 322 находится между 320а и 324. На текущей схеме такого номера нет. Уточните вход на месте.",
       areas: [
         {
@@ -243,6 +260,7 @@ export function unlocatedClass(campusId, query) {
   )
     return {
       title: "Терминальный класс Sun",
+      survey: "sun",
       note: "В перечне кабинетов указан номер 459. По окнам на панораме класс ближе к границе с 457. Точная дверь не установлена. Сверьтесь с расписанием.",
       areas: [
         {
@@ -285,6 +303,8 @@ export function areaGuide(
       )
     )
       return universityMuseum;
+    if (/^(?:(?:музей|выставка)(?:истории)?радио|радиомузей)$/u.test(key))
+      return radioMuseum;
     if (
       /^(?:остановк[аиу]|автобус(?:ы|наяостановка)?|остановкаавтобуса|остановкамирэа|(?:автобус|остановка|маршрут)?(?:667|[мm]27))$/u.test(
         key,
