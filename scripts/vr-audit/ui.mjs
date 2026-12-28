@@ -2993,6 +2993,14 @@ const cases = {
   "laser-316-plan": {
     campus: "v-78", floor: 2, center: [89.96,0.67,-25.29], eye: [0,1,1], plan: 8,
   },
+  "sensors-111-card": {
+    campus:"s-20", floor:1, room:"s-20--floor-0--13y",
+    full:true,mobile:true,expandPlace:true,
+  },
+  "composites-2-card": {
+    campus:"s-20", floor:1, room:"s-20--floor-0--10v",
+    full:true,mobile:true,expandPlace:true,
+  },
   "diagnostics-203-card": {
     campus: "v-78", floor: 1, room: "v-78--floor-1--6cw",
     full: true, mobile: true, expandPlace: true,
@@ -3275,6 +3283,20 @@ async function render(browser, name, c) {
     }
     if (c.expandPlace && after)
       await page.locator("#room-card .place-details summary").click();
+    if (after && ["sensors-111-card","composites-2-card","diagnostics-203-card"].includes(name)) {
+      const survey = page.locator("#room-card .room-survey");
+      const caption = survey.locator("figcaption");
+      await caption.waitFor({state:"visible"});
+      await page.waitForFunction(() => {
+        const f=document.querySelector("#room-card .room-survey");
+        const card=document.querySelector("#room-card").getBoundingClientRect();
+        const text=f.querySelector("figcaption").getBoundingClientRect();
+        const svg=f.querySelector("svg").getBoundingClientRect();
+        return text.top>=card.top && text.bottom<=Math.min(card.bottom,innerHeight) &&
+          svg.top>=text.bottom && svg.bottom<=Math.min(card.bottom,innerHeight)+1 &&
+          f.scrollWidth<=f.clientWidth+1;
+      },null,{timeout:4000});
+    }
     if (c.techView && after) {
       const section = page.locator("#room-card .tech-stairs");
       const button = section.getByRole("button", {

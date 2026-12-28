@@ -154,3 +154,44 @@ test("В-203 · a self-contained view for the photographed class never claims th
     assert.equal(localSurvey({ ...room, ...change }, floor), null);
   assert.ok(!graph.nodes.some((n) => n.id.includes("mirea-106")));
 });
+
+test("Стромынка · panorama sketches belong only to 111/2 and the possible room 2 near 151", async () => {
+  const { localSurvey } = await import("../src/ui/room-surveys.js");
+  const { floors, graph } = load("s-20");
+  const f = floors.find((v) => v.id === "s-20-floor1");
+  const record = (s) =>
+    presentPlaceIdentity(
+      f.polygons.find((p) => p.id === "s-20--floor-0--" + s),
+      f,
+    );
+  for (const [suffix, scene, feature, limit] of [
+    ["13y", "strominka-062", /Стойки/, /контур шире/],
+    ["10v", "strominka-090", /Вытяжки/, /Вероятное место съёмки/],
+  ]) {
+    const room = record(suffix);
+    const before = JSON.stringify(room);
+    const view = localSurvey(room, f);
+    assert.equal(room.placeEvidence.scene, scene);
+    assert.match(view.image, feature);
+    assert.match(view.image, /role="img" aria-label="[^"]+"/);
+    assert.match(view.caption, limit);
+    assert.ok(!view.image.includes("data-target"));
+    assert.equal(JSON.stringify(room), before);
+    for (const patch of [
+      { center: [0, 0] },
+      { physicalLevel: 2 },
+      { label: "other" },
+      { placeEvidence: { scene: "strominka-099" } },
+    ])
+      assert.equal(localSurvey({ ...room, ...patch }, f), null);
+    assert.equal(localSurvey(room, { ...f, id: "other" }), null);
+    assert.ok(!graph.nodes.some((n) => n.id.includes(scene)));
+  }
+  const other = record("143");
+  assert.equal(other.label, record("10v").label);
+  assert.equal(localSurvey(other, f), null);
+  assert.equal(
+    localSurvey({ ...other, placeEvidence: record("10v").placeEvidence }, f),
+    null,
+  );
+});

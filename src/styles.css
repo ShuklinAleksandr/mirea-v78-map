@@ -2123,6 +2123,9 @@ dialog::backdrop {
   color: var(--ink);
   line-height: 1.45;
 }
+.room-survey figcaption {
+  margin: 0 0 8px;
+}
 .room-survey svg {
   display: block;
   width: 100%;
