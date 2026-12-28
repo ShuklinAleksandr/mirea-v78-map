@@ -156,6 +156,11 @@ export function routePreviewInfo(route) {
   const end = partialRouteInfo(route);
   const first = route?.firstLeg;
   if (route?.routeSection) {
+    if (route.routeSection.id === "between")
+      return {
+        summary: route.routeSection.label,
+        note: route.routeSection.gap,
+      };
     const other =
       first?.kind === "unmapped-section" ? end?.note : first?.message;
     return {

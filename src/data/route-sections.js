@@ -42,6 +42,72 @@ function towerPieces(graph, room, leaving) {
   return { pieces, gap };
 }
 
+// A pair of missing approaches may still have a real middle section.
+// Only use the reviewed side facing the public network. The local hall
+// or the room interior is on the other side of a gap.
+function publicStop(graph, id, leaving) {
+  const room = graph.rooms[id];
+  if (!room) return;
+  const section =
+    towerPieces(graph, room, leaving) ||
+    localBreak(graph, id, leaving) ||
+    referenceBreak(graph, id, leaving);
+  const piece = section?.pieces.find(
+    (part) =>
+      part.atStart === leaving &&
+      (part.id === "landing" || part.id === "reference"),
+  );
+  if (!piece || (piece.point.floorId && piece.point.floorId !== room.floorId))
+    return;
+  const label =
+    piece.id === "landing" && piece.point.building
+      ? "Площадка " + room.building + " · " + room.physicalLevel + " этаж"
+      : piece.point.approachLabel || piece.point.label;
+  return { piece, label, gap: section.gap };
+}
+
+function betweenStops(graph, from, to, options, failure, selected) {
+  if (
+    (selected && selected !== "between") ||
+    !failure.unavailableEndpoints.includes("from") ||
+    !failure.unavailableEndpoints.includes("to")
+  )
+    return failure;
+  const start = publicStop(graph, key(from), true);
+  const end = publicStop(graph, key(to), false);
+  if (!start || !end || start.piece.point.id === end.piece.point.id)
+    return failure;
+  const route = findIRouteOptions(
+    graph,
+    start.piece.point,
+    end.piece.point,
+    options,
+  );
+  // A fallback of a fallback is not a continuous section. Check both
+  // ends on the displayed line, including the actual door edge used.
+  if (
+    !route.ok ||
+    route.partial ||
+    !route.edges.length ||
+    !sectionEndpointMatches(route, start.piece) ||
+    !sectionEndpointMatches(route, end.piece)
+  )
+    return failure;
+  const label = start.label + " → " + end.label;
+  const sectionChoices = [{ id: "between", label }];
+  if (!selected) return { ...failure, sectionChoices };
+  const path = markBoundary(graph, route, start.piece, from, start.gap);
+  return {
+    ...markBoundary(graph, path, end.piece, to, end.gap),
+    routeSection: {
+      id: selected,
+      label,
+      gap: "Показан только путь между ориентирами. Подходы к обеим выбранным точкам не подтверждены.",
+    },
+    sectionChoices,
+  };
+}
+
 // Offer each piece separately only after the normal request has failed.
 // Never return an implicitly selected route or connect the two endpoints.
 // Each click and shared link recomputes both paths with the same constraints.
@@ -49,12 +115,15 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
   if (
     failure.ok ||
     failure.code !== "no-path" ||
-    failure.unavailableEndpoints?.length !== 1 ||
+    !failure.unavailableEndpoints?.length ||
     !["v-86", "s-20"].includes(graph.campusId) ||
     options.accessible ||
     options.withoutStairs
   )
     return failure;
+  if (failure.unavailableEndpoints.length === 2)
+    return betweenStops(graph, from, to, options, failure, selected);
+  if (failure.unavailableEndpoints.length !== 1) return failure;
   const leaving = failure.unavailableEndpoints[0] === "from";
   const target = key(leaving ? from : to);
   const room = graph.rooms[target];
@@ -94,11 +163,16 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
   }
   if (!choices.length) return failure;
   if (!chosen) return { ...failure, sectionChoices: choices };
-  const {
-    route,
-    piece: { point, atStart, label, location, walk },
-  } = chosen;
-  const requested = atStart ? from : to;
+  const { route, piece } = chosen;
+  return {
+    ...markBoundary(graph, route, piece, piece.atStart ? from : to, gap),
+    routeSection: { id: selected, label: piece.label, gap },
+    sectionChoices: choices,
+  };
+}
+
+function markBoundary(graph, route, piece, requested, gap) {
+  const { point, atStart, location, walk } = piece;
   const place = graph.rooms[key(requested)] || requested;
   const message =
     (atStart ? "Начните " : "Участок заканчивается ") + location + ". " + gap;
@@ -130,8 +204,6 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
     ...route,
     partial: true,
     steps,
-    routeSection: { id: selected, label, gap },
-    sectionChoices: choices,
     [atStart ? "requestedOrigin" : "requestedDestination"]: {
       roomId: key(requested),
       label: place.label,

@@ -4396,3 +4396,67 @@ test("Музеи без точной двери. Оба поля маршрут�
     }
   }
 });
+
+test("Между площадками О и Т · отдельный выбор и ссылка сохраняют обе исходные аудитории", async () => {
+  const { load } = await import("../scripts/vr-audit/maps.mjs");
+  const { withRouteSections } = await import("../src/data/route-sections.js");
+  const { graph, places, rawFloors, floors } = load("v-86");
+  const options = { floors: rawFloors, walkingFloors: floors };
+  const from = "v-86--floor-8--6uq",
+    to = "v-86--floor-5--5bi";
+  for (const nextInterface of [true, false]) {
+    const h = routeHarness({
+      nextInterface,
+      findSavedPlace: (id) => places.find((p) => p.id === id),
+      onShowPlace: () => {},
+    });
+    h.state.campus = { id: "v-86" };
+    h.state.floorData = floors;
+    h.state.search = places;
+    h.state.routeAutoStart = true;
+    const complete = async (promise, selection) => {
+      const m = h.workerMessages.at(-1);
+      assert.equal(m.sectionId, selection);
+      const full = findNavigationRoute(graph, m.from, m.to, options);
+      const route = withRouteSections(
+        graph,
+        m.from,
+        m.to,
+        options,
+        full,
+        m.sectionId,
+      );
+      h.reply(withCheckpointCues(route, graph, floors));
+      await promise;
+    };
+    const params = new URLSearchParams({ from, to });
+    await complete(h.restore(params));
+    assert.equal(h.getRoute(), null);
+    assert.equal(h.element("#route-show-place").hidden, false);
+    assert.match(
+      h.element("#route-sections-title").textContent,
+      /между ориентирами/,
+    );
+    const button = h.element("#route-section-first");
+    assert.match(button.textContent, /Площадка О .* → Площадка Т/);
+    assert.equal(h.element("#route-section-second").hidden, true);
+    await complete(button.onclick(), "between");
+    h.appendURL(params);
+    assert.equal(params.get("from"), from);
+    assert.equal(params.get("to"), to);
+    assert.equal(params.get("routeOption"), "between");
+    h.clear();
+    await complete(h.restore(params), "between");
+    assert.equal(h.getRoute().requestedOrigin.roomId, from);
+    assert.equal(h.getRoute().requestedDestination.roomId, to);
+    assert.equal(h.element("#route-panel").dataset.guiding, "false");
+    assert.match(
+      h.element("#route-dock-note").textContent,
+      /обеим выбранным точкам не подтверждены/,
+    );
+    h.element("#route-swap").onclick();
+    h.appendURL(params);
+    assert.equal(params.get("routeOption"), null);
+    assert.equal(h.getRoute(), null);
+  }
+});

@@ -314,15 +314,17 @@ export function bindRoutes({
     const currentRevision = revision;
     $("#route-sections-title").textContent = result?.routeSection
       ? "Показан отдельный участок"
-      : ["classroom", "workbench"].includes(choices[0]?.id)
-        ? "Только внутри лаборатории 185"
-        : choices[0]?.id === "reference"
-          ? result.unavailableEndpoints?.includes("from")
-            ? "Доступен путь от ориентира"
-            : "Доступен путь только до ориентира"
-          : choices.length > 1
-            ? "Можно посмотреть по отдельности"
-            : "Можно посмотреть отдельный участок";
+      : choices[0]?.id === "between"
+        ? "На плане есть путь между ориентирами"
+        : ["classroom", "workbench"].includes(choices[0]?.id)
+          ? "Только внутри лаборатории 185"
+          : choices[0]?.id === "reference"
+            ? result.unavailableEndpoints?.includes("from")
+              ? "Доступен путь от ориентира"
+              : "Доступен путь только до ориентира"
+            : choices.length > 1
+              ? "Можно посмотреть по отдельности"
+              : "Можно посмотреть отдельный участок";
     [$("#route-section-first"), $("#route-section-second")].forEach(
       (button, i) => {
         const choice = choices[i];
@@ -1573,8 +1575,8 @@ export function bindRoutes({
             : partial.finalNote || partial.note;
     const previous = $("#route-dock-previous");
     if (previous) previous.hidden = !guiding || stepIndex === 0;
-    if (route.schematic && !guiding) {
-      if (meta) meta.textContent = "Маршрут по схеме";
+    if ((route.schematic || route.routeSection) && !guiding) {
+      if (route.schematic && meta) meta.textContent = "Маршрут по схеме";
       if (note) note.textContent = routePreviewInfo(route)?.note || "";
     }
     const next = $("#route-dock-next");
@@ -2001,6 +2003,7 @@ export function bindRoutes({
         "landing",
         "hall",
         "reference",
+        "between",
         "classroom",
         "workbench",
       ].includes(preferredOptionId)

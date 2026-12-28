@@ -3463,6 +3463,19 @@ const cases = {
       viewport: name.startsWith("m127")?{width:320,height:640}:undefined,
     }];
   })),
+  ...Object.fromEntries([
+    ["landings", "v-86--floor-8--6uq", "v-86--floor-5--5bi", "Площадка О", false],
+    ["landings-back", "v-86--floor-5--5bi", "v-86--floor-8--6uq", "Площадка Т"],
+    ["m127", "v-86--floor-3--2uu", "v-86--floor-3--2vj", "М-127/10"],
+    ["two-floors", "s-20--floor-0--112", "s-20--floor-3--3di", "Дверь 401"],
+    ["l-t", "v-86--floor-0--h4", "v-86--floor-5--5bm", "Л-021"],
+  ].map(([name, from, to, checkReference, selectReference = true]) => [
+    "between-"+name, {
+      from, to, checkReference, selectReference, between:true,
+      campus: from.slice(0,4), floor:1, full:true, mobile: name!=="m127",
+      viewport: name.startsWith("landings")? {width:320,height:640}:undefined,
+    },
+  ])),
   "sensors-111-card": {
     campus:"s-20", floor:1, room:"s-20--floor-0--13y",
     full:true,mobile:true,expandPlace:true,
@@ -3837,11 +3850,15 @@ async function render(browser, name, c) {
         throw Error("Incorrect initial landmark or unsolicited route");
       if (c.selectReference) {
         const verify = async () => {
-          await page.waitForFunction(({from,to})=>{
+          await page.waitForFunction(({from,to,between})=>{
             const route=window.__atlas?.routes.getRoute();
             const p=new URLSearchParams(location.hash.slice(1));
-            return route?.partial && route.routeSection?.id==="reference" &&
-              p.get("routeOption")==="reference" && p.get("from")===from && p.get("to")===to;
+            const id = between ? "between" : "reference";
+            if (between && (route?.firstLeg?.geometryAvailable!==false ||
+                route?.lastLeg?.geometryAvailable!==false ||
+                route?.steps?.at(-1)?.kind!=="manual-entry")) return false;
+            return route?.partial && route.routeSection?.id===id &&
+              p.get("routeOption")===id && p.get("from")===from && p.get("to")===to;
           },c,{timeout:8500});
           if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
             throw Error("Auto-start after landmark selection");
