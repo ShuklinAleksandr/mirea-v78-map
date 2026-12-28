@@ -1,3 +1,4 @@
+import { suiteLandmark } from "./stromynka-suites.js";
 import { paradeRoomId, underParade } from "./stromynka-main.js";
 import choices from "./numbered-room-hints.json" with { type: "json" };
 import groups from "./numbered-room-parts.json" with { type: "json" };
@@ -137,4 +138,144 @@ export function numberedChoice(room) {
   const text = index + " из " + total + " на плане";
   if (!hasDoor) return text + " · дверь не отмечена";
   return near ? text + " · около " + distance + " м от " + near : text;
+}
+
+// The ordinal identifies one mark on a floor. A match by number is
+// independent of the shared-entrance groups above. Never substitute one
+// mark for another in routing, search, favourites or shared links.
+const reviewGroups = [
+  [
+    "v-86--floor-3--",
+    "v-86-floor1",
+    "Р",
+    ["2vb"],
+    [
+      ["2ue", -39.3896, 71.1965],
+      ["2vv", -37.2429, 71.205],
+      ["2w3", -40.9659, 71.188],
+      ["2vb", -29.8186, 70.4665, "Дверь у стенда «Вехи истории»", "у стенда"],
+    ],
+  ],
+  [
+    "s-20--floor-0--",
+    "s-20-floor1",
+    "Основной",
+    ["10v"],
+    [
+      ["143", 46.605, -1.981, "Напротив комнаты 3", "напротив 3"],
+      ["10v", 14.7723, -62.5475, "У 151, напротив аудитории 1", "у 151"],
+    ],
+  ],
+  [
+    "s-20--floor-0--",
+    "s-20-floor1",
+    "Основной",
+    ["12q", "12n", "14s"],
+    [
+      ["11v", 57.5922, 57.8075],
+      ["12j", 58.2048, 50.2465],
+      ["12q", 50.9275, 53.463, null, "у бета-лестницы"],
+      ["12n", 53.088, 57.911, null, "у лабораторий"],
+      ["14s", 55.7758, 53.415, null, "напротив входа"],
+    ],
+  ],
+  [
+    "s-20--floor-2--",
+    "s-20-floor3",
+    "Основной",
+    ["2tq"],
+    [
+      ["2sq", -58.0465, 12.917],
+      ["2um", -58.0194, 16.382],
+      ["2ux", -53.5091, 18.0735],
+      ["2tq", -48.5986, 12.918, "Дверь примерно в 8 м от 301"],
+    ],
+  ],
+];
+
+const reviewedMarks = new Map();
+for (const [prefix, floorId, building, targets, parts] of reviewGroups) {
+  const links = targets.map((name) => prefix + name);
+  for (const [suffix, x, z, hint, short] of parts) {
+    reviewedMarks.set(prefix + suffix, {
+      floorId,
+      building,
+      x,
+      z,
+      hint,
+      short,
+      links,
+    });
+  }
+}
+function reviewedMark(room) {
+  const found = reviewedMarks.get(room?.id);
+  if (
+    !found ||
+    !choiceFor(room) ||
+    !room.center ||
+    room.floorId !== found.floorId ||
+    room.building !== found.building ||
+    room.campusId !== found.floorId.split("-floor")[0] ||
+    !(Math.hypot(room.center[0] - found.x, room.center[1] - found.z) < 0.001)
+  )
+    return;
+  return found;
+}
+export function numberedRouteTitle(room) {
+  const data = choiceFor(room);
+  if (!data) return;
+  const short = reviewedMark(room)?.short;
+  return short
+    ? room.label + " " + short
+    : room.label + " (" + data[1] + " из " + data[2] + ")";
+}
+export function numberedCaption(room) {
+  const data = choiceFor(room);
+  if (!data) return "";
+  const mark = reviewedMark(room);
+  const hint = mark?.hint || suiteLandmark(room);
+  return hint
+    ? data[1] + " из " + data[2] + " · " + hint
+    : numberedChoice(room);
+}
+export function otherNumberedPlaces(room, records) {
+  const data = choiceFor(room);
+  if (!data || !room.campusId || !room.floorId || !records?.length) return [];
+  const found = new Map();
+  for (const peer of records) {
+    if (
+      !peer ||
+      peer.id === room.id ||
+      peer.campusId !== room.campusId ||
+      peer.floorId !== room.floorId ||
+      peer.building !== room.building ||
+      peer.label !== room.label
+    )
+      continue;
+    const hint = choiceFor(peer);
+    if (!hint || hint[2] !== data[2] || hint[1] === data[1]) continue;
+    found.set(peer.id, peer);
+  }
+  return [...found.values()].sort(
+    (a, b) =>
+      Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)) ||
+      numberedRank(a) - numberedRank(b),
+  );
+}
+
+// Offer a new calculation only for individually checked alternatives.
+// No shared doorway or connection between same-number areas is implied.
+export function routeMarkOptions(room, records) {
+  const mark = reviewedMark(room);
+  if (!mark || mark.links.includes(room.id)) return [];
+  const other = otherNumberedPlaces(room, records);
+  return mark.links.flatMap((id) => {
+    const peer = other.find((p) => p.id === id);
+    return peer &&
+      reviewedMark(peer)?.links === mark.links &&
+      !hasUnmarkedDoor(peer)
+      ? [peer]
+      : [];
+  });
 }

@@ -12,7 +12,11 @@ import {
   physicalLabel,
   planLabel,
 } from "./data/wayfinding-labels.js";
-import { entryForPart } from "./data/numbered-rooms.js";
+import {
+  entryForPart,
+  numberedCaption,
+  otherNumberedPlaces,
+} from "./data/numbered-rooms.js";
 import {
   withPirogovskayaPlan,
   withPirogovskayaPlaces,
@@ -1646,6 +1650,29 @@ function selectRoom(room, focus = true) {
         hint.append(open);
       }
       actions.before(hint);
+    }
+    const alternatives = otherNumberedPlaces(indexed, state.search);
+    if (alternatives.length) {
+      const group = document.createElement("details");
+      group.className = "numbered-places";
+      const title = document.createElement("summary");
+      title.textContent = "Другие отметки «" + indexed.label + "» на этаже";
+      group.append(title);
+      const note = document.createElement("p");
+      note.textContent =
+        "Выбрана отметка " +
+        numberedCaption(indexed) +
+        ". У помещений с одним номером могут быть разные входы.";
+      group.append(note);
+      for (const peer of alternatives) {
+        const button = document.createElement("button");
+        button.className = "secondary-button";
+        button.type = "button";
+        button.textContent = "Показать · " + numberedCaption(peer);
+        button.onclick = () => navigateRoom(peer);
+        group.append(button);
+      }
+      actions.before(group);
     }
     if (!displayOnly)
       $("#room-from").onclick = () => {

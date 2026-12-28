@@ -12,6 +12,9 @@ import {
 import {
   entryForPart,
   numberedDestinations,
+  numberedCaption,
+  numberedRouteTitle,
+  routeMarkOptions,
 } from "../src/data/numbered-rooms.js";
 import {
   campusEntrance,
@@ -163,6 +166,9 @@ function harness(file, exports, saved = {}, options = {}) {
       querySelector(query) {
         return el.querySelectorAll(query)[0] || null;
       },
+      replaceChildren(...items) {
+        el.children = items;
+      },
       append(child) {
         el.children.push(child);
       },
@@ -265,6 +271,9 @@ function harness(file, exports, saved = {}, options = {}) {
     sharedPhysicalLevel,
     entryForPart,
     numberedDestinations,
+    numberedCaption,
+    numberedRouteTitle,
+    routeMarkOptions,
     exactPlaceName,
     normalizePlaceQuery,
     campusEntrance,
@@ -4279,4 +4288,88 @@ test("Стромынка. У каждого поля маршрута объяс
       }
     }
   }
+});
+
+test("Р-116, 2, 188, 300. Замена одноимённой точки только по выбору, туда и обратно, без автостарта", async () => {
+  const { load } = await import("../scripts/vr-audit/maps.mjs");
+  const { findIRouteOptions } = await import("../src/data/i-route-options.js");
+  let tested = 0;
+  for (const [campus, main] of [
+    ["s-20", "s-20--floor-0--11j"],
+    ["v-86", "v-86--floor-3--2ni"],
+  ]) {
+    const { graph, places, rawFloors, floors } = load(campus);
+    const options = { floors: rawFloors, walkingFloors: floors };
+    for (const p of places) {
+      const peers = routeMarkOptions(p, places);
+      if (!peers.length) continue;
+      for (const reverse of [false, true]) {
+        const [from, to] = reverse ? [p.id, main] : [main, p.id];
+        const sides = reverse ? ["from", "to"] : ["to", "from"];
+        const direct = findIRouteOptions(graph, from, to, options);
+        if (direct.ok) {
+          // Two other areas labelled Р-116 already have their own approach.
+          assert.ok(direct.firstLeg || direct.lastLeg);
+          continue;
+        }
+        assert.equal(direct.code, "no-path");
+        for (const [i, peer] of peers.entries()) {
+          const h = routeHarness({
+            nextInterface: reverse,
+            findSavedPlace: (id) => places.find((x) => x.id === id),
+            onShowPlace: () => {},
+          });
+          h.state.campus = { id: campus };
+          h.state.floorData = floors;
+          h.state.search = places;
+          h.state.routeAutoStart = true;
+          const params = new URLSearchParams({ from, to });
+          const pending = h.restore(params);
+          h.reply(direct);
+          await pending;
+          const group = h.element("#route-other-marks");
+          assert.equal(group.hidden, false, p.id);
+          assert.equal(h.getRoute(), null);
+          assert.equal(h.getEndpoints()[sides[0]].id, p.id);
+          assert.equal(h.getEndpoints()[sides[1]].id, main);
+          assert.equal(h.workerMessages.length, 1);
+          const buttons = group.children.filter((b) => b.tagName === "BUTTON");
+          assert.equal(buttons.length, peers.length);
+          assert.ok(buttons[i].textContent.includes(numberedCaption(peer)));
+          const click = buttons[i].onclick;
+          const changed = click();
+          const m = h.workerMessages.at(-1);
+          assert.equal(m[sides[0]].id, peer.id);
+          assert.equal(m[sides[1]].id, main);
+          const result = findIRouteOptions(graph, m.from, m.to, options);
+          assert.ok(result.ok && !result.lastLeg && !result.firstLeg);
+          h.reply(withCheckpointCues(result, graph, floors));
+          await changed;
+          assert.equal(group.hidden, true);
+          assert.equal(h.element("#route-panel").dataset.guiding, "false");
+          const caption = h.element("#route-" + sides[0] + "-caption");
+          assert.equal(caption.hidden, false);
+          assert.equal(caption.textContent, numberedCaption(peer));
+          assert.ok(
+            h
+              .element("#route-dock-instruction")
+              .textContent.includes(numberedRouteTitle(peer)),
+          );
+          assert.ok(
+            h
+              .element("#route-summary")
+              .innerHTML.includes(numberedRouteTitle(peer)),
+          );
+          h.appendURL(params);
+          assert.equal(params.get(sides[0]), peer.id);
+          assert.equal(params.get(sides[1]), main);
+          h.clear();
+          click();
+          assert.equal(h.workerMessages.length, 2);
+          tested++;
+        }
+      }
+    }
+  }
+  assert.equal(tested, 22);
 });

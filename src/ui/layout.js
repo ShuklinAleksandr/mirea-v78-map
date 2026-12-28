@@ -49,6 +49,7 @@ export const layout = `
 <button id="route-section-first" type="button" class="secondary-button" hidden></button>
 <button id="route-section-second" type="button" class="secondary-button" hidden></button>
 </div>
+<div id="route-other-marks" role="group" aria-label="Другие отметки на этаже" hidden></div>
 <button type="button" id="route-show-place" class="secondary-button" hidden>Показать на плане</button>
 <div id="route-summary" hidden></div><div id="route-steps" hidden></div>
 <div id="route-actions" class="route-actions" hidden><button id="route-fit">${icon("expand", 16)}Показать путь</button><button id="route-edit" aria-label="Изменить точки маршрута">Изменить</button><button id="route-share">${icon("share", 16)}Поделиться</button><button id="route-clear">Сбросить</button></div>

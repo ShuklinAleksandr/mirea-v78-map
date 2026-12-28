@@ -11,7 +11,11 @@ import {
   planLabel,
   physicalLabel,
 } from "../src/data/wayfinding-labels.js";
-import { entryForPart } from "../src/data/numbered-rooms.js";
+import {
+  entryForPart,
+  numberedCaption,
+  otherNumberedPlaces,
+} from "../src/data/numbered-rooms.js";
 import { withEPathFloor } from "../src/data/e-path.js";
 import { withObservedDoors } from "../src/data/observed-doors.js";
 import { withGalleryFloor } from "../src/data/v78-hall-layout.js";
@@ -307,6 +311,8 @@ function harness({
     getHallAdjacencyView,
     mergedFloorView,
     entryForPart,
+    numberedCaption,
+    otherNumberedPlaces,
     entranceHint,
     facilityDestinations,
     isClinicAnnex,

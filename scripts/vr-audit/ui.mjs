@@ -3223,6 +3223,37 @@ const cases = {
   "laser-316-plan": {
     campus: "v-78", floor: 2, center: [89.96,0.67,-25.29], eye: [0,1,1], plan: 8,
   },
+  "marks-188-route": {
+    campus:"s-20", floor:1, mobile:true, full:true,
+    from:"s-20--floor-0--11j", to:"s-20--floor-0--11v", gap:"нет непрерывного пути", checkMarks:3,
+  },
+  "marks-r116-route": {
+    campus:"v-86", floor:1, mobile:true, full:true,
+    from:"v-86--floor-3--2ni", to:"v-86--floor-3--2ue", gap:"нет непрерывного пути", checkMarks:1,
+  },
+  "marks-300-return": {
+    campus:"s-20", floor:3, mobile:true, full:true,
+    to:"s-20--floor-0--11j", from:"s-20--floor-2--2ux", gap:"нет непрерывного пути", checkMarks:1,
+    chooseMark:["from","s-20--floor-2--2tq"],
+  },
+  "marks-two-click": {
+    campus:"s-20", floor:1, mobile:true, full:true,
+    from:"s-20--floor-0--11j", to:"s-20--floor-0--143", gap:"нет непрерывного пути", checkMarks:1,
+    chooseMark:["to","s-20--floor-0--10v"],
+  },
+  "marks-401-last": {
+    campus:"s-20", floor:4, room:"s-20--floor-3--3bd", mobile:true, full:true, cardMarks:6,
+    viewport:{width:320,height:640}, selectPeer:"s-20--floor-3--3cn",
+  },
+  "marks-401-card": {
+    campus:"s-20", floor:4, room:"s-20--floor-3--3bd", mobile:true, full:true, cardMarks:6,
+  },
+  "marks-188-card": {
+    campus:"s-20", floor:1, room:"s-20--floor-0--12j", full:true, cardMarks:4,
+  },
+  "marks-r116-card": {
+    campus:"v-86", floor:1, room:"v-86--floor-3--2ue", mobile:true, full:true, cardMarks:3,
+  },
   "sensors-111-card": {
     campus:"s-20", floor:1, room:"s-20--floor-0--13y",
     full:true,mobile:true,expandPlace:true,
@@ -3517,6 +3548,33 @@ async function render(browser, name, c) {
         (await page.locator("#results button.guide-area").count()) !== 1 ||
         (await page.locator("#results button[data-id]").count()) !== 0)
         throw Error("Unverified room used as a pin or guide missing: " + shown);
+    }
+    if (c.cardMarks && after) {
+      const group = page.locator("#room-card .numbered-places");
+      await group.locator("summary").click({timeout:5000});
+      if (await group.locator("button").count() !== c.cardMarks ||
+          await group.evaluate(e => e.scrollWidth > e.clientWidth+1))
+        throw Error("Wrong room comparison");
+      if(c.selectPeer){
+        await group.locator("button").last().click({timeout:5000});
+        await page.waitForFunction(id=>new URLSearchParams(location.hash.slice(1)).get("room")===id,c.selectPeer,{timeout:5000});
+      }
+    }
+    if (c.checkMarks && after) {
+      const buttons = page.locator("#route-other-marks button");
+      await buttons.first().waitFor({state:"visible",timeout:5000});
+      if(await buttons.count() !== c.checkMarks || await page.evaluate(() => !!window.__atlas.routes.getRoute()))
+        throw Error("Wrong alternative count or unrequested substitution");
+      if (c.chooseMark) {
+        await buttons.first().click();
+        await page.waitForFunction(([side,id])=>{
+          const routes=window.__atlas.routes;
+          return routes.getRoute()?.ok && routes.getEndpoints()[side]?.id === id &&
+            new URLSearchParams(location.hash.slice(1)).get(side)===id;
+        },c.chooseMark,{timeout:7500});
+        if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
+          throw Error("Auto-start after switching rooms");
+      }
     }
     if (c.expandPlace && after)
       await page.locator("#room-card .place-details summary").click();

@@ -15,6 +15,9 @@ import {
   entryForPart,
   hasUnmarkedDoor,
   numberedChoice,
+  numberedCaption,
+  otherNumberedPlaces,
+  routeMarkOptions,
   numberedDestinations,
   secondaryRoomIds,
 } from "../src/data/numbered-rooms.js";
@@ -211,4 +214,64 @@ test("A search for 109 on Stromynka offers the connected door just once, without
     ]).size,
     0,
   );
+});
+
+test("Сравнение отметок по номеру остаётся на одном этаже и не превращает их в общий вход", () => {
+  const similar = all.filter((p) => otherNumberedPlaces(p, all).length);
+  assert.ok(similar.length >= 298);
+  for (const p of similar) {
+    const peers = otherNumberedPlaces(p, all);
+    assert.ok(numberedCaption(p));
+    assert.equal(new Set(peers.map((r) => r.id)).size, peers.length);
+    for (const peer of peers) {
+      assert.notEqual(p.id, peer.id);
+      for (const field of ["campusId", "floorId", "building", "kind", "label"])
+        assert.equal(peer[field], p[field]);
+      assert.ok(numberedCaption(peer));
+      assert.ok(otherNumberedPlaces(peer, [p, peer]).includes(p));
+    }
+  }
+  const a = byId.get("s-20--floor-0--143"),
+    b = byId.get("s-20--floor-0--10v");
+  assert.deepEqual(otherNumberedPlaces(a, [a, b, b]), [b]);
+  assert.match(numberedCaption(a), /Напротив комнаты 3/);
+  assert.match(numberedCaption(b), /У 151/);
+  for (const change of [
+    { campusId: "x" },
+    { floorId: "other" },
+    { building: "Б" },
+    { label: "3" },
+    { kind: "passage" },
+    { geometryStatus: "user-confirmed-single-classroom" },
+  ]) {
+    assert.deepEqual(otherNumberedPlaces(a, [{ ...b, ...change }]), []);
+    assert.deepEqual(otherNumberedPlaces({ ...a, ...change }, [b]), []);
+  }
+  assert.equal(entryForPart(a, all), null);
+  assert.equal(entryForPart(b, all), null);
+});
+test("Другую точку маршрута можно предложить только для проверенных мест и неизменённых координат", () => {
+  const marks = all.filter((p) => routeMarkOptions(p, all).length);
+  assert.equal(marks.length, 9);
+  for (const room of marks) {
+    const options = routeMarkOptions(room, all);
+    assert.deepEqual(routeMarkOptions({ ...room, center: [0, 0] }, all), []);
+    assert.deepEqual(routeMarkOptions(room, []), []);
+    for (const peer of options) {
+      assert.deepEqual(
+        routeMarkOptions(room, [{ ...peer, center: [0, 0] }]),
+        [],
+      );
+      assert.deepEqual(routeMarkOptions(peer, all), []);
+      assert.ok(!hasUnmarkedDoor(peer));
+      assert.equal(peer.label, room.label);
+      assert.equal(peer.floorId, room.floorId);
+    }
+    if (room.label === "188")
+      assert.deepEqual(
+        options.map((x) => x.id.slice(-3)),
+        ["12q", "12n", "14s"],
+      );
+    else assert.equal(options.length, 1);
+  }
 });

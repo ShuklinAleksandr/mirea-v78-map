@@ -3,7 +3,13 @@ import {
   physicalLabel,
   sharedPhysicalLevel,
 } from "../data/wayfinding-labels.js";
-import { entryForPart, numberedDestinations } from "../data/numbered-rooms.js";
+import {
+  entryForPart,
+  numberedDestinations,
+  numberedCaption,
+  numberedRouteTitle,
+  routeMarkOptions,
+} from "../data/numbered-rooms.js";
 import { campusEntrance, campusHasRoutes } from "../data/campus-directory.js";
 import { $, escape } from "./dom.js";
 import { icon } from "./icons.js";
@@ -235,8 +241,9 @@ export function bindRoutes({
     ]) {
       const caption = $("#route-" + key + "-caption");
       if (!caption) continue;
-      caption.hidden = !endpoint?.mapPin;
-      caption.textContent = endpoint?.caption || "";
+      const mark = numberedCaption(endpoint);
+      caption.hidden = !endpoint?.mapPin && !mark;
+      caption.textContent = endpoint?.mapPin ? endpoint.caption || "" : mark;
     }
     onPinChange?.(
       !route && !$("#route-panel").hidden && to?.mapPin ? to : null,
@@ -331,7 +338,57 @@ export function bindRoutes({
       },
     );
   }
+  const otherMarks = $("#route-other-marks");
+  function showMarkOptions(sides, a, b) {
+    if (!otherMarks) return;
+    const request = revision;
+    for (const side of sides) {
+      const selected = side === "from" ? a : b;
+      const opposite = side === "from" ? b : a;
+      const peers = routeMarkOptions(selected, state.search).filter(
+        (r) => r.id !== opposite?.id && canChooseEndpoint(r),
+      );
+      if (!peers.length) continue;
+      const note = document.createElement("strong");
+      note.textContent =
+        (side === "from" ? "Сменить начало" : "Сменить цель") +
+        " на другую отметку «" +
+        selected.label +
+        "»?";
+      otherMarks.append(note);
+      const noteText = document.createElement("span");
+      noteText.textContent =
+        "Это отдельные точки. Проход между ними не подтверждён.";
+      otherMarks.append(noteText);
+      for (const peer of peers) {
+        const button = document.createElement("button");
+        button.className = "secondary-button";
+        button.type = "button";
+        button.textContent =
+          (side === "from" ? "Идти отсюда" : "Идти сюда") +
+          " · " +
+          numberedCaption(peer);
+        button.onclick = () => {
+          if (
+            request !== revision ||
+            from !== a ||
+            to !== b ||
+            !routeMarkOptions(selected, state.search).includes(peer)
+          )
+            return;
+          setEndpoint(side, peer);
+          return build({ allowAutoStart: false });
+        };
+        otherMarks.append(button);
+      }
+      otherMarks.hidden = false;
+    }
+  }
   function status(text, error = false) {
+    if (otherMarks) {
+      otherMarks.hidden = true;
+      otherMarks.replaceChildren();
+    }
     for (const button of [showPlace, showOtherPlace]) {
       if (!button) continue;
       button.hidden = true;
@@ -354,6 +411,7 @@ export function bindRoutes({
       (result.reason === "target-isolated-source-component"
         ? ["to"]
         : ["to", "from"]);
+    showMarkOptions(sides, a, b);
     const places = sides
       .map((side) => (side === "from" ? a : b))
       .filter(
@@ -1457,7 +1515,7 @@ export function bindRoutes({
           ? partial?.instruction || `Вы пришли · ${to?.label || "назначение"}`
           : route.steps[stepIndex]?.text || "Следуйте по выделенному пути"
         : routePreviewInfo(route)?.summary ||
-          `${from?.label || "Начало"} → ${to?.label || "Назначение"}`;
+          `${numberedRouteTitle(from) || from?.label || "Начало"} → ${numberedRouteTitle(to) || to?.label || "Назначение"}`;
     const note = $("#route-dock-note");
     const locationUnavailable =
       state.locationTracking?.enabled === false &&
@@ -1991,7 +2049,7 @@ export function bindRoutes({
           ? '<p class="route-estimate">Начало привязано к проходу на открытом плане. GPS не определяет этаж.</p>'
           : "";
       $("#route-summary").innerHTML =
-        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.schematic ? "Маршрут по схеме" : result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape(result.start?.label || a.label)} → ${escape(result.end?.label || b.label)}${result.distanceMeters != null ? ` · ${routeDistanceLabel(result.distanceMeters)}` : ""}</small></div></div>${partial ? `<p class="route-estimate">${result.schematic && !result.partial && !result.sharedApproach ? "" : escape(partial.summary) + " · "}${escape(partial.note)}</p>` : ""}${originFloorNote}${result.schematic ? "" : `<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p>`}<div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
+        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.schematic ? "Маршрут по схеме" : result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape((!partial && numberedRouteTitle(a)) || result.start?.label || a.label)} → ${escape((!partial && numberedRouteTitle(b)) || result.end?.label || b.label)}${result.distanceMeters != null ? ` · ${routeDistanceLabel(result.distanceMeters)}` : ""}</small></div></div>${partial ? `<p class="route-estimate">${result.schematic && !result.partial && !result.sharedApproach ? "" : escape(partial.summary) + " · "}${escape(partial.note)}</p>` : ""}${originFloorNote}${result.schematic ? "" : `<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p>`}<div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
       if (result.routeOptionLabel) {
         const option = document.createElement(
           result.routeOptions?.length > 1 ? "button" : "p",

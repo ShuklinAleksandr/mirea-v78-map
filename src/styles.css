@@ -2972,6 +2972,31 @@ dialog::backdrop {
 #route-panel[data-complete="true"] .route-origin-actions {
   display: none;
 }
+.numbered-places {
+  margin: 8px 0 12px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.numbered-places summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--green);
+  font-weight: 650;
+}
+.numbered-places p,
+#route-other-marks span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+}
+.numbered-places button {
+  width: 100%;
+  margin-top: 6px;
+}
+#route-other-marks:not([hidden]),
 #route-sections:not([hidden]) {
   display: grid;
   gap: 6px;
@@ -2979,6 +3004,8 @@ dialog::backdrop {
   font-size: 13px;
   line-height: 1.4;
 }
+.numbered-places button,
+#route-other-marks button,
 #route-sections button {
   min-height: 44px;
   white-space: normal;
