@@ -81,6 +81,7 @@ function campusMaterials(entry, campus, inMenu) {
         ]
       : []),
     [entry.officialMap, "Официальная карта · Пульс"],
+    ...(entry.tours || []).map(([url, label]) => [url, "360° · " + label]),
     [
       "https://yandex.ru/maps/?text=" + encodeURIComponent(address),
       "На городской карте",

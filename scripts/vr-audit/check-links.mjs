@@ -1,5 +1,6 @@
 // Run from the repository root. Actual player scripts in an isolated browser,
 // intercepted requests served exclusively from the research cache.
+import { campusDirectory } from "../../src/data/campus-directory.js";
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
@@ -81,6 +82,14 @@ try {
     await load(url, rows[0]);
     await page.goto("about:blank");
     await load(selected.link, selected);
+    const offered = campusDirectory.flatMap((entry) => entry.tours || []);
+    for (const [href] of offered) {
+      if (!href.startsWith(player + "#") || href === selected.link) continue;
+      const row = rows.find((p) => p.link === href);
+      if (!row) throw Error("Stale scene link " + href);
+      await page.goto("about:blank");
+      await load(href, row);
+    }
     await context.close();
   }
 } finally {

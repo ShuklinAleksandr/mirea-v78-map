@@ -316,6 +316,21 @@ function pirogovskayaStairCases() {
 }
 
 const cases = {
+  ...Object.fromEntries(
+    ["sg-22", "sh-23", "u-7", "v-78", "v-86", "s-20", "mp-1"].map(
+      (directory, i) => [
+        "urls-" + directory,
+        {
+          campus: i < 3 ? "s-20" : directory,
+          floor: 1,
+          full: true,
+          directory,
+          mobile: i !== 4,
+          viewport: i === 1 ? { width: 320, height: 640 } : undefined,
+        },
+      ],
+    ),
+  ),
   "air-208-mobile": kMobile("v-86-floor1-area-399", "v-86-floor2-area-236", {
     showLast: true,
   }),
@@ -3184,6 +3199,53 @@ async function render(browser, name, c) {
         c.gap,
         { timeout: 5000 },
       );
+    }
+    if (c.directory) {
+      const external = ["sh-23", "sg-22", "u-7"].includes(c.directory);
+      const group = page.locator(
+        external ? "#campus-switcher-menu" : "#settings-campus-materials",
+      );
+      const links = group.locator(
+        "a[href^='https://virtual-excursions.mirea.ru/']",
+      );
+      if (external) {
+        await page.locator("#campus-directory-open").click({ timeout: 5000 });
+        await group
+          .locator('[data-directory-campus="' + c.directory + '"]')
+          .click({ timeout: 5000 });
+        await page.keyboard.press("End");
+        if (
+          !(await group
+            .locator("a:last-child")
+            .evaluate((el) => el === document.activeElement))
+        )
+          throw Error("Keyboard end");
+        await page.keyboard.press("Home");
+      } else {
+        await page.locator("#settings-open").click({ timeout: 5000 });
+        await group.scrollIntoViewIfNeeded();
+      }
+      if (after) {
+        const { campusDirectory } = await import(
+          "../../src/data/campus-directory.js"
+        );
+        const expected = campusDirectory.find(
+          (d) => d.id === c.directory,
+        ).tours;
+        const actual = await links.evaluateAll((items) =>
+          items.map((a) => [a.href, a.innerText]),
+        );
+        if (
+          actual.length !== expected.length ||
+          expected.some(
+            ([url, label], i) =>
+              url !== actual[i][0] || !actual[i][1].includes(label),
+          )
+        )
+          throw Error("Materials mismatch " + JSON.stringify(actual));
+        if (await group.evaluate((e) => e.scrollWidth > e.clientWidth + 1))
+          throw Error("Clipped links");
+      }
     }
     if (c.query) {
       await page.keyboard.press("/");

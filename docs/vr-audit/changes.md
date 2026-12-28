@@ -5081,3 +5081,59 @@
 **Проверка.** tests/vr-seams.test.mjs, scripts/vr-audit/geometry.py и проверка касаний рёбер графа.
 
 **Границы проверки.** Исправлено отображение исходного плана. Реальная толщина, ширина и наличие замков требуют осмотра.
+
+## SG-22-VR · sg-22 · — · 6 · B
+
+`sg-22`
+
+**До.** На адресе была общая схема без ссылок на собственные классы.
+
+**Изменение.** В карточке есть шестой этаж, 606 и 629, ссылки на оба класса и мастерскую.
+
+**Основания.** Наименование номеров в экскурсии Вернадского, 78 и привязка группы к Соколиной Горе. [mirea-124](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_848c96e9-ea25-4aa1-96d6-4ba1b066aacd) [mirea-127](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_a7b3dcd2-849a-454d-b11a-7db6f6e1b953) [mirea-120](https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_aac491c8-6df0-4bba-abe4-2c39217b7ffb)
+
+**Проверка.** tests/vr-directory.test.mjs, адресное открытие и первое изображение в Chromium, скриншоты карточек.
+
+**Границы проверки.** Ориентиры по съёмке, без новых рёбер или предположений о режиме доступа.
+
+## SH-23-VR · sh-23 · — · 1/2 · B
+
+`sh-23` · `SH-23-GALLERY-02`
+
+**До.** От входа в плеере не найти отдельную цепочку галереи 60–69.
+
+**Изменение.** Добавлены ориентиры у лестницы 104 и перехода к 261А через 250, вход и два прямых перехода к панорамам.
+
+**Основания.** В обоих направлениях узнаваемы мемориал, витражи, одна открытая створка, холл с диванами. [college-001](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14808) [college-002](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14260) [college-065](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14364) [college-061](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14494) [college-062](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14572) [college-063](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14394) [college-064](https://virtual-excursions.mirea.ru/college/31-10-2026/index.html#state_14582)
+
+**Проверка.** tests/vr-directory.test.mjs, адресное открытие и первое изображение в Chromium, скриншоты карточек.
+
+**Границы проверки.** Ориентиры по съёмке, без новых рёбер или предположений о режиме доступа.
+
+## U-7-VR · u-7 · — · ц–3 · B
+
+`u-7`
+
+**До.** На карточке отсутствовало описание развилки сразу после входа.
+
+**Изменение.** Добавлены направления спуска и подъёма, этажные ориентиры, ссылка на вход и развилку.
+
+**Основания.** Сопоставлены противоположные марши и двери 116, 216 и 310. [military-001](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26204) [military-026](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26724) [military-027](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26212) [military-037](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26170) [military-050](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26588) [military-069](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26806)
+
+**Проверка.** tests/vr-directory.test.mjs, адресное открытие и первое изображение в Chromium, скриншоты карточек.
+
+**Границы проверки.** Ориентиры по съёмке, без новых рёбер или предположений о режиме доступа.
+
+## MP-1-VR · mp-1 · А/Б · 1/2/5 · B
+
+`mp-1`
+
+**До.** В карточке не было входа в сцены двух других туров, относящиеся к этому адресу.
+
+**Изменение.** Ссылки открывают А-61, А-150 и музей войск связи сразу на нужном адресе.
+
+**Основания.** Сцены сверены с аудиторными планами и коридором Б5. [itht-057](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_af0bd54c-6f18-4a69-93ed-ba99ae42bd8f) [itht-198](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_d5661895-807d-4890-bc6f-0a60383fc88d) [military-012](https://virtual-excursions.mirea.ru/military/31-10-2026/index.html#state_26312)
+
+**Проверка.** tests/vr-directory.test.mjs, адресное открытие и первое изображение в Chromium, скриншоты карточек.
+
+**Границы проверки.** Ориентиры по съёмке, без новых рёбер или предположений о режиме доступа.
