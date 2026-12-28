@@ -27,8 +27,17 @@ function wallDistance([x, z], p) {
   );
 }
 
+// The app had two different fallbacks before a hallway stop was
+// registered. Both the indexed sibling and the earlier numbered marker
+// must remain usable in their original order when the hallway is blocked.
+const indexed = new Map([
+  ["v-78--floor-1--66v", ["v-78--floor-1--670", "v-78:edge:8864"]],
+  ["v-78--floor-1--6ba", ["v-78--floor-1--6bk", "v-78:edge:8965"]],
+  ["v-78--floor-3--ctm", ["v-78--floor-3--cuh", "v-78:edge:19723"]],
+  ["v-78--floor-3--cua", ["v-78--floor-3--cto", "v-78:edge:19711"]],
+]);
 for (const [campus, entry, count, links, area, disconnected] of [
-  ["v-78", "v-78--floor-2--9yb", 10],
+  ["v-78", "v-78--floor-2--9yb", 24],
   [
     "v-86",
     "v-86--floor-3--2ni",
@@ -158,11 +167,33 @@ for (const [campus, entry, count, links, area, disconnected] of [
             assert.ok(r.edges.some((e) => e.originalSourceEdgeId === s.edge));
             const closed = route(a, b, [s.edge]);
             if (stop.previous) {
+              const sibling = indexed.get(id);
               assert.equal(
                 (reverse ? closed.start : closed.end)?.roomId,
-                stop.previous.via,
+                sibling?.[0] || stop.previous.via,
               );
               assert.ok(closed.partial);
+              if (sibling) {
+                const [via, edge] = sibling;
+                assert.equal(
+                  (reverse ? closed.firstLeg : closed.lastLeg).kind,
+                  "nearby-room",
+                );
+                assert.ok(closed.edges.some((e) => e.id === edge));
+                const both = route(a, b, [s.edge, edge]);
+                if (stop.previous.via === via)
+                  assert.equal(both.code, "no-path");
+                else {
+                  assert.ok(both.partial);
+                  assert.equal(
+                    (reverse ? both.start : both.end).roomId,
+                    stop.previous.via,
+                  );
+                  assert.ok(
+                    both.edges.some((e) => e.id === stop.previous.edge),
+                  );
+                }
+              }
             } else assert.equal(closed.code, "no-path");
             assert.ok(
               !closed.edges?.some((e) => e.originalSourceEdgeId === s.edge),

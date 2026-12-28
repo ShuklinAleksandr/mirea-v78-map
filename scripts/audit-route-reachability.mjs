@@ -404,7 +404,7 @@ const destinationResolve = (from, to) => {
       };
   return null;
 };
-const knownResolve = (from, to) => {
+const doorResolve = (from, to) => {
   if (from === to) return null;
   const direct = destinationResolve(from, to);
   if (direct) return direct;
@@ -437,6 +437,30 @@ for (const r of rooms.filter((r) => r.g322)) {
 }
 for (const [id, via] of corridorTargets)
   landmarks[id] = { via, backup: landmarks[id]?.via };
+// Reachability of a neighbouring door alone cannot predict *which* end
+// the app should use. Check the component of the wall-facing point against
+// the other endpoint without asking the app to choose its own fallback.
+const knownResolve = (from, to) => {
+  const door = doorResolve(from, to);
+  if (!door || door.kind === "exact") return door;
+  const start = door.from !== from && corridorTargets.get(from);
+  const end = door.to !== to && corridorTargets.get(to);
+  if (start && end && exactReach(start, end))
+    return { from: start, to: end, kind: "both-landmark" };
+  if (start && exactReach(start, door.to))
+    return {
+      from: start,
+      to: door.to,
+      kind: door.to === to ? "landmark-origin" : "both-landmark",
+    };
+  if (end && exactReach(door.from, end))
+    return {
+      from: door.from,
+      to: end,
+      kind: door.from === from ? "landmark-destination" : "both-landmark",
+    };
+  return door;
+};
 const navigationResolve = (from, to) => {
   const known = knownResolve(from, to);
   if (known || from === to) return known;
@@ -589,8 +613,10 @@ for (const r of rooms) {
       `Main reachability disagrees with Dijkstra: ${r.label} (${r.id})`,
     );
   if (result.ok) {
-    if (corridorTargets.has(r.id) && predicted.kind === "landmark-destination")
+    if (corridorTargets.has(r.id)) {
+      assert.equal(predicted.to, corridorTargets.get(r.id), r.id);
       assert.equal(result.end.roomId, predicted.to, r.id);
+    }
     formed++;
     const route = findNavigationRoute(sourceGraph, main.id, r.id, {
       floors,

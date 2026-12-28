@@ -13,6 +13,7 @@ import { withDigitalAccess } from "./g302.js";
 import { withG322Access } from "./g322-routing.js";
 import { withInnerApproaches } from "./inner-approaches.js";
 import { withObservedAccess } from "./observed-doors.js";
+import { corridorApproach } from "./corridor-approaches.js";
 import { sharedICorridor } from "./i-corridor-landmarks.js";
 import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
 import { findRoute } from "./routing.js";
@@ -203,7 +204,7 @@ function findDestinationNavigationRoute(graph, from, to, options) {
  * room whose own exit is missing. Do not draw a connector from that room,
  * rename the real start door, or infer a passage through the shared wall.
  */
-function findKnownRoute(graph, from, to, options) {
+function findDoorRoute(graph, from, to, options) {
   const exact = findDestinationNavigationRoute(graph, from, to, options);
   if (
     exact.ok ||
@@ -306,6 +307,41 @@ function findKnownRoute(graph, from, to, options) {
     };
   }
   return exact;
+}
+
+// An indexed sibling (e.g. В-405-2 for В-405-1) is only a fallback.
+// When the target also has a reviewed stretch of public hallway, prefer
+// its own wall. Never replace a direct door or a confirmed parent. Run
+// the same graph search so closures still apply to every piece of a path.
+function findKnownRoute(graph, from, to, options) {
+  const door = findDoorRoute(graph, from, to, options);
+  if (!door.ok || graph.campusId !== "v-78" || !door.partial) return door;
+  const fromId = roomKey(from),
+    toId = roomKey(to);
+  const a =
+    door.firstLeg?.kind === "nearby-room" && corridorApproach(graph, fromId);
+  const b =
+    door.lastLeg?.kind === "nearby-room" && corridorApproach(graph, toId);
+  if (!a && !b) return door;
+  const choices = [[a, b]];
+  if (a && b) choices.push([a, null], [null, b]);
+  for (const [start, end] of choices) {
+    let candidate = findDoorRoute(
+      graph,
+      start?.corridor || from,
+      end?.corridor || to,
+      options,
+    );
+    if (!candidate.ok) continue;
+    // Keep an unrelated exact endpoint, including a manual pin, intact.
+    if (!start && candidate.start.roomId !== door.start.roomId) continue;
+    if (!end && candidate.end.roomId !== door.end.roomId) continue;
+    if (start) candidate = labelLandmark(candidate, graph, fromId, start, true);
+    if (end && candidate)
+      candidate = labelLandmark(candidate, graph, toId, end, false);
+    if (candidate) return candidate;
+  }
+  return door;
 }
 
 function routeWithLandmarks(graph, from, to, options) {
