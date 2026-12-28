@@ -110,3 +110,40 @@ if ("IntersectionObserver" in window) {
   motionAllowed.addEventListener("change", syncMotion);
   syncMotion();
 }
+
+// All four routes remain available when scripting is disabled.
+const picker = document.querySelector(".place-picker");
+const choices = [...picker.querySelectorAll("button")];
+function showPlace(selected) {
+  for (const choice of choices) {
+    const active = selected === choice;
+    document.getElementById(choice.getAttribute("aria-controls")).hidden =
+      !active;
+    choice.setAttribute("aria-pressed", String(active));
+  }
+}
+function selectLocation() {
+  const match = choices.find(
+    (choice) => choice.getAttribute("aria-controls") === location.hash.slice(1),
+  );
+  if (!match) return;
+  showPlace(match);
+  // Firefox may have jumped to the anchor while all four articles were
+  // stacked. Align it again once the other three no longer take up space.
+  const id = match.getAttribute("aria-controls");
+  requestAnimationFrame(() => {
+    if (location.hash === "#" + id)
+      document.getElementById(id).scrollIntoView({ behavior: "instant" });
+  });
+}
+for (const choice of choices) {
+  choice.addEventListener("click", () => {
+    showPlace(choice);
+    const anchor = "#" + choice.getAttribute("aria-controls");
+    history.replaceState(history.state, "", anchor);
+  });
+}
+showPlace(choices[0]);
+picker.hidden = false;
+selectLocation();
+window.addEventListener("hashchange", selectLocation);

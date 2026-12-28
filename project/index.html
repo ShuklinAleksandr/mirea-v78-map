@@ -6,11 +6,11 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="3D-карта четырёх кампусов РТУ МИРЭА. Найдите аудиторию, буфет или медпункт и проложите путь между корпусами. Доступна офлайн на Android и в браузере."
+      content="Как пройти к аудитории в РТУ МИРЭА. Поэтажные планы четырёх кампусов, маршруты между корпусами и панорамы знакомых мест. Карта работает и без интернета."
     />
-    <title>Навигация по кампусам · РТУ МИРЭА</title>
-    <link rel="stylesheet" href="./style.css?v=0.5.39" />
-    <script type="module" src="./project.js?v=night-gallery"></script>
+    <title>Карта РТУ МИРЭА · Как пройти к аудитории</title>
+    <link rel="stylesheet" href="./style.css?v=landmarks-1" />
+    <script type="module" src="./project.js?v=landmarks-2"></script>
   </head>
   <body>
     <a class="skip" href="#main">К содержанию</a>
@@ -65,12 +65,8 @@
         >
         <nav aria-label="Разделы страницы">
           <a href="#campuses">Кампусы</a>
+          <a href="#inside">Ориентиры</a>
           <a href="#features">Маршруты</a>
-          <a
-            class="docs-nav"
-            href="https://github.com/ShuklinAleksandr/mirea-v78-map/blob/main/docs/README.md"
-            >Документация</a
-          >
         </nav>
         <label class="theme" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-theme" /></svg>
@@ -121,8 +117,8 @@
               </p>
               <h1 id="main-title">Карта РТУ МИРЭА</h1>
               <p class="lede">
-                Введите номер аудитории и выберите, откуда идёте. На карте будет
-                видно, где повернуть и по какой лестнице подняться.
+                Найдите аудиторию по номеру. Можно начать у входа или прямо от
+                кабинета, где закончилась предыдущая пара.
               </p>
             </div>
             <div class="actions">
@@ -149,8 +145,7 @@
           <div class="section-head">
             <h2 id="campus-title">Выберите кампус</h2>
             <p>
-              Чтобы заглянуть внутрь, приблизьте здание. Крыша исчезнет, и вы
-              увидите план этажа.
+              Откройте нужный адрес и приблизьте здание, чтобы увидеть этажи.
             </p>
           </div>
           <a
@@ -176,7 +171,9 @@
               <h3 id="address-v78">
                 <span class="street-type">Проспект </span>Вернадского, 78
               </h3>
-              <p id="caption-v78">Корпуса и переходы</p>
+              <p id="caption-v78">
+                Стеклянная лестница ИИТ и путь в спорткомплекс
+              </p>
             </div>
           </a>
 
@@ -204,7 +201,7 @@
                 <h3 id="address-v86">
                   <span class="street-type">Проспект </span>Вернадского, 86
                 </h3>
-                <p id="caption-v86">Буфет у гардероба</p>
+                <p id="caption-v86">Музей ИТХТ и «Альтаир»</p>
               </div>
             </a>
             <a
@@ -230,7 +227,7 @@
                 <h3 id="address-s20">
                   <span class="street-type">Улица </span>Стромынка, 20
                 </h3>
-                <p id="caption-s20">Медпункт на первом этаже</p>
+                <p id="caption-s20">Лестница у зеркала</p>
               </div>
             </a>
             <a
@@ -254,7 +251,7 @@
               </picture>
               <div class="campus-caption">
                 <h3 id="address-mp1">Малая Пироговская, 1, стр. 5</h3>
-                <p id="caption-mp1">Переход между А и Б</p>
+                <p id="caption-mp1">Амфитеатры и переход из А в Б</p>
               </div>
             </a>
           </div>
@@ -266,10 +263,9 @@
             </summary>
             <div class="more-body">
               <p>
-                Для этих адресов пока нет маршрутов внутри зданий. В меню
-                «Кампус» можно посмотреть фото здания и открыть адрес на
-                городской карте. Для Соколиной Горы можно открыть схему
-                Студсоюза.
+                По этим пяти адресам пока нет маршрутов внутри зданий. Для
+                Соколиной Горы есть схема Студсоюза. По колледжу и военному
+                учебному центру можно пройтись в виртуальном туре.
               </p>
               <ul>
                 <li>
@@ -280,13 +276,14 @@
                 </li>
                 <li>
                   <a
-                    href="https://www.mirea.ru/mediapage/photo-gallery/#college"
-                    >1-й Щипковский переулок, 23 <span>Фото</span></a
+                    href="https://virtual-excursions.mirea.ru/college/index.html"
+                    >1-й Щипковский переулок, 23 <span>Тур 360°</span></a
                   >
                 </li>
                 <li>
-                  <a href="https://www.mirea.ru/mediapage/photo-gallery/#vuc"
-                    >Улица Усачёва, 7/1 <span>Фото</span></a
+                  <a
+                    href="https://virtual-excursions.mirea.ru/military/index.html"
+                    >Улица Усачёва, 7/1 <span>Тур 360°</span></a
                   >
                 </li>
                 <li>
@@ -306,6 +303,195 @@
           </details>
         </section>
 
+        <section id="inside" class="inside wrap" aria-labelledby="inside-title">
+          <div class="section-head">
+            <h2 id="inside-title">Ориентиры по пути</h2>
+            <p>
+              Посмотрите, как место выглядит на карте, и сравните с панорамой
+              университета.
+            </p>
+          </div>
+          <div
+            class="place-picker"
+            role="group"
+            aria-label="Выберите кампус для просмотра"
+            hidden
+          >
+            <button
+              type="button"
+              aria-controls="place-s20-main"
+              aria-pressed="true"
+            >
+              Стромынка, 20
+            </button>
+            <button
+              type="button"
+              aria-controls="place-iit-3d"
+              aria-pressed="false"
+            >
+              Вернадского, 78
+            </button>
+            <button
+              type="button"
+              aria-controls="place-k-hall"
+              aria-pressed="false"
+            >
+              Вернадского, 86
+            </button>
+            <button
+              type="button"
+              aria-controls="place-mp-lecture-all"
+              aria-pressed="false"
+            >
+              Малая Пироговская
+            </button>
+          </div>
+          <article
+            class="place"
+            id="place-s20-main"
+            aria-labelledby="title-s20-main"
+          >
+            <img
+              src="./media/s20-main-after.png"
+              alt="Лестница с красными перилами, двумя боковыми маршами и зеркалом на площадке"
+              width="840"
+              height="660"
+              loading="lazy"
+            />
+            <div>
+              <p class="place-address">Стромынка, 20</p>
+              <h3 id="title-s20-main">Лестница у зеркала</h3>
+              <p>
+                После турникетов поверните налево и поднимитесь до зеркала. Если
+                идёте в 202-ю, у зеркала сверните направо, а наверху — налево.
+              </p>
+              <div class="place-links">
+                <a
+                  class="button primary"
+                  href="../#campus=s-20&amp;from=s-20--floor-0--11j&amp;to=s-20--floor-1--1zi"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-route" /></svg
+                  >Путь к аудитории 202</a
+                >
+                <a
+                  class="text-link"
+                  href="https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15136"
+                  >Панорама 360°</a
+                >
+              </div>
+            </div>
+          </article>
+          <article
+            class="place"
+            id="place-iit-3d"
+            aria-labelledby="title-iit-3d"
+          >
+            <img
+              src="./media/iit-3d-after.png"
+              alt="Два встречных марша со стеклянным ограждением под экраном ИИТ"
+              width="840"
+              height="660"
+              loading="lazy"
+            />
+            <div>
+              <p class="place-address">Вернадского, 78</p>
+              <h3 id="title-iit-3d">Стеклянная лестница ИИТ</h3>
+              <p>
+                На третьем этаже корпуса А ищите стеклянные перила и большой
+                экран над площадкой. Здесь можно подняться на четвёртый этаж к
+                А-422.
+              </p>
+              <div class="place-links">
+                <a
+                  class="button primary"
+                  href="../#campus=v-78&amp;from=v-78--floor-2--9yb&amp;to=v-78--floor-4--dfg"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-route" /></svg
+                  >Путь к А-422</a
+                >
+                <a
+                  class="text-link"
+                  href="https://virtual-excursions.mirea.ru/mirea/04-12-2025/index.html#state_693e4530-bc05-4c7d-9221-3eff4f800690"
+                  >Панорама 360°</a
+                >
+              </div>
+            </div>
+          </article>
+          <article
+            class="place"
+            id="place-k-hall"
+            aria-labelledby="title-k-hall"
+          >
+            <img
+              src="./media/k-hall-after.png"
+              alt="Широкая центральная лестница и два узких спуска по сторонам"
+              width="840"
+              height="660"
+              loading="lazy"
+            />
+            <div>
+              <p class="place-address">Вернадского, 86</p>
+              <h3 id="title-k-hall">У входа в ИТХТ</h3>
+              <p>
+                За турникетами поднимитесь по широкой лестнице к бюсту
+                Ломоносова. Слева от бюста — исторический зал К-101, справа —
+                зал сменных выставок К-124. Боковые лестницы ведут вниз к
+                гардеробу.
+              </p>
+              <div class="place-links">
+                <a
+                  class="button primary"
+                  href="../#campus=v-86&amp;from=v-86--floor-3--2ni&amp;to=v-86--floor-3--2n8"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-route" /></svg
+                  >Путь к залу К-101</a
+                >
+                <a
+                  class="text-link"
+                  href="https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_7fabadef-27a1-4956-b050-5b7ccdf65035"
+                  >Панорама 360°</a
+                >
+              </div>
+            </div>
+          </article>
+          <article
+            class="place"
+            id="place-mp-lecture-all"
+            aria-labelledby="title-mp-lecture-all"
+          >
+            <img
+              src="./media/mp-lecture-all-after.png"
+              alt="Амфитеатр с деревянными скамьями, поперечным проходом и боковыми галереями"
+              width="840"
+              height="660"
+              loading="lazy"
+            />
+            <div>
+              <p class="place-address">Малая Пироговская</p>
+              <h3 id="title-mp-lecture-all">Амфитеатр А-61</h3>
+              <p>
+                Карта доведёт до коридора на втором этаже. Дальше ищите табличку
+                «А-61». Если вам заняли место, уточните, выше оно или ниже
+                поперечного прохода. Внизу два блока скамеек, наверху три.
+              </p>
+              <div class="place-links">
+                <a
+                  class="button primary"
+                  href="../#campus=mp-1&amp;from=mp-1-main-entrance&amp;to=mp-1-floor2--room--518fb2e63c4f9e26"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-route" /></svg
+                  >Путь к А-61</a
+                >
+                <a
+                  class="text-link"
+                  href="https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_575b4fb6-eac5-482f-b30d-e96f9412578d"
+                  >Панорама 360°</a
+                >
+              </div>
+            </div>
+          </article>
+        </section>
+
         <section
           class="features wrap"
           id="features"
@@ -314,7 +500,8 @@
           <div class="section-head">
             <h2 id="features-title">Маршруты</h2>
             <p>
-              Выберите маршрут. Начало и конец пути можно изменить на карте.
+              Откройте пример и нажмите «В путь». Если вы уже в здании,
+              поменяйте точку старта.
             </p>
           </div>
           <div class="feature-grid">
@@ -324,8 +511,9 @@
               </svg>
               <h3><span>Вернадского, 78</span>Из Д-203 в Г-213</h3>
               <p>
-                У двери Д-203 поверните налево. Примерно через 20 метров вы
-                увидите Д-204. Там поверните направо.
+                Из Д в Г удобнее идти через корпус А. На переходе с третьего
+                этажа Д вы окажетесь на втором этаже А. Спускаться для этого не
+                нужно.
               </p>
               <a
                 class="text-link"
@@ -339,8 +527,8 @@
               </svg>
               <h3><span>Малая Пироговская</span>От входа до Б-410</h3>
               <p>
-                Переход из А в Б находится в цоколе. Уточните на месте, открыт
-                ли он. В корпусе Б поднимитесь на четвёртый этаж.
+                В корпусе А спуститесь в цоколь. Там начинается переход в Б.
+                Уточните на месте, открыт ли он. В Б вам на четвёртый этаж.
               </p>
               <a
                 class="text-link"
@@ -354,8 +542,8 @@
               </svg>
               <h3><span>Вернадского, 86</span>К буфету у гардероба</h3>
               <p>
-                Путь от главного входа заканчивается в нижнем холле. Ищите
-                вывеску «Буфет» у короткой лестницы.
+                От главного входа спуститесь в нижний холл. Здесь линия на карте
+                заканчивается. Дальше ищите вывеску «Буфет» у короткой лестницы.
               </p>
               <a
                 class="text-link"
@@ -369,8 +557,8 @@
               </svg>
               <h3><span>Стромынка, 20</span>В медпункт 103</h3>
               <p>
-                Начните у гардеробной на первом этаже. До кабинета 103 можно
-                дойти, не поднимаясь по лестнице.
+                Если вы уже сдали куртку, начните путь у гардеробной. Медпункт
+                на том же этаже, подниматься по лестнице не придётся.
               </p>
               <a
                 class="text-link"
@@ -382,8 +570,10 @@
           <div class="offline-guide">
             <h3>Карта без интернета</h3>
             <p>
-              Откройте карту перед выходом и дождитесь, пока браузер сохранит
-              планы. В приложении для Android всё уже загружено.
+              Перед выходом откройте карту и загляните в настройки. Когда
+              появится «Карты кампусов сохранены», можно отключить интернет. Он
+              понадобится только для панорам и внешних ссылок. В APK планы уже
+              есть. Последние изменения сначала появляются на сайте.
             </p>
             <div class="guide-links">
               <a
@@ -408,6 +598,14 @@
         <nav aria-label="Материалы проекта">
           <a href="https://github.com/ShuklinAleksandr/mirea-v78-map"
             >Исходный код</a
+          >
+          <a
+            href="https://github.com/ShuklinAleksandr/mirea-v78-map/blob/main/docs/README.md"
+            >Документация</a
+          >
+          <a
+            href="https://github.com/ShuklinAleksandr/mirea-v78-map/blob/main/docs/vr-audit/result.md"
+            >Как проверяли карту</a
           >
           <a
             href="https://github.com/ShuklinAleksandr/mirea-v78-map/blob/main/docs/DATA_SOURCES.md"
