@@ -103,7 +103,17 @@ async function checkMapLinks(page, entry) {
     await page.waitForURL("**/#" + id);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.equal(new URL(page.url()).hash, "#" + id);
-    if (place === "mp-lecture-all") await page.reload();
+    if (place === "mp-lecture-all") {
+      await page.reload();
+      // Confirm a direct link lands on the visible card before any test
+      // action has a chance to scroll it into view.
+      await page.waitForFunction((id) => {
+        const rect = document.getElementById(id).getBoundingClientRect();
+        return (
+          rect.top >= 0 && rect.top < window.innerHeight / 2 && rect.height > 0
+        );
+      }, id);
+    }
     const card = page.locator(".place:visible");
     assert.equal(await card.count(), 1);
     assert.equal(await card.getAttribute("id"), id);

@@ -126,7 +126,15 @@ function selectLocation() {
   const match = choices.find(
     (choice) => choice.getAttribute("aria-controls") === location.hash.slice(1),
   );
-  if (match) showPlace(match);
+  if (!match) return;
+  showPlace(match);
+  // Firefox may have jumped to the anchor while all four articles were
+  // stacked. Align it again once the other three no longer take up space.
+  const id = match.getAttribute("aria-controls");
+  requestAnimationFrame(() => {
+    if (location.hash === "#" + id)
+      document.getElementById(id).scrollIntoView({ behavior: "instant" });
+  });
 }
 for (const choice of choices) {
   choice.addEventListener("click", () => {
