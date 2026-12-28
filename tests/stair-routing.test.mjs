@@ -37,19 +37,35 @@ function assertOriginalEdges(route, source = graph) {
   const nodes = new Map(route.graphNodes.map((n) => [n.id, n]));
   for (const edge of route.edges) {
     const original = edges.get(edge.id);
-    // Fitted landings move only the endpoints of horizontal lines. Test
-    // length independently, retaining the exact original penalty and ID.
+    // Fitted stair landings and the Г-424-1 aisle move horizontal endpoints.
+    // Recompute lengths independently and retain the original penalty and ID.
     const a = nodes.get(edge.from),
       b = nodes.get(edge.to);
+    const lab = edge.id === "edge:observed-door:v-78--floor-3--cux:0";
+    if (lab) {
+      // Only the classroom anchor moves. The inner jamb and the whole
+      // threshold from the parent room stay at the registered opening.
+      assert.equal(a.walkingAdjustment, "diagnosticG424");
+      assert.deepEqual(
+        a.sourcePosition,
+        source.nodes.find((n) => n.id === a.id).position,
+      );
+      assert.equal(b.id, "observed-door:v-78--floor-3--cux:inner");
+      assert.deepEqual(
+        b.position,
+        withObservedAccess(source).nodes.find((n) => n.id === b.id).position,
+      );
+    }
     if (
       edge.kind === "corridor" &&
-      [a, b].some((n) =>
-        [
-          "side-stair-runs",
-          "a-stair-landing",
-          "entrance-return-landing",
-        ].includes(n?.walkingAdjustment),
-      )
+      (lab ||
+        [a, b].some((n) =>
+          [
+            "side-stair-runs",
+            "a-stair-landing",
+            "entrance-return-landing",
+          ].includes(n?.walkingAdjustment),
+        ))
     ) {
       assert.ok([a, b].some((n) => n.sourcePosition));
       const d = Math.hypot(
