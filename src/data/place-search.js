@@ -233,11 +233,26 @@ export function exactPlaceName(place, key) {
     ["спорт", "спорткомплекс", "спортивныйкомплекс"].includes(sportsQuery(key))
   )
     return 2;
-  return place.searchAliases?.some(
-    (alias) => normalizePlaceQuery(alias) === key,
-  )
-    ? 1
-    : 0;
+  // Prefer existing names and observed classroom signs when an inventory
+  // lists additional rooms under the same topic. Keep all exact matches
+  // in the suggestion list, including rooms from the inventory.
+  if (!place.searchAliases?.length) return 0;
+  if (place.searchAliases.some((alias) => normalizePlaceQuery(alias) === key))
+    return place.placeEvidence?.inventoryRows ? 0.5 : 1;
+  if (
+    place.placeEvidence?.scene &&
+    !/\d/u.test(key) &&
+    /\d/u.test(place.label)
+  ) {
+    const qualified = key + normalizePlaceQuery(place.label);
+    if (
+      place.searchAliases.some(
+        (alias) => normalizePlaceQuery(alias) === qualified,
+      )
+    )
+      return 1;
+  }
+  return 0;
 }
 
 // A short fragment may match hundreds of rooms. Keep that list bounded, but

@@ -130,7 +130,17 @@ test("Two chemistry labs, one subject and two distinct entrances in search", () 
     "Химический анализ",
     "Лаборатория основ химического анализа",
   ]) {
-    const found = find(q);
+    const matches = find(q);
+    const found = matches.slice(0, 2);
+    assert.deepEqual(
+      matches.slice(2).map((p) => [p.label, p.placeEvidence?.inventoryRows]),
+      q === "Химический анализ"
+        ? [
+            ["О-209", "s89"],
+            ["О-227", "s90"],
+          ]
+        : [],
+    );
     assert.deepEqual(
       found.map((p) => p.id),
       [o203, o204],
@@ -642,7 +652,12 @@ test("The photographed door is О-608. Two classes with the same subject are sea
     "поверхностные явления",
     "лаборатория наноразмерных систем и поверхностных явлений",
   ]) {
-    const found = find(query);
+    const matches = find(query);
+    const found = matches.slice(0, 2);
+    assert.deepEqual(
+      matches.slice(2).map((p) => [p.label, p.placeEvidence?.inventoryRows]),
+      query === "поверхностные явления" ? [["О-606", "s119"]] : [],
+    );
     assert.deepEqual(
       found.map((p) => p.id),
       [o604, o607],
