@@ -1,11 +1,11 @@
 import {
   localFrame,
   table,
-  chair,
   porcelain,
   iron,
   ink,
 } from "./interior-furniture.js";
+import { planFrame } from "./equipment-plan.js";
 import { iitHallMatches } from "./iit-stair.js";
 import { matchesIitPoint as at, iitProfile } from "../data/iit-stair.js";
 
@@ -13,6 +13,9 @@ const iitRooms = [
   {
     id: "v-78--floor-4--dfg",
     label: "А-422",
+    tShape: true,
+    corner: [37.273, -6.0506],
+    door: ["v-78-floor4-door-19", [36.3817, -9.2893], [36.594, -8.518]],
     window: [
       [42.477, -11.5716],
       [42.637, -7.2166],
@@ -31,6 +34,7 @@ const iitRooms = [
   {
     id: "v-78--floor-4--dgz",
     label: "А-423",
+    door: ["v-78-floor4-door-28", [59.4458, -9.1911], [59.6215, -9.9716]],
     window: [
       [52.471, -6.9576],
       [52.809, -12.4496],
@@ -59,53 +63,238 @@ export function isIitWindow(w) {
       (at(w.a, a) && at(w.b, b)) || (at(w.b, a) && at(w.a, b)),
   );
 }
-function wallFrame(kit, [[x, z], [X, Z]]) {
+function wallPose([[x, z], [X, Z]]) {
   return {
-    ...localFrame(kit, (x + X) / 2, (z + Z) / 2, -Math.atan2(Z - z, X - x)),
+    x: (x + X) / 2,
+    z: (z + Z) / 2,
+    a: -Math.atan2(Z - z, X - x),
     span: Math.hypot(X - x, Z - z),
   };
 }
+function wallFrame(kit, points) {
+  const { x, z, a, span } = wallPose(points);
+  return { ...localFrame(kit, x, z, a), span };
+}
 
-// Keep the opening on the wall opposite the interior window clear. The
-// arrangement is recognizable in 271–276. Seat counts are illustrative.
-function workRow(wall, count, margin) {
-  const spacing = (wall.span - 2 * margin) / count;
-  const half = (count - 1) * 0.5;
-  for (let i = 0; i < count; i++) {
-    const x = (i - half) * spacing;
-    table(wall, x, 0.48, spacing - 0.022, 0.625, porcelain);
-    chair(wall, x, 0.97, 0, 0x243b85);
-    wall.box(x, 0.875, 0.326, 0.065, 0.253, 0.057, iron);
-    wall.box(x, 1.055, 0.33, 0.544, 0.313, 0.048, ink);
-    wall.box(x, 1.055, 0.359, 0.518, 0.283, 0.012, 0x1c4d91);
-    wall.box(x - 0.04, 0.782, 0.635, 0.37, 0.025, 0.13, ink);
-    wall.box(x + 0.209, 0.786, 0.64, 0.06, 0.035, 0.09, ink);
+function matchesRoom(ref, p, floor) {
+  const [id, a, b] = ref.door;
+  return (
+    floor.id === "v-78-floor4" &&
+    p?.id === ref.id &&
+    p.label === ref.label &&
+    !p.holes?.length &&
+    p.points?.length === (ref.tShape ? 6 : 5) &&
+    [
+      ...ref.window,
+      ...ref.rear,
+      ...ref.front,
+      ...(ref.corner ? [ref.corner] : []),
+    ].every((c) => p.points.some((v) => at(v, c))) &&
+    // indoorOpenings widens the displayed jambs symmetrically in 3D.
+    (floor.sourceDoors ?? floor.doors)?.some(
+      (d) =>
+        d.id === id &&
+        ((at(d.a, a) && at(d.b, b)) || (at(d.a, b) && at(d.b, a))),
+    )
+  );
+}
+
+function offset({ x, z, a }, u, v, turn = 0) {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  return { x: x + u * c + v * s, z: z - u * s + v * c, a: a + turn };
+}
+
+// mirea-271…276. Count the visible screens, not the room capacity.
+// Window and entrance swap sides. The front edge of the T exists only
+// in А-422. Furniture dimensions are scaled to the source plan.
+function layout(ref) {
+  const desks = [],
+    t = ref.tShape,
+    side = t ? 1 : -1;
+  const room = { x: ref.centre[0], z: ref.centre[1], a: ref.angle };
+  const pose = (u, v, turn = 0) => offset(room, u * side, v, turn * side);
+  const seat = (p) => desks.push({ ...p, kind: "seat", w: 0.326, d: 0.305 });
+  const desk = (p, w, d, kind = "pc", seated = true) => {
+    desks.push({ ...p, w, d, kind });
+    if (seated) seat(offset(p, 0, d / 2 + 0.13));
+  };
+  function row(points, count, start, end) {
+    const wall = wallPose(points);
+    const step = (wall.span - start - end) / count;
+    for (let i = 0; i < count; i++)
+      desk(
+        offset(wall, start + (i + 0.5) * step - wall.span / 2, 0.354),
+        step - 0.02,
+        0.457,
+      );
   }
+  row(ref.rear, t ? 6 : 7, t ? 0.9 : 0.94, t ? 0.94 : 0.9);
+  row(ref.window, 5, t ? 0.98 : 0.34, t ? 0.115 : 0.98);
+  const entrance = t
+    ? [ref.front[1], ref.rear[0]]
+    : [ref.rear[1], ref.front[0]];
+  row(entrance, 3, t ? 1.53 : 2.45, t ? 2.3 : 1.58);
+
+  const v0 = t ? -0.035 : -0.14;
+  for (let i = 0; i < 4; i++) {
+    const v = v0 + (i - 1.5) * 0.61;
+    desk(
+      pose(t ? 0.767 : 0.224, v, Math.PI / 2),
+      0.6,
+      0.43,
+      !t && i === 3 ? "bare" : "pc",
+    );
+    desk(pose(t ? 0.324 : -0.224, v, -Math.PI / 2), 0.6, 0.43, "bare", !t);
+  }
+  if (t) {
+    for (const [v, turn] of [
+      [-0.306, Math.PI],
+      [0.306, 0],
+    ]) {
+      desk(pose(-0.561, v + v0, turn), 1.31, 0.6, "bare", false);
+      for (const u of [-0.88, -0.24]) seat(pose(u, v0 + v * 2.4, turn));
+      seat(pose(-1.35, v + v0, -Math.PI / 2));
+    }
+  } else {
+    for (const s of [-1, 1])
+      for (const u of [-0.223, 0.223])
+        seat(pose(u, v0 + s * 1.358, s === 1 ? 0 : Math.PI));
+  }
+
+  desk(pose(-2.076, 1.74, Math.PI), 0.876, 0.46);
+  desk(pose(-1.22, 1.84), 0.802, 0.48, "teacher");
+  if (t) desk(pose(1.997, 2.256, -Math.PI / 2), 0.592, 0.356, "shelf", false);
+  else desk(pose(2.07, 2.274, Math.PI), 0.405, 0.346, "lectern", false);
+  return desks;
+}
+
+function plan(floor, fine) {
+  const lines = [];
+  if (floor.id !== "v-78-floor4") return lines;
+  for (const ref of iitRooms) {
+    const p = floor.polygons.find((p) => p.id === ref.id);
+    if (!matchesRoom(ref, p, floor)) continue;
+    for (const { x, z, a, w, d, kind } of layout(ref)) {
+      const { rect, line, monitor } = planFrame(lines, x, z, a);
+      if (!fine) {
+        if (kind !== "seat") rect(0, 0, w, d);
+      } else if (kind === "seat") {
+        line(-0.154, 0.038, -0.128, 0.141);
+        line(-0.128, 0.141, 0.128, 0.141);
+        line(0.128, 0.141, 0.154, 0.038);
+      } else if (kind === "shelf" || kind === "lectern") {
+        line(-0.16, -0.046, 0.16, -0.046);
+      } else if (kind !== "bare")
+        monitor(0, -0.092, 0.433, 0.186, 0.262, 0.082);
+    }
+  }
+  return lines;
+}
+
+export function iitPlan(floor) {
+  const lines = plan(floor, false);
+  return lines.length ? lines : null;
+}
+export function iitDetail(floor) {
+  return plan(floor, true);
+}
+
+function workPlace(kit, { x, z, a, w, d, kind }) {
+  const local = localFrame(kit, x, z, a);
+  const { box, shade } = local;
+  if (kind === "seat") {
+    shade(0, 0, w, d);
+    box(0, 0.445, 0, w, 0.067, d, 0x243b85);
+    box(0, 0.691, 0.131, 0.31, 0.319, 0.041, ink);
+    box(0, 0.69, 0.106, 0.294, 0.287, 0.023, 0x243b85);
+    for (const u of [-0.111, 0.111])
+      box(u, 0.218, 0, 0.032, 0.426, 0.241, iron);
+    return;
+  }
+  if (kind === "lectern") {
+    shade(0, 0, w, d);
+    box(0, 0.04, 0, w, 0.052, d, silver);
+    box(0, 0.514, 0, 0.252, 0.943, 0.134, silver);
+    box(0, 0.999, 0, d, 0.044, w, sky, Math.PI / 2, "stone", 0.185);
+    return;
+  }
+  if (kind === "shelf") {
+    box(0, 0.733, 0, w, 0.069, d, silver);
+    box(0, 0.55, -0.109, w, 0.336, 0.065, silver);
+    box(0, 0.886, -0.049, 0.048, 0.19, 0.047, iron);
+    box(0, 1.003, -0.046, 0.32, 0.209, 0.038, ink);
+    return;
+  }
+  table(local, 0, 0, w, d, porcelain);
+  if (kind === "bare") return;
+  if (kind === "teacher") box(0, 0.459, -0.201, w - 0.06, 0.423, 0.027, silver);
+  box(0, 0.776, -0.085, 0.18, 0.019, 0.119, iron);
+  box(0, 0.861, -0.096, 0.044, 0.176, 0.048, iron);
+  box(0, 1.004, -0.092, 0.433, 0.247, 0.038, ink);
+  box(0, 1.004, -0.071, 0.409, 0.224, 0.009, 0x1c4d91);
+  box(0, 0.782, 0.094, 0.262, 0.025, 0.082, ink);
+  box(0.188, 0.786, 0.092, 0.049, 0.035, 0.069, ink);
 }
 
 export function furnishIitRoom(kit, p, floor) {
   if (floor.id !== "v-78-floor4") return false;
-  const ref = iitRooms.find((r) => r.id === p.id && r.label === p.label);
-  if (
-    !ref ||
-    ![...ref.window, ...ref.rear, ...ref.front].every((c) =>
-      p.points.some((v) => at(v, c)),
-    )
-  )
-    return false;
-  const window = wallFrame(kit, ref.window),
-    rear = wallFrame(kit, ref.rear),
-    front = wallFrame(kit, ref.front);
-  rear.box(0, 0.622, 0.092, rear.span - 0.38, 1.24, 0.029, blue);
-  front.box(0, 0.92, 0.135, 2.52, 0.864, 0.056, iron);
-  front.box(0, 0.92, 0.172, 2.46, 0.805, 0.025, sky);
-  workRow(rear, ref.label === "А-422" ? 4 : 5, 1.34);
-  workRow(window, 4, 0.46);
-  const room = localFrame(kit, ...ref.centre, ref.angle);
-  const side = ref.label === "А-422" ? 1 : -1;
-  table(room, -side * 0.08, 0.25, 1.85, 0.64, porcelain);
-  table(room, side * 1.17, 0.25, 0.61, 1.73, porcelain);
-  for (const u of [-0.61, 0.3]) chair(room, u * side, 0.794, 0, 0x234789);
+  const ref = iitRooms.find((r) => matchesRoom(r, p, floor));
+  if (!ref) return false;
+  const rear = wallFrame(kit, ref.rear),
+    front = wallFrame(kit, ref.front),
+    side = ref.tShape ? 1 : -1;
+  rear.box(0, 0.789, 0.092, rear.span - 0.38, 1.566, 0.029, blue);
+  const badge = offset(
+    wallPose(ref.rear),
+    side * (rear.span / 2 - 1.03),
+    0.118,
+  );
+  kit.sign?.(badge.x, 1.34, badge.z, 0.636, 0.388, ["VK", "место", "встречи"], {
+    angle: badge.a,
+    color: "#ffffff",
+    resolution: 256,
+  });
+  rear.box(0, 1.418, 0.148, 0.154, 0.237, 0.105, porcelain);
+  rear.box(0, 0.616, 0.115, rear.span - 0.4, 0.055, 0.018, silver);
+  for (const x of [0.92, 1.18])
+    for (let i = 0; i < 5; i++)
+      rear.box(
+        side * (x - rear.span / 2),
+        0.388 + i * 0.252,
+        0.113,
+        0.026,
+        0.191,
+        0.012,
+        porcelain,
+        0,
+        "stone",
+        side * 0.41,
+      );
+  front.box(0, 0.989, 0.135, 2.52, 0.864, 0.056, iron);
+  front.box(0, 0.989, 0.172, 2.46, 0.805, 0.025, sky);
+  front.box(0, 1.565, 0.31, 0.088, 0.054, 0.391, silver);
+  front.box(0, 1.546, 0.585, 0.393, 0.107, 0.282, porcelain);
+  front.box(0.09, 1.538, 0.732, 0.092, 0.063, 0.014, ink);
+  if (!ref.tShape)
+    for (let i = 0; i < 10; i++)
+      front.box(-2.41 + i * 0.098, 0.313, 0.159, 0.085, 0.465, 0.124, silver);
+  const blinds = wallFrame(
+    kit,
+    ref.tShape ? [ref.front[1], ref.rear[0]] : [ref.rear[1], ref.front[0]],
+  );
+  for (let i = 0; i < 11; i++)
+    blinds.box(
+      side * (0.183 + i * 0.093 - blinds.span / 2),
+      0.789,
+      0.104,
+      0.099,
+      1.566,
+      0.031,
+      blue,
+      0.24,
+    );
+  for (const item of layout(ref)) workPlace(kit, item);
   return true;
 }
 

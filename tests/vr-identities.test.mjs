@@ -26,7 +26,7 @@ test("В-203, В-316 and the VK classrooms retain their specific floors and IDs 
     ["Образовательный центр VK", ["А-422", "А-423"], 4],
     ["VK", ["А-422", "А-423"], 4],
     ["ВК", ["А-422", "А-423"], 4],
-    ["Место встречи", ["А-422"], 4],
+    ["Место встречи", ["А-422", "А-423"], 4],
   ];
   const { floors, graph } = load("v-78");
   for (const [query, labels, level] of cases) {

@@ -118,7 +118,7 @@ import {
 } from "./campus-labels.js";
 import { setSnowCover } from "./snow-cover.js";
 import * as THREE from "three";
-import { isIitWindow } from "./iit-interior.js";
+import { iitPlan, iitDetail, isIitWindow } from "./iit-interior.js";
 import { icon } from "../ui/icons.js";
 import polygonClipping from "polygon-clipping";
 import { buildingAtPoint, convexHull } from "../data/spatial.js";
@@ -3623,6 +3623,7 @@ export class AtlasScene {
         polymerDetail,
         digitalDetail,
         laserDetail,
+        iitDetail,
         dClassDetail,
         g322Detail,
         bioDetail,
@@ -3665,6 +3666,7 @@ export class AtlasScene {
         g322Plan,
         digitalPlan,
         laserPlan,
+        iitPlan,
         cosmosPlan,
         museumPlan,
         t310Plan,
@@ -3859,6 +3861,8 @@ export class AtlasScene {
           ...renderFloor,
           walls: drawn.walls,
           doors: drawn.doors,
+          // Keep the plan anchors for furniture tied to a surveyed opening.
+          sourceDoors: renderFloor.doors,
           floorRise: this.floorHeight,
           stairBuffets: this.hallDetails.userData.buffets,
           entranceLayout: display.entrance,

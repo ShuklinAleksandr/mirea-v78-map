@@ -1212,6 +1212,24 @@ const cases = {
     plan: 10.22,
     campus: "v-78",
   }),
+  "vk-422-top": kGo([39.8, 0, -8.22], null, {
+    floor: 4,
+    plan: 10.1,
+    campus: "v-78",
+  }),
+  "vk-422-room": kGo([39.77, 0.67, -8.15], [-1.44, 8.3, -4.18], {
+    floor: 4,
+    campus: "v-78",
+  }),
+  "vk-423-top": kGo([55.96, 0, -8.44], null, {
+    floor: 4,
+    plan: 10.5,
+    campus: "v-78",
+  }),
+  "vk-423-room": kGo([55.96, 0.68, -8.44], [1.23, 8.85, 4.42], {
+    floor: 4,
+    campus: "v-78",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
