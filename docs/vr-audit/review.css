@@ -667,3 +667,34 @@ footer span {
     min-width: 56px;
   }
 }
+
+#editions {
+  margin-top: 16px;
+  font-size: 14px;
+}
+#editions select {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  width: min(100%, 340px);
+}
+.card .revision {
+  border-inline-start: 3px solid var(--blue);
+  padding-inline-start: 11px;
+  margin: 4px 0;
+  font-size: 15px;
+}
+.card .revision p {
+  margin-top: 5px;
+}
+.card .revision button {
+  display: block;
+  color: var(--blue);
+  text-align: left;
+  min-height: 36px;
+  padding: 5px 0;
+}
+.card .revision a {
+  display: inline-block;
+  margin-top: 6px;
+}

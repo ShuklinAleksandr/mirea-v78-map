@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { cache, root } from "./maps.mjs";
 
 const url = pathToFileURL(join(root, "docs/vr-audit/review.html")).href;
-const snapshots = join(cache, "review");
+const snapshots = join(cache, "review-2026-12-29");
 await mkdir(snapshots, { recursive: true });
 for (const engine of [chromium, webkit, firefox]) {
   const b = await engine.launch();
@@ -111,6 +111,61 @@ for (const engine of [chromium, webkit, firefox]) {
     );
     await page.locator("#reset").click();
     await nav.nth(2).click();
+    const choose = page.locator("#edition");
+    assert.equal(await choose.inputValue(), "29");
+    for (const [k, n] of Object.entries({
+      exact: 2097,
+      partial: 507,
+      "no-path": 119,
+      "endpoint-unavailable": 9,
+      updated: 79,
+      added: 17,
+      moved: 62,
+      parts: 75,
+      switch: 9,
+      mapNote: 39,
+      marks: 1872,
+      lab: 11,
+    })) {
+      await page.locator("#extra").selectOption(k);
+      assert.equal(
+        await page.locator("#scope").textContent(),
+        "Найдено " + n + " из 2732",
+        k,
+      );
+    }
+    await page.locator("#extra").selectOption("switch");
+    await page.locator("#query").fill("s-20--floor-1--1y4");
+    await page.locator(".card .revision button").first().click();
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 1 из 2732",
+    );
+    assert.equal(
+      await page.locator("#query").inputValue(),
+      "s-20--floor-1--20r",
+    );
+    await page.locator("#reset").click();
+    await page.locator("#extra").selectOption("parts");
+    await page.locator("#campus").selectOption("s-20");
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 14 из 2732",
+    );
+    await page.locator("#query").fill("s-20--floor-0--12a");
+    await page.setViewportSize({ width: 320, height: 680 });
+    await check("opening-sections", true);
+    assert.match(await page.locator(".card").first().innerText(), /верстаку/);
+    await choose.selectOption("28");
+    await page.reload();
+    assert.equal(await choose.inputValue(), "28");
+    assert.equal(
+      await page.locator("#query").inputValue(),
+      "s-20--floor-0--12a",
+    );
+    assert.equal(await page.locator(".card .revision").count(), 0);
+    await page.locator("#reset").click();
+    await page.setViewportSize({ width: 1360, height: 1000 });
     for (const [key, n] of Object.entries({
       fixed: 126,
       exact: 2097,
@@ -134,6 +189,32 @@ for (const engine of [chromium, webkit, firefox]) {
       "Найдено 120 из 134",
     );
     await check("cases");
+    await page.locator("#extra").selectOption("lab");
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 11 из 134",
+    );
+    await page.locator("#query").fill("Б-217");
+    await page.getByRole("button", { name: "Показать подход к Б-217" }).click();
+    assert.equal(await choose.inputValue(), "29");
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 1 из 2732",
+    );
+    await check("opening-lab", true);
+    await page.getByRole("button", { name: "Все виды помещения" }).click();
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 3 из 881",
+    );
+    await page.locator("#reset").click();
+    await page.locator("#extra").selectOption("lab");
+    assert.equal(
+      await page.locator("#scope").textContent(),
+      "Найдено 43 из 881",
+    );
+    await check("new-scenes");
+    await nav.nth(3).click();
     await page.locator("#reset").click();
     const jump = page.getByRole("button", { name: /^Все виды/ }).first();
     const count = Number((await jump.textContent()).split(" · ")[1]);

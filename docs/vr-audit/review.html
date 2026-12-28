@@ -12,6 +12,7 @@
     <title>РТУ МИРЭА · Сверка карт</title>
     <link rel="stylesheet" href="review.css" />
     <script defer src="review-data.js"></script>
+    <script defer src="review-update.js"></script>
     <script defer src="review.js"></script>
   </head>
   <body>
@@ -35,7 +36,7 @@
             <circle cx="7" cy="23" r="2.3" fill="#b9f1fb" />
           </svg>
           РТУ МИРЭА <span class="divider"></span
-          ><span class="date">28 декабря 2026</span>
+          ><span class="date">28–29 декабря 2026</span>
         </div>
         <h1>Сверка карт</h1>
         <p>Четыре карты · 23 поэтажных плана · Восемь экскурсий 360°</p>
@@ -64,6 +65,13 @@
           <select id="campus" aria-label="Адрес по привязке"></select>
           <select id="extra" aria-label="Дополнительный фильтр"></select>
           <button type="button" class="reset" id="reset">Сбросить</button>
+        </div>
+        <div id="editions" hidden>
+          <label for="edition">Результаты сверки</label>
+          <select id="edition">
+            <option value="29">29 декабря · обновлённая карта</option>
+            <option value="28">28 декабря · первый обход</option>
+          </select>
         </div>
         <div class="hint" id="hint"></div>
         <div id="gallerybar" class="gallerybar">
@@ -94,8 +102,9 @@
         <div id="content"></div>
       </main>
       <footer>
-        <span>Исходное состояние c69733e · Ветка develop</span>
-        <a href="result.md">Итоговый отчёт</a
+        <span>Первый обход от c69733e · Обновление от bf2b04c</span>
+        <a href="2026-12-29.md">Карта и маршруты 29 декабря</a>
+        <a href="result.md">Отчёт 28 декабря</a
         ><a href="floors.md">Покрытие этажей</a><a href="stairs.md">Лестницы</a
         ><a href="passages.md">Переходы</a>
       </footer>
