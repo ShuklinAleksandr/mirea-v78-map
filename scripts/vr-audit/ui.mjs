@@ -502,6 +502,14 @@ const cases = {
     campus: "mp-1",
     floor: 1,
   }),
+  "st-322-pair": {
+    campus: "s-20", floor: 3, query: "322.1", mobile: true, full: true, emptyBefore: true,
+    checkGuide: "двумя дверями",
+  },
+  "st-sun-rooms": {
+    campus: "s-20", floor: 4, query: "Sun", mobile: true, full: true, emptyBefore: true,
+    checkGuide: "границе с 457",
+  },
   "mp-printer-spools": kGo([-34.49, 1.11, 3.456], [2.4, 1.29, -1.32], {
     campus: "mp-1",
     floor: 1,
@@ -3313,6 +3321,13 @@ async function render(browser, name, c) {
         )
         .first()
         .waitFor({ state: "visible", timeout: 6000 });
+    }
+    if (c.checkGuide && after) {
+      const shown = await page.locator("#results .search-empty").innerText();
+      if (!shown.includes(c.checkGuide) ||
+        (await page.locator("#results button.guide-area").count()) !== 1 ||
+        (await page.locator("#results button[data-id]").count()) !== 0)
+        throw Error("Unverified room used as a pin or guide missing: " + shown);
     }
     if (c.expandPlace && after)
       await page.locator("#room-card .place-details summary").click();

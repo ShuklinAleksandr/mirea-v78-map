@@ -34,6 +34,7 @@ import {
 } from "../src/data/route-tracking.js";
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
+import { unlocatedClass } from "../src/data/area-guides.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
   exactPlaceName,
@@ -257,6 +258,7 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteTrackingSurfaceGuard,
     createRouteLocationDisplay,
     findNextPlaces,
+    unlocatedClass,
     buildingLabel,
     planLabel,
     physicalLabel,
@@ -4255,5 +4257,26 @@ test("О6 · choose or switch a section, restore its link, ignore stale choices 
     assert.equal(h.element("#route-sections").hidden, true);
     h.appendURL(params);
     assert.equal(params.get("routeOption"), null);
+  }
+});
+
+test("Стромынка. У каждого поля маршрута объясняем спорный номер, не подставляя возможные комнаты", () => {
+  for (const nextInterface of [true, false]) {
+    const h = routeHarness({ nextInterface });
+    h.state.campus = { id: "s-20" };
+    for (const field of ["route-from", "route-to"]) {
+      const input = h.element("#" + field);
+      for (const [query, note] of [
+        ["322.2", /двумя дверями/],
+        ["Sun", /459/],
+      ]) {
+        input.value = query;
+        input.oninput();
+        const results = h.element("#route-results").innerHTML;
+        assert.match(results, note);
+        assert.doesNotMatch(results, /data-id=|data-map-destination/);
+        assert.equal(input.value, query);
+      }
+    }
   }
 });

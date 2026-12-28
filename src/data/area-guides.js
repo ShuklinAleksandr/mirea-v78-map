@@ -204,6 +204,47 @@ const checkpoint = {
   ],
 };
 
+// Two VR views of one classroom, and a terminal lab at a disputed
+// partition. Both have a reproducible neighbourhood but no reliable pin.
+// See docs/vr-audit/stromynka-rooms.md, strominka-003/093 and 054–058.
+export function unlocatedClass(campusId, query) {
+  if (campusId !== "s-20") return null;
+  const key = query.toLocaleLowerCase("ru").replace(/\s+/gu, "");
+  if (
+    /^(?:(?:аудитори[яю]|кабинет|ауд\.?|каб\.?)?№?)322(?:[.,/][12])?$/u.test(
+      key,
+    )
+  )
+    return {
+      title: "Класс 322.1 и 322.2",
+      note: "В экскурсии оба номера показывают один класс с двумя дверями. На старой схеме 322 находится между 320а и 324. На текущей схеме такого номера нет. Уточните вход на месте.",
+      areas: [
+        {
+          level: 3,
+          label: "3 этаж · показать ряд от 320а до 324а",
+          bounds: [-21, -58, 1, -44],
+        },
+      ],
+    };
+  if (
+    /^(?:(?:терминальный)?класс(?:терминальныхстанций)?sun|sun(?:ray)?|терминальныйкласс|класстерминальныхстанций)$/u.test(
+      key,
+    )
+  )
+    return {
+      title: "Терминальный класс Sun",
+      note: "В перечне кабинетов указан номер 459. По окнам на панораме класс ближе к границе с 457. Точная дверь не установлена. Сверьтесь с расписанием.",
+      areas: [
+        {
+          level: 4,
+          label: "4 этаж · показать 457 и 459",
+          bounds: [17, 54, 46, 71],
+        },
+      ],
+    };
+  return null;
+}
+
 export function areaGuide(
   campusId,
   { category, query = "", brand = false, vending = false } = {},
@@ -211,6 +252,8 @@ export function areaGuide(
   if (category === "cafeteria") return foodGuide(campusId, { brand, vending });
   if (category === "cloakroom") return wardrobes[campusId] ?? null;
   if (category) return null;
+  const classroom = unlocatedClass(campusId, query);
+  if (classroom) return classroom;
   const key = query.toLocaleLowerCase("ru").replace(/[\s\-‐‑–—]+/g, "");
   if (
     /^(?:зонаотдыха|отдых|чилл?(?:аут)?(?:зона)?|гдеотдохнуть|chillout)$/u.test(

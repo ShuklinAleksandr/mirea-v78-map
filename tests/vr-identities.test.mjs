@@ -77,6 +77,8 @@ test("Number conflicts appear at both ends of a disputed pair without redirectin
         ["250", "254б"],
         ["254б", "250"],
         ["385", "399б"],
+        ["459", "457"],
+        ["457", "459"],
         ["399б", "385"],
       ],
     ],

@@ -136,3 +136,59 @@ test("Only the library level still has billiards. The lower hall has a café", (
   assert.equal(areaGuide("s-20", { query: "Бильярд" }), null);
   assert.equal(areaGuide("v-78", { query: "автопилот" }), null);
 });
+
+test("Стромынка. Спорные номера тура только открывают нужный участок своего этажа", () => {
+  for (const [queries, level, labels] of [
+    [
+      ["322", "322.2", "ауд. 322/1", "№322.1"],
+      3,
+      ["320а", "324", "157", "324а"],
+    ],
+    [
+      [
+        "Sun",
+        "Sun Ray",
+        "Терминальный класс",
+        "класс терминальных станций Sun",
+      ],
+      4,
+      ["457", "459"],
+    ],
+  ]) {
+    for (const query of queries) {
+      const guide = areaGuide("s-20", { query });
+      assert.equal(guide.areas.length, 1);
+      const [area] = guide.areas;
+      assert.equal(area.level, level);
+      assert.equal(area.id, undefined);
+      const [x, z, u, v] = area.bounds;
+      for (const label of labels) {
+        const p = places.find(
+          (p) =>
+            p.campusId === "s-20" && p.level === level && p.label === label,
+        );
+        assert.ok(
+          p &&
+            p.center[0] > x &&
+            p.center[0] < u &&
+            p.center[1] > z &&
+            p.center[1] < v,
+          label,
+        );
+      }
+      assert.equal(areaGuide("v-78", { query }), null);
+      assert.equal(areaGuide("s-20", { category: "entrance", query }), null);
+    }
+  }
+  for (const query of [
+    "322.3",
+    "3221",
+    "А-322",
+    "459",
+    "457",
+    "324",
+    "Sunshine",
+    "Класс",
+  ])
+    assert.equal(areaGuide("s-20", { query }), null, query);
+});
