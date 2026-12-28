@@ -1,0 +1,668 @@
+{
+  "revision": "c69733e",
+  "nodes": {
+    "v-78-floor2-path-to-e:n0": null,
+    "v-78-floor2-path-to-e:n1": null,
+    "v-78-floor2-path-to-e:n10": null,
+    "v-78-floor2-path-to-e:n11": null,
+    "v-78-floor2-path-to-e:n12": null,
+    "v-78-floor2-path-to-e:n13": null,
+    "v-78-floor2-path-to-e:n14": null,
+    "v-78-floor2-path-to-e:n15": null,
+    "v-78-floor2-path-to-e:n16": null,
+    "v-78-floor2-path-to-e:n17": null,
+    "v-78-floor2-path-to-e:n18": null,
+    "v-78-floor2-path-to-e:n19": null,
+    "v-78-floor2-path-to-e:n2": null,
+    "v-78-floor2-path-to-e:n20": null,
+    "v-78-floor2-path-to-e:n21": null,
+    "v-78-floor2-path-to-e:n3": null,
+    "v-78-floor2-path-to-e:n4": null,
+    "v-78-floor2-path-to-e:n5": null,
+    "v-78-floor2-path-to-e:n6": null,
+    "v-78-floor2-path-to-e:n7": null,
+    "v-78-floor2-path-to-e:n8": null,
+    "v-78-floor2-path-to-e:n9": null,
+    "v-78:floor-0:23y:door:1wo": [
+      270.88368,
+      -72.65446
+    ],
+    "v-78:floor-0:240:door:1wo": [
+      270.69254,
+      -72.19243
+    ],
+    "v-78:floor-0:240:n0": [
+      269.046,
+      -70.78757
+    ],
+    "v-78:floor-0:240:portal:25g": [
+      267.197,
+      -65.36657
+    ],
+    "v-78:floor-1:66s:door:5vm": [
+      46.63402,
+      -29.39054
+    ],
+    "v-78:floor-1:6a5:door:66n": [
+      -88.23685,
+      37.90456
+    ],
+    "v-78:floor-1:6bq:portal:6oh": [
+      46.279,
+      -18.79457
+    ],
+    "v-78:floor-1:6c8:door:5vm": [
+      46.64433,
+      -28.89064
+    ],
+    "v-78:floor-1:6c8:portal:6oi": [
+      45.938,
+      -28.03957
+    ],
+    "v-78:floor-1:6hf:door:648": [
+      265.57631,
+      -18.69017
+    ],
+    "v-78:floor-1:6hq:door:648": [
+      265.74134,
+      -19.16215
+    ],
+    "v-78:floor-1:6hq:portal:6ot": [
+      267.973,
+      -26.38057
+    ],
+    "v-78:floor-1:6iu:door:64t": [
+      -54.78726,
+      43.04705
+    ],
+    "v-78:floor-1:6iu:door:66o": [
+      -55.07499,
+      41.74577
+    ],
+    "v-78:floor-1:6ix:door:64s": [
+      -37.92226,
+      42.1275
+    ],
+    "v-78:floor-1:6ix:door:66k": [
+      30.80936,
+      17.99332
+    ],
+    "v-78:floor-1:6ix:n145": [
+      -41.406,
+      40.57943
+    ],
+    "v-78:floor-1:6ix:n146": [
+      -44.238,
+      41.92343
+    ],
+    "v-78:floor-1:6ix:n148": [
+      -44.306,
+      42.00243
+    ],
+    "v-78:floor-1:6ix:n149": [
+      -44.536,
+      42.25043
+    ],
+    "v-78:floor-1:6ix:n150": [
+      -44.771,
+      42.49443
+    ],
+    "v-78:floor-1:6ix:n151": [
+      -45.006,
+      42.73943
+    ],
+    "v-78:floor-1:6jc:door:64v": [
+      -51.7083,
+      51.9383
+    ],
+    "v-78:floor-1:6jm:door:64t": [
+      -54.64605,
+      43.52669
+    ],
+    "v-78:floor-1:6jm:door:64v": [
+      -51.86094,
+      51.46216
+    ],
+    "v-78:floor-1:6jm:n1": [
+      -49.691,
+      42.93843
+    ],
+    "v-78:floor-1:6jv:door:66k": [
+      31.28764,
+      17.84753
+    ],
+    "v-78:floor-1:6jv:portal:6oq": [
+      40.407,
+      22.82643
+    ],
+    "v-78:floor-1:6ng:door:66n": [
+      -88.08615,
+      38.3813
+    ],
+    "v-78:floor-1:6ng:door:66o": [
+      -55.22901,
+      41.27009
+    ],
+    "v-78:floor-1:6ng:n3": [
+      -59.78,
+      38.76943
+    ],
+    "v-78:floor-1:6ng:n7": [
+      -82.58,
+      46.20943
+    ],
+    "v-78:floor-1:6ng:n8": [
+      -85.1,
+      46.44943
+    ],
+    "v-78:floor-2:9zb:door:9za": [
+      -214.76929,
+      39.05588
+    ],
+    "v-78:floor-2:9zb:n142": [
+      -213.109,
+      44.74243
+    ],
+    "v-78:floor-2:9zb:n151": [
+      -213.083,
+      45.11043
+    ],
+    "v-78:floor-2:9zb:n161": [
+      -213.109,
+      45.85243
+    ],
+    "v-78:floor-2:9zd:door:9z9": [
+      49.51957,
+      39.14459
+    ],
+    "v-78:floor-2:9zd:n2": [
+      48.6,
+      90.33243
+    ],
+    "v-78:floor-2:9zh:portal:adq": [
+      30.523,
+      33.17843
+    ],
+    "v-78:floor-2:9zm:door:9z9": [
+      49.54543,
+      38.64526
+    ],
+    "v-78:floor-2:9zz:door:9oz": [
+      90.59225,
+      -10.33501
+    ],
+    "v-78:floor-2:a02:door:9o9": [
+      -1.69093,
+      -8.48319
+    ],
+    "v-78:floor-2:a02:door:9z7": [
+      -4.67722,
+      -16.89631
+    ],
+    "v-78:floor-2:a04:door:9ou": [
+      160.81107,
+      16.54546
+    ],
+    "v-78:floor-2:a04:door:9pg": [
+      231.89233,
+      42.39325
+    ],
+    "v-78:floor-2:a0a:door:9pg": [
+      232.053,
+      41.91977
+    ],
+    "v-78:floor-2:a0a:door:9z6": [
+      234.98326,
+      33.58145
+    ],
+    "v-78:floor-2:a0g:door:9oz": [
+      90.76655,
+      -10.80365
+    ],
+    "v-78:floor-2:a0g:door:9z5": [
+      94.07246,
+      -18.60135
+    ],
+    "v-78:floor-2:a0v:door:9o9": [
+      -1.54326,
+      -8.00549
+    ],
+    "v-78:floor-2:a12:door:9ou": [
+      161.0005,
+      16.08273
+    ],
+    "v-78:floor-2:a12:door:9z8": [
+      163.96599,
+      8.04611
+    ],
+    "v-78:floor-2:a26:door:9z8": [
+      164.14101,
+      7.57775
+    ],
+    "v-78:floor-2:a3i:door:9z5": [
+      94.25254,
+      -19.06779
+    ],
+    "v-78:floor-2:a5g:door:9z7": [
+      -4.83478,
+      -17.37083
+    ],
+    "v-78:floor-2:a7h:door:9z6": [
+      235.15374,
+      33.11141
+    ],
+    "v-78:floor-2:a91:door:9za": [
+      -214.92871,
+      38.58198
+    ],
+    "v78-library-to-i-confirmed-passage:portal:0": [
+      -46.47857560598854,
+      42.472799859479444
+    ],
+    "v78-library-to-i-confirmed-passage:portal:1": [
+      -46.707681724501626,
+      42.544286826542454
+    ],
+    "v-86:floor-0:gy:door:g8": [
+      28.42749,
+      62.90766
+    ],
+    "v-86:floor-0:hp:door:g8": [
+      28.43717,
+      62.40775
+    ],
+    "v-86:floor-0:iw:n2": [
+      -76.6965,
+      5.3265
+    ],
+    "v-86:floor-0:iw:portal:j5": [
+      -77.8335,
+      -1.8125
+    ],
+    "v-86:floor-0:iw:portal:j8": [
+      -55.7345,
+      6.4535
+    ],
+    "v-86:floor-3:2ng:door:2fn": [
+      24.61825,
+      48.65618
+    ],
+    "v-86:floor-3:2ng:door:2fs": [
+      31.76059,
+      60.89988
+    ],
+    "v-86:floor-3:2ng:door:2gh": [
+      22.17832,
+      55.39812
+    ],
+    "v-86:floor-3:2ng:door:2gn": [
+      24.61323,
+      55.83891
+    ],
+    "v-86:floor-3:2ng:n2": [
+      23.3555,
+      59.8965
+    ],
+    "v-86:floor-3:2ng:n3": [
+      24.4555,
+      60.7965
+    ],
+    "v-86:floor-3:2nh:door:2fn": [
+      24.61561,
+      48.15619
+    ],
+    "v-86:floor-3:2nm:door:2gh": [
+      21.67844,
+      55.40886
+    ],
+    "v-86:floor-3:2nm:door:2mg": [
+      -8.60104,
+      55.65548
+    ],
+    "v-86:floor-3:2o0:door:2fs": [
+      32.26058,
+      60.89608
+    ],
+    "v-86:floor-3:2oo:door:2gv": [
+      39.65808,
+      9.1226
+    ],
+    "v-86:floor-3:2oo:door:2mf": [
+      35.68,
+      9.28733
+    ],
+    "v-86:floor-3:2oz:door:2gv": [
+      40.15808,
+      9.12124
+    ],
+    "v-86:floor-3:2q4:door:2mf": [
+      35.18,
+      9.28967
+    ],
+    "v-86:floor-3:2rx:door:2hy": [
+      -18.72715,
+      -3.73047
+    ],
+    "v-86:floor-3:2rx:door:2mi": [
+      -19.05921,
+      1.28006
+    ],
+    "v-86:floor-3:2rz:door:2hy": [
+      -18.72794,
+      -4.23047
+    ],
+    "v-86:floor-3:2tr:door:2iy": [
+      -34.21763,
+      49.03868
+    ],
+    "v-86:floor-3:2tt:door:2iy": [
+      -33.71765,
+      49.04378
+    ],
+    "v-86:floor-3:2tt:door:2mj": [
+      -28.38797,
+      49.17881
+    ],
+    "v-86:floor-3:2ui:door:2kj": [
+      -42.62522,
+      7.04819
+    ],
+    "v-86:floor-3:2ui:portal:2yy": [
+      -46.1995,
+      6.7755
+    ],
+    "v-86:floor-3:2ve:door:2kg": [
+      -21.11248,
+      48.35878
+    ],
+    "v-86:floor-3:2ve:door:2kw": [
+      -19.14011,
+      55.38012
+    ],
+    "v-86:floor-3:2ve:door:2lf": [
+      -22.74466,
+      62.50319
+    ],
+    "v-86:floor-3:2ve:door:2mj": [
+      -27.88803,
+      49.18619
+    ],
+    "v-86:floor-3:2vi:door:2kw": [
+      -18.64024,
+      55.39148
+    ],
+    "v-86:floor-3:2vi:door:2mg": [
+      -9.10096,
+      55.64652
+    ],
+    "v-86:floor-3:2w6:door:2kg": [
+      -21.10373,
+      47.85885
+    ],
+    "v-86:floor-3:2w6:door:2l2": [
+      -27.66948,
+      29.69256
+    ],
+    "v-86:floor-3:2w6:door:2mi": [
+      -19.06979,
+      1.77994
+    ],
+    "v-86:floor-3:2w6:n12": [
+      -20.2295,
+      29.6635
+    ],
+    "v-86:floor-3:2w6:n14": [
+      -20.5295,
+      37.0255
+    ],
+    "v-86:floor-3:2wf:door:2kj": [
+      -42.12532,
+      7.03819
+    ],
+    "v-86:floor-3:2wf:door:2l2": [
+      -28.16945,
+      29.68691
+    ],
+    "v-86:floor-3:2wg:door:2lf": [
+      -22.7501,
+      63.00317
+    ],
+    "v-86:floor-3:2xu:portal:2yn": [
+      -77.3225,
+      -3.3475
+    ],
+    "v-86:floor-4:4dv:door:48e": [
+      -18.81959,
+      1.16023
+    ],
+    "v-86:floor-4:4dv:door:4ds": [
+      -18.94197,
+      1.16
+    ],
+    "v-86:floor-4:4e0:door:4dr": [
+      -27.90053,
+      49.10006
+    ],
+    "v-86:floor-4:4er:door:48w": [
+      -34.29082,
+      48.81553
+    ],
+    "v-86:floor-4:4f2:door:48w": [
+      -33.79098,
+      48.82787
+    ],
+    "v-86:floor-4:4f2:door:4dr": [
+      -28.40047,
+      49.09194
+    ],
+    "v-86:floor-4:4fy:door:4dt": [
+      34.73451,
+      9.10181
+    ],
+    "v-86:floor-4:4g9:door:4ae": [
+      24.51605,
+      55.5261
+    ],
+    "v-86:floor-4:4gi:door:4ab": [
+      14.75679,
+      53.56541
+    ],
+    "v-86:floor-4:4gi:door:4ae": [
+      24.01606,
+      55.52829
+    ],
+    "v-86:floor-4:4gp:door:4ab": [
+      14.76061,
+      53.06543
+    ],
+    "v-86:floor-4:4ho:door:4az": [
+      39.99853,
+      8.9614
+    ],
+    "v-86:floor-4:4ic:door:4az": [
+      39.49853,
+      8.96097
+    ],
+    "v-86:floor-4:4ic:door:4dt": [
+      35.23449,
+      9.09719
+    ],
+    "v-86:floor-4:4in:door:48e": [
+      -18.81864,
+      0.66023
+    ],
+    "v-86:floor-4:4in:door:4cp": [
+      -18.67733,
+      -3.79284
+    ],
+    "v-86:floor-4:4in:door:4ds": [
+      -18.94103,
+      0.66
+    ],
+    "v-86:floor-4:4jb:door:4cp": [
+      -18.66936,
+      -4.29277
+    ],
+    "s-20:floor-2:2sy:n0": [
+      50.939,
+      54.994
+    ],
+    "s-20:floor-2:2v6:n0": [
+      -50.005,
+      -57.906
+    ],
+    "s-20:floor-2:2vy:n3": [
+      51.751,
+      50.877
+    ],
+    "s-20:floor-2:crossing:327:turn": null,
+    "s-20:floor-2:crossing:beta:hall": null,
+    "s-20:floor-2:crossing:beta:landing": null,
+    "mp-1-floor0:p40": [
+      -23.52,
+      12.02
+    ],
+    "mp-1-floor0:p41": [
+      -20.99,
+      12.02
+    ],
+    "mp-1-floor0:p42": [
+      -17.23,
+      5.64
+    ],
+    "mp-1-floor0:p43": [
+      -14.55,
+      5.64
+    ]
+  },
+  "edges": {
+    "v-78-floor2-path-to-e:e0": false,
+    "v-78-floor2-path-to-e:e1": false,
+    "v-78-floor2-path-to-e:e10": false,
+    "v-78-floor2-path-to-e:e11": false,
+    "v-78-floor2-path-to-e:e12": false,
+    "v-78-floor2-path-to-e:e13": false,
+    "v-78-floor2-path-to-e:e14": false,
+    "v-78-floor2-path-to-e:e15": false,
+    "v-78-floor2-path-to-e:e16": false,
+    "v-78-floor2-path-to-e:e17": false,
+    "v-78-floor2-path-to-e:e18": false,
+    "v-78-floor2-path-to-e:e19": false,
+    "v-78-floor2-path-to-e:e2": false,
+    "v-78-floor2-path-to-e:e20": false,
+    "v-78-floor2-path-to-e:e21": false,
+    "v-78-floor2-path-to-e:e22": false,
+    "v-78-floor2-path-to-e:e3": false,
+    "v-78-floor2-path-to-e:e4": false,
+    "v-78-floor2-path-to-e:e5": false,
+    "v-78-floor2-path-to-e:e6": false,
+    "v-78-floor2-path-to-e:e7": false,
+    "v-78-floor2-path-to-e:e8": false,
+    "v-78-floor2-path-to-e:e9": false,
+    "v-78:edge:15296": true,
+    "v-78:edge:15298": true,
+    "v-78:edge:15322": true,
+    "v-78:edge:15335": true,
+    "v-78:edge:15336": true,
+    "v-78:edge:15339": true,
+    "v-78:edge:15348": true,
+    "v-78:edge:15362": true,
+    "v-78:edge:15366": true,
+    "v-78:edge:15393": true,
+    "v-78:edge:20718": true,
+    "v-78:edge:20726": true,
+    "v-78:edge:20734": true,
+    "v-78:edge:21432": true,
+    "v-78:edge:21444": true,
+    "v-78:edge:24909": true,
+    "v-78:edge:2559": true,
+    "v-78:edge:25595": true,
+    "v-78:edge:25602": true,
+    "v-78:edge:28232": true,
+    "v-78:edge:28304": true,
+    "v-78:edge:28333": true,
+    "v-78:edge:28396": true,
+    "v-78:edge:28414": true,
+    "v-78:edge:28421": true,
+    "v-78:edge:28438": true,
+    "v-78:edge:29105": true,
+    "v-78:edge:29293": true,
+    "v-78:edge:31026": true,
+    "v-78:edge:31129": true,
+    "v-78:edge:31215": true,
+    "v-78:edge:31308": true,
+    "v-78:edge:7023": true,
+    "v-78:edge:7025": true,
+    "v-78:edge:7028": true,
+    "v-78:edge:7029": true,
+    "v-78:edge:7030": true,
+    "v-78:edge:8748": true,
+    "v-78:edge:8751": true,
+    "v-78:edge:8828": true,
+    "v-78:edge:8915": true,
+    "v-78:edge:9132": true,
+    "v-78:edge:9142": true,
+    "v-78:edge:9143": true,
+    "v-78:edge:9144": true,
+    "v-78:edge:9145": true,
+    "v-78:edge:9440": true,
+    "v-78:edge:9455": true,
+    "v78-library-to-i-confirmed-passage:approach:0": true,
+    "v78-library-to-i-confirmed-passage:approach:1": true,
+    "v78-library-to-i-confirmed-passage:crossing": true,
+    "v-86:edge:14911": true,
+    "v-86:edge:14915": true,
+    "v-86:edge:1862": true,
+    "v-86:edge:2601": true,
+    "v-86:edge:2602": true,
+    "v-86:edge:2604": true,
+    "v-86:edge:2611": true,
+    "v-86:edge:2619": true,
+    "v-86:edge:2620": true,
+    "v-86:edge:2647": true,
+    "v-86:edge:2648": true,
+    "v-86:edge:2718": true,
+    "v-86:edge:2720": true,
+    "v-86:edge:2740": true,
+    "v-86:edge:2766": true,
+    "v-86:edge:2768": true,
+    "v-86:edge:2769": true,
+    "v-86:edge:2785": true,
+    "v-86:edge:3794": true,
+    "v-86:edge:3795": true,
+    "v-86:edge:3798": true,
+    "v-86:edge:3818": true,
+    "v-86:edge:3851": true,
+    "v-86:edge:3858": true,
+    "v-86:edge:3862": true,
+    "v-86:edge:3910": true,
+    "v-86:edge:3923": true,
+    "v-86:edge:506": true,
+    "v-86:edge:5786": true,
+    "v-86:edge:5789": true,
+    "v-86:edge:6392": true,
+    "v-86:edge:6394": true,
+    "v-86:edge:6402": true,
+    "v-86:edge:6414": true,
+    "v-86:edge:6415": true,
+    "v-86:edge:6863": true,
+    "v-86:edge:6944": true,
+    "v-86:edge:7506": true,
+    "v-86:edge:7551": true,
+    "v-86:edge:7580": true,
+    "v-86:edge:8205": true,
+    "v-86:edge:8256": true,
+    "v-86:edge:8557": true,
+    "v-86:edge:9215": true,
+    "v-86:edge:9221": true,
+    "v-86:edge:9255": true,
+    "v-86:edge:9817": true,
+    "v-86:edge:9899": true,
+    "s-20:floor-2:crossing:327": false,
+    "s-20:floor-2:crossing:383": false,
+    "s-20:floor-2:crossing:beta": false,
+    "mp-1:e39": true,
+    "mp-1:e40": true,
+    "mp-1:e41": true
+  }
+}
