@@ -1,0 +1,564 @@
+{
+  "totals": {
+    "doorSides": 25
+  },
+  "floors": [
+    {
+      "id": "v-78-floor0",
+      "polygons": 293,
+      "walls": 1474,
+      "doors": 153,
+      "doorIds": 153,
+      "units": "meters",
+      "horizontal": 4627,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-78-floor0-door-12",
+            [
+              "v-78-floor0-area-71"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-78-floor1",
+      "polygons": 606,
+      "walls": 5670,
+      "doors": 469,
+      "doorIds": 469,
+      "units": "meters",
+      "horizontal": 12539,
+      "adjusted": [],
+      "openSides": [
+        "v-78:floor-1:access-edge:117"
+      ],
+      "flags": {
+        "doorSides": [
+          [
+            "v-78-floor1-door-189",
+            [
+              "v-78--floor-1--66f"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-78-floor2",
+      "polygons": 460,
+      "walls": 2555,
+      "doors": 415,
+      "doorIds": 417,
+      "units": "meters",
+      "horizontal": 12998,
+      "adjusted": [
+        "v-78:edge:10835",
+        "v-78:edge:10841",
+        "v-78:edge:11150",
+        "v-78:edge:11154",
+        "v-78:edge:15322",
+        "v-78:edge:15335",
+        "v-78:edge:15339",
+        "v-78:edge:15348",
+        "v-78:edge:29451",
+        "v-78:edge:29452",
+        "v-78:edge:29453",
+        "v-78:edge:29454",
+        "v-78:edge:29455",
+        "v-78:edge:29456",
+        "v-78:edge:29457",
+        "v-78:edge:29458",
+        "v-78:edge:29555",
+        "v-78:edge:29570",
+        "v-78:edge:29571:east",
+        "v-78:edge:29572",
+        "v-78:edge:29573",
+        "v-78:edge:29574",
+        "v-78:edge:29669",
+        "v-78:edge:29676",
+        "v-78:edge:29677",
+        "v-78:edge:29678",
+        "v-78:edge:29679",
+        "v-78:edge:29680",
+        "v-78:edge:29681",
+        "v-78:edge:29682",
+        "v-78:edge:29900",
+        "v-78:edge:29929",
+        "v-78:edge:30035",
+        "v-78:edge:30036",
+        "v-78:edge:30037",
+        "v-78:edge:30038",
+        "v-78:edge:30039",
+        "v-78:edge:30040",
+        "v-78:edge:30041",
+        "v-78:edge:30042",
+        "v-78:edge:30043",
+        "v-78:edge:30044",
+        "v-78:edge:30045",
+        "v-78:edge:30453",
+        "v-78:edge:30454",
+        "v-78:edge:30455",
+        "v-78:edge:30456",
+        "v-78:edge:30457",
+        "v-78:edge:30458",
+        "v-78:edge:30459",
+        "v-78:edge:30460",
+        "v-78:edge:30523",
+        "v-78:edge:30524",
+        "v-78:edge:30525",
+        "v-78:edge:30526",
+        "v-78:edge:30527",
+        "v-78:edge:30528",
+        "v-78:edge:30529",
+        "v-78:edge:30530",
+        "v-78:edge:30599",
+        "v-78:edge:30622",
+        "v-78:edge:30646",
+        "v-78:edge:30676",
+        "v-78:edge:30729",
+        "v-78:edge:30747",
+        "v-78:edge:30765",
+        "v-78:edge:30797",
+        "v-78:edge:30798",
+        "v-78:edge:30799",
+        "v-78:edge:30800",
+        "v-78:edge:30801",
+        "v-78:edge:30802",
+        "v-78:edge:30803",
+        "v-78:edge:30804",
+        "v-78:edge:30805",
+        "v-78:edge:30806",
+        "v-78:edge:30807",
+        "v-78:edge:30808",
+        "v-78:edge:30842",
+        "v-78:edge:30865",
+        "v-78:edge:30876",
+        "v-78:edge:30885",
+        "v-78:edge:30900",
+        "v-78:edge:30901",
+        "v-78:edge:30902",
+        "v-78:edge:30903",
+        "v-78:edge:30904",
+        "v-78:edge:30905",
+        "v-78:edge:31025",
+        "v-78:edge:31027",
+        "v-78:edge:31130",
+        "v-78:edge:31131"
+      ],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "v-78-floor3",
+      "polygons": 335,
+      "walls": 1818,
+      "doors": 313,
+      "doorIds": 314,
+      "units": "meters",
+      "horizontal": 8562,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "v-78-floor4",
+      "polygons": 66,
+      "walls": 313,
+      "doors": 50,
+      "doorIds": 50,
+      "units": "meters",
+      "horizontal": 1549,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-78-floor4-door-5",
+            [
+              "v-78-floor4-area-64"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor0",
+      "polygons": 83,
+      "walls": 353,
+      "doors": 54,
+      "doorIds": 54,
+      "units": "meters",
+      "horizontal": 1010,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor0-door-29",
+            [
+              "v-86-floor0-area-44"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor1",
+      "polygons": 408,
+      "walls": 1641,
+      "doors": 256,
+      "doorIds": 256,
+      "units": "meters",
+      "horizontal": 5452,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor1-door-163",
+            [
+              "v-86-floor1-area-345"
+            ]
+          ],
+          [
+            "v-86-floor1-door-238",
+            [
+              "v-86-floor1-area-399"
+            ]
+          ],
+          [
+            "v-86-floor1-door-42",
+            [
+              "v-86--floor-3--2ni"
+            ]
+          ],
+          [
+            "v-86-floor1-door-75",
+            [
+              "v-86--floor-3--2so"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor2",
+      "polygons": 237,
+      "walls": 1084,
+      "doors": 199,
+      "doorIds": 200,
+      "units": "meters",
+      "horizontal": 3865,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor2-door-13",
+            [
+              "v-86-floor2-area-23"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor3",
+      "polygons": 125,
+      "walls": 516,
+      "doors": 101,
+      "doorIds": 101,
+      "units": "meters",
+      "horizontal": 1875,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor3-door-10",
+            [
+              "v-86-floor3-area-41"
+            ]
+          ],
+          [
+            "v-86-floor3-door-50",
+            [
+              "v-86-floor3-area-41"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor4",
+      "polygons": 97,
+      "walls": 415,
+      "doors": 99,
+      "doorIds": 99,
+      "units": "meters",
+      "horizontal": 1484,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor4-door-17",
+            [
+              "v-86-floor4-area-5"
+            ]
+          ],
+          [
+            "v-86-floor4-door-23",
+            [
+              "v-86-floor4-area-5"
+            ]
+          ],
+          [
+            "v-86-floor4-door-32",
+            [
+              "v-86-floor4-area-5"
+            ]
+          ],
+          [
+            "v-86-floor4-door-34",
+            [
+              "v-86-floor4-area-5"
+            ]
+          ],
+          [
+            "v-86-floor4-door-74",
+            [
+              "v-86-floor4-area-76"
+            ]
+          ],
+          [
+            "v-86-floor4-door-89",
+            [
+              "v-86-floor4-area-76"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor5",
+      "polygons": 92,
+      "walls": 388,
+      "doors": 70,
+      "doorIds": 70,
+      "units": "meters",
+      "horizontal": 1176,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor5-door-12",
+            [
+              "v-86-floor5-area-21"
+            ]
+          ],
+          [
+            "v-86-floor5-door-25",
+            [
+              "v-86-floor5-area-21"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v-86-floor6",
+      "polygons": 52,
+      "walls": 230,
+      "doors": 32,
+      "doorIds": 32,
+      "units": "meters",
+      "horizontal": 793,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "v-86-floor7",
+      "polygons": 20,
+      "walls": 100,
+      "doors": 23,
+      "doorIds": 23,
+      "units": "meters",
+      "horizontal": 297,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "v-86-floor7-door-19",
+            [
+              "v-86-floor7-area-3"
+            ]
+          ],
+          [
+            "v-86-floor7-door-22",
+            [
+              "v-86-floor7-area-3"
+            ]
+          ],
+          [
+            "v-86-floor7-door-4",
+            [
+              "v-86-floor7-area-18"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s-20-floor1",
+      "polygons": 185,
+      "walls": 787,
+      "doors": 98,
+      "doorIds": 98,
+      "units": "meters",
+      "horizontal": 3240,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "s-20-floor1-door-21",
+            [
+              "s-20-floor1-area-160"
+            ]
+          ],
+          [
+            "s-20-floor1-door-41",
+            [
+              "s-20--floor-0--11j"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s-20-floor2",
+      "polygons": 153,
+      "walls": 622,
+      "doors": 125,
+      "doorIds": 125,
+      "units": "meters",
+      "horizontal": 2962,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "s-20-floor3",
+      "polygons": 156,
+      "walls": 598,
+      "doors": 107,
+      "doorIds": 107,
+      "units": "meters",
+      "horizontal": 2802,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {
+        "doorSides": [
+          [
+            "s-20-floor3-door-93",
+            [
+              "s-20-floor3-area-36"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s-20-floor4",
+      "polygons": 83,
+      "walls": 327,
+      "doors": 62,
+      "doorIds": 62,
+      "units": "meters",
+      "horizontal": 1343,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "mp-1-floor0",
+      "polygons": 174,
+      "walls": 2912,
+      "doors": 0,
+      "doorIds": 0,
+      "units": "map-units",
+      "horizontal": 133,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "mp-1-floor1",
+      "polygons": 221,
+      "walls": 3704,
+      "doors": 0,
+      "doorIds": 0,
+      "units": "map-units",
+      "horizontal": 160,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "mp-1-floor2",
+      "polygons": 164,
+      "walls": 2834,
+      "doors": 0,
+      "doorIds": 0,
+      "units": "map-units",
+      "horizontal": 142,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "mp-1-floor3",
+      "polygons": 168,
+      "walls": 2999,
+      "doors": 0,
+      "doorIds": 0,
+      "units": "map-units",
+      "horizontal": 96,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "mp-1-floor4",
+      "polygons": 171,
+      "walls": 3013,
+      "doors": 0,
+      "doorIds": 0,
+      "units": "map-units",
+      "horizontal": 99,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    },
+    {
+      "id": "mp-1-floor5",
+      "polygons": 96,
+      "walls": 1772,
+      "doors": 0,
+      "doorIds": 0,
+      "units": "map-units",
+      "horizontal": 52,
+      "adjusted": [],
+      "openSides": [],
+      "flags": {}
+    }
+  ]
+}

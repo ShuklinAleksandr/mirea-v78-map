@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { hallWalkingNodes } from "../../src/data/v78-hall-clearance.js";
+import { frameReturns } from "../../src/map/frame-returns.js";
+import { sharedDoorFrames } from "../../src/data/shared-openings.js";
 import { cafeFront } from "../../src/data/v78-first-floor.js";
 import { withCampusAccess } from "../../src/data/routing.js";
 import {
@@ -64,13 +66,18 @@ export function load(campus) {
 
 function snapshot(campus, directory) {
   const { graph, floors, places, blocked } = load(campus);
-  const maps = floors.map((floor) => ({
-    ...floor,
-    cutouts: getStairDisplayCutouts(floor),
-    displays: mappedStairLayouts(floor).filter(
-      ({ marker }) => marker.kind === "stairs",
-    ),
-  }));
+  const maps = floors.map((floor) => {
+    const { walls, doors } = frameReturns(floor.walls, floor.doors, floor.id);
+    return {
+      ...floor,
+      displayOpenings: sharedDoorFrames(walls, doors),
+      frameWalls: walls === floor.walls ? undefined : walls,
+      cutouts: getStairDisplayCutouts(floor),
+      displays: mappedStairLayouts(floor).filter(
+        ({ marker }) => marker.kind === "stairs",
+      ),
+    };
+  });
   const edges = graph.edges.filter((e) => e.eligible && !blocked.has(e.id));
   const vertical = edges.filter((e) => e.kind === "stairs");
   const landings = maps.flatMap((f) => f.displays);

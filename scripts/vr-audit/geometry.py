@@ -6,10 +6,40 @@ A model conflict alone is not a reason to block a route or move a real wall.
 from __future__ import annotations
 
 import argparse
+import numpy as np
 from collections import Counter, defaultdict
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon
 from source import CACHE, REPORT, read, save
+
+
+def parallel_overlaps(f, eps=0.001, short=0.021):
+    """Check the entire common interval, even if two lines only nearly touch."""
+    if not f["walls"]:
+        return []
+    walls = f["walls"]
+    ln = [LineString([w["a"], w["b"]]) for w in walls]
+    i, j = STRtree(ln).query(ln, predicate="dwithin", distance=eps)
+    i, j = i[i < j], j[i < j]
+    a = np.array([w["a"] for w in walls])
+    b = np.array([w["b"] for w in walls])
+    D = b - a
+    unit = D / np.maximum(np.linalg.norm(D, axis=1), 1e-12)[:, None]
+    dot = lambda u, v: np.sum(u * v, axis=1)
+    normal = unit[:, ::-1] * [1, -1]
+    w = dot(unit[i], D[i])
+    u = dot(unit[i], a[j] - a[i])
+    v = dot(unit[i], b[j] - a[i])
+    shared = np.minimum(w, np.maximum(u, v)) - np.maximum(0, np.minimum(u, v))
+    gap1 = dot(normal[i], a[j] - a[i])
+    gap2 = dot(normal[i], b[j] - a[i])
+    slope = (gap2 - gap1) / np.where(np.abs(v - u) > 1e-10, v - u, 1)
+    maxd = np.maximum(
+        abs(gap1 + (np.maximum(0, np.minimum(u, v)) - u) * slope),
+        abs(gap1 + (np.minimum(w, np.maximum(u, v)) - u) * slope),
+    )
+    hit = (shared > short) & (maxd < eps) & (np.abs(slope) < 0.009)
+    return np.column_stack((i[hit], j[hit], shared[hit], maxd[hit]))
 
 
 def line(item):
@@ -30,7 +60,13 @@ def floor_audit(floor, edges, walk, open_fronts):
     tree = STRtree(polygons)
     walls = [line(w) for w in floor["walls"]]
     wall_tree = STRtree(walls)
-    doors = [line(d) for d in floor["doors"]]
+    frame_tree = (
+        STRtree([line(w) for w in floor["frameWalls"]])
+        if floor.get("frameWalls")
+        else wall_tree
+    )
+    visible = floor.get("displayOpenings", floor["doors"])
+    doors = [line(d) for d in visible]
     door_tree = STRtree(doors)
     cuts = [Polygon(q["points"]) for q in floor["cutouts"]]
     cut_tree = STRtree(cuts)
@@ -62,6 +98,14 @@ def floor_audit(floor, edges, walk, open_fronts):
             size = p.intersection(polygons[j]).area
             if size > 0.005:
                 flags["overlap"].append([data[i]["id"], data[j]["id"], round(size, 4)])
+            elif size > 1e-6:
+                flags["tinyOverlap"].append(
+                    [data[i]["id"], data[j]["id"], round(size, 8)]
+                )
+    for i, j, length, gap in parallel_overlaps(floor):
+        flags["parallelOverlap"].append(
+            [int(i), int(j), round(length, 5), round(gap, 7)]
+        )
     for i, w in enumerate(walls):
         for j in wall_tree.query(w, predicate="intersects"):
             if j <= i:
@@ -70,7 +114,7 @@ def floor_audit(floor, edges, walk, open_fronts):
             if overlap > 0.01:
                 flags["wallOverlap"].append([i, int(j), round(overlap, 4)])
     for i, d in enumerate(doors):
-        slug = floor["doors"][i]["id"]
+        slug = visible[i]["id"]
         core = trim(d, 0.02)
         adjacent = [
             data[j]["id"]
@@ -79,13 +123,17 @@ def floor_audit(floor, edges, walk, open_fronts):
         ]
         if len(adjacent) != 2:
             flags["doorSides"].append([slug, adjacent])
-        if len(wall_tree.query(core, predicate="intersects")):
+        if len(frame_tree.query(core, predicate="intersects")):
             flags["sealed"].append(slug)
         for j in door_tree.query(core.buffer(0.005)):
             if j <= i:
                 continue
             if core.intersection(doors[j].buffer(0.005)).length > 0.05:
-                flags["doorOverlap"].append([slug, floor["doors"][j]["id"]])
+                flags["doorOverlap"].append([slug, visible[j]["id"]])
+    # A symbol with one side can denote a street entrance, a shaft,
+    # or the limit of survey coverage. Only confirmed paired portals
+    # should be used by indoor through routes.
+    unpaired = {slug for slug, _ in flags.get("doorSides", [])}
     adjusted = []
     open_sides = []
     for edge, a, b in edges:
@@ -98,6 +146,13 @@ def floor_audit(floor, edges, walk, open_fronts):
         core = trim(p)
         for w in wall_tree.query(core, predicate="intersects"):
             flags["crossWall"].append([edge["id"], int(w)])
+        if frame_tree is not wall_tree:
+            for w in frame_tree.query(core, predicate="intersects"):
+                flags["crossJamb"].append([edge["id"], int(w)])
+        if edge["kind"] == "door" and unpaired:
+            for j in door_tree.query(p.buffer(0.004), predicate="intersects"):
+                if visible[j]["id"] in unpaired:
+                    flags["unpairedPassage"].append([edge["id"], visible[j]["id"]])
         if edge["kind"] == "door" and not len(
             door_tree.query(p.buffer(0.004), predicate="intersects")
         ):
@@ -123,6 +178,7 @@ def floor_audit(floor, edges, walk, open_fronts):
         polygons=len(polygons),
         walls=len(walls),
         doors=len(doors),
+        doorIds=len(floor["doors"]),
         units=floor["units"],
         horizontal=len(edges),
         adjusted=sorted(adjusted),
@@ -163,6 +219,14 @@ def run(snapshot, output):
     summary = dict(totals=dict(totals), floors=report)
     save(output, summary)
     print(totals)
+    if snapshot == "effective":
+        if set(totals) - {"doorSides"} or totals["doorSides"] != 25:
+            raise ValueError(f"Inspect unreviewed contacts in {output}")
+        assert all(
+            len(sides) == 1
+            for f in report
+            for _, sides in f["flags"].get("doorSides", [])
+        )
 
 
 if __name__ == "__main__":

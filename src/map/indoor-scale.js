@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { frameReturns } from "./frame-returns.js";
 import { sharedDoorFrames } from "../data/shared-openings.js";
 
 // These are cutaway presentation dimensions, never accessibility measurements.
@@ -38,7 +39,10 @@ export function isFramedDoor(door) {
 
 export function indoorOpenings(walls, doors, floorId) {
   if (!doors.length || !walls.length) return { walls, doors };
-  if (floorId) doors = sharedDoorFrames(walls, doors);
+  if (floorId) {
+    ({ walls, doors } = frameReturns(walls, doors, floorId));
+    doors = sharedDoorFrames(walls, doors);
+  }
   const joints = new Map();
   for (let i = 0; i < walls.length; i++) {
     const wall = walls[i];

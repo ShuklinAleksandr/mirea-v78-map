@@ -20,6 +20,7 @@ import { withT310Floor } from "../data/t310.js";
 import { withTCorridorFloor } from "../data/t-corridor.js";
 import { withMuseumFloor } from "../data/itht-museum.js";
 import { withKVestibuleFloor } from "../data/k-vestibule.js";
+import { withV78Seams } from "../data/v78-seams.js";
 import { withCosmosFloor } from "../data/cosmos.js";
 import { withDigitalFloor } from "../data/g302.js";
 import { withG322Floor } from "../data/g322.js";
@@ -66,18 +67,20 @@ export function getObservedFloorView(floor) {
         ),
       ),
     );
-  return withCosmosFloor(
-    withGalleryFloor(
-      withDigitalFloor(
-        withG322Floor(
-          withDClassFloor(
-            withEPathFloor(
-              withObservedDoors(
-                withStandardLandings(
-                  withLectureEntrances(
-                    withFirstFloorPassages(
-                      withConferenceFloor(
-                        withG309Room(getHallAdjacencyView(floor)),
+  return withV78Seams(
+    withCosmosFloor(
+      withGalleryFloor(
+        withDigitalFloor(
+          withG322Floor(
+            withDClassFloor(
+              withEPathFloor(
+                withObservedDoors(
+                  withStandardLandings(
+                    withLectureEntrances(
+                      withFirstFloorPassages(
+                        withConferenceFloor(
+                          withG309Room(getHallAdjacencyView(floor)),
+                        ),
                       ),
                     ),
                   ),

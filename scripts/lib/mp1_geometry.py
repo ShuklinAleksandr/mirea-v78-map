@@ -4,7 +4,7 @@ A walk surface never comes from room proximity. Only the original large
 circulation fills and the listed portions of the OSM indoor plan qualify.
 The graph is the separately reviewed subset of lines in mp1_passages.
 """
-from shapely import LineString, Polygon, box, get_parts, unary_union
+from shapely import LineString, Polygon, STRtree, box, get_parts, unary_union
 from shapely.geometry.polygon import orient
 
 from .mp1_passages import LINES
@@ -91,7 +91,32 @@ def wall_changes(walls, surface, extra, lines, rooms):
         if key(a, b) not in seen:
             kept.append([a, b])
             seen.add(key(a, b))
-    return {"omitWalls": omitted, "addWalls": kept}
+    # Seven short strokes on -1 and 2 sit wholly over longer walls.
+    # Rounding differs between the SVG and its infill. Discard only an
+    # entire, parallel piece covered by one uninterrupted longer stroke.
+    # Never span a gap between walls (a threshold may lie in between).
+    ids = [i for i in range(len(walls)) if i not in skip]
+    edges = [LineString([walls[i]["a"], walls[i]["b"]]) for i in ids]
+    edges.extend(LineString(pair) for pair in kept)
+    tree = STRtree(edges)
+    redundant = set()
+    for i, piece in enumerate(edges):
+        if piece.length < .02:
+            continue
+        (x, z), (u, v) = piece.coords
+        for j in tree.query(piece, predicate="dwithin", distance=.0005):
+            long = edges[j]
+            if long.length <= piece.length + .001 or j in redundant:
+                continue
+            (a, b), (c, d) = long.coords
+            cross = (u - x) * (d - b) - (v - z) * (c - a)
+            if (abs(cross) < .001 * piece.length * long.length and
+                    long.buffer(.0005, cap_style="square").covers(piece)):
+                redundant.add(i)
+                break
+    omitted.extend(ids[i] for i in redundant if i < len(ids))
+    return {"omitWalls": sorted(omitted),
+            "addWalls": [p for i, p in enumerate(kept, len(ids)) if i not in redundant]}
 
 
 def build_surface(level, floor, osm, rooms):
