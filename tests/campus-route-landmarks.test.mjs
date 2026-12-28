@@ -78,7 +78,7 @@ for (const [campus, expected] of [
   // Л-101а, the stockroom and М-126/2 no longer point to unrelated doors.
   ["v-86", 96],
   // Both parts of 99 now refer to the fire cabinet, never door 83.
-  ["s-20", 110],
+  ["s-20", 108],
 ]) {
   test(
     campus +

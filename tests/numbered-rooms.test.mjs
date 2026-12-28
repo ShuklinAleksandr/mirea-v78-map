@@ -162,7 +162,8 @@ test("All secondary pieces have an adjacent numbered entry with an exact route e
   );
   assert.match(text, /57 door-bearing destinations, 78 other parts/);
   const hidden = secondaryRoomIds(all);
-  assert.equal(hidden.size, 80);
+  assert.equal(hidden.size, 81);
+  assert.ok(hidden.has("s-20--floor-1--209"));
   // Two pieces of 99 still share an approach but no verified door.
   for (const id of ["11c", "14a"]) {
     const alias = "s-20--floor-0--" + id;

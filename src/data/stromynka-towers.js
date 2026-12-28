@@ -1,3 +1,4 @@
+import { withClassFloor } from "./stromynka-classes.js";
 import { withPrinterFloor } from "./stromynka-printers.js";
 import { withSLabFloor } from "./stromynka-labs.js";
 import { thirdFloorPassages, thirdFloorAccess } from "./stromynka-crossings.js";
@@ -169,7 +170,9 @@ function reviewed(f, here) {
 }
 const floorCache = new WeakMap();
 export function withStromynkaFloor(raw) {
-  const f = withPrinterFloor(withSLabFloor(withParadeFloor(raw)));
+  const f = withClassFloor(
+    withPrinterFloor(withSLabFloor(withParadeFloor(raw))),
+  );
   if (f?.campusId !== campus || f.stromynkaUpper || f.level < 2) return f;
   if (floorCache.has(f)) return floorCache.get(f);
   const here = main.find((c) => c.floorId === f.id);

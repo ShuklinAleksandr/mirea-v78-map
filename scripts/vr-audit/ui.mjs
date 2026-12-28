@@ -274,6 +274,57 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "s20-6-hall": kGo([29.203, 0.853, 62.552], [-6.58, 7.17, 0.23], {
+    campus: "s-20",
+    floor: 2,
+    from: "s-20--floor-1--1xu",
+    to: "s-20--floor-1--1zt",
+  }),
+  "s20-9-window": kGo([19.132, 0.985, 66.883], [-4.164, 7.146, -5.192], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-6-door": kGo([29.64, 0.886, 66.945], [1.22, 7.51, -7.76], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-6-back": kGo([29.64, 0.969, 66.993], [-1.28, 7.74, 7.986], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-9-rig": kGo([19.122, 1.108, 67.087], [5.49, 6.422, 4.412], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-9-front": kGo([19.137, 1.142, 66.977], [0.95, 6.01, -8.637], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-13-rack": kGo([29.281, 0.922, 58.734], [1.11, 6.441, 7.023], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-13-side": kGo([29.202, 0.962, 58.551], [-1.132, 7.043, -7.431], {
+    campus: "s-20",
+    floor: 2,
+  }),
+  "s20-6-plan": kGo([29.11, 0.85, 62.502], null, {
+    campus: "s-20",
+    floor: 2,
+    plan: 20,
+    from: "s-20--floor-1--1xu",
+    to: "s-20--floor-1--1zt",
+  }),
+  "s20-6-old": kMobile("s-20--floor-0--11j", "s-20--floor-1--209", {
+    campus: "s-20",
+    floor: 1,
+    showLast: true,
+  }),
+  "s20-13-mobile": kMobile("s-20--floor-1--20j", "s-20--floor-1--1xu", {
+    campus: "s-20",
+    floor: 2,
+    showLast: true,
+  }),
   "s20-185-glass": kGo([48.506, 1.323, -37.863], [-5.58, 2.44, -1.31], {
     campus: "s-20",
     floor: 1,
@@ -304,6 +355,14 @@ const cases = {
     floor: 1,
     ...(after ? { gap: "Подход к 185", details: false } : { showLast: true }),
   }),
+  "s20-13-search": {
+    campus: "s-20",
+    floor: 2,
+    mobile: true,
+    full: true,
+    query: "Безопасность вычислительных сетей",
+    emptyBefore: true,
+  },
   "s20-185-search": {
     campus: "s-20",
     floor: 1,

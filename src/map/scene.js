@@ -15,6 +15,7 @@ import { oUpperPlan } from "./o-upper.js";
 import { catalysisPlan } from "./catalysis.js";
 import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
+import { classPlan } from "./stromynka-classes.js";
 import { printerPlan } from "./stromynka-printers.js";
 import { sLabPlan } from "./stromynka-labs.js";
 import { tPairPlan } from "./t-pair.js";
@@ -3600,6 +3601,7 @@ export class AtlasScene {
         tPairPlan,
         sLabPlan,
         printerPlan,
+        classPlan,
         computersPlan,
         analysisPlan,
         catalysisPlan,

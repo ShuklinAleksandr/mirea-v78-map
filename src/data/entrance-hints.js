@@ -1,3 +1,4 @@
+import { withClassSearch } from "./stromynka-classes.js";
 import {
   SPORTS_HALLS,
   sportsLobby,
@@ -142,5 +143,5 @@ export function facilityDestinations(records, floors = []) {
     !result.some((r) => r.id === sportsLobby.id)
   )
     result.push(sportsLobby);
-  return result;
+  return withClassSearch(result, floors);
 }

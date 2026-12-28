@@ -250,6 +250,10 @@ def adjacent_doors(campus):
         # stop on the corridor side, independent of that door.
         if campus == "s-20" and key in {"s-20--floor-0--10m", "s-20--floor-0--11c", "s-20--floor-0--14a"}:
             continue
+        # The two rear portions of 6 are in the same open classroom
+        # as the entrance (Stromynka 075). Their old IDs use that door.
+        if campus == "s-20" and key in {"s-20--floor-1--1yl", "s-20--floor-1--209"}:
+            continue
         # Door 183 is near the far corner of the outline of 185. The
         # only confirmed entrance (Stromynka 082) is ~30 m away by the
         # two steps. The vestibule does not lead to the campus graph.

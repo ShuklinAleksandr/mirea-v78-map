@@ -8,14 +8,14 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ? | 2 | 1 | 0 | 0 | 0 |
 | mp-1 | 60 | 18 | 14 | 12 | 49 |
-| s-20 | 93 | 39 | 33 | 17 | 49 |
+| s-20 | 93 | 39 | 33 | 19 | 53 |
 | sg-22 | 14 | 6 | 6 | 2 | 0 |
 | sh-23 | 68 | 28 | 21 | 4 | 0 |
 | u-7 | 68 | 30 | 14 | 12 | 0 |
 | v-78 | 324 | 117 | 90 | 26 | 72 |
 | v-86 | 180 | 44 | 37 | 19 | 104 |
 | v-86-2 | 72 | 30 | 21 | 20 | 0 |
-| Всего | 881 | 313 | 236 | 112 | 274 |
+| Всего | 881 | 313 | 236 | 114 | 278 |
 
 Один интерьер может быть снят с нескольких позиций. Подсчёт по полю roomKey исключает повторы, холлы, коридоры, тамбуры, лестницы, общие зоны и графические сетки. Секции, которые различимы по стенам, дверям или отдельной рабочей зоне, могут иметь один номер в плане. A/B включает идентификацию по месту в здании без цифровой карты. C/D не считаются подтверждёнными адресами. Для строк с двумя турами указан полный код каждой сцены.
 
@@ -84,9 +84,9 @@
 | 188.3, встраиваемые измерительные системы | Основной | 1 | D | [strominka-070](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15204) [strominka-071](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15144) | Подпись тура 188.3. Одна створка в боковой стене у колонны совпадает с дверью 76. Там у Кота МИРЭА 188.3, в Пульсе 188.1. Первая ссылка на номер в Пульсе, вторая на физическое помещение по двери. |
 | Прецизионная обработка материалов | - | - | C | [strominka-072](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14428) [strominka-073](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14970) |  |
 | Студия дополненной и виртуальной реальности | - | - | C | [strominka-074](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14988) |  |
-| 6, компьютерный класс | - | - | D | [strominka-075](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14938) | В поиске карты нет этого номера. |
-| 9, техническая защита информации | - | - | D | [strominka-076](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14634) [strominka-077](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14702) [strominka-078](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15064) | В поиске карты нет этого номера. |
-| 13, безопасность вычислительных сетей | Основной | 2 | B | [strominka-079](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14594) [strominka-080](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15078) [strominka-081](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15264) | Номера 6 и 9 из этой группы на листе не найдены, общий коридор не показан. |
+| 6, компьютерный класс | Основной | 2 | A | [strominka-075](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14938) | В Pulse три фрагмента с подписями «№6.» и «№6». Непрерывный ряд столов и вид от двери до окон подтверждают единый класс, как в старом плане. |
+| 9, техническая защита информации | Основной | 2 | A | [strominka-076](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14634) [strominka-077](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14702) [strominka-078](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15064) | Номер «№9» и контур подтверждены. Название в перечне оснащения расходится с экскурсией, постоянное назначение требует проверки. |
+| 13, безопасность вычислительных сетей | Основной | 2 | A | [strominka-079](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14594) [strominka-080](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15078) [strominka-081](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15264) | Напротив №6 по двум планам. Вход и стойка на одной оси. Вид на коридор отсутствует. |
 | 185, цифровые и аддитивные технологии | Основной | 1 | A | [strominka-082](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14508) [strominka-083](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15196) [strominka-084](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15068) [strominka-085](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15030) [strominka-086](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14836) [strominka-087](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_7280b393-5810-4a88-84cf-86b1aabc183a) [strominka-088](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_d4413651-1e6e-47a4-9d8c-6ae3f842664e) | Порог 37 в торце, со стороны зала две ступени вверх. Вместо 43 окно с жалюзи и радиатор. В светлую боковую дверь направлена стрелка в компьютерную часть. Подход от главного входа не виден. |
 | Компьютерная зона лаборатории 185 | Основной | 1 | B | [strominka-089](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14768) | Вторая часть 185. Три окна, два ряда у стен и сдвоенный центральный, опущенный экран. Обратная стрелка к краю экрана. Проход внутри аппроксимирован по плану и двум стрелкам. Второй выход наружу не установлен. |
 | Специальные полимерные композиты | - | - | C | [strominka-090](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14954) [strominka-091](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_15216) [strominka-092](https://virtual-excursions.mirea.ru/strominka/04-12-25/index.html#state_14844) |  |

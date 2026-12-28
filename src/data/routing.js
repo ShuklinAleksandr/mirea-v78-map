@@ -8,6 +8,7 @@ import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
+import { withClassAccess, classCue } from "./stromynka-classes.js";
 import { withPrinterAccess } from "./stromynka-printers.js";
 import { withSLabAccess, sLabCue } from "./stromynka-labs.js";
 import {
@@ -177,7 +178,9 @@ export function withCampusAccess(graph) {
   graph = withEStairAccess(graph);
   graph = withEPath(graph);
   graph = withAnalysisAccess(withOUpperAccess(withInnerApproaches(graph)));
-  graph = withDClassAccess(withPrinterAccess(withSLabAccess(graph)));
+  graph = withDClassAccess(
+    withClassAccess(withPrinterAccess(withSLabAccess(graph))),
+  );
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
 }
@@ -1017,6 +1020,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
               catalysisCue(graph, fromId, startDoor, true) ??
               adminCue(graph, fromId, startDoor, true) ??
               sLabCue(graph, fromId, startDoor, true) ??
+              classCue(graph, fromId, startDoor, true) ??
               rStart(graph, fromId) ??
               `${startLabel}. Начните у двери`)
             : `Начало пути · ${startLabel}`,
@@ -1130,6 +1134,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           museumArrival(graph, toId, endDoor) ??
           adminCue(graph, toId, endDoor) ??
           sLabCue(graph, toId, endDoor) ??
+          classCue(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
           oUpperCue(graph, toId, endDoor) ??

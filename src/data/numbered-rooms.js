@@ -33,6 +33,25 @@ export function secondaryRoomIds(records) {
   if (!records?.length) return ids;
   const byId = new Map(records.map((r) => [r.id, r]));
   for (const room of records) {
+    // The full index can be searched before floor 2 has loaded.
+    // The right rear section of №6 omits the trailing source dot.
+    if (
+      room.id === "s-20--floor-1--209" &&
+      room.kind === "room" &&
+      room.label === "№6" &&
+      room.floorId === "s-20-floor2"
+    ) {
+      const entry = byId.get("s-20--floor-1--1zt");
+      if (
+        entry?.label === "№6." &&
+        entry.kind === "room" &&
+        entry.building === room.building &&
+        entry.floorId === room.floorId
+      ) {
+        ids.add(room.id);
+        continue;
+      }
+    }
     const archived = paradeRoomId(room);
     // Same approach in the hall. Selecting a saved subregion still
     // addresses its own outline and never offers a shared door.
