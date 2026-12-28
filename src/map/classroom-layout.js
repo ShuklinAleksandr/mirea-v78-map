@@ -35,6 +35,7 @@ export function classroomKind(p, floor) {
     p.situationCentre ||
     p.geoLab ||
     p.radioLabs ||
+    p.industry201 ||
     p.robotG210 ||
     p.diagnosticG424 ||
     p.assemblyB412 ||

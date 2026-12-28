@@ -1,3 +1,4 @@
+import { industryHint } from "./g201.js";
 import { withAltairCatalog } from "./altair-rooms.js";
 import { withClassSearch } from "./stromynka-classes.js";
 import {
@@ -23,7 +24,8 @@ export function entranceHint(room, floor) {
       viaRoomId: clinicEntry,
       viaLabel: "вход в медпункт",
     };
-  if (![room?.id, room?.roomId].some((id) => g424Rooms.has(id))) return null;
+  if (![room?.id, room?.roomId].some((id) => g424Rooms.has(id)))
+    return industryHint(room, floor);
   return {
     label: "Вход через Г-424",
     note: floor?.observedDoors?.includes(room.id || room.roomId)

@@ -8,6 +8,8 @@ import { withLaserFloor } from "../data/v316.js";
 import { withSituationFloor } from "../data/situation-centre.js";
 import { withGeoFloor } from "../data/b217.js";
 import { withRadioFloor, withAssemblyFloor } from "../data/radio-labs.js";
+import { withIndustryFloor } from "../data/g201.js";
+import { industryInterior } from "./g201.js";
 import { withGLabFloor } from "../data/g-labs.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { gLabInterior } from "./g-labs.js";
@@ -166,6 +168,7 @@ function furnish(kit, details, p, plan) {
 }
 
 export function createCampusInterior(floor, flatGeometry, shapes) {
+  floor = withIndustryFloor(floor);
   floor = withGLabFloor(
     floor.id === "v-78-floor3" ? withObservedDoors(floor) : floor,
   );
@@ -264,9 +267,10 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
     ...geoInterior(props, floor, tile),
     ...radioInterior(props, floor, tile),
     ...gLabInterior(props, floor, tile),
+    ...industryInterior(props, floor, tile),
     ...cosmosInterior(kit, floor, tile),
   ];
-  const auditorium = conferenceInterior(kit, floor, flatGeometry);
+  const auditorium = conferenceInterior(kit, floor, flatGeometry, props);
   if (auditorium) finishes.push(auditorium);
   const obstacles = classroomObstacles(floor);
   for (const [index, p] of floor.polygons.entries()) {

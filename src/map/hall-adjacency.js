@@ -1,6 +1,7 @@
 import polygonClipping from "polygon-clipping";
 import { withPirogovskayaPlan } from "../data/pirogovskaya-navigation.js";
 import { withEPathFloor } from "../data/e-path.js";
+import { withIndustryFloor } from "../data/g201.js";
 import { withGLabFloor } from "../data/g-labs.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
@@ -109,7 +110,7 @@ export function getObservedFloorView(floor) {
       ),
     ),
   );
-  return withGLabFloor(observed);
+  return withIndustryFloor(withGLabFloor(observed));
 }
 const samePoint = (a, b) =>
   Array.isArray(a) &&

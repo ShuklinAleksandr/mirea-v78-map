@@ -265,7 +265,7 @@ function stageDisplay(room, kit) {
   }
 }
 
-export function conferenceInterior(kit, floor, flatGeometry) {
+export function conferenceInterior(kit, floor, flatGeometry, fittings = kit) {
   if (!floor?.conference || floor.stacked) return null;
   const room = localFrame(kit, cx, cz, -bearing);
   const group = new THREE.Group();
@@ -319,13 +319,17 @@ export function conferenceInterior(kit, floor, flatGeometry) {
         group.add(new THREE.Mesh(ground, velvet));
       }
     }
+    // Keep every seat and backrest on the overview. The side panels and
+    // armrests share the proximity pass with the classroom supports.
+    const supports = localFrame(fittings, cx, cz, -bearing);
     for (const { angle, r, h } of seats) {
       const [x, z] = radial(angle, r);
       const chair = localFrame(room, x, z, angle, h);
       chair.box(0, 0.369, -0.208, 0.389, 0.12, 0.43, 0x087aab);
       chair.box(0, 0.628, 0, 0.389, 0.506, 0.122, 0x1593cb);
-      chair.box(0.213, 0.29, -0.179, 0.053, 0.58, 0.364, ink);
-      chair.box(0.213, 0.578, -0.218, 0.059, 0.055, 0.45, 0x593e38);
+      const side = localFrame(supports, x, z, angle, h);
+      side.box(0.213, 0.29, -0.179, 0.053, 0.58, 0.364, ink);
+      side.box(0.213, 0.578, -0.218, 0.059, 0.055, 0.45, 0x593e38);
     }
     const desk = localFrame(room, 0.16, 10.673, 0, step * 11);
     desk.box(0, -0.795, 0, 6.83, 3.008, 0.615, 0x767a87);

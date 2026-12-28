@@ -43,6 +43,7 @@ import { kClassesPlan, kClassesDetail } from "./k-classes.js";
 import { t310Plan, t310Detail } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan, cosmosDetail } from "./cosmos.js";
+import { industryPlan, industryDetail } from "./g201.js";
 import { gLabPlan, gLabDetail } from "./g-labs.js";
 import { radioPlan, radioDetail } from "./radio-labs.js";
 import { geoPlan, geoDetail } from "./b217.js";
@@ -3680,6 +3681,7 @@ export class AtlasScene {
         geoDetail,
         radioDetail,
         gLabDetail,
+        industryDetail,
         iitDetail,
         cosmosDetail,
         amphitheatreDetail,
@@ -3729,6 +3731,7 @@ export class AtlasScene {
         geoPlan,
         radioPlan,
         gLabPlan,
+        industryPlan,
         iitPlan,
         cosmosPlan,
         museumPlan,
@@ -4135,6 +4138,8 @@ export class AtlasScene {
         return 0.879;
       if (wall.source === "conference-apron") return 0.902;
       if (wall.source === "cyber-vestibule-glass") return 0.075;
+      if (!this.stackDisplay && wall.industryPanel)
+        return wall.industryPanel === "windows" ? 0.718 : 0.078;
       if (!this.stackDisplay && wall.altairGlass)
         return wall.altairGlass === "window"
           ? 0.745

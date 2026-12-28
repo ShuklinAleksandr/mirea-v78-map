@@ -12,6 +12,9 @@ const expected = { "v-78": 92, "v-86": 68, "s-20": 24, "mp-1": 36 };
 const inventory = (p) => p?.placeEvidence?.inventoryRows;
 const tours = {
   "v-78--floor-3--ct2": "mirea-066",
+  "v-78--floor-1--6ef": "mirea-213",
+  "v-78--floor-1--6eo": "mirea-217",
+  "v-78--floor-1--6dt": "mirea-207",
   "v-78--floor-1--6e0": "mirea-202",
   "v-78--floor-3--cux": "mirea-197",
 };

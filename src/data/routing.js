@@ -1,3 +1,8 @@
+import {
+  withIndustryAccess,
+  industryDirections,
+  industryArrival,
+} from "./g201.js";
 import { withGLabAccess, gLabArrival } from "./g-labs.js";
 import {
   towerTransition,
@@ -204,7 +209,9 @@ export function withCampusAccess(graph) {
   return withSituationAccess(
     withCyberVestibuleAccess(
       withVrLocations(
-        withVrBayAccess(withGLabAccess(withObservedAccess(graph))),
+        withVrBayAccess(
+          withIndustryAccess(withGLabAccess(withObservedAccess(graph))),
+        ),
       ),
     ),
   );
@@ -1139,6 +1146,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     iUnderpassCue(graph, segment, segmentSteps);
     eStairCue(graph, segment, segmentSteps);
     suiteInstructions(graph, segment, segmentSteps, fromId, toId);
+    industryDirections(graph, segment, segmentSteps, toId);
     // The entrance staircase replaces the introductory walk. Attach
     // individual first-floor room directions after that replacement.
     kInstructions(graph, segment, segmentSteps, toId);
@@ -1212,6 +1220,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           classCue(graph, toId, endDoor) ??
           vrBayCue(graph, toId, endDoor) ??
           gLabArrival(graph, toId, endDoor) ??
+          industryArrival(graph, toId, routeNodes.at(-1), endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
           oUpperCue(graph, toId, endDoor) ??

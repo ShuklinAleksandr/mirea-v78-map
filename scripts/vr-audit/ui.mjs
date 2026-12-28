@@ -1510,6 +1510,49 @@ const cases = {
     plan: 15.7,
     campus: "v-78",
   }),
+  "g201-center": kGo([-7.969, 0.847, -66.931], [12.707, 26.28, 25.685], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g201-plan": kGo([-7.969, 0.139, -66.931], null, {
+    floor: 1,
+    plan: 32.8,
+    campus: "v-78",
+  }),
+  "g201-gallery": kGo([-1.824, 0.913, -64.717], [5.07, 1.128, -1.152], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g201-line": kGo([-17.27, 1.093, -63.85], [5.247, 2.38, -1.466], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g201-delta": kGo([-7.961, 1.235, -60.909], [-3.393, 1.042, -2.738], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g201-control": kGo([-9.245, 1.061, -69.435], [3.432, 4.71, 4.554], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g201-sensors": kGo([-1.204, 1.044, -71.687], [4.73, 6.983, 5.934], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g201-origin": kGo([-0.984, 0.223, -64.681], null, {
+    floor: 1,
+    plan: 16.65,
+    campus: "v-78",
+    from: "v-78--floor-1--6eh",
+    to: "v-78--floor-1--6ef",
+  }),
+  "g201-to-control": kGo([-0.984, 0.223, -64.681], null, {
+    floor: 1,
+    plan: 14.418,
+    campus: "v-78",
+    from: "v-78--floor-1--6dt",
+    to: "v-78--floor-1--6eo",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
@@ -3662,6 +3705,22 @@ const cases = {
   },
   "inventory-route": {
     campus:"v-78", floor:2, full:true, mobile:true, inventoryRoute:true,
+  },
+  "g201-card": {
+    campus: "v-78",
+    floor: 1,
+    room: "v-78--floor-1--6dt",
+    full: true,
+    mobile: true,
+    expandPlace: true,
+  },
+  "g201-route-mobile": {
+    campus: "v-78",
+    floor: 1,
+    from: "v-78--floor-1--6eh",
+    to: "v-78--floor-1--6ef",
+    full: true,
+    mobile: true,
   },
   "g210-card": {
     campus:"v-78", floor:1, room:"v-78--floor-1--6e0",
