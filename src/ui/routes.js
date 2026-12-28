@@ -41,6 +41,7 @@ import { isNextInterface } from "./variant.js";
 import {
   nextRouteReadout,
   partialRouteInfo,
+  routeDistanceLabel,
   routeEstimateLabel,
   routePreviewInfo,
 } from "./next-route.js";
@@ -1439,7 +1440,7 @@ export function bindRoutes({
       automatic &&
       liveProgress?.status !== "wrong-way" &&
       Number.isFinite(liveProgress?.distanceToNextMeters)
-        ? ` · ≈ ${Math.round(liveProgress.distanceToNextMeters)} м до шага`
+        ? ` · ${routeDistanceLabel(liveProgress.distanceToNextMeters)} до шага`
         : "";
     if (meta)
       meta.textContent = guiding
@@ -1986,7 +1987,7 @@ export function bindRoutes({
           ? '<p class="route-estimate">Начало привязано к проходу на открытом плане. GPS не определяет этаж.</p>'
           : "";
       $("#route-summary").innerHTML =
-        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.schematic ? "Маршрут по схеме" : result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape(result.start?.label || a.label)} → ${escape(result.end?.label || b.label)}${result.distanceMeters != null ? ` · ≈ ${Math.round(result.distanceMeters)} м` : ""}</small></div></div>${partial ? `<p class="route-estimate">${result.schematic && !result.partial && !result.sharedApproach ? "" : escape(partial.summary) + " · "}${escape(partial.note)}</p>` : ""}${originFloorNote}${result.schematic ? "" : `<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p>`}<div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
+        `<div class="route-summary-head">${icon("route", 30)}<div><b>${result.schematic ? "Маршрут по схеме" : result.durationMinutes != null ? `≈ ${result.durationMinutes} мин` : "Путь найден"}</b><small>${escape(result.start?.label || a.label)} → ${escape(result.end?.label || b.label)}${result.distanceMeters != null ? ` · ${routeDistanceLabel(result.distanceMeters)}` : ""}</small></div></div>${partial ? `<p class="route-estimate">${result.schematic && !result.partial && !result.sharedApproach ? "" : escape(partial.summary) + " · "}${escape(partial.note)}</p>` : ""}${originFloorNote}${result.schematic ? "" : `<p class="route-estimate">${escape(result.durationModel || "Время и расстояние оценочные.")}</p>`}<div id="route-floor-chips" class="route-floor-chips" aria-label="Этажи маршрута"></div><div id="route-progress" class="route-progress"></div>`;
       if (result.routeOptionLabel) {
         const option = document.createElement(
           result.routeOptions?.length > 1 ? "button" : "p",

@@ -4,6 +4,8 @@ import {
   nextRouteReadout,
   partialRouteInfo,
   routePreviewInfo,
+  routeEstimateLabel,
+  routeDistanceLabel,
 } from "../src/ui/next-route.js";
 import { createRouteTracker } from "../src/data/route-tracking.js";
 
@@ -405,4 +407,22 @@ test("landmark previews distinguish the mapped endpoints from the requested room
   assert.match(startOnly.summary, /Старт у ориентира «Г-201». Финиш — И-155/);
   assert.match(startOnly.note, /от «Г-205» до старта/);
   assert.equal(routePreviewInfo(route), null);
+});
+
+test("sub-metre distances between separate corridor stops stay non-zero", () => {
+  assert.equal(routeDistanceLabel(0.182), "менее 1 м");
+  assert.equal(routeDistanceLabel(1), "≈ 1 м");
+  assert.equal(routeDistanceLabel(29.6), "≈ 30 м");
+  const short = { ...route, durationMinutes: 1, distanceMeters: 0.182 };
+  assert.equal(routeEstimateLabel(short), "≈ 1 мин · менее 1 м");
+  const display = view({
+    route: short,
+    guide: { sections: [{ length: 0.182 }] },
+    liveProgress: { status: "tracking", distanceToNextMeters: 0.091 },
+    acceptedProgress: { sectionIndex: 0, distance: 0.091 },
+  });
+  assert.equal(display.progress.completed, "Пройдено менее 1 м");
+  assert.equal(display.progress.remaining, "Осталось менее 1 м");
+  assert.equal(display.distance, "менее 1 м");
+  assert.equal(display.progress.percent, 50);
 });

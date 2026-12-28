@@ -2198,11 +2198,23 @@ export class AtlasScene {
     );
     // A long thin corridor can use the screen's long axis. Keep the
     // stable square for movement and refit once when leaving the preview.
+    // A five metre link used to be hidden between its own start and
+    // finish dots on a phone. Frame short measured previews more closely.
+    // Keep the 26 m window for guidance, stairs and non-metric diagrams.
+    const metres = this.route?.distanceMeters;
+    const previewRadius =
+      sample.previewSection &&
+      !this.route?.schematic &&
+      this.route?.segments?.length === 1 &&
+      Number.isFinite(metres) &&
+      metres > 0
+        ? THREE.MathUtils.clamp(metres / 2, 4, 13)
+        : 13;
     const halfWidth = sample.previewSection
-      ? Math.max(13, (bounds[2] - bounds[0]) / 2)
+      ? Math.max(previewRadius, (bounds[2] - bounds[0]) / 2)
       : halfSpan;
     const halfDepth = sample.previewSection
-      ? Math.max(13, (bounds[3] - bounds[1]) / 2)
+      ? Math.max(previewRadius, (bounds[3] - bounds[1]) / 2)
       : halfSpan;
     const framingBounds = [
       anchor.x - halfWidth,

@@ -49,6 +49,7 @@ import placeLandmarks from "../src/data/place-landmarks.json" with { type: "json
 import {
   nextRouteReadout,
   partialRouteInfo,
+  routeDistanceLabel,
   routeEstimateLabel,
   routePreviewInfo,
 } from "../src/ui/next-route.js";
@@ -273,6 +274,7 @@ function harness(file, exports, saved = {}, options = {}) {
     placeLandmarks,
     nextRouteReadout,
     partialRouteInfo,
+    routeDistanceLabel,
     routeEstimateLabel,
     routePreviewInfo,
     watchCampusWinter: (onChange) => onChange(false),

@@ -53,6 +53,17 @@ async function run([name, width, height, from, to, ids]) {
   });
   const screenshot = async (suffix) => {
     await page.evaluate(() => document.fonts.ready);
+    if (suffix !== "error") {
+      await page.waitForFunction(
+        () => window.__atlas?.scene && !window.__atlas.scene.transition,
+      );
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+    }
     if (output)
       await page.screenshot({
         path: path.join(output, name + "-" + suffix + ".png"),

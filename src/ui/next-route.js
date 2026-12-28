@@ -230,12 +230,19 @@ export function routePreviewInfo(route) {
   };
 }
 
+// Two distinct corridor positions can be only a fraction of a metre
+// apart. Do not turn a positive length into a zero-distance arrival.
+export function routeDistanceLabel(metres) {
+  return metres > 0 && metres < 1
+    ? "менее 1 м"
+    : `≈ ${Math.max(0, Math.round(metres))} м`;
+}
 export function routeEstimateLabel(route, partial = partialRouteInfo(route)) {
   const parts = [];
   if (route?.durationMinutes != null)
     parts.push(`≈ ${route.durationMinutes} мин`);
   if (route?.distanceMeters != null)
-    parts.push(`≈ ${Math.round(route.distanceMeters)} м`);
+    parts.push(routeDistanceLabel(route.distanceMeters));
   if (partial && !route?.routeSection)
     parts.push(
       (parts.length ? "до " : "До ") + (partial.viaTarget || partial.via),
@@ -256,10 +263,8 @@ function pathProgress(route, guide, sample, mode = "live") {
   if (!(length > 0)) return null;
   const percent = Math.round((100 * covered) / length);
   const metres = sample && Number.isFinite(route.distanceMeters);
-  const walked = metres
-    ? Math.round((route.distanceMeters * covered) / length)
-    : 0;
-  const left = metres ? Math.round(route.distanceMeters) - walked : 0;
+  const walked = metres ? route.distanceMeters * (covered / length) : 0;
+  const left = metres ? Math.max(0, route.distanceMeters - walked) : 0;
   const prefix =
     mode === "live"
       ? "Пройдено"
@@ -269,12 +274,12 @@ function pathProgress(route, guide, sample, mode = "live") {
   return {
     percent,
     completed: metres
-      ? `${prefix} ≈ ${walked} м`
+      ? `${prefix} ${routeDistanceLabel(walked)}`
       : sample
         ? `${prefix} ${percent}%`
         : prefix,
     remaining: metres
-      ? `Осталось ≈ ${left} м`
+      ? `Осталось ${routeDistanceLabel(left)}`
       : sample
         ? `Осталось ${100 - percent}%`
         : "Осталось",
@@ -388,7 +393,7 @@ export function nextRouteReadout({
         tracking &&
         !manualOnly &&
         Number.isFinite(liveProgress?.distanceToNextMeters)
-      ? `≈ ${Math.max(0, Math.round(liveProgress.distanceToNextMeters))} м${manualEntry ? ` до ${partial.viaTarget || partial.via}` : ""}`
+      ? `${routeDistanceLabel(liveProgress.distanceToNextMeters)}${manualEntry ? ` до ${partial.viaTarget || partial.via}` : ""}`
       : "";
   return {
     status,

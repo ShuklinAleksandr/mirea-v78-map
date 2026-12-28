@@ -583,3 +583,61 @@ test("real navigation can frame the source section without presenting a simulate
     });
   }
 });
+
+for (const plan of [false, true])
+  test(
+    (plan ? "2D" : "3D") +
+      " · short single-floor previews separate the two pins while guidance keeps its usual field of view",
+    () => {
+      const view = harness(plan);
+      const points = [
+        [49.73948, 35.1787],
+        [51.065, 29.819],
+      ];
+      const route = {
+        ok: true,
+        distanceMeters: 5.7,
+        segments: [{ floorId: "f1", points }],
+        steps: [],
+      };
+      const sample = sampleRouteGuidance(createRouteGuidance(route), 0, 0);
+      const preview = { ...sample, previewSection: true };
+      const padding = { left: 16, right: 66, top: 92, bottom: 275 };
+      try {
+        view.route = route;
+        assert.ok(view.setRouteGuidance(preview, { padding }));
+        assert.equal(view.lastBounds[2] - view.lastBounds[0], 8);
+        view.camera.updateMatrixWorld(true);
+        const screens = points.map(([x, z]) => {
+          const p = new THREE.Vector3(x, 0.65, z).project(view.camera);
+          const u = (p.x + 1) * 195,
+            v = (1 - p.y) * 422;
+          assert.ok(
+            u > padding.left &&
+              u < 390 - padding.right &&
+              v > padding.top &&
+              v < 844 - padding.bottom,
+          );
+          return new THREE.Vector2(u, v);
+        });
+        assert.ok(screens[0].distanceTo(screens[1]) > 42);
+        view.setRouteGuidance(sample, { padding });
+        assert.equal(view.lastBounds[2] - view.lastBounds[0], 26);
+        for (const extra of [
+          { schematic: true },
+          { distanceMeters: null },
+          { segments: [...route.segments, { floorId: "f2", points }] },
+        ]) {
+          view.route = { ...route, ...extra };
+          view.setRouteGuidance(preview, { padding, animate: true });
+          assert.equal(view.lastBounds[2] - view.lastBounds[0], 26);
+        }
+      } finally {
+        view.setRouteGuidance(null);
+        view.model.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
+      }
+    },
+  );
