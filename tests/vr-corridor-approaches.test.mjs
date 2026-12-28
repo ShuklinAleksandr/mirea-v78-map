@@ -29,7 +29,12 @@ function wallDistance([x, z], p) {
 
 for (const [campus, entry, count, links, area, disconnected] of [
   ["v-78", "v-78--floor-2--9yb", 10],
-  ["v-86", "v-86--floor-3--2ni", 20, [837, 838, 840, 841, 2838, 2839]],
+  [
+    "v-86",
+    "v-86--floor-3--2ni",
+    29,
+    [836, 837, 838, 840, 841, 1736, 1850, 1914, 2838, 2839, 2925],
+  ],
   [
     "s-20",
     "s-20--floor-0--11j",
@@ -169,12 +174,28 @@ for (const [campus, entry, count, links, area, disconnected] of [
   );
   test(
     subject +
-      " · every ordered stop pair retains two distinct unmeasured legs without a detour on a shared edge",
+      " · direct doors win and every ordered stop pair without one retains two distinct unmeasured legs",
     () => {
       for (const a of ids)
         for (const b of ids) {
           if (a === b) continue;
-          const r = route(a, b);
+          const direct = route(a, b);
+          // М-121 and М-122 have an internal door. The only gap is
+          // from this group to the public hall, not between the rooms.
+          const internal =
+            [a, b].sort().join(" ") === "v-86--floor-3--2ul v-86--floor-3--2vf";
+          const door = "v-86:edge:2743";
+          if (internal) {
+            assert.ok(direct.ok && !direct.partial);
+            assert.equal(direct.start.roomId, a);
+            assert.equal(direct.end.roomId, b);
+            assert.ok(
+              direct.edges.some((e) => e.kind === "door" && e.id === door),
+            );
+            assert.ok(direct.distanceMeters < 0.51);
+          }
+          const r = internal ? route(a, b, [door]) : direct;
+          if (internal) assert.ok(!r.edges.some((e) => e.id === door));
           assert.ok(
             r.ok && r.partial && r.firstLeg && r.lastLeg,
             a + " -> " + b,
