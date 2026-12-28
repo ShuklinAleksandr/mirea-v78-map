@@ -1,3 +1,4 @@
+import { iCorridorApproach, iCorridorText } from "./i-corridor-landmarks.js";
 import { entryForPart } from "./numbered-rooms.js";
 import { paradeApproach, underParade } from "./stromynka-main.js";
 import { bioApproach, t119 } from "./t119.js";
@@ -51,7 +52,11 @@ export function routeLandmark(graph, id) {
   if (graph.g322 && room.g322) return g322Landmark(room);
   if (plan === reference && id === auditorium)
     return conferenceLanding(graph, room);
-  if (plan === reference) return plan.rooms[id] || null;
+  if (plan === reference) {
+    const corridor = iCorridorApproach(graph, id);
+    const previous = plan.rooms[id] || null;
+    return corridor ? { ...corridor, previous } : previous;
+  }
   const hash = plan.geometrySha256[room.floorId];
   if (!hash || hash !== graph.source.geometrySha256?.[room.floorId])
     return null;
@@ -112,9 +117,12 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
   const end = atStart ? route.start : route.end;
   const node = atStart ? route.nodes[0] : route.nodes.at(-1);
   if (!via || end.roomId !== landmark.via) return null;
+  const iStop = landmark.corridor && iCorridorApproach(graph, id);
   if (landmark.corridor) {
     if (
-      (id !== t119 && !underParade.includes(id)) ||
+      (id !== t119 &&
+        !underParade.includes(id) &&
+        iStop?.via !== landmark.via) ||
       node.id !== via.nodeId ||
       node.kind !== "waypoint" ||
       end.floorId !== room.floorId
@@ -150,7 +158,9 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     room.label;
   const locker = lockerPosition({ ...room, id });
   let directions, message;
-  if (landmark.corridor && underParade.includes(id)) {
+  if (iStop) {
+    ({ directions, message } = iCorridorText(iStop, label, atStart, route));
+  } else if (landmark.corridor && underParade.includes(id)) {
     directions = atStart
       ? "Начните у пожарного шкафа в холле перед длинным коридором. Выход из помещения 99 уточните на месте."
       : "Вход в помещение 99 не подтверждён. Уточните проход у сотрудников.";

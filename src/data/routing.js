@@ -30,6 +30,7 @@ import {
   paradeWalk,
 } from "./stromynka-main.js";
 import { adminCue } from "./stromynka-gallery.js";
+import { iCorridorEndpoint } from "./i-corridor-landmarks.js";
 import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
@@ -507,7 +508,9 @@ function endpointAnchors(graph, value, otherId) {
   if (value?.kind === "plan-landmark-point")
     return graph.campusId === "s-20"
       ? paradeEndpoint(graph, value)
-      : bioEndpoint(graph, value);
+      : graph.campusId === "v-78"
+        ? iCorridorEndpoint(graph, value)
+        : bioEndpoint(graph, value);
   const id = roomKey(graph, value),
     room = graph.rooms[id];
   // Keep the map marker, spoken instructions and shared route consistent

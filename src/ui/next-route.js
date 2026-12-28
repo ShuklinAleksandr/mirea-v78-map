@@ -174,6 +174,15 @@ export function routePreviewInfo(route) {
   const via = first.viaLabel || route.start?.label;
   const requested = route.requestedOrigin?.label || first.label;
   if (!via || !requested) return end;
+  if (
+    route.sharedApproach &&
+    first.kind === "area-landmark" &&
+    end?.via === via
+  )
+    return {
+      summary: `Общий ориентир — «${via}»`,
+      note: `Путь между ${requested} и ${end.destination} не подтверждён. Уточните проход на месте.`,
+    };
   if (first.kind === "hall-landmark")
     return {
       summary: `Из ${first.viaGenitive || "нижнего холла"} → ${end?.destination || route.end.label}`,

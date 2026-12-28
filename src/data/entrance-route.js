@@ -12,6 +12,8 @@ import { withDigitalAccess } from "./g302.js";
 import { withG322Access } from "./g322-routing.js";
 import { withInnerApproaches } from "./inner-approaches.js";
 import { withObservedAccess } from "./observed-doors.js";
+import { sharedICorridor } from "./i-corridor-landmarks.js";
+import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
 import { findRoute } from "./routing.js";
 import { innerRoomGap, innerRoomLabel } from "./inner-approaches.js";
 import { entranceHint } from "./entrance-hints.js";
@@ -310,6 +312,7 @@ function routeWithLandmarks(graph, from, to, options) {
   if (known.ok || known.code !== "no-path") return known;
   const fromId = roomKey(from),
     toId = roomKey(to);
+  graph = withFirstFloorAccess(graph);
   const start = routeLandmark(graph, fromId),
     end = routeLandmark(graph, toId);
   const gap = innerRoomGap(graph, known, fromId, toId, start, end);
@@ -317,11 +320,18 @@ function routeWithLandmarks(graph, from, to, options) {
   if (!start && !end) return known;
   // First preserve a known origin, then a known destination. Only fall back
   // at both ends when neither can connect to the other confirmed doorway.
-  for (const [a, b] of [
+  const pairs = [
     [null, end],
     [start, null],
-    ...(start && end ? [[start, end]] : []),
-  ]) {
+  ];
+  if (start && end) pairs.push([start, end]);
+  // When the closer corridor is closed, retain the previous public
+  // landmark, subject to the same edge closures and restrictions.
+  for (const [a, b] of [...pairs]) {
+    if (a?.previous || b?.previous)
+      pairs.push([a?.previous || a, b?.previous || b]);
+  }
+  for (const [a, b] of pairs) {
     if (!a && !b) continue;
     const origin = a ? landmarkEndpoint(a) : from;
     const destination = b ? landmarkEndpoint(b) : to;
@@ -340,10 +350,12 @@ function routeWithLandmarks(graph, from, to, options) {
       roomKey(origin) === roomKey(destination)
     )
       result =
+        (a?.corridor && b?.corridor && sharedICorridor(graph, a, options)) ||
         atNeighborDoor(graph, roomKey(origin), {
           ...options,
           doorEdgeId: a?.edge || b?.edge,
-        }) || result;
+        }) ||
+        result;
     if (!result.ok) continue;
     if (a) result = labelLandmark(result, graph, fromId, a, true);
     if (b && result) result = labelLandmark(result, graph, toId, b, false);
