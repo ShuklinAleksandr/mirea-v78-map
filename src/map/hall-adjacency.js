@@ -2,7 +2,7 @@ import polygonClipping from "polygon-clipping";
 import { withEPathFloor } from "../data/e-path.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
-import { withParadeFloor } from "../data/stromynka-main.js";
+import { withStromynkaFloor } from "../data/stromynka-towers.js";
 import { withIthtJambs } from "../data/itht-jambs.js";
 import { withOUpperFloor } from "../data/o-upper.js";
 import { withCatalysisFloor } from "../data/catalysis.js";
@@ -32,7 +32,7 @@ import adjacency from "../data/hall-adjacency.json" with { type: "json" };
 const epsilon = 1e-7;
 const cached = new WeakMap();
 export function getObservedFloorView(floor) {
-  if (floor?.campusId === "s-20") return withParadeFloor(floor);
+  if (floor?.campusId === "s-20") return withStromynkaFloor(floor);
   if (floor?.campusId === "v-86")
     return withOUpperFloor(
       withOLabFloor(

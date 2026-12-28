@@ -25,7 +25,8 @@ test("missing access identifies the correct side even when the other room uses a
     // Eight previously isolated places in М-126 and М-127 now have a path.
     // Т-119 now has a stop in the corridor, outside the laboratory.
     [chemistry, entry, clinic, 115],
-    [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 47],
+    // The third-floor corridor beyond 383 now reaches the southern wing.
+    [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 27],
   ]) {
     assert.equal(findNavigationRoute(graph, entrance, marker).partial, true);
     const isolated = Object.keys(graph.rooms).filter(
@@ -68,7 +69,7 @@ for (const [campus, expected] of [
   // Л-101а, the stockroom and М-126/2 no longer point to unrelated doors.
   ["v-86", 96],
   // Both parts of 99 now refer to the fire cabinet, never door 83.
-  ["s-20", 110],
+  ["s-20", 111],
 ]) {
   test(
     campus +

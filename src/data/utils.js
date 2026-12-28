@@ -1,5 +1,6 @@
 import { physicalLabel } from "./wayfinding-labels.js";
-import { withParadeFloor, paradeMarkers } from "./stromynka-main.js";
+import { paradeMarkers } from "./stromynka-main.js";
+import { withStromynkaFloor, stromynkaMarker } from "./stromynka-towers.js";
 import { towerMarker } from "./itht-towers.js";
 
 /** Data adapters. These functions never infer dimensions or a room's identity. */
@@ -50,7 +51,7 @@ export function floorsForBuilding(floors, building = null) {
  * Do not infer missing connections from the proximity of icons on a floor.
  */
 export function getFloorMarkers(floor) {
-  floor = withParadeFloor(floor);
+  floor = withStromynkaFloor(floor);
   const groups = new Map();
   for (const source of [
     ...(floor.markers || []),
@@ -109,7 +110,8 @@ export function getFloorMarkers(floor) {
     }
   }
   const markers = [...groups.values()];
-  if (floor.stromynkaMain) return paradeMarkers(floor, markers);
+  if (floor.campusId === "s-20")
+    return paradeMarkers(floor, markers).map((m) => stromynkaMarker(floor, m));
   return floor.campusId === "v-86"
     ? markers.map((m) => towerMarker(floor, m))
     : markers;

@@ -1030,6 +1030,32 @@ export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
       ) || null
     );
   }
+  if (marker.stromynkaShaft) {
+    if (
+      sourceFloor.id !== marker.floorId ||
+      target?.floorId !== targetFloor.id ||
+      !marker.targets?.some(
+        (t) =>
+          t.floorId === targetFloor.id &&
+          t.sourceId === target.sourceId &&
+          t.center.every((v, i) => v === target.center?.[i]),
+      )
+    )
+      return null;
+    return (
+      candidates.find(
+        (c) =>
+          c.stromynkaShaft === marker.stromynkaShaft &&
+          c.center.every((v, i) => v === target.center[i]) &&
+          c.targets?.some(
+            (t) =>
+              t.floorId === sourceFloor.id &&
+              t.sourceId === target.sourceId &&
+              t.center.every((v, i) => v === marker.center[i]),
+          ),
+      ) || null
+    );
+  }
   if (marker.stairDirection)
     return (
       candidates.find(
@@ -1146,6 +1172,7 @@ export function withConfirmedStairSearch(index = [], floors = []) {
       if (
         centralD ||
         parade ||
+        marker.stromynkaShaft ||
         dSide ||
         mainStair ||
         hallStair ||

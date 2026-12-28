@@ -118,7 +118,7 @@ import {
 } from "./data/entrance-hints.js";
 import { pickLocationSurface } from "./map/location-view.js";
 import { getBuildingFloorView } from "./map/building-view.js";
-import { withParadeFloor } from "./data/stromynka-main.js";
+import { withStromynkaFloor } from "./data/stromynka-towers.js";
 import { withSportsPassageFloors } from "./data/sports-passage.js";
 import {
   isUpperSportsPlace,
@@ -1081,7 +1081,7 @@ async function loadCampus(
     const floors = withSportsPassageFloors(
       (await Promise.all(campus.floors.map((f) => getJSON(f.url))))
         .map(withPirogovskayaPlan)
-        .map(withParadeFloor)
+        .map(withStromynkaFloor)
         .map(withG309Room)
         .map(withFirstFloorPassages)
         .map(withStandardLandings)

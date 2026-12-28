@@ -95,7 +95,9 @@ test("Numbered choices remain distinct and only describe the matched plan record
     } else assert.ok(!text.includes("около"));
   }
   // Т-316 is one classroom. The second area is its access corridor.
-  assert.equal(Object.keys(choices).length, 303);
+  // The two pieces of 399а have a single accessible entrance beyond 383.
+  assert.equal(choices["s-20--floor-2--2uv"], undefined);
+  assert.equal(Object.keys(choices).length, 301);
   assert.equal(choices["v-86--floor-5--5c0"], undefined);
   assert.equal(choices["v-86--floor-5--5c5"], undefined);
   assert.deepEqual(choices["v-86--floor-5--5b8"].slice(-2), ["Т-313а", 5]);
@@ -158,9 +160,9 @@ test("All secondary pieces have an adjacent numbered entry with an exact route e
     ],
     { encoding: "utf8" },
   );
-  assert.match(text, /56 door-bearing destinations, 77 other parts/);
+  assert.match(text, /57 door-bearing destinations, 78 other parts/);
   const hidden = secondaryRoomIds(all);
-  assert.equal(hidden.size, 79);
+  assert.equal(hidden.size, 80);
   // Two pieces of 99 still share an approach but no verified door.
   for (const id of ["11c", "14a"]) {
     const alias = "s-20--floor-0--" + id;

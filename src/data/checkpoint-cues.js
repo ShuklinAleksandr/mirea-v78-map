@@ -63,6 +63,10 @@ function corridorDoors(graph) {
     const room = graph.rooms[inside.areaId];
     if (
       room?.kind !== "room" ||
+      // Archival names 155, 157, 158 and 160 on the third floor of
+      // Stromynka conflict with two public schemes. Keep the saved
+      // records, but do not ask a visitor to rely on these door signs.
+      /^s-20--floor-2--2s[789a]$/u.test(inside.areaId) ||
       room.floorId !== outside.floorId ||
       !room.connected ||
       !outside.areaId ||

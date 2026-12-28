@@ -9,6 +9,13 @@ import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
 import { withTPairAccess, tPairCue } from "./t-pair.js";
 import {
+  fromStromynkaGates,
+  otherStromynkaStair,
+  withStromynkaAccess,
+  stromynkaTransition,
+  stromynkaInstructions,
+} from "./stromynka-towers.js";
+import {
   withParadeAccess,
   paradeTransition,
   paradeEndpoint,
@@ -142,7 +149,7 @@ export const estimateWalkingSeconds = (horizontalMetres, transitions) =>
 const pointDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function withCampusAccess(graph) {
-  graph = withParadeAccess(graph);
+  graph = withStromynkaAccess(withParadeAccess(graph));
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
@@ -649,6 +656,13 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   );
   const hasClosures = blockedEdgeIds.size > 0;
   const preferStairs = options.preferStaircase !== false;
+  const preferMain =
+    preferStairs &&
+    fromStromynkaGates(
+      graph,
+      graph.nodes[startIndexInGraph],
+      graph.nodes[targetIndex],
+    );
   if (index.generation === 0xffffffff) {
     seen.fill(0);
     index.generation = 0;
@@ -724,7 +738,12 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       )
         continue;
       const cost =
-        current.cost + next.edge.cost + (preferStairs ? next.penalty : 0);
+        current.cost +
+        next.edge.cost +
+        (preferStairs ? next.penalty : 0) +
+        (preferMain && next.edge.kind === "stairs"
+          ? otherStromynkaStair(next.edge)
+          : 0);
       if (cost >= (seen[next.to] === generation ? costs[next.to] : Infinity))
         continue;
       seen[next.to] = generation;
@@ -906,6 +925,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           kind: transitionEdge?.kind || "stairs",
           sourceEdgeId: transitionEdge?.id,
           ...paradeTransition(graph, transitionEdge, previousNode),
+          ...stromynkaTransition(graph, transitionEdge, previousNode, node),
           ...kTransition(graph, transitionEdge, previousNode),
           ...towerTransition(graph, transitionEdge, previousNode, node),
           ...entranceStepTransition(graph, transitionEdge, previousNode),
@@ -1059,6 +1079,14 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
     approachDirections(graph, segment, segmentSteps);
     tSuiteDirections(graph, segment, segmentSteps, fromId, toId);
     rDirections(graph, segment, segmentSteps);
+    if (graph.campusId === "s-20")
+      stromynkaInstructions(
+        graph,
+        segments,
+        segmentSteps,
+        transitions,
+        segmentIndex,
+      );
     if (graph.campusId === "v-86")
       towerInstructions(
         graph,
@@ -1162,6 +1190,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       stairPreferencePenalty: edges.reduce(
         (sum, edge) =>
           sum +
+          (preferMain ? otherStromynkaStair(edge) : 0) +
           staircasePreferencePenalty(
             graph,
             edge,

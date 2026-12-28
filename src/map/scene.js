@@ -4074,7 +4074,7 @@ export class AtlasScene {
           schematicStairIcon(floor, marker, {
             relief: !this.plan && !this.stackDisplay,
           })) ||
-        (this.plan && !marker.stairDirection
+        (this.plan && !marker.stairDirection && !marker.stromynkaShaft
           ? null
           : createStaircase(marker, floor, this.assumptions, {
               layout: stairLayout,

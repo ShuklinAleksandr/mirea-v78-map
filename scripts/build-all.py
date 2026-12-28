@@ -29,11 +29,13 @@ def main():
         print('\nRunning '+name+' with '+sys.executable,flush=True)
         subprocess.run(command,cwd=ROOT,check=True)
     subprocess.run(['node', str(ROOT/'scripts/build-numbered-room-parts.mjs')], cwd=ROOT, check=True)
+    subprocess.run(['node', str(ROOT/'scripts/build-stair-landmarks.mjs')], cwd=ROOT, check=True)
     # Match the committed JSON layout with the pinned formatter. Running the
     # JS entry point directly also works on Windows without a shell or npx.
     subprocess.run([
         'node', str(prettier), '--write',
         'src/data/numbered-room-hints.json',
+        'src/data/stair-landmarks.json',
         'src/data/numbered-room-parts.json',
         'src/data/pirogovskaya-symbols.json',
         'src/data/route-landmarks.json',

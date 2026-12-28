@@ -448,7 +448,17 @@ test("stair landmarks follow short same-floor graph paths to real numbered doors
   );
   const hints = deriveStairHints();
   assert.deepEqual(hints, read("../src/data/stair-landmarks.json"));
-  assert.equal(Object.keys(hints).length, 62);
+  assert.equal(Object.keys(hints).length, 69);
+  assert.deepEqual(hints["s-20:edge:2725@stairs:48.0640,50.5680"], [
+    "s-20-floor3",
+    "383",
+    6,
+  ]);
+  assert.deepEqual(hints["v-86:edge:5811@stairs:-32.9025,48.4265"], [
+    "v-86-floor5",
+    "О-512",
+    7,
+  ]);
   const allPlans = manifest.campuses.flatMap((c) =>
     c.floors.map((f) => ({ ...f, campusId: c.id })),
   );

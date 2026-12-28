@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { buildPlaceLandmarks } from "../src/data/place-location.js";
 import { stairEndpointCandidates } from "../src/data/stair-routing.js";
+import { withCampusAccess } from "../src/data/routing.js";
 import { getFloorMarkers } from "../src/data/utils.js";
 
 function read(name) {
@@ -16,7 +17,7 @@ export function deriveStairHints() {
   const index = read("search-index");
   for (const campus of read("manifest").campuses) {
     if (!["v-86", "s-20"].includes(campus.id)) continue;
-    const graph = read("routing/" + campus.id);
+    const graph = withCampusAccess(read("routing/" + campus.id));
     if (graph.units !== "meters" || graph.campusId !== campus.id)
       throw new Error("Missing metric graph for " + campus.id);
     const markers = campus.floors

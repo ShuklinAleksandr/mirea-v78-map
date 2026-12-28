@@ -116,7 +116,7 @@ test("stair discovery keeps source landings, real targets and unlinked schematic
   const manifest = JSON.parse(
     readFileSync(new URL("../public/data/manifest.json", import.meta.url)),
   );
-  const expected = { "v-78": 39, "v-86": 62, "s-20": 18, "mp-1": 70 };
+  const expected = { "v-78": 39, "v-86": 62, "s-20": 21, "mp-1": 70 };
   assert.equal(stairQuery("лестничная клетка 7"), false);
   for (const campus of manifest.campuses) {
     const campusId = campus.id;
