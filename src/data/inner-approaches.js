@@ -136,7 +136,28 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
       ? "войдите в " + room.label
       : "пройдите через " + room.label + " в общий коридор";
     text = ithtSuiteCue(area, room.label, arrive) || text;
-    if (turn) turn.text += " и " + text;
+    // A turn detector looks two metres ahead. A bend inside a room
+    // must not be announced as a turn into the room from the corridor.
+    // Test the actual threshold normal against the last corridor leg.
+    if (turn && arrive && graph.campusId === "v-86" && index > 0) {
+      const [x, z] = position,
+        [u, v] = points[index - 1],
+        [a, b] = points[index + 1];
+      const angle = Math.atan2(
+        (x - u) * (b - z) - (z - v) * (a - x),
+        (x - u) * (a - x) + (z - v) * (b - z),
+      );
+      turn.position = position;
+      if (Math.abs(angle) < Math.PI / 4 || Math.abs(angle) > Math.PI * 0.9) {
+        turn.kind = "walk";
+        delete turn.direction;
+        turn.text = text[0].toUpperCase() + text.slice(1);
+      } else {
+        turn.direction = angle > 0 ? "right" : "left";
+        turn.text =
+          (angle > 0 ? "Поверните направо" : "Поверните налево") + " и " + text;
+      }
+    } else if (turn) turn.text += " и " + text;
     else
       steps.push({
         kind: "walk",

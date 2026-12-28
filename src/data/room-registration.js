@@ -173,3 +173,48 @@ export function registerRoomAisles(
     { reason, positions, barriers, allowSimplification },
   );
 }
+
+export function registeredRoom(
+  reason,
+  id,
+  prefix,
+  origin,
+  angle,
+  layout,
+  moves,
+  aisles,
+) {
+  const point = ([x, z]) => [
+    origin[0] + x * Math.cos(angle) + z * Math.sin(angle),
+    origin[1] - x * Math.sin(angle) + z * Math.cos(angle),
+  ];
+  const fixtures = layout.map(([type, x, z, u, v, index]) => ({
+    areaId: id,
+    type,
+    index,
+    x,
+    z,
+    u,
+    v,
+    source: reason,
+    points: fixturePolygon(x, z, u, v, point, angle),
+  }));
+  const walk = {
+    id,
+    prefix,
+    moves: moves.map(([k, a, b]) => [k, a, point(b)]),
+    aisles: aisles.map(point),
+  };
+  return { id, origin, angle, point, fixtures, walk };
+}
+
+// Give fixed aisle lines a margin for the visitor. The visible object
+// footprints stay exact, so pins can still start beside a bench.
+export function aisleBarriers(rooms, padding = 0.181) {
+  return rooms.flatMap(({ fixtures, angle, point }) =>
+    fixtures.map(({ x, z, u, v, areaId }) => ({
+      areaId,
+      points: fixturePolygon(x, z, u, v, point, angle, padding),
+    })),
+  );
+}

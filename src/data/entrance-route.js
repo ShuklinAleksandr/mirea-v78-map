@@ -12,7 +12,7 @@ import { withG322Access } from "./g322-routing.js";
 import { withInnerApproaches } from "./inner-approaches.js";
 import { withObservedAccess } from "./observed-doors.js";
 import { findRoute } from "./routing.js";
-import { innerRoomGap } from "./inner-approaches.js";
+import { innerRoomGap, innerRoomLabel } from "./inner-approaches.js";
 import { entranceHint } from "./entrance-hints.js";
 import { indexedRoomNeighbors } from "./indexed-room-neighbors.js";
 import { atNeighborDoor } from "./neighbor-door-route.js";
@@ -311,9 +311,9 @@ function routeWithLandmarks(graph, from, to, options) {
     toId = roomKey(to);
   const start = routeLandmark(graph, fromId),
     end = routeLandmark(graph, toId);
-  if (!start && !end) return known;
   const gap = innerRoomGap(graph, known, fromId, toId);
   if (gap) return gap;
+  if (!start && !end) return known;
   // First preserve a known origin, then a known destination. Only fall back
   // at both ends when neither can connect to the other confirmed doorway.
   for (const [a, b] of [
@@ -400,7 +400,10 @@ export function findNavigationRoute(graph, from, to, options = {}) {
   if (!unavailableEndpoints.length) return route;
   const origin = unavailableEndpoints[0] === "from";
   const place = origin ? from : to;
-  const label = place?.label || graph.rooms[roomKey(place)]?.label;
+  const label =
+    innerRoomLabel(graph, roomKey(place)) ||
+    place?.label ||
+    graph.rooms[roomKey(place)]?.label;
   const name = label
     ? `«${label}»`
     : origin

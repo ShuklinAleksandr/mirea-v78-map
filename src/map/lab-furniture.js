@@ -1,5 +1,9 @@
 import { localFrame, porcelain, iron, ink } from "./interior-furniture.js";
 
+const steel = 0x9da8ad,
+  black = 0x292f39,
+  ash = 0xbcbab1,
+  metal = 0x737e88;
 const trim = 0xb3bfc9,
   pale = 0xe6edf2,
   blue = 0x284785,
@@ -186,4 +190,60 @@ export function labFixturesPlan(fixtures) {
     }
   }
   return lines;
+}
+
+export function table({ box, w, d }, centre = 0, span = w) {
+  for (const a of [-1, 1])
+    for (const b of [-1, 1]) {
+      const x = centre + a * (span * 0.5 - 0.033),
+        z = b * (d * 0.5 - 0.032);
+      box(x, 0.366, z, 0.032, 0.706, 0.031, steel);
+      box(x, 0.019, z, 0.036, 0.038, 0.038, black);
+    }
+  box(centre, 0.677, 0, span - 0.027, 0.075, d - 0.032, porcelain);
+  box(centre, 0.722, 0, span - 0.004, 0.018, d, ink);
+  box(centre, 0.747, 0, span - 0.004, 0.033, d, ash);
+}
+
+export function extraction(f, index) {
+  hood(f, { neutral: true });
+  const { w, box, round, beam } = f;
+  const branch = index === 1 ? -w * 0.49 : 0;
+  const x = w * 0.236;
+  for (const u of [-x, x]) {
+    round(u, 2.025, 0, 0.065, 0.222, steel);
+    round(u, 2.069, 0, 0.073, 0.028, metal);
+  }
+  const from = Math.min(branch, -x);
+  beam([from, 2.149, 0], [x, 2.149, 0], 0.112, steel);
+  for (let i = 0; i < 7; i++)
+    box(
+      from + 0.05 + ((x - from - 0.1) * i) / 6,
+      2.149,
+      0,
+      0.012,
+      0.122,
+      0.119,
+      metal,
+    );
+  const bend = branch + 0.143;
+  round(bend, 2.268, 0, 0.066, 0.235, steel);
+  beam([bend, 2.353, 0], [bend, 2.456, -0.09], 0.115, steel);
+  beam([bend, 2.456, -0.09], [bend, 2.456, -0.326], 0.115, steel);
+}
+
+export function reveal(kit, t) {
+  const { a, b, opening, centre } = t;
+  const w = Math.hypot(
+    opening.b[0] - opening.a[0],
+    opening.b[1] - opening.a[1],
+  );
+  const { box } = localFrame(
+    kit,
+    ...centre,
+    -Math.atan2(b[1] - a[1], b[0] - a[0]),
+  );
+  for (const side of [-1, 1])
+    box(side * (w * 0.5 + 0.019), 0.899, 0, 0.048, 1.798, 0.175, 0x646e75);
+  box(0, 1.829, 0, w + 0.087, 0.065, 0.175, 0x69757c);
 }

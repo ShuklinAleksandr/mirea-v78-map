@@ -274,6 +274,62 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "o6-overview": kGo([-48.164, 0.636, 43.941], [1.003, 17.386, 14.61], {
+    floor: 6,
+  }),
+  "o6-class": kGo([-49.42, 0.552, 52.359], [-8.26, 9.662, 2.29], { floor: 6 }),
+  "o6-windows": kGo([-49.392, 0.714, 52.205], [2.42, 8.981, 6.693], {
+    floor: 6,
+  }),
+  "o6-reverse": kMobile("v-86--floor-8--6uf", "v-86--floor-8--6ur", {
+    ...(!after ? { gap: true, details: false } : {}),
+    showLast: true,
+    floor: 6,
+  }),
+  "o6-closed": kMobile("v-86--floor-3--2ni", "v-86--floor-8--6uf", {
+    showLast: true,
+    floor: 1,
+    details: false,
+    gap: "О-608",
+  }),
+  "o6-pair": kGo([-42.715, 0.437, 44.696], [2.5, 6.52, -5.549], {
+    floor: 6,
+    from: "v-86--floor-8--6uo",
+    to: "v-86--floor-8--6uf",
+  }),
+  "o6-route": kGo([-47.54, 0.135, 48.416], null, {
+    floor: 6,
+    plan: 10.63,
+    from: "v-86--floor-8--6ur",
+    to: "v-86--floor-8--6uo",
+  }),
+  "o6-side": kGo([-42.718, 0.114, 44.716], null, {
+    floor: 6,
+    plan: 7.298,
+    from: "v-86--floor-8--6uo",
+    to: "v-86--floor-8--6uf",
+  }),
+  "o6-tables": kGo([-48.167, 0.811, 43.848], [1.87, 14.61, 11.727], {
+    floor: 6,
+  }),
+  "o6-hood": kGo([-48.914, 0.718, 45.2], [1.906, 8.118, -6.79], { floor: 6 }),
+  "o6-screen": kGo([-49.337, 0.691, 52.07], [-5.58, 6.221, 0.927], {
+    floor: 6,
+  }),
+  "o6-desk": kGo([-49.373, 0.492, 52.33], [2.042, 7.387, 4.594], { floor: 6 }),
+  "o6-ui": kMobile("v-86--floor-8--6ur", "v-86--floor-8--6uo", {
+    showLast: true,
+    floor: 6,
+  }),
+  "o6-traverse": kMobile("v-86--floor-8--6uo", "v-86--floor-8--6uf", {
+    showLast: true,
+    floor: 6,
+  }),
+  "o6-missing": kMobile("v-86--floor-8--6ur", "v-86--floor-8--6uf", {
+    showLast: true,
+    floor: 6,
+    ...(!after ? { gap: true, details: false } : {}),
+  }),
   "o-room": kGo([-56.55, 0.615, 52.724], [-2.8, 16.9, -14.53], { floor: 2 }),
   "o-entry": kGo([-56.319, 0.68, 51.25], [5.16, 11.63, 10.64], { floor: 2 }),
   "o-213-plan": kGo([-99.18, 0.15, 51.57], null, {

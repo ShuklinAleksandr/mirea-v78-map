@@ -1,39 +1,39 @@
 {
   "effective": {
-    "links": 266,
-    "envelopes": 562,
+    "links": 267,
+    "envelopes": 565,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 79,
+    "rooms": 80,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "effective-raw": {
-    "links": 266,
-    "envelopes": 563,
+    "links": 267,
+    "envelopes": 566,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 79,
+    "rooms": 80,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "original": {
-    "links": 266,
-    "envelopes": 679,
+    "links": 267,
+    "envelopes": 682,
     "crossing": 80,
-    "insideMargin": 128,
-    "rooms": 79,
+    "insideMargin": 129,
+    "rooms": 80,
     "roomsCrossed": 39,
-    "roomsInsideMargin": 47
+    "roomsInsideMargin": 48
   },
   "original-raw": {
-    "links": 266,
-    "envelopes": 681,
+    "links": 267,
+    "envelopes": 684,
     "crossing": 86,
-    "insideMargin": 136,
-    "rooms": 79,
+    "insideMargin": 137,
+    "rooms": 80,
     "roomsCrossed": 40,
-    "roomsInsideMargin": 48
+    "roomsInsideMargin": 49
   },
   "cutaway": [
     {
@@ -667,6 +667,14 @@
       "before": 0,
       "after": 0,
       "minimumAfter": 0.5883
+    },
+    {
+      "room": "v-86--floor-8--6uk",
+      "label": "О-603",
+      "links": 1,
+      "before": 0,
+      "after": 0,
+      "minimumAfter": 0.6761
     }
   ]
 }

@@ -16,6 +16,15 @@ import {
 import { availableParallelism } from "node:os";
 
 const cases = {
+  oUpper: {
+    campus: "v-86",
+    level: 6,
+    rooms: ["6ur", "6uo"],
+    doors: [5652, 5649],
+    target: "v-86--floor-8--6uq",
+    step: 0.12,
+    counts: [2793, 2352, 298],
+  },
   oLabs: {
     campus: "v-86",
     level: 2,

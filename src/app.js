@@ -20,6 +20,7 @@ import {
 import { withEPathFloor } from "./data/e-path.js";
 import { withObservedDoors } from "./data/observed-doors.js";
 import { withGalleryFloor } from "./data/v78-hall-layout.js";
+import { withOUpperFloor } from "./data/o-upper.js";
 import { withOLabFloor } from "./data/o-labs.js";
 import { withKClassesFloor } from "./data/k-classes.js";
 import { withRGalleryFloor } from "./data/r-gallery.js";
@@ -1094,6 +1095,7 @@ async function loadCampus(
         .map(withRGalleryFloor)
         .map(withKClassesFloor)
         .map(withOLabFloor)
+        .map(withOUpperFloor)
         .map(withObservedDoors)
         .map(withEPathFloor),
     );

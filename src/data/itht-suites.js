@@ -51,7 +51,10 @@ function add213(group) {
   titles.set(main213, "О-213 · основная комната");
 }
 
+const inner608 = "v-86--floor-8--6uf";
+titles.set(inner608, "О-608");
 const sides = {
+  "v-86--floor-8--6ug": "слева",
   "v-86--floor-4--4f8": "справа",
   "v-86--floor-4--4ek": "справа",
   "v-86--floor-4--4en": "слева",
@@ -132,6 +135,10 @@ export function ithtSuiteLabel(graph, id) {
   return titles.get(id) || notes[id]?.label;
 }
 export function ithtSuiteCue(id, via, arrive) {
+  if (id === inner608)
+    return arrive
+      ? "войдите в О-607. Внутри поверните направо и идите вдоль стены коридора"
+      : "пройдите через О-607 к двери у огнетушителя";
   if (id === small213 || id === main213)
     return arrive
       ? "пройдите через тамбур О-213 прямо в основную комнату" +

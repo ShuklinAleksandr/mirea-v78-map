@@ -15,6 +15,7 @@ import { entryForPart } from "../src/data/numbered-rooms.js";
 import { withEPathFloor } from "../src/data/e-path.js";
 import { withObservedDoors } from "../src/data/observed-doors.js";
 import { withGalleryFloor } from "../src/data/v78-hall-layout.js";
+import { withOUpperFloor } from "../src/data/o-upper.js";
 import { withOLabFloor } from "../src/data/o-labs.js";
 import { withKClassesFloor } from "../src/data/k-classes.js";
 import { withRGalleryFloor } from "../src/data/r-gallery.js";
@@ -380,6 +381,7 @@ function harness({
     withRGalleryFloor,
     withKClassesFloor,
     withOLabFloor,
+    withOUpperFloor,
     withObservedDoors,
     withEPathFloor,
     withG309Search,

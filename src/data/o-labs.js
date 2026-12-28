@@ -3,7 +3,8 @@
 // of jambs and one threshold edge. See scripts/vr-audit/o_labs_fit.py.
 import { planOutlineKey } from "./plan-guard.js";
 import {
-  fixturePolygon,
+  registeredRoom,
+  aisleBarriers,
   registerRoomOpenings,
   registeredThreshold,
   registerRoomAisles,
@@ -72,33 +73,10 @@ export const oOpenings = [
   }),
 ];
 
-function room(id, origin, angle, layout, moves, aisles) {
-  const point = ([x, z]) => [
-    origin[0] + x * Math.cos(angle) + z * Math.sin(angle),
-    origin[1] - x * Math.sin(angle) + z * Math.cos(angle),
-  ];
-  const fixtures = layout.map(([type, x, z, u, v, index]) => ({
-    areaId: id,
-    type,
-    index,
-    x,
-    z,
-    u,
-    v,
-    source: reason,
-    points: fixturePolygon(x, z, u, v, point, angle),
-  }));
-  const walk = {
-    id,
-    prefix: id === o203 ? s : l,
-    moves: moves.map(([k, a, b]) => [k, a, point(b)]),
-    aisles: aisles.map(point),
-  };
-  return { id, origin, angle, point, fixtures, walk };
-}
-
-const scales = room(
+const scales = registeredRoom(
+  reason,
   o203,
+  s,
   join,
   -0.022,
   [
@@ -126,8 +104,10 @@ const scales = room(
 const stations = [0.1049, 0.2939, 0.4921, 0.6904, 0.8886].map((u) => 12.51 * u);
 const pillars = [0.3906, 0.8012].map((u) => 12.51 * u);
 const half = (12.51 * 0.0976) / 2;
-const lab = room(
+const lab = registeredRoom(
+  reason,
   o204,
+  l,
   west,
   -0.0151,
   [
@@ -188,14 +168,7 @@ const lab = room(
 );
 export const oLabs = [scales, lab];
 const fixtures = oLabs.flatMap((r) => r.fixtures);
-// Give fixed aisle lines a margin for the visitor. The visible object
-// footprints stay exact, so pins can still start beside a bench.
-const clearance = oLabs.flatMap(({ fixtures, angle, point }) =>
-  fixtures.map(({ x, z, u, v, areaId }) => ({
-    areaId,
-    points: fixturePolygon(x, z, u, v, point, angle, 0.181),
-  })),
-);
+const clearance = aisleBarriers(oLabs);
 const plans = new WeakMap(),
   graphs = new WeakMap();
 

@@ -11,6 +11,7 @@ import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
 import { rGalleryPlan } from "./r-gallery.js";
+import { oUpperPlan } from "./o-upper.js";
 import { oLabPlan } from "./o-labs.js";
 import { kClassesPlan } from "./k-classes.js";
 import { t310Plan } from "./t310.js";
@@ -3568,6 +3569,7 @@ export class AtlasScene {
         t310Plan,
         kClassesPlan,
         oLabPlan,
+        oUpperPlan,
         rGalleryPlan,
         bLobbyPlan,
         galleryPlan,
