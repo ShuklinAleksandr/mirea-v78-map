@@ -161,7 +161,7 @@ export function routePreviewInfo(route) {
     return {
       summary:
         first?.kind === "unmapped-section"
-          ? `${route.start.label} → ${route.end.label}`
+          ? `${first.viaLabel || route.start.label} → ${route.end.label}`
           : "Только " +
             route.routeSection.label[0].toLowerCase() +
             route.routeSection.label.slice(1),

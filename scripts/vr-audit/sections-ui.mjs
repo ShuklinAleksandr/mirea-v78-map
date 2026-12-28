@@ -18,7 +18,14 @@ const server = await createServer({
 await server.listen();
 let browser;
 const entry = "v-86--floor-3--2ni";
+const sEntry = "s-20--floor-0--11j";
 const cases = [
+  ["s191", 360, 800, sEntry, "s-20--floor-0--13q", ["hall"]],
+  ["s3", 1280, 800, "s-20--floor-0--12x", sEntry, ["hall"]],
+  ["n1", 390, 844, entry, "v-86--floor-3--2py", ["hall"]],
+  ["n1-local", 360, 740, "v-86--floor-3--2pw", entry, ["hall"]],
+  ["l0", 384, 800, entry, "v-86--floor-0--go", ["landing", "hall"]],
+  ["l0-reverse", 1280, 800, "v-86--floor-0--h4", entry, ["hall", "landing"]],
   ["o6", 390, 844, entry, "v-86--floor-8--6uo", ["landing", "hall"]],
   ["t3", 1280, 800, "v-86--floor-5--5bi", entry, ["hall", "landing"]],
   ["o6-part", 360, 740, entry, "v-86--floor-8--6ut", ["landing", "hall"]],
@@ -37,9 +44,10 @@ async function run([name, width, height, from, to, ids]) {
   page.on("console", (msg) => {
     if (msg.type() === "error") failures.push(msg.text());
   });
+  const campus = from.split("--")[0];
   const hash = new URLSearchParams({
-    campus: "v-86",
-    floor: "v-86-floor1",
+    campus,
+    floor: campus + "-floor1",
     from,
     to,
   });
@@ -57,7 +65,9 @@ async function run([name, width, height, from, to, ids]) {
     await page.locator("#route-sections").waitFor();
     assert.match(
       await page.locator("#route-status").innerText(),
-      /не отмечен выход с лестницы/,
+      /^[ot]/.test(name)
+        ? /не отмечен выход с лестницы/
+        : /нет непрерывного пути/,
     );
     assert.equal(
       await page.locator("#route-sections button:visible").count(),

@@ -1,25 +1,12 @@
 import { findIRouteOptions } from "./i-route-options.js";
+import { localBreak, sectionEndpointMatches } from "./local-sections.js";
 import { towerBreak } from "./tower-breaks.js";
 
 const key = (v) => (typeof v === "string" ? v : v?.roomId || v?.id);
 
-// Offer each piece separately only after the normal request has failed.
-// Never return an implicitly selected route or connect the two endpoints.
-// Each click and shared link recomputes both paths with the same constraints.
-export function withRouteSections(graph, from, to, options, failure, selected) {
-  if (
-    failure.ok ||
-    failure.code !== "no-path" ||
-    failure.unavailableEndpoints?.length !== 1 ||
-    graph.campusId !== "v-86" ||
-    options.accessible ||
-    options.withoutStairs
-  )
-    return failure;
-  const leaving = failure.unavailableEndpoints[0] === "from";
-  const room = graph.rooms[key(leaving ? from : to)];
+function towerPieces(graph, room, leaving) {
   const ends = towerBreak(graph, room);
-  if (!ends) return failure;
+  if (!ends) return;
   const { landing, hall } = ends;
   const floor = room.physicalLevel;
   const gap = `Корпус ${room.building}, ${floor} этаж. Проход между площадкой и коридором не подтверждён.`;
@@ -47,6 +34,29 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
     },
   ];
   if (leaving) pieces.reverse();
+  return { pieces, gap };
+}
+
+// Offer each piece separately only after the normal request has failed.
+// Never return an implicitly selected route or connect the two endpoints.
+// Each click and shared link recomputes both paths with the same constraints.
+export function withRouteSections(graph, from, to, options, failure, selected) {
+  if (
+    failure.ok ||
+    failure.code !== "no-path" ||
+    failure.unavailableEndpoints?.length !== 1 ||
+    !["v-86", "s-20"].includes(graph.campusId) ||
+    options.accessible ||
+    options.withoutStairs
+  )
+    return failure;
+  const leaving = failure.unavailableEndpoints[0] === "from";
+  const target = key(leaving ? from : to);
+  const room = graph.rooms[target];
+  const info =
+    towerPieces(graph, room, leaving) || localBreak(graph, target, leaving);
+  if (!info) return failure;
+  const { pieces, gap } = info;
   const choices = [];
   let chosen;
   for (const piece of pieces) {
@@ -60,9 +70,7 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
     if (
       !route.ok ||
       !route.edges.length ||
-      (atStart ? route.start : route.end).roomId !== point.id ||
-      (atStart ? route.graphNodes[0] : route.graphNodes.at(-1)).id !==
-        point.nodeId
+      !sectionEndpointMatches(route, piece)
     )
       continue;
     // The local path must stay entirely on the requested floor.
@@ -90,7 +98,7 @@ export function withRouteSections(graph, from, to, options, failure, selected) {
     geometryAvailable: false,
     label: place.label,
     viaRoomId: point.id,
-    viaLabel: point.label,
+    viaLabel: point.approachLabel || point.label,
     message,
     directions: gap,
   };
