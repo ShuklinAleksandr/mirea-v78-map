@@ -7,6 +7,8 @@ import { cosmosInterior } from "./cosmos.js";
 import { withLaserFloor } from "../data/v316.js";
 import { withSituationFloor } from "../data/situation-centre.js";
 import { withGeoFloor } from "../data/b217.js";
+import { withRadioFloor } from "../data/radio-labs.js";
+import { radioInterior } from "./radio-labs.js";
 import { geoInterior } from "./b217.js";
 import { situationInterior } from "./situation-centre.js";
 import { laserInterior } from "./v316.js";
@@ -161,7 +163,7 @@ function furnish(kit, details, p, plan) {
 }
 
 export function createCampusInterior(floor, flatGeometry, shapes) {
-  floor = withGeoFloor(floor);
+  floor = withGeoFloor(withRadioFloor(floor));
   floor = withSituationFloor(
     withLaserFloor(withAltairFloor(withStromynkaFloor(floor))),
   );
@@ -245,6 +247,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
     ...laserInterior(props, floor, tile),
     ...situationInterior(kit, floor, tile),
     ...geoInterior(kit, floor, tile),
+    ...radioInterior(kit, floor, tile),
     ...cosmosInterior(kit, floor, tile),
   ];
   const auditorium = conferenceInterior(kit, floor, flatGeometry);

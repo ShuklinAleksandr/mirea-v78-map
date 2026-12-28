@@ -13,6 +13,8 @@ import { t310Detail } from "../src/map/t310.js";
 import { tPairDetail } from "../src/map/t-pair.js";
 import { kClassesDetail } from "../src/map/k-classes.js";
 import { catalysisDetail } from "../src/map/catalysis.js";
+import { radioRooms } from "../src/data/radio-labs.js";
+import { radioDetail } from "../src/map/radio-labs.js";
 import { geoRoom } from "../src/data/b217.js";
 import { geoDetail } from "../src/map/b217.js";
 import { situationRoom } from "../src/data/situation-centre.js";
@@ -435,6 +437,10 @@ test("Г-302. Один сектор без монитора, каждый сту
   assert.deepEqual(counts, [54, 54, 54, 22, 27]);
 });
 
+test("Б-202, Б-210 и Б-215. Видимые штрихи принадлежат одной рабочей группе", () => {
+  const { floors } = load("v-78");
+  assert.equal(checkPlans(floors, radioDetail, radioRooms), 1366);
+});
 test("Б-217. Детали плана совпадают с контурами оборудования лаборатории ГИС", () => {
   const { floors } = load("v-78");
   assert.equal(checkPlans(floors, geoDetail, [geoRoom]), 707);

@@ -60,6 +60,7 @@ const sourceFingerprints = Object.fromEntries(
       "v316.js",
       "situation-centre.js",
       "b217.js",
+      "radio-labs.js",
       "cyber-entrance.js",
       "vr-places.js",
       "room-registration.js",

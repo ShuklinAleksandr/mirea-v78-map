@@ -13,21 +13,22 @@ import {
   presentPlaceIdentity,
   placeDescription,
 } from "../src/data/place-location.js";
-import { withGeoAccess, withGeoFloor, geoRoom as r } from "../src/data/b217.js";
+import { withGeoAccess, withGeoFloor, geoRoom } from "../src/data/b217.js";
 import { geoDetail, geoPlan } from "../src/map/b217.js";
+import {
+  networkRoom,
+  radarRoom,
+  specialRoom,
+  withRadioFloor,
+  withRadioAccess,
+} from "../src/data/radio-labs.js";
+import { radioPlan, radioDetail } from "../src/map/radio-labs.js";
 import { createCampusInterior } from "../src/map/campus-interior.js";
 
 const { graph, source, floors, rawFloors, places } = load("v-78");
 const floor = floors[1],
-  raw = rawFloors[1],
-  id = r.id;
-const room = floor.polygons.find((a) => a.id === id);
+  raw = rawFloors[1];
 const main = "v-78--floor-2--9yb";
-const door = "v-78-floor1-door-261",
-  edge = "v-78:edge:8969";
-const nodes = new Map(
-  graph.nodes.filter((n) => n.areaId === id).map((n) => [n.id, n]),
-);
 const route = (from, to) =>
   findIRouteOptions(graph, from, to, {
     floors: rawFloors,
@@ -49,157 +50,252 @@ const pin = (point) =>
   ).endpoint;
 const guard = createRouteTrackingSurfaceGuard(raw);
 
-test("Б-217 · поиск по описи и по VR приводит к той же единственной двери на втором этаже Б", () => {
-  const items = places.map((p) => presentPlaceIdentity(p));
-  for (const query of [
+const items = places.map((p) => presentPlaceIdentity(p));
+for (const [
+  r,
+  label,
+  ref,
+  doorNumber,
+  edgeNumber,
+  area,
+  portal,
+  counts,
+  queries,
+  hint,
+] of [
+  [
+    geoRoom,
     "Б-217",
-    "ГИС Б-217",
-    "Лаборатория геоинформационных систем и технологий",
-    "Интерактивные компьютерные кресла",
-    "Учебно-научная лаборатория геоинформационных технологий",
-  ]) {
-    const hit = findPlaces(items, { query }).find((p) => p.id === id);
-    assert.equal(hit?.label, "Б-217", query);
-    assert.equal(hit.physicalLevel, 2);
-    assert.equal(hit.placeEvidence.scene, "mirea-017");
-    assert.match(placeDescription(hit), /стеклянная перегородка/);
-  }
-  assert.equal(graph.rooms[id].building, "Б");
-  assert.deepEqual(
-    floor.doors.find((d) => d.id === door),
-    raw.doors.find((d) => d.id === door),
+    "017",
+    261,
+    8969,
+    223,
+    [169.6942, -41.7115],
+    [31, 41, 8, 39, 164, 707, 1508],
+    [
+      "ГИС Б-217",
+      "Лаборатория геоинформационных систем и технологий",
+      "Интерактивные компьютерные кресла",
+      "Учебно-научная лаборатория геоинформационных технологий",
+    ],
+    /стеклянная перегородка/,
+  ],
+  [
+    networkRoom,
+    "Б-210",
+    "014",
+    270,
+    8973,
+    243,
+    [156.2023, -3.61945],
+    [28, 36, 8, 40, 144, 518, 506],
+    ["Лаборатория сетевых технологий", "Сетевые технологии Б-210"],
+    /ряды компьютеров/,
+  ],
+  [
+    radarRoom,
+    "Б-202",
+    "020",
+    274,
+    8966,
+    221,
+    [188.22445, -6.16305],
+    [17, 10, 10, 28, 42, 466, 365],
+    ["Радиолокация и радионавигация", "TESLA Б-202", "Тесла Б-202"],
+    /второй дверью/,
+  ],
+  [
+    specialRoom,
+    "Б-215",
+    "031",
+    286,
+    8956,
+    217,
+    [164.00125, -33.53135],
+    [18, 15, 6, 30, 60, 382, 335],
+    ["Тесла Б-215", "TESLA Б-215", "Радиоспецтехника Б-215"],
+    /три ряда парт/,
+  ],
+]) {
+  const id = r.id,
+    room = floor.polygons.find((a) => a.id === id),
+    door = floor.id + "-door-" + doorNumber,
+    edge = "v-78:edge:" + edgeNumber;
+  const [nNodes, nFixtures, blocked, nPaths, outline, strokes, objects] =
+    counts;
+  const [withFloor, withAccess, plan, detail, flag] =
+    r === geoRoom
+      ? [withGeoFloor, withGeoAccess, geoPlan, geoDetail, "geoLab"]
+      : [withRadioFloor, withRadioAccess, radioPlan, radioDetail, "radioLabs"];
+  const nodes = new Map(
+    graph.nodes.filter((n) => n.areaId === id).map((n) => [n.id, n]),
   );
-  assert.deepEqual(
-    graph.edges.find((e) => e.id === edge),
-    source.edges.find((e) => e.id === edge),
-  );
-  for (const [a, b] of [
-    [id, main],
-    [main, id],
-  ]) {
-    const path = route(a, b);
-    assert.ok(path.ok && !path.partial);
-    const target = a === main ? path.end : path.start;
-    assert.ok(
-      Math.hypot(target.point[0] - 169.6942, target.point[1] + 41.7115) < 0.001,
-    );
-  }
-});
-
-test("Б-217 · метки в обоих направлениях обходят кресла, серверную и ограждение", () => {
-  assert.equal(nodes.size, 31);
-  assert.equal(r.fixtures.length, 41);
-  assert.equal(graph.edges.filter((e) => e.blockedBy === "geoLab").length, 8);
-  const paths = graph.edges.filter(
-    (e) => e.eligible && nodes.has(e.from) && nodes.has(e.to),
-  );
-  assert.equal(paths.length, 39);
-  function verify(a, b) {
-    assert.ok(guard(a, b, id));
-    assert.ok(!r.fixtures.some((o) => crosses(a, b, o.points)));
-    for (let t = 0; t <= 20; t++)
-      assert.ok(
-        inside(
-          a.map((x, i) => x + ((b[i] - x) * t) / 20),
-          room,
-        ),
+  test(
+    label +
+      " · поиск по описи и по VR приводит к той же единственной двери на втором этаже Б",
+    () => {
+      for (const query of [label, ...queries]) {
+        const hit = findPlaces(items, { query }).find((p) => p.id === id);
+        assert.equal(hit?.label, label, query);
+        assert.equal(hit.physicalLevel, 2);
+        assert.equal(hit.placeEvidence.scene, "mirea-" + ref);
+        assert.match(placeDescription(hit), hint);
+      }
+      assert.equal(graph.rooms[id].building, "Б");
+      assert.deepEqual(
+        floor.doors.find((d) => d.id === door),
+        raw.doors.find((d) => d.id === door),
       );
-  }
-  for (const e of paths) {
-    const [a, b] = [e.from, e.to].map((k) => nodes.get(k).position);
-    assert.equal(e.kind, "corridor");
-    assert.ok(
-      Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1]) - e.distanceMeters) <
-        0.00001,
-    );
-    verify(a, b);
-  }
-  for (const o of r.fixtures) {
-    assert.ok(o.points.every((p) => inside(p, room)));
-    const q = r.point([(o.x + o.u) * 0.5, (o.z + o.v) * 0.5]);
-    assert.ok(!guard(q, q, id));
+      assert.deepEqual(
+        graph.edges.find((e) => e.id === edge),
+        source.edges.find((e) => e.id === edge),
+      );
+      for (const [a, b] of [
+        [id, main],
+        [main, id],
+      ]) {
+        const path = route(a, b);
+        assert.ok(path.ok && !path.partial);
+        const target = a === main ? path.end : path.start;
+        assert.ok(
+          Math.hypot(target.point[0] - portal[0], target.point[1] - portal[1]) <
+            0.001,
+        );
+      }
+    },
+  );
+
+  test(label + " · метки в обоих направлениях обходят столы и приборы", () => {
+    assert.equal(nodes.size, nNodes);
+    assert.equal(r.fixtures.length, nFixtures);
     assert.equal(
-      route(pin(q), id).code,
-      "location-connector-unavailable",
-      o.type,
+      graph.edges.filter((e) => e.blockedBy === flag && nodes.has(e.from))
+        .length,
+      blocked,
     );
-  }
-  for (const n of nodes.values()) {
-    assert.ok(inside(n.position, room));
-    for (const p of [route(pin(n.position), id), route(id, pin(n.position))]) {
-      assert.ok(p.ok && !p.partial && !p.transitions.length, n.id);
-      for (const s of p.segments)
-        for (let i = 1; i < s.points.length; i++)
-          verify(s.points[i - 1], s.points[i]);
+    const paths = graph.edges.filter(
+      (e) => e.eligible && nodes.has(e.from) && nodes.has(e.to),
+    );
+    assert.equal(paths.length, nPaths);
+    function verify(a, b) {
+      assert.ok(guard(a, b, id));
+      assert.ok(!r.fixtures.some((o) => crosses(a, b, o.points)));
+      for (let t = 0; t <= 20; t++)
+        assert.ok(
+          inside(
+            a.map((x, i) => x + ((b[i] - x) * t) / 20),
+            room,
+          ),
+        );
     }
-  }
-});
-
-test("Б-217 · планы и объёмная модель используют одни границы", () => {
-  const view = {
-    ...floor,
-    polygons: [room],
-    walls: [],
-    doors: [],
-    markers: [],
-  };
-  assert.equal(geoPlan(view).length, 164 * 6);
-  assert.equal(geoDetail(view).length, 707 * 6);
-  const group = createCampusInterior(view);
-  assert.ok(group.userData.observedRoomIds.includes(id));
-  assert.ok(!group.userData.roomIds.includes(id));
-  const local = new THREE.Matrix4()
-    .makeRotationY(-r.angle)
-    .multiply(
-      new THREE.Matrix4().makeTranslation(-r.origin[0], 0, -r.origin[1]),
-    );
-  let solids = 0;
-  for (const mesh of group.children) {
-    if (!mesh.isInstancedMesh || mesh.name === "Тени у пола") continue;
-    mesh.geometry.computeBoundingBox();
-    const matrix = new THREE.Matrix4();
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, matrix);
-      const { min, max } = mesh.geometry.boundingBox
-        .clone()
-        .applyMatrix4(matrix.premultiply(local));
-      if (min.y > 3) continue;
-      solids++;
+    for (const e of paths) {
+      const [a, b] = [e.from, e.to].map((k) => nodes.get(k).position);
+      assert.equal(e.kind, "corridor");
       assert.ok(
-        r.fixtures.some(
-          (q) =>
-            Math.max(q.x - min.x, max.x - q.u, q.z - min.z, max.z - q.v) <
-            0.0001,
-        ),
-        mesh.name + " " + i,
+        Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1]) - e.distanceMeters) <
+          0.00001,
+      );
+      verify(a, b);
+    }
+    for (const o of r.fixtures) {
+      assert.ok(o.points.every((p) => inside(p, room)));
+      const q = r.point([(o.x + o.u) * 0.5, (o.z + o.v) * 0.5]);
+      assert.ok(!guard(q, q, id));
+      assert.equal(
+        route(pin(q), id).code,
+        "location-connector-unavailable",
+        o.type,
       );
     }
-  }
-  assert.equal(solids, 1508);
-});
+    for (const n of nodes.values()) {
+      assert.ok(inside(n.position, room));
+      for (const p of [
+        route(pin(n.position), id),
+        route(id, pin(n.position)),
+      ]) {
+        assert.ok(p.ok && !p.partial && !p.transitions.length, n.id);
+        for (const s of p.segments)
+          for (let i = 1; i < s.points.length; i++)
+            verify(s.points[i - 1], s.points[i]);
+      }
+    }
+  });
 
-test("Б-217 · при изменении комнаты, двери или подхода привязка отключается", () => {
-  assert.equal(withGeoFloor(floor), floor);
-  assert.equal(withGeoAccess(graph), graph);
-  for (const altered of [id, raw.id + "-area-223", door]) {
-    const changed = structuredClone(raw);
-    if (altered === door) changed.doors.find((d) => d.id === door).a[0] += 0.2;
-    else changed.polygons.find((p) => p.id === altered).points[1][0] += 0.2;
-    assert.equal(withGeoFloor(changed), changed);
-    assert.equal(geoPlan(changed), null);
-  }
-  for (const mutate of [
-    (g) => (g.rooms[id].label = "?"),
-    (g) => (g.rooms[id].nodeId = g.rooms[main].nodeId),
-    (g) => (g.edges.find((e) => e.id === edge).eligible = false),
-    (g) =>
-      (g.nodes.find((n) => n.id === r.walk.prefix + "n3").position[0] += 0.2),
-    (g) =>
-      (g.nodes.find((n) => n.id === "v-78:floor-1:6cw:door:5zq").position[0] +=
-        0.2),
-  ]) {
-    const original = structuredClone(source);
-    mutate(original);
-    assert.ok(!withCampusAccess(original).geoLab);
-  }
-});
+  test(label + " · планы и объёмная модель используют одни границы", () => {
+    const view = {
+      ...floor,
+      polygons: [room],
+      walls: [],
+      doors: [],
+      markers: [],
+    };
+    assert.equal(plan(view).length, outline * 6);
+    assert.equal(detail(view).length, strokes * 6);
+    const group = createCampusInterior(view);
+    assert.ok(group.userData.observedRoomIds.includes(id));
+    assert.ok(!group.userData.roomIds.includes(id));
+    const local = new THREE.Matrix4()
+      .makeRotationY(-r.angle)
+      .multiply(
+        new THREE.Matrix4().makeTranslation(-r.origin[0], 0, -r.origin[1]),
+      );
+    let solids = 0;
+    for (const mesh of group.children) {
+      if (!mesh.isInstancedMesh || mesh.name === "Тени у пола") continue;
+      mesh.geometry.computeBoundingBox();
+      const matrix = new THREE.Matrix4();
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        const { min, max } = mesh.geometry.boundingBox
+          .clone()
+          .applyMatrix4(matrix.premultiply(local));
+        if (min.y > 3) continue;
+        solids++;
+        assert.ok(
+          r.fixtures.some(
+            (q) =>
+              Math.max(q.x - min.x, max.x - q.u, q.z - min.z, max.z - q.v) <
+              0.0001,
+          ),
+          mesh.name + " " + i,
+        );
+      }
+    }
+    assert.equal(solids, objects);
+  });
+
+  test(
+    label + " · при изменении комнаты, двери или подхода привязка отключается",
+    () => {
+      assert.equal(withFloor(floor), floor);
+      assert.equal(withAccess(graph), graph);
+      for (const altered of [id, raw.id + "-area-" + area, door]) {
+        const changed = structuredClone(raw);
+        if (altered === door)
+          changed.doors.find((d) => d.id === door).a[0] += 0.2;
+        else changed.polygons.find((p) => p.id === altered).points[1][0] += 0.2;
+        assert.equal(withFloor(changed), changed);
+        assert.equal(plan(changed), null);
+      }
+      const portalEdge = source.edges.find((e) => e.id === edge);
+      for (const mutate of [
+        (g) => (g.rooms[id].label = "?"),
+        (g) => (g.rooms[id].nodeId = g.rooms[main].nodeId),
+        (g) => (g.edges.find((e) => e.id === edge).eligible = false),
+        (g) =>
+          (g.nodes.find((n) => n.id === r.walk.prefix + "n3").position[0] +=
+            0.2),
+        (g) =>
+          (g.nodes.find(
+            (n) =>
+              n.areaId === raw.id + "-area-" + area &&
+              [portalEdge.from, portalEdge.to].includes(n.id),
+          ).position[0] += 0.2),
+      ]) {
+        const original = structuredClone(source);
+        mutate(original);
+        assert.ok(!withCampusAccess(original)[flag]);
+      }
+    },
+  );
+}

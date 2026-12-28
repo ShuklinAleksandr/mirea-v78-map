@@ -22,6 +22,7 @@ import { withMuseumFloor } from "../data/itht-museum.js";
 import { withKVestibuleFloor } from "../data/k-vestibule.js";
 import { withV78Seams } from "../data/v78-seams.js";
 import { withCosmosFloor } from "../data/cosmos.js";
+import { withRadioFloor } from "../data/radio-labs.js";
 import { withGeoFloor } from "../data/b217.js";
 import { withSituationFloor } from "../data/situation-centre.js";
 import { withLaserFloor } from "../data/v316.js";
@@ -85,7 +86,9 @@ export function getObservedFloorView(floor) {
                           withConferenceFloor(
                             withG309Room(
                               withSituationFloor(
-                                withGeoFloor(getHallAdjacencyView(floor)),
+                                withGeoFloor(
+                                  withRadioFloor(getHallAdjacencyView(floor)),
+                                ),
                               ),
                             ),
                           ),

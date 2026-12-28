@@ -1384,6 +1384,45 @@ const cases = {
     floor: 1,
     campus: "v-78",
   }),
+  "radio-202-plan": kGo([192.222, 0.51, -7.968], null, {
+    floor: 1,
+    plan: 12.5,
+    campus: "v-78",
+  }),
+  "radio-202": kGo([193.031, 0.77, -8.326], [-3.642, 5.94, 3.364], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "radio-202-detail": kGo([191.355, 1.016, -7.968], [-1.445, 1.29, 2.469], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "radio-210-plan": kGo([152.613, 0.57, -0.504], null, {
+    floor: 1,
+    plan: 15.2,
+    campus: "v-78",
+  }),
+  "radio-210": kGo([152.977, 0.69, -0.394], [4.13, 10, -6.084], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "radio-210-detail": kGo([155.522, 1.05, 1.249], [-0.695, 1.586, -3.074], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "radio-215-plan": kGo([159.7, 0.61, -30.743], null, {
+    floor: 1,
+    plan: 13.4,
+    campus: "v-78",
+  }),
+  "radio-215": kGo([159.711, 0.64, -30.993], [6.944, 7.61, -0.521], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "radio-215-detail": kGo([158.187, 1.1, -30.39], [2.007, 1.835, 2.906], {
+    floor: 1,
+    campus: "v-78",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
@@ -3517,6 +3556,18 @@ const cases = {
   "diagnostics-203-card": {
     campus: "v-78", floor: 1, room: "v-78--floor-1--6cw",
     full: true, mobile: true, expandPlace: true,
+  },
+  "radio-202-card": {
+    campus:"v-78", floor:1, room:"v-78--floor-1--6bx",
+    full:true, mobile:true,expandPlace:true,
+  },
+  "radio-210-card": {
+    campus:"v-78", floor:1, room:"v-78--floor-1--6bm",
+    full:true, mobile:true,expandPlace:true,
+  },
+  "radio-215-card": {
+    campus:"v-78", floor:1, room:"v-78--floor-1--6be",
+    full:true, mobile:true,expandPlace:true,
   },
   "geo-217-narrow": {
     campus: "v-78", floor: 1, room: "v-78--floor-1--6bt",
