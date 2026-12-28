@@ -9,6 +9,11 @@ import {
   wingOnPlan,
   wingDirections,
 } from "../src/data/wing-passages.js";
+import { wingFloorTitle } from "../src/ui/wing-floor-title.js";
+import { wingStops } from "../src/data/wing-stops.js";
+import { publicStops, withPublicStops } from "../src/data/hall-stops.js";
+import { findPlaces } from "../src/data/place-search.js";
+import { placeLocation } from "../src/data/place-location.js";
 import { corridorFixtures } from "../src/data/v78-hall-layout.js";
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { previewDestination } from "../src/data/route-destination.js";
@@ -218,5 +223,187 @@ test("The long windows and the glass enclosure of В-316 are still walls on exac
     !getObservedFloorView(changed).walls.some((w) =>
       w.wingWindow?.kind.startsWith("v316"),
     ),
+  );
+});
+
+test("Б, В, Г, Д · destination search keeps the physical floor and each recorded exit separate", () => {
+  const all = [...read("search-index"), ...publicStops].filter(
+    (p) => p.campusId === "v-78",
+  );
+  assert.deepEqual(
+    new Set(findPlaces(all, { query: "переходы" })),
+    new Set(wingStops),
+  );
+  const extended = withPublicStops(graph);
+  for (const [i, p] of wingStops.entries()) {
+    const wing = p.building;
+    const dest = extended.rooms[p.id];
+    assert.equal(dest.originAreaId, p.approach.area);
+    assert.equal(dest.nodeId, p.approach.node);
+    assert.equal(dest.physicalLevel, 3);
+    const node = graph.nodes.find((n) => n.id === dest.nodeId);
+    assert.equal(node.kind, "waypoint");
+    assert.equal(node.roomId, null);
+    assert.deepEqual(node.position, p.center);
+    assert.ok(inside(p.center, area(p.approach.area)));
+    assert.ok(
+      createRouteTrackingSurfaceGuard(floors[2])(
+        p.center,
+        p.center,
+        p.approach.area,
+      ),
+    );
+    assert.equal(placeLocation(p, f).summary, "Корпус " + wing + " · 3 этаж");
+    assert.equal(
+      p.placeEvidence.scene,
+      ["mirea-004", "mirea-073", "mirea-132", undefined][i],
+    );
+    for (const query of [
+      "переход А-" + wing,
+      "переход " + wing + " – А",
+      "переход в корпус " + wing,
+      ["ИРИ", "ИПТИП", "ИИИ", "коридор Д у перехода"][i],
+    ])
+      assert.equal(findPlaces(all, { query })[0]?.id, p.id, query);
+  }
+  assert.equal(wingStops.length, 4);
+});
+
+test("А2 · the four arrivals are public waypoints. No stairs, extra thresholds or automatic jump past a closure", () => {
+  const main = room(places.А);
+  for (const p of wingStops) {
+    const link = wingPassages.find((q) => q.wing === p.building);
+    const inward = get(main, p.id),
+      outward = get(p, main);
+    assert.deepEqual(inward.end.point, p.center);
+    assert.deepEqual(outward.start.point, p.center);
+    assert.equal(inward.end.roomId, p.id);
+    assert.equal(
+      wingFloorTitle(inward, inward.segments[0]),
+      "А·2 → " + p.building + "·3",
+    );
+    assert.equal(
+      wingFloorTitle(outward, outward.segments[0]),
+      p.building + "·3 → А·2",
+    );
+    assert.equal(inward.steps.at(-1).text, p.arrival);
+    for (const path of [inward, outward]) {
+      assert.equal(path.transitions.length, 0);
+      assert.equal(path.segments.length, 1);
+      const actions = path.steps.filter((s) => s.wingPassage);
+      assert.equal(actions.length, 1);
+      assert.equal(
+        actions[0].wingPassage.to,
+        path === inward ? p.building : "А",
+      );
+      assert.equal(
+        actions[0].wingPassage.physicalLevel,
+        path === inward ? 3 : 2,
+      );
+      assert.ok(path.nodes.every((n) => n.floorId === f.id));
+    }
+    for (const end of [link.a, link.b]) {
+      for (const [from, to] of [
+        [main, p],
+        [p.id, main],
+      ]) {
+        const r = findIRouteOptions(graph, from, to, {
+          floors,
+          walkingFloors: floors,
+          blockedEdgeIds: [end.edge],
+        });
+        assert.equal(r.code, "no-path");
+        assert.ok(!r.segments);
+      }
+      const sameWing = findIRouteOptions(
+        graph,
+        room(places[p.building]),
+        p.id,
+        { floors, walkingFloors: floors, blockedEdgeIds: [end.edge] },
+      );
+      assert.ok(sameWing.ok && !sameWing.partial);
+      assert.ok(!sameWing.nodes.some((n) => n.areaId === link.id));
+    }
+    for (const q of wingStops) {
+      if (q === p) continue;
+      const r = get(p.id, q.id);
+      assert.equal(
+        wingFloorTitle(r, r.segments[0]),
+        p.building + "·3 → А·2 → " + q.building + "·3",
+      );
+      assert.equal(r.transitions.length, 0);
+      assert.deepEqual(
+        r.steps.filter((s) => s.wingPassage).map((s) => s.wingPassage.to),
+        ["А", q.building],
+      );
+    }
+  }
+});
+
+test("А2 · an edited floor, reassigned waypoint or missing threshold cannot create a named wing stop", () => {
+  function replace(g, key, which, edit) {
+    return {
+      ...g,
+      [key]: g[key].map((item) =>
+        item.id === which ? { ...item, ...edit } : item,
+      ),
+    };
+  }
+  const stale = withPublicStops({
+    ...graph,
+    source: { ...graph.source, sha256: "other" },
+  });
+  for (const p of wingStops) {
+    assert.ok(!stale.rooms[p.id]);
+    const link = wingPassages.find((q) => q.wing === p.building);
+    for (const g of [
+      replace(graph, "nodes", p.approach.node, { position: [0, 0] }),
+      replace(graph, "nodes", p.approach.node, {
+        roomId: room(places[p.building]),
+      }),
+      replace(graph, "nodes", link.a.inner, { position: p.center }),
+      replace(graph, "nodes", link.b.outer, { areaId: link.id }),
+      replace(graph, "edges", link.a.edge, { eligible: false }),
+      replace(graph, "edges", link.b.edge, { kind: "corridor" }),
+    ])
+      assert.ok(!withPublicStops(g).rooms[p.id], p.id);
+  }
+});
+
+test("И2 and В3 on the same sheet have distinct captions on both sides of the library or outdoor section", () => {
+  const front = wingStops.find((p) => p.building === "В");
+  const guest = room("a7o");
+  for (const [a, b] of [
+    [front, guest],
+    [guest, front],
+  ]) {
+    const paths = findIRouteOptions(graph, a, b, {
+      floors,
+      walkingFloors: floors,
+    });
+    assert.deepEqual(
+      paths.routeOptions.map((o) => o.id),
+      ["library", "street"],
+    );
+    for (const option of paths.routeOptions) {
+      const path = withCheckpointCues(option.route, graph, floors);
+      const visits = path.segments.filter((s) => s.floorId === f.id);
+      assert.deepEqual(
+        visits.map((s) => wingFloorTitle(path, s)),
+        a === front ? ["В·3 → А·2", null] : [null, "А·2 → В·3"],
+      );
+    }
+  }
+  const short = get(front, room(places.В));
+  assert.equal(wingFloorTitle(short, short.segments[0]), "В·3");
+  const between = get(room(places.А), room(places.Г));
+  assert.equal(wingFloorTitle(between, between.segments[0]), "А·2 → Г·3");
+  assert.equal(
+    wingFloorTitle({ ...between, campusId: "v-86" }, between.segments[0]),
+    null,
+  );
+  assert.equal(
+    wingFloorTitle({ ...between, steps: [] }, between.segments[0]),
+    null,
   );
 });

@@ -3809,10 +3809,15 @@ export class AtlasScene {
     }
     for (const stop of publicStops) {
       if (renderFloor.id !== stop.floorId) continue;
+      if (stop.approach.passage && building && stop.building !== building)
+        continue;
       if (!renderFloor.polygons.some((p) => p.id === stop.approach.area))
         continue;
+      const caption =
+        stop.shortLabel ||
+        (stop.machine ? stop.label : stop.label.split(" ")[0]);
       const badge = this.addLabel(
-        stop.machine ? stop.label : stop.label.split(" ")[0],
+        caption,
         stop.machine || stop.center,
         // In И the wall-mounted screen sits above the machines.
         this.plan
@@ -3830,7 +3835,7 @@ export class AtlasScene {
           category: stop.kind === "vending" ? "cafeteria" : stop.kind,
           sign: serviceSign({
             ...stop,
-            label: stop.machine ? stop.label : stop.label.split(" ")[0],
+            label: caption,
           }),
         },
       );

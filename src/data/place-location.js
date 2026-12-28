@@ -361,12 +361,13 @@ export function placeLocation(room, floor, landmarks = null) {
   }
   const stop = publicStop(room);
   if (stop && (!floor || floor.id === stop.floorId)) {
+    const level = stop.physicalLevel ?? stop.level;
     return {
       building: stop.building,
-      physicalLevel: stop.level,
+      physicalLevel: level,
       sourceLabel: "Уровень " + stop.level,
       summary: stop.hallLabel
-        ? `${stop.hallLabel} · ${stop.level} этаж`
+        ? `${stop.hallLabel} · ${level} этаж`
         : stop.level === 0
           ? "Нижний холл · уровень 0"
           : stop.building

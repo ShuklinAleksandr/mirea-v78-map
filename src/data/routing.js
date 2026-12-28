@@ -1111,7 +1111,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
             ? "Следуйте по линии на этаже раздевалок"
             : null) ||
           hallLanding(graph, segment.nodes[0])?.walk ||
-          `Следуйте по выделенному пути · ${floorName(segment.nodes[0])}`,
+          `Следуйте по выделенному пути · ${floorName(segmentIndex === 0 && from.endpointKind === "passage" ? from : segment.nodes[0])}`,
         floorId: segment.floorId,
         position: segment.points[0],
       });
@@ -1195,6 +1195,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       to.kind === "entrance"
         ? `Конец пути · ${endLabel}`
         : (stairEnd ??
+          (to.endpointKind === "passage" ? publicStop(toId)?.arrival : null) ??
           altairArrival(graph, toId, endDoor) ??
           museumArrival(graph, toId, endDoor) ??
           adminCue(graph, toId, endDoor) ??

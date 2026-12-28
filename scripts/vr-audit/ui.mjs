@@ -512,6 +512,24 @@ const cases = {
     campus: "mp-1",
     floor: 1,
   }),
+  ...Object.fromEntries(["b","v","g","d"].map(k=>["passage-a-"+k+"-card",{
+    campus:"v-78", floor:2, room:"v-78-passage-a-"+k, full:true, mobile:true,
+  }])),
+  "passage-features": {
+    campus:"v-78",floor:2,full:true,mobile:true,query:"переходы",emptyBefore:true,
+  },
+  "passage-iri-search": {
+    campus:"v-78",floor:2,full:true,mobile:true,query:"ИРИ",emptyBefore:true,
+  },
+  "passage-a-v-route": {
+    campus:"v-78",floor:2, from:"v-78--floor-2--9yb",to:"v-78-passage-a-v", full:true,mobile:true,details:true, showLast:true, wingLevels:"А·2 → В·3",
+  },
+  "passage-a-d-reverse": {
+    campus:"v-78",floor:2, from:"v-78-passage-a-d",to:"v-78--floor-2--9yb", full:true,mobile:true,details:true,wingLevels:"Д·3 → А·2",
+  },
+  "passage-a-b-g": {
+    campus:"v-78", floor:2, from:"v-78-passage-a-b", to:"v-78-passage-a-g", full:true,mobile:true,details:true,wingLevels:"Б·3 → А·2 → Г·3",
+  },
   "i2-museum-guide": {
     campus:"v-78", floor:1, query:"Музей РТУ МИРЭА", mobile:true, full:true, emptyBefore:true,
     checkGuide:"бордовой двери",
@@ -3887,6 +3905,12 @@ async function render(browser, name, c) {
       await page.locator("#route-dock-next").click();
       await page.locator("#route-dock-details").click();
       await page.locator("#route-steps").waitFor({ state: "visible" });
+      if(c.wingLevels) {
+        const tabs=page.locator("#route-floor-chips button");
+        if(await tabs.count()!==1 || (await tabs.innerText())!==c.wingLevels ||
+           await tabs.evaluate(b=>b.scrollWidth>b.clientWidth+1))
+          throw Error("Lost physical floors on a passage "+c.wingLevels);
+      }
       if (c.showLast)
         await page
           .locator("#route-steps button")

@@ -1,6 +1,7 @@
 import { getStairBlockedEdges } from "./stair-partition-routing.js";
 import { getSurveyBlockedEdges } from "./survey-routing.js";
 
+import { wingStops, confirmedWingStop } from "./wing-stops.js";
 import { vendingStops } from "./vending.js";
 import { cafeWaypoint } from "./v78-hall-layout.js";
 import adjacency from "./hall-adjacency.json" with { type: "json" };
@@ -179,6 +180,7 @@ export const publicStops = [
   ...lowerHallStops,
   hallAtms,
   cyberCafe,
+  ...wingStops,
 ];
 const byId = new Map(publicStops.map((place) => [place.id, place]));
 export function publicStop(place) {
@@ -300,6 +302,8 @@ export function withPublicStops(graph, blocked = []) {
             (edge && n.kind === "door" && id === stop.approach.corridorEnd)),
       );
     let anchor = lookup(node);
+    if (stop.approach.passage && !confirmedWingStop(graph, stop, anchor))
+      continue;
     if (edge) {
       if (skip.has(edge)) continue;
       const source = graph.edges.find((e) => e.id === edge);
@@ -351,10 +355,14 @@ export function withPublicStops(graph, blocked = []) {
       originAreaId: area,
       floorId: stop.floorId,
       label: stop.label,
-      physicalLevel: stop.level,
+      physicalLevel: stop.physicalLevel ?? stop.level,
       building: stop.building,
       kind: "circulation",
-      endpointKind: stop.kind === "vending" ? "vending" : "hall-landmark",
+      endpointKind: stop.approach.passage
+        ? "passage"
+        : stop.kind === "vending"
+          ? "vending"
+          : "hall-landmark",
     };
   }
   if (!Object.keys(rooms).length) return graph;

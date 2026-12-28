@@ -34,6 +34,7 @@ import {
 } from "../data/route-tracking.js";
 import { createRouteTrackingSurfaceGuard } from "../data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../data/route-location-display.js";
+import { wingFloorTitle } from "./wing-floor-title.js";
 import { unlocatedClass } from "../data/area-guides.js";
 import { findNextPlaces } from "../data/next-place-search.js";
 import {
@@ -1085,6 +1086,7 @@ export function bindRoutes({
     renderFloors();
     const n = segment?.nodes[0];
     const title =
+      wingFloorTitle(route, segment) ||
       passageVisit(route, segment) ||
       sportsSegmentTitle(segment) ||
       (n?.physicalLevel != null
@@ -1116,6 +1118,7 @@ export function bindRoutes({
         const n = segment.nodes[0];
         const visit = passageVisit(route, segment);
         const title =
+          wingFloorTitle(route, segment) ||
           visit ||
           sportsSegmentTitle(segment) ||
           (n?.physicalLevel != null
@@ -1163,6 +1166,7 @@ export function bindRoutes({
     const n = segment?.nodes[0];
     if (n) {
       const title =
+        wingFloorTitle(route, segment) ||
         passageVisit(route, segment) ||
         sportsSegmentTitle(segment) ||
         (n.physicalLevel != null

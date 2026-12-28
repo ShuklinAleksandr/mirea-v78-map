@@ -37,6 +37,7 @@ import {
 } from "../src/data/route-tracking.js";
 import { createRouteTrackingSurfaceGuard } from "../src/data/route-tracking-surface.js";
 import { createRouteLocationDisplay } from "../src/data/route-location-display.js";
+import { wingFloorTitle } from "../src/ui/wing-floor-title.js";
 import { unlocatedClass } from "../src/data/area-guides.js";
 import { findNextPlaces } from "../src/data/next-place-search.js";
 import {
@@ -264,6 +265,7 @@ function harness(file, exports, saved = {}, options = {}) {
     createRouteTrackingSurfaceGuard,
     createRouteLocationDisplay,
     findNextPlaces,
+    wingFloorTitle,
     unlocatedClass,
     buildingLabel,
     planLabel,
