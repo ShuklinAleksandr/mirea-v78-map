@@ -1,5 +1,35 @@
 [
   {
+    "campus": "v-86",
+    "floor": "v-86-floor2",
+    "geometry": "e0c7714857c34f463c737be381330fbb66f48c99d360ef5a0aadc4b93303fc7b",
+    "labels": { "v-86--floor-4--4fi": "О-201", "v-86--floor-4--4f8": "О-201" },
+    "links": [
+      {
+        "outer": "v-86-floor2-area-66",
+        "inner": "v-86--floor-4--4fi",
+        "edge": "v-86:edge:3842",
+        "opening": 51,
+        "nodes": ["v-86:floor-4:4fo:door:49r", "v-86:floor-4:4fi:door:49r"],
+        "points": [
+          [-42.34221, 50.09623],
+          [-42.3517, 50.59614]
+        ]
+      },
+      {
+        "outer": "v-86--floor-4--4fi",
+        "inner": "v-86--floor-4--4f8",
+        "edge": "v-86:edge:3833",
+        "opening": 21,
+        "nodes": ["v-86:floor-4:4fi:door:48n", "v-86:floor-4:4f8:door:48n"],
+        "points": [
+          [-45.10154, 51.77607],
+          [-45.6015, 51.76932]
+        ]
+      }
+    ]
+  },
+  {
     "campus": "v-78",
     "floor": "v-78-floor1",
     "geometry": "00662efaf0d44e68ba615e0e8cb2d3a77b5e8a4a6d0eafadeae0052b9084da7c",

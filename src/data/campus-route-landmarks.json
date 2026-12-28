@@ -379,10 +379,10 @@
         "meters": 3.4
       },
       "v-86--floor-4--4f8": {
-        "via": "v-86--floor-4--4fb",
-        "edge": "v-86:edge:3837",
-        "opening": "v-86-floor2-door-26",
-        "meters": 1.2
+        "via": "v-86--floor-4--4fi",
+        "edge": "v-86:edge:3842",
+        "opening": "v-86-floor2-door-51",
+        "meters": 3
       },
       "v-86--floor-4--4fh": {
         "via": "v-86--floor-4--4ff",

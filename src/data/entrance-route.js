@@ -12,6 +12,7 @@ import { withG322Access } from "./g322-routing.js";
 import { withInnerApproaches } from "./inner-approaches.js";
 import { withObservedAccess } from "./observed-doors.js";
 import { findRoute } from "./routing.js";
+import { innerRoomGap } from "./inner-approaches.js";
 import { entranceHint } from "./entrance-hints.js";
 import { indexedRoomNeighbors } from "./indexed-room-neighbors.js";
 import { atNeighborDoor } from "./neighbor-door-route.js";
@@ -311,6 +312,8 @@ function routeWithLandmarks(graph, from, to, options) {
   const start = routeLandmark(graph, fromId),
     end = routeLandmark(graph, toId);
   if (!start && !end) return known;
+  const gap = innerRoomGap(known, fromId, toId, start, end);
+  if (gap) return gap;
   // First preserve a known origin, then a known destination. Only fall back
   // at both ends when neither can connect to the other confirmed doorway.
   for (const [a, b] of [

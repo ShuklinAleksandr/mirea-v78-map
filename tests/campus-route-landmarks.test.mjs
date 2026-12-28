@@ -82,15 +82,25 @@ for (const [campus, expected] of [
       );
       const edges = new Map(graph.edges.map((e) => [e.id, e]));
       const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
-      const active = new Map(
-        withCampusAccess(graph).nodes.map((n) => [n.id, n]),
-      );
+      const view = withCampusAccess(graph);
+      const active = new Map(view.nodes.map((n) => [n.id, n]));
       const markers = Object.entries(plans[campus].rooms);
       assert.equal(markers.length, expected);
       for (const [id, marker] of markers) {
         const target = graph.rooms[id],
           via = graph.rooms[marker.via];
-        assert.equal(findRoute(graph, main, id).code, "no-path", id);
+        // A verified suite is directly routable until the inner door
+        // closes. Exercise both cases, using its own outer entrance.
+        const suite = view.innerApproaches?.links[id];
+        const closure = suite ? { blockedEdgeIds: [suite.entranceEdge] } : {};
+        if (suite) {
+          assert.equal(suite.outerEdge, marker.edge);
+          assert.equal(suite.door, marker.via);
+          assert.ok(
+            findRoute(graph, main, id).ok && findRoute(graph, id, main).ok,
+          );
+        }
+        assert.equal(findRoute(graph, main, id, closure).code, "no-path", id);
         assert.equal(via.floorId, target.floorId);
         assert.match(via.label, /\d/);
         if (target.building) assert.equal(via.building, target.building);
@@ -130,8 +140,8 @@ for (const [campus, expected] of [
         assert.ok(dist(shownMid, destination) < 0.001);
         for (const reverse of [true, false]) {
           const route = reverse
-            ? findNavigationRoute(graph, id, main)
-            : findNavigationRoute(graph, main, id);
+            ? findNavigationRoute(graph, id, main, closure)
+            : findNavigationRoute(graph, main, id, closure);
           assert.equal(route.partial, true, id);
           const leg = reverse ? route.firstLeg : route.lastLeg;
           assert.equal(leg.geometryAvailable, false);

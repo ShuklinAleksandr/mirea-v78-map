@@ -123,20 +123,25 @@ def public_doors(campus):
     return graph, rooms, floors, reached, outlines, footprints, doors
 
 
-def vernadsky_78():
-    graph, rooms, floors, reached, outlines, footprints, doors = public_doors("v-78")
+def suite_doors(graph, campus):
     # Behind a verified vestibule, a closed inner door leaves the actual
     # entrance of the suite as an orientation mark. A Euclidean nearest
     # neighbour may belong to a different suite behind a partition.
     preferred = {}
     for group in read("src/data/inner-approaches.json"):
-        if (group["campus"] != "v-78" or group["geometry"] !=
+        if (group["campus"] != campus or group["geometry"] !=
                 graph["source"]["geometrySha256"].get(group["floor"])):
             continue
         entry = group["links"][0]
         for room_id in group["labels"]:
             if room_id != entry["inner"]:
                 preferred[room_id] = entry["inner"], entry["edge"]
+    return preferred
+
+
+def vernadsky_78():
+    graph, rooms, floors, reached, outlines, footprints, doors = public_doors("v-78")
+    preferred = suite_doors(graph, "v-78")
     landmarks = {}
     for room_id, room in rooms.items():
         if room_id in reached or room_id == "v-78--floor-2--9yb":
@@ -186,6 +191,7 @@ def adjacent_doors(campus):
     alignments across a third room or a courtyard, even if they are very short.
     """
     graph, rooms, floors, reached, outlines, footprints, doors = public_doors(campus)
+    preferred = suite_doors(graph, campus)
     counts = Counter((r["floorId"], r["label"]) for r in rooms.values())
     doors_by_floor = defaultdict(list)
     obstacles = defaultdict(dict)
@@ -199,6 +205,8 @@ def adjacent_doors(campus):
         target = outlines[key]
         parts = [p.buffer(.01) for p in footprints[fid] if p.covers(target.representative_point())]
         for via, point, edge, opening in doors_by_floor[fid]:
+            if key in preferred and preferred[key] != (via, edge):
+                continue
             other = rooms[via]
             if room["building"] and room["building"] != other["building"]:
                 continue

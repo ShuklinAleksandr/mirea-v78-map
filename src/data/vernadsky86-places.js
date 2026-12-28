@@ -1,6 +1,29 @@
 // Display annotations only. Coordinates, source labels and route node IDs
 // are retained so existing shared links and route calculations stay valid.
 const observations = {
+  "v-86--floor-4--4fi": {
+    kind: "room",
+    building: "О",
+    sourceLabel: "О-201",
+    floorId: "v-86-floor2",
+    aliases: ["О-201 основная аудитория", "О-201 вход из коридора"],
+    evidence: { type: "floor-plan", physicalLevel: 2, opening: 51 },
+    entrance: "Основная аудитория с входом из коридора",
+    description:
+      "Вход с лестницы корпуса О через общий коридор. Чтобы попасть во вторую комнату О-201, пройдите через основную аудиторию к двери справа.",
+  },
+  "v-86--floor-4--4f8": {
+    kind: "room",
+    building: "О",
+    sourceLabel: "О-201",
+    floorId: "v-86-floor2",
+    label: "О-201 · внутренняя комната",
+    aliases: ["О-201 вторая комната", "О-201 малая комната"],
+    evidence: { type: "floor-plan", physicalLevel: 2, opening: 21 },
+    entrance: "Через основную аудиторию О-201",
+    description:
+      "На плане у обеих комнат один номер. Войдите в О-201 из коридора. Внутренняя дверь справа. Доступ уточните у сотрудников.",
+  },
   "v-86--floor-3--2rh": {
     kind: "room",
     building: "К",

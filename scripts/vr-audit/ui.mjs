@@ -274,6 +274,53 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "o-scale-plan": kGo([-49.82, 0.12, 52.46], null, {
+    floor: 2,
+    plan: 7.74,
+    from: "v-86--floor-4--4fg",
+    to: "v-86--floor-4--4fb",
+  }),
+  "o-lab-plan": kGo([-56.46, 0.12, 52.46], null, {
+    floor: 2,
+    plan: 11.05,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-4--4fg",
+  }),
+  "o-pair": kGo([-50.64, 0.85, 51.935], [2.98, 7.36, 3.54], {
+    floor: 2,
+    from: "v-86--floor-4--4fb",
+    to: "v-86--floor-4--4fg",
+  }),
+  "o-204": kGo([-56.44, 0.478, 52.62], [-2.8, 12.05, -10.98], { floor: 2 }),
+  "o-204-hood": kGo([-53.78, 0.74, 51.93], [2.61, 7.54, 6.732], { floor: 2 }),
+  "o-204-bench": kGo([-54.936, 0.96, 53.188], [3.55, 5.47, -5.51], {
+    floor: 2,
+  }),
+  "o-203": kGo([-49.14, 0.718, 53.18], [-2.29, 6.46, 4.52], { floor: 2 }),
+  "o-203-lab": kGo([-49.1, 0.813, 52.79], [2.03, 6.11, -5.27], { floor: 2 }),
+  "o-scale-ui": kMobile("v-86--floor-4--4fg", "v-86--floor-4--4fb", {
+    showLast: true,
+    floor: 2,
+  }),
+  "o-lab-ui": kMobile("v-86--floor-3--2ni", "v-86--floor-4--4fg", {
+    showLast: true,
+    floor: 1,
+  }),
+  "o-201-main": kGo([-43.88, 0.17, 52.37], null, {
+    floor: 2,
+    plan: 11.55,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-4--4f8",
+  }),
+  "o-201-pair": kGo([-45.35, 0.86, 52.17], [-1.22, 7.143, 5.6], {
+    floor: 2,
+    from: "v-86--floor-4--4f8",
+    to: "v-86--floor-4--4fi",
+  }),
+  "o-201-ui": kMobile("v-86--floor-3--2ni", "v-86--floor-4--4f8", {
+    showLast: true,
+    floor: 1,
+  }),
   "clinic-gap": {
     campus: "v-86",
     floor: 0,

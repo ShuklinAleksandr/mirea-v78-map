@@ -80,6 +80,7 @@ import { getSurveyBlockedEdges } from "./survey-routing.js";
 import {
   withInnerApproaches,
   innerApproachDirections,
+  innerRoomLabel,
 } from "./inner-approaches.js";
 import { entranceChain, planEntranceAccess } from "./plan-entrances.js";
 import { simplifyWalkingSegment } from "./route-simplification.js";
@@ -936,6 +937,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
   }
   let horizontalDistance = 0;
   const startLabel =
+    innerRoomLabel(graph, fromId) ||
     sportsHallTitle(fromId) ||
     backStairLabel(graph, fromId) ||
     (from.endpointKind === "stairs" && towerEndpoint(graph, routeNodes[0])) ||
@@ -945,6 +947,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
       ? towerEndpoint(graph, routeNodes.at(-1))
       : null;
   const endLabel =
+    innerRoomLabel(graph, toId) ||
     sportsHallTitle(toId) ||
     backStairLabel(graph, toId) ||
     stairEnd ||
@@ -1057,6 +1060,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           museumArrival(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
+          innerRoomLabel(graph, toId) ??
           cosmosArrival(graph, toId) ??
           (toId === techCentre && endDoor && vrObservation({ ...to, id: toId })
             ? "А-128 · дверь по плану. На антресоли у классов низкий потолок."

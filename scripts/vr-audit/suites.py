@@ -18,6 +18,9 @@ from source import ROOT, read
 # from outside to inside and scoped to the current endpoint. Columns:
 # parent (area number if unlabelled), child, source edge, source SVG opening.
 ENTRIES = {
+    # Two distinct polygons bearing the same number. 51 leads in from
+    # gallery 66 and 21 is the only door into the small side room.
+    ("v-86", 2): [[(66, "4fi", 3842, 51), ("4fi", "4f8", 3833, 21)]],
     ("v-78", 1): [
         [
             (596, "6lb", 9184, 413),  # Е-111
@@ -62,7 +65,8 @@ def compile_sets():
 
         def key(value):
             if isinstance(value, str):
-                return f"{campus}--floor-{level}--{value}"
+                sheet = level + 2 if campus == "v-86" else level
+                return f"{campus}--floor-{sheet}--{value}"
             return f"{floor_id}-area-{value}"
 
         for rows in records:
