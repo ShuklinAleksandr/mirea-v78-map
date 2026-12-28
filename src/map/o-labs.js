@@ -1,3 +1,4 @@
+import { planFixture } from "./equipment-plan.js";
 import { o204, oLabs, oOpenings } from "../data/o-labs.js";
 import { localFrame, porcelain, iron, ink } from "./interior-furniture.js";
 import {
@@ -20,6 +21,39 @@ const steel = 0x9da8ad,
   black = 0x292f39,
   trim = 0x737e88;
 
+export function oLabDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor))
+    for (const p of r.fixtures) {
+      const { type, index } = p;
+      const { rect, circle, w, d } = planFixture(
+        lines,
+        r,
+        p,
+        type === "balances" ? ((index === 0 ? 1 : -1) * Math.PI) / 2 : 0,
+      );
+      if (type === "balances") {
+        for (let i = 0; i < 4; i++) {
+          const x = ((i - 1.5) * w) / 4;
+          rect(x, 0, 0.423, 0.353);
+          rect(x, -0.021, 0.155, 0.155);
+        }
+      } else if (type === "bank") {
+        for (const s of [-1, 1]) {
+          rect((s * w) / 4, -d / 2 + 0.263, w / 2 - 0.078, 0.449);
+          for (let i = 0; i < 3; i++)
+            rect(s * 0.269, -d / 2 + 0.526 + 0.206 + i * 0.604, 0.218, 0.137);
+        }
+        if (index === 4) circle(0, -d / 2 + 0.205, 0.109);
+      } else if (type === "stack") {
+        for (let i = 0; i < index; i++)
+          circle(0, 0.39 * (i + 0.5) - d / 2, 0.145);
+      } else if (type === "pair" || type === "stools") {
+        for (const s of [-1, 1]) circle((s * w) / 4, 0, 0.145);
+      }
+    }
+  return lines;
+}
 export function oLabPlan(f) {
   const rooms = visible(f);
   if (!rooms.length) return null;

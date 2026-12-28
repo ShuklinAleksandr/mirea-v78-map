@@ -1,5 +1,6 @@
 // Two neighbouring ITHT computer rooms. Keep the two aisles visible from
 // above and use the registered footprints for the seats, desks and blinds.
+import { planFixture } from "./equipment-plan.js";
 import { computersRooms, computersDoors, o511 } from "../data/o-computers.js";
 import { localFrame, iron, ink } from "./interior-furniture.js";
 import { fixtureFrame, labFixturesPlan, reveal } from "./lab-furniture.js";
@@ -16,6 +17,39 @@ const visible = (f) =>
         f.polygons.some((p) => p.oComputers && p.id === r.id),
       )
     : [];
+
+function computerTurn({ type, index }) {
+  if (type === "row") return (index.side * Math.PI) / 2;
+  if (type === "island") return Math.PI / 2;
+  if (type === "seat" || type === "spare") return ((index || 2) * Math.PI) / 2;
+  return 0;
+}
+function computerRow({ w, d }, count, both, place) {
+  for (let i = 0; i < count; i++) {
+    const x = w * ((i + 0.5) / count - 0.5);
+    if (both) for (const side of [-1, 1]) place(x, 0.136 * side, side);
+    else place(x, 0.108 - d * 0.5, 1);
+  }
+}
+// ITHT 086–093. The window end is stepped in О-512 only.
+export function computersDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor))
+    for (const p of r.fixtures) {
+      const fr = planFixture(lines, r, p, computerTurn(p));
+      const { w, d, rect, line } = fr;
+      const place = (x, z, face) => {
+        line(x - 0.407 / 2, z, x + 0.407 / 2, z);
+        rect(x - 0.035 * face, z + 0.226 * face, 0.283, 0.109);
+      };
+      if (p.type === "row") computerRow(fr, p.index.count, false, place);
+      else if (p.type === "island") computerRow(fr, 6, true, place);
+      else if (p.type === "front") place(0, 0.123, -1);
+      else if (p.type === "seat" || p.type === "spare")
+        rect(0, 0, w - 0.013, d - 0.013);
+    }
+  return lines;
+}
 export function computersPlan(f) {
   const rooms = visible(f);
   if (!rooms.length) return null;
@@ -90,13 +124,9 @@ function row(fr, small, count, both) {
       small.box(u, 0.693, 0, 0.03, 0.067, d - 0.041, steel);
     }
   }
-  for (let i = 0; i < count; i++) {
-    const x = w * ((i + 0.5) / count - 0.5);
-    if (both) {
-      for (const side of [-1, 1])
-        computer(fr, small, x, 0.136 * side, side, false);
-    } else computer(fr, small, x, 0.108 - d * 0.5, 1, false);
-  }
+  computerRow(fr, count, both, (x, z, face) =>
+    computer(fr, small, x, z, face, false),
+  );
   if (!both) {
     box(0, 0.846, -d * 0.5 + 0.019, w, 0.058, 0.032, chalk);
     for (let j = 0; j < count; j++)
@@ -173,16 +203,7 @@ export function computersInterior(kit, f, tile, details) {
     const extra = details ? details.inRoom({ x, z }) : kit;
     for (const a of r.fixtures) {
       const { type, index } = a;
-      const turn =
-        ((type === "row"
-          ? index.side
-          : type === "island"
-            ? 1
-            : type === "seat" || type === "spare"
-              ? index || 2
-              : 0) *
-          Math.PI) /
-        2;
+      const turn = computerTurn(a);
       const fr = fixtureFrame(kit, a, r.point, r.angle, turn);
       const small = localFrame(
         extra,

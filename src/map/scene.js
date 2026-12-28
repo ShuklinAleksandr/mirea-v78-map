@@ -11,10 +11,10 @@ import { conferencePlan } from "./conference.js";
 import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
 import { rGalleryPlan } from "./r-gallery.js";
-import { oUpperPlan } from "./o-upper.js";
+import { oUpperPlan, oUpperDetail } from "./o-upper.js";
 import { catalysisPlan } from "./catalysis.js";
-import { analysisPlan } from "./o-analysis.js";
-import { computersPlan } from "./o-computers.js";
+import { analysisPlan, analysisDetail } from "./o-analysis.js";
+import { computersPlan, computersDetail } from "./o-computers.js";
 import { materialsPlan, materialsDetail } from "./stromynka-materials.js";
 import { signalPlan } from "./pirogovskaya-gallery.js";
 import { amphitheatrePlan, updateAmphitheatres } from "./pirogovskaya-halls.js";
@@ -33,8 +33,8 @@ import { printerPlan, printerDetail } from "./stromynka-printers.js";
 import { sLabPlan, sLabDetail } from "./stromynka-labs.js";
 import { tPairPlan } from "./t-pair.js";
 import { bioPlan } from "./t119.js";
-import { physicalPlan } from "./o-physical.js";
-import { oLabPlan } from "./o-labs.js";
+import { physicalPlan, physicalDetail } from "./o-physical.js";
+import { oLabPlan, oLabDetail } from "./o-labs.js";
 import { kClassesPlan } from "./k-classes.js";
 import { t310Plan } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
@@ -3613,6 +3613,11 @@ export class AtlasScene {
     if (this.plan) {
       const strokes = [
         polymerDetail,
+        computersDetail,
+        physicalDetail,
+        analysisDetail,
+        oLabDetail,
+        oUpperDetail,
         altairClassDetail,
         altairLabDetail,
         printerDetail,

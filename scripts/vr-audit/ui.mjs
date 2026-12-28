@@ -1112,6 +1112,38 @@ const cases = {
     floor: 2,
     plan: 9.5,
   }),
+  "o-101-islands": kGo([-42.98, 0, 52.07], null, {
+    floor: 1,
+    plan: 11.34,
+  }),
+  "o-203-scales": kGo([-49.148, 0, 52.81], null, {
+    floor: 2,
+    plan: 6.9,
+  }),
+  "o-204-benches": kGo([-56.665, 0, 52.88], null, {
+    floor: 2,
+    plan: 13.56,
+  }),
+  "o-225-monitors": kGo([-62.8, 0, 43.92], null, {
+    floor: 2,
+    plan: 12.56,
+  }),
+  "o-511-pc": kGo([-44.96, 0, 44.01], null, {
+    floor: 5,
+    plan: 6.96,
+  }),
+  "o-512-pc": kGo([-39.92, 0, 44.09], null, {
+    floor: 5,
+    plan: 6.96,
+  }),
+  "o-604-desks": kGo([-49.44, 0, 53.06], null, {
+    floor: 6,
+    plan: 7.66,
+  }),
+  "o-607-sinks": kGo([-48.13, 0, 44.06], null, {
+    floor: 6,
+    plan: 11.55,
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,

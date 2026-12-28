@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { load } from "../scripts/vr-audit/maps.mjs";
 import { createCampusInterior } from "../src/map/campus-interior.js";
+import { physicalRooms } from "../src/data/o-physical.js";
+import { analysisRooms } from "../src/data/o-analysis.js";
+import { oUpperRooms } from "../src/data/o-upper.js";
+import { oLabs } from "../src/data/o-labs.js";
+import { computersRooms } from "../src/data/o-computers.js";
+import { physicalDetail } from "../src/map/o-physical.js";
+import { analysisDetail } from "../src/map/o-analysis.js";
+import { oUpperDetail } from "../src/map/o-upper.js";
+import { oLabDetail } from "../src/map/o-labs.js";
+import { computersDetail } from "../src/map/o-computers.js";
 import { altairGround } from "../src/data/altair-fixtures.js";
 import { altairUpper } from "../src/data/altair-classes.js";
 import { altairLabDetail } from "../src/map/altair-labs.js";
@@ -245,7 +255,15 @@ function checkPlans(floors, get, rooms) {
         const owners = r.fixtures.filter(
           (a) => contains(a.points, x, z) && contains(a.points, u, v),
         );
-        assert.equal(owners.length, 1, [r.id, x, z, u, v].join(" "));
+        // In О-101 and О-137 a seat is tucked under the bench. Only
+        // the side of the instrument directly above can belong to both.
+        if (get === physicalDetail && owners.length === 2) {
+          assert.deepEqual(
+            owners.map((a) => a.type),
+            ["island", "stools"],
+          );
+          assert.ok(Math.abs(Math.hypot(u - x, v - z) - 0.309) < 1e-8);
+        } else assert.equal(owners.length, 1, [r.id, x, z, u, v].join(" "));
         count++;
       }
       seen.add(r.id);
@@ -296,4 +314,30 @@ test("Альтаир 101. Оба корпуса тренажёров остаю�
     seen.add(rig.type);
   }
   assert.equal(seen.size, 2);
+});
+test("Корпус О. Десять помещений на четырёх этажах, включая оба компьютерных класса", () => {
+  const { floors } = load("v-86");
+  const views = [
+    [computersDetail, computersRooms],
+    [physicalDetail, physicalRooms],
+    [analysisDetail, analysisRooms],
+    [oLabDetail, oLabs],
+    [oUpperDetail, oUpperRooms],
+  ];
+  for (const [get, rooms] of views) {
+    assert.equal(rooms.length, 2);
+    assert.ok(checkPlans(floors, get, rooms) > 0);
+  }
+  const fifth = floors.find((f) => f.level === 5);
+  for (const room of computersRooms) {
+    const strokes = computersDetail({
+      ...fifth,
+      polygons: fifth.polygons.filter((p) => p.id === room.id),
+    });
+    const seats = room.fixtures.filter(
+      (o) => o.type === "seat" || o.type === "spare",
+    ).length;
+    // Each screen and keyboard uses five lines. Stacked seats get one footprint.
+    assert.equal(strokes.length / 6, 27 * 5 + seats * 4);
+  }
 });

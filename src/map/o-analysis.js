@@ -1,6 +1,7 @@
 // Freestanding benches and glazed partition in ITHT 167–174.
 // Keep the cutaway open. The hanging ducts show the observation side
 // without hiding the narrow return at the far end of the island.
+import { planFixture } from "./equipment-plan.js";
 import { analysisRooms, analysisDoors, o225 } from "../data/o-analysis.js";
 import { localFrame, porcelain, iron, ink } from "./interior-furniture.js";
 import {
@@ -24,6 +25,53 @@ const visible = (f) =>
       )
     : [];
 const cut = 0.149;
+function analysisTurn(type) {
+  return type === "windowDesk"
+    ? Math.PI
+    : ["glass", "balance", "teacher", "book", "narrow"].includes(type)
+      ? -Math.PI / 2
+      : ["shelf", "tall", "instrument", "monitor"].includes(type)
+        ? Math.PI / 2
+        : 0;
+}
+export function analysisDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor))
+    for (const p of r.fixtures) {
+      const { type, index: i } = p;
+      const { rect, circle, w, d, monitor } = planFixture(
+        lines,
+        r,
+        p,
+        analysisTurn(type),
+      );
+      const pc = (x, z, face = 1) =>
+        monitor(x, z, 0.365, face * 0.175, 0.263, 0.093);
+      if (type === "island") {
+        pc(0.353 - w / 2, -0.273, -1);
+        for (const x of [0.082, 0.693, 1.085]) rect(x, -0.43, 0.193, 0.16);
+      } else if (type === "windowDesk") {
+        if (i === 1) {
+          for (let j = 0; j < 3; j++) rect(-0.275 + j * 0.523, 0, 0.443, 0.301);
+          pc(-0.872, -0.044);
+        } else {
+          pc(-w * 0.22, -0.064);
+          if (i === 2) rect(w * 0.185, 0.017, 0.399, 0.304);
+        }
+      } else if (type === "monitor") pc(-0.092, -0.041);
+      else if (type === "instrument") {
+        rect(0.17, 0, 0.549, 0.516);
+        rect(-0.259, 0, 0.209, 0.403);
+      } else if (type === "analyser") {
+        pc(-0.346, -0.055);
+        rect(0.231, 0, 0.497, 0.306);
+      } else if (type === "stool") circle(0, 0, 0.469 * Math.min(w, d));
+      else if (type === "balance") rect(0, 0, 0.479, 0.303);
+      else if (type === "sinkEnd" || type === "basin")
+        rect(0, 0, Math.min(w * 0.668, 0.401), 0.286);
+    }
+  return lines;
+}
 export function analysisPlan(f) {
   const rooms = visible(f);
   if (!rooms.length) return null;
@@ -297,14 +345,7 @@ export function analysisInterior(kit, f, tile, details) {
     const extra = details ? details.inRoom({ x, z }) : kit;
     for (const a of r.fixtures) {
       const { type, index: i } = a;
-      const turn =
-        type === "windowDesk"
-          ? Math.PI
-          : ["glass", "balance", "teacher", "book", "narrow"].includes(type)
-            ? -Math.PI / 2
-            : ["shelf", "tall", "instrument", "monitor"].includes(type)
-              ? Math.PI / 2
-              : 0;
+      const turn = analysisTurn(type);
       const fr = fixtureFrame(kit, a, r.point, r.angle, turn);
       const small = localFrame(
         extra,

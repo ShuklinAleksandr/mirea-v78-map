@@ -40,8 +40,9 @@ export function planFrame(lines, x, z, angle = 0) {
     line(right, front, left, front);
     line(left, front, left, back);
   };
-  const circle = (u, v, r) => {
-    for (let j = 0; j < 12; j++) {
+  // Twelfths of a turn also let a seat stop at the edge of its table.
+  const circle = (u, v, r, begin = 0, endStep = 12) => {
+    for (let j = begin; j < endStep; j++) {
       const t = (Math.PI * j) / 6,
         end = (Math.PI * (j + 1)) / 6;
       line(

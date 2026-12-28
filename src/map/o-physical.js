@@ -1,6 +1,7 @@
 // The physical chemistry rooms have the same four workstations but
 // different paint, equipment, storage and entrances. Only small objects
 // on top of benches can drop out of the near-room detail buffer.
+import { planFixture } from "./equipment-plan.js";
 import { physicalRooms, physicalDoors, o101 } from "../data/o-physical.js";
 import { porcelain, iron, ink, localFrame } from "./interior-furniture.js";
 import {
@@ -22,6 +23,34 @@ const milk = 0xecebdf,
   navy = 0x1e3d86,
   graphite = 0x353942,
   meadow = 0x3e9877;
+export function physicalDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor))
+    for (const p of r.fixtures) {
+      const { w, d, rect, circle, line } = planFixture(lines, r, p);
+      const front = -d / 2;
+      if (p.type === "seat") circle(0, 0, 0.147);
+      // Only the exposed half of a seat is visible from above.
+      if (p.type === "stools") {
+        const start = p.index === 1 ? -3 : 3;
+        for (const i of [-1, 0, 1])
+          circle(0, i * (d / 2 - 0.151), 0.147, start, start + 6);
+      }
+      if (p.type === "island") {
+        line(0, front + 0.537, 0, d / 2 - 0.083);
+        for (const s of [-1, 1]) {
+          rect((s * w) / 4, front + 0.265, w * 0.411, 0.371);
+          const x = s * (w / 2 - 0.217);
+          rect(x, front + 1.061 + (p.index % 2) * 0.34, 0.273, 0.309);
+          rect(x, d / 2 - 0.351, 0.279, 0.229);
+        }
+      }
+      if (p.type === "stands")
+        for (let j = -2; j <= 2; j++)
+          line(w * 0.145 * j - 0.046, 0.017, w * 0.145 * j + 0.046, 0.017);
+    }
+  return lines;
+}
 export function physicalPlan(f) {
   const rooms = visible(f);
   if (!rooms.length) return null;

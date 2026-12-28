@@ -1,5 +1,6 @@
 // See docs/vr-audit/o-upper.md. Single fixtures for the plan, geometry
 // and origin validation. The side room appears only as a labelled door.
+import { planFixture } from "./equipment-plan.js";
 import { o604, oUpperRooms, oUpperDoors } from "../data/o-upper.js";
 import { localFrame, porcelain, iron, ink } from "./interior-furniture.js";
 import {
@@ -26,6 +27,49 @@ const steel = 0x9ca5ae,
   denim = 0x5279ac,
   wood = 0xe1cfac;
 
+export function oUpperDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor))
+    for (const p of r.fixtures) {
+      const { type, index } = p;
+      const { rect, line, circle, w, d } = planFixture(lines, r, p);
+      const instructor = type === "teacher" && r.id === o604;
+      if (type === "desk" || instructor) {
+        const dir = instructor ? -1 : 1;
+        for (const z of [-0.204, 0.204])
+          rect(-dir * (w / 2 - 0.169), z, 0.285, 0.317);
+        if (instructor) {
+          const x = -w / 2 + 0.215;
+          line(x - 0.022, 0.018, x - 0.022, 0.388);
+          rect(x + 0.113, -0.042, 0.118, 0.227);
+        }
+      } else if (type === "row") {
+        for (let i = 0; i < index; i++)
+          rect(0, ((i + 0.5) * d) / index - d / 2, 0.266, 0.299);
+      } else if (type === "sink") rect(-0.143, 0, 0.379, 0.305);
+      else if (type === "teacher" || type === "office")
+        rect(0.077, -0.232, 0.266, 0.299);
+      else if (type === "counter") rect(0.451, -0.019, 0.219, 0.244);
+      else if (type === "bank") {
+        const a = -d / 2 + 0.535,
+          b = -d / 2 + 0.275;
+        rect(0, b, 0.398, 0.34);
+        if (index === 0) {
+          circle(-0.306, b, 0.113);
+          rect(0.265, a + 0.299, 0.277, 0.27);
+        } else if (index === 2) {
+          rect(0.247, a + 0.304, 0.35, 0.483);
+          rect(-0.246, a + 0.401, 0.29, 0.278);
+          circle(-0.273, b, 0.062);
+        } else {
+          for (const x of [-0.27, 0.27])
+            for (let i = 0; i < 3; i++)
+              rect(x, a + 0.25 + 0.604 * i, 0.222, 0.16);
+        }
+      }
+    }
+  return lines;
+}
 export function oUpperPlan(f) {
   const rooms = visible(f);
   if (!rooms.length) return null;
