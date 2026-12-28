@@ -92,6 +92,12 @@ function choiceFor(room) {
   return Array.isArray(data) && data[0] === room.label ? data : null;
 }
 
+// Preserve the ordinal order shown next to homonymous doors whenever
+// search priority, floor and approach status have already tied.
+export function numberedRank(room) {
+  return choiceFor(room)?.[1] || 1;
+}
+
 export function hasUnmarkedDoor(room) {
   return !!paradeRoomId(room) || choiceFor(room)?.[3] === false;
 }

@@ -19,6 +19,7 @@ import { analysisInterior } from "./o-analysis.js";
 import { withComputersFloor } from "../data/o-computers.js";
 import { computersInterior } from "./o-computers.js";
 import { withTPairFloor } from "../data/t-pair.js";
+import { instrumentsInterior } from "./stromynka-instruments.js";
 import { electronicsInterior } from "./stromynka-electronics.js";
 import { forensicInterior } from "./stromynka-399.js";
 import { vrBayInterior } from "./stromynka-vr.js";
@@ -196,6 +197,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
     ...sLabInterior(kit, floor, tile, details, finishes),
     ...printerInterior(kit, floor, tile, details),
     ...classInterior(kit, floor, tile, details),
+    ...instrumentsInterior(floor, tile, details),
     ...electronicsInterior(kit, floor, tile, details),
     ...forensicInterior(kit, floor, tile, details),
     ...vrBayInterior(kit, floor, tile, details),

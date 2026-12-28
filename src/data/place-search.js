@@ -1,5 +1,9 @@
 import { distinctStairLandings } from "./stair-search.js";
-import { hasUnmarkedDoor, numberedDestinations } from "./numbered-rooms.js";
+import {
+  hasUnmarkedDoor,
+  numberedDestinations,
+  numberedRank,
+} from "./numbered-rooms.js";
 import { toiletPlan } from "./toilet-plans.js";
 export const PLACE_CATEGORIES = [
   {
@@ -298,9 +302,13 @@ export function findPlaces(
     const terms = PLACE_CATEGORIES.find((item) => item.id === kind)?.terms;
     return (
       normalizePlaceQuery(room.label).includes(q) ||
-      (q.length >= 3 &&
+      // A printed number can be a two-character exact alias (№2).
+      // Never strip № globally. 3 and №3 are different rooms on Stromynka.
+      ((q.length >= 3 || /^№\d$/u.test(q)) &&
         room.searchAliases?.some((alias) =>
-          normalizePlaceQuery(alias).startsWith(q),
+          q.length < 3
+            ? normalizePlaceQuery(alias) === q
+            : normalizePlaceQuery(alias).startsWith(q),
         )) ||
       terms?.split(" ").some((term) => normalizePlaceQuery(term).includes(q))
     );
@@ -316,6 +324,7 @@ export function findPlaces(
         numeric: true,
       }) ||
       Number(hasUnmarkedDoor(a)) - Number(hasUnmarkedDoor(b)) ||
-      (a.lockerOrder || 0) - (b.lockerOrder || 0),
+      (a.lockerOrder || 0) - (b.lockerOrder || 0) ||
+      numberedRank(a) - numberedRank(b),
   );
 }

@@ -199,6 +199,20 @@ export function presentPlaceIdentity(room, floor = null) {
         ]),
       ],
     };
+  if (isRoomTwoOppositeThree(room, floor))
+    return {
+      ...room,
+      placeType: "Напротив 3",
+      entranceLandmark: "Напротив 3 · подход от главного входа не подтверждён",
+      searchAliases: [
+        ...new Set([
+          ...(room.searchAliases || []),
+          "№2",
+          "2 напротив 3",
+          "2 у 3",
+        ]),
+      ],
+    };
   const vr = vrObservation(room, floor);
   if (vr)
     return {
@@ -209,6 +223,7 @@ export function presentPlaceIdentity(room, floor = null) {
       physicalLevel: vr.physicalLevel,
       placeEvidence: vr.evidence,
       placeType: vr.typeLabel,
+      ...(vr.entrance ? { entranceLandmark: vr.entrance } : {}),
       photoHint: vr.description,
       searchAliases: [
         ...new Set([...(room.searchAliases || []), ...(vr.aliases || [])]),
@@ -435,6 +450,8 @@ export function placeDescription(room) {
   if (toilet) return toilet.description;
   const stop = publicStop(room);
   if (stop) return stop.description;
+  if (isRoomTwoOppositeThree(room))
+    return "На плане эта комната 2 находится напротив 3 в отдельном коридоре. Путь от главного входа не подтверждён. Другая комната 2 находится рядом с 151.";
   const vr = vrObservation(room);
   if (vr) return vr.description;
   if (
@@ -647,4 +664,16 @@ export function buildPlaceLandmarks(
     }
   }
   return result;
+}
+
+function isRoomTwoOppositeThree(room, floor) {
+  return (
+    (room?.roomId || room?.id) === "s-20--floor-0--143" &&
+    room.kind === "room" &&
+    room.label === "2" &&
+    (room.floorId || floor?.id) === "s-20-floor1" &&
+    (!floor?.id || floor.id === "s-20-floor1") &&
+    (!room.center ||
+      Math.hypot(room.center[0] - 46.605, room.center[1] + 1.981) < 0.001)
+  );
 }

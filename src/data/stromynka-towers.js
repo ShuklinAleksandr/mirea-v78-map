@@ -1,4 +1,8 @@
 import {
+  withInstrumentFloor,
+  withInstrumentAccess,
+} from "./stromynka-instruments.js";
+import {
   withElectronicsFloor,
   withElectronicsAccess,
 } from "./stromynka-electronics.js";
@@ -177,7 +181,11 @@ function reviewed(f, here) {
 const floorCache = new WeakMap();
 export function withStromynkaFloor(raw) {
   const f = withVrBayFloor(
-    withClassFloor(withPrinterFloor(withSLabFloor(withParadeFloor(raw)))),
+    withClassFloor(
+      withPrinterFloor(
+        withSLabFloor(withInstrumentFloor(withParadeFloor(raw))),
+      ),
+    ),
   );
   if (f?.campusId !== campus || f.stromynkaUpper || f.level < 2) return f;
   if (floorCache.has(f)) return floorCache.get(f);
@@ -312,17 +320,19 @@ export function withStromynkaAccess(graph) {
       geometrySource: "stromynka-plans",
     });
   }
-  const result = withElectronicsAccess(
-    withForensicAccess(
-      withAdminAccess(
-        thirdFloorAccess({
-          ...graph,
-          stromynkaUpper: true,
-          edges,
-          nodes: graph.nodes.map((n) =>
-            gates.has(n.id) ? { ...n, kind: "stairs" } : n,
-          ),
-        }),
+  const result = withInstrumentAccess(
+    withElectronicsAccess(
+      withForensicAccess(
+        withAdminAccess(
+          thirdFloorAccess({
+            ...graph,
+            stromynkaUpper: true,
+            edges,
+            nodes: graph.nodes.map((n) =>
+              gates.has(n.id) ? { ...n, kind: "stairs" } : n,
+            ),
+          }),
+        ),
       ),
     ),
   );
