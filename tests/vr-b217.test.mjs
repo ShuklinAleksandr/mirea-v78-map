@@ -13,6 +13,17 @@ import {
   presentPlaceIdentity,
   placeDescription,
 } from "../src/data/place-location.js";
+import {
+  withObservedDoors,
+  withObservedAccess,
+} from "../src/data/observed-doors.js";
+import {
+  robotRoom,
+  diagnosticRoom,
+  withGLabFloor,
+  withGLabAccess,
+} from "../src/data/g-labs.js";
+import { gLabPlan, gLabDetail } from "../src/map/g-labs.js";
 import { withGeoAccess, withGeoFloor, geoRoom } from "../src/data/b217.js";
 import { geoDetail, geoPlan } from "../src/map/b217.js";
 import {
@@ -35,14 +46,14 @@ const route = (from, to) =>
     floors: rawFloors,
     walkingFloors: floors,
   });
-const pinAt = (floor, point) =>
+const pinAt = (floor, point, building) =>
   makeCurrentRouteEndpoint(
     {
       source: "manual",
       campusId: "v-78",
       floorId: floor.id,
-      building: "Б",
-      physicalLevel: floor.buildingLevels.Б,
+      building,
+      physicalLevel: floor.buildingLevels[building],
       floorEvidence: "manual",
       point,
       timestamp: 1000,
@@ -63,6 +74,30 @@ for (const [
   queries,
   hint,
 ] of [
+  [
+    robotRoom,
+    "Г-210",
+    "202",
+    327,
+    9045,
+    300,
+    [6.934475, -30.496435],
+    [25, 17, 6, 42, 68, 260, 336],
+    ["Мобильная робототехника", "Полигон мобильных роботов"],
+    /поле для роботов/,
+  ],
+  [
+    diagnosticRoom,
+    "Г-424-1",
+    "197",
+    "observed-door:" + diagnosticRoom.id,
+    "edge:observed-door:" + diagnosticRoom.id,
+    "v-78--floor-3--cvi",
+    [-30.60098485, -55.66105835],
+    [19, 33, 8, 33, 132, 498, 799],
+    ["Г-424.1", "Лаборатория испытаний и диагностики"],
+    /Г-424-1 слева.*приблизительное/,
+  ],
   [
     assemblyRoom,
     "Б-412",
@@ -129,41 +164,54 @@ for (const [
     /три ряда парт/,
   ],
 ]) {
-  const sheet = r === assemblyRoom ? 3 : 1;
+  const building = label[0],
+    observed = r === diagnosticRoom;
+  const sheet = r === assemblyRoom || observed ? 3 : 1;
+  const previous = observed ? withObservedAccess(source) : source;
   const floor = floors[sheet],
-    raw = rawFloors[sheet];
-  const pin = (point) => pinAt(floor, point),
-    guard = createRouteTrackingSurfaceGuard(raw);
+    raw = observed ? withObservedDoors(rawFloors[sheet]) : rawFloors[sheet],
+    hall = observed ? area : raw.id + "-area-" + area;
+  const pin = (point) => pinAt(floor, point, building),
+    guard = createRouteTrackingSurfaceGuard(rawFloors[sheet]);
   const id = r.id,
     room = floor.polygons.find((a) => a.id === id),
-    door = floor.id + "-door-" + doorNumber,
-    edge = "v-78:edge:" + edgeNumber;
+    door = observed ? doorNumber : floor.id + "-door-" + doorNumber,
+    edge = observed ? edgeNumber : "v-78:edge:" + edgeNumber;
   const [nNodes, nFixtures, blocked, nPaths, outline, strokes, objects] =
     counts;
   const [withFloor, withAccess, plan, detail, flag] =
-    r === assemblyRoom
+    building === "Г"
       ? [
-          withAssemblyFloor,
-          withAssemblyAccess,
-          radioPlan,
-          radioDetail,
-          "assemblyB412",
+          withGLabFloor,
+          withGLabAccess,
+          gLabPlan,
+          gLabDetail,
+          observed ? "diagnosticG424" : "robotG210",
         ]
-      : r === geoRoom
-        ? [withGeoFloor, withGeoAccess, geoPlan, geoDetail, "geoLab"]
-        : [
-            withRadioFloor,
-            withRadioAccess,
+      : r === assemblyRoom
+        ? [
+            withAssemblyFloor,
+            withAssemblyAccess,
             radioPlan,
             radioDetail,
-            "radioLabs",
-          ];
+            "assemblyB412",
+          ]
+        : r === geoRoom
+          ? [withGeoFloor, withGeoAccess, geoPlan, geoDetail, "geoLab"]
+          : [
+              withRadioFloor,
+              withRadioAccess,
+              radioPlan,
+              radioDetail,
+              "radioLabs",
+            ];
   const nodes = new Map(
     graph.nodes.filter((n) => n.areaId === id).map((n) => [n.id, n]),
   );
   test(
     label +
-      " · поиск по описи и по VR приводит к той же единственной двери в корпусе Б",
+      " · поиск по описи и по VR приводит к той же единственной двери в корпусе " +
+      building,
     () => {
       for (const query of [label, ...queries]) {
         const hit = findPlaces(items, { query }).find((p) => p.id === id);
@@ -172,14 +220,14 @@ for (const [
         assert.equal(hit.placeEvidence.scene, "mirea-" + ref);
         assert.match(placeDescription(hit), hint);
       }
-      assert.equal(graph.rooms[id].building, "Б");
+      assert.equal(graph.rooms[id].building, building);
       assert.deepEqual(
         floor.doors.find((d) => d.id === door),
         raw.doors.find((d) => d.id === door),
       );
       assert.deepEqual(
         graph.edges.find((e) => e.id === edge),
-        source.edges.find((e) => e.id === edge),
+        previous.edges.find((e) => e.id === edge),
       );
       for (const [a, b] of [
         [id, main],
@@ -187,6 +235,15 @@ for (const [
       ]) {
         const path = route(a, b);
         assert.ok(path.ok && !path.partial);
+        if (b === id && building === "Г") {
+          const text = path.steps.map((s) => s.text).join(" ");
+          assert.match(
+            text,
+            observed
+              ? /войдите в Г-424\. Дверь Г-424-1 слева.*Положение двери приблизительное/i
+              : /Г-210 · тёмная дверь в нише/,
+          );
+        }
         const target = a === main ? path.end : path.start;
         assert.ok(
           Math.hypot(target.point[0] - portal[0], target.point[1] - portal[1]) <
@@ -261,7 +318,17 @@ for (const [
       markers: [],
     };
     assert.equal(plan(view).length, outline * 6);
-    assert.equal(detail(view).length, strokes * 6);
+    const fine = detail(view);
+    assert.equal(fine.length, strokes * 6);
+    if (building === "Г") {
+      for (let j = 0; j < fine.length; j += 6)
+        assert.ok(
+          r.fixtures.some(({ points }) =>
+            [j, j + 3].every((k) => inside([fine[k], fine[k + 2]], { points })),
+          ),
+          label + " · отрезок " + j / 6,
+        );
+    }
     const group = createCampusInterior(view);
     assert.ok(group.userData.observedRoomIds.includes(id));
     assert.ok(!group.userData.roomIds.includes(id));
@@ -300,7 +367,7 @@ for (const [
     () => {
       assert.equal(withFloor(floor), floor);
       assert.equal(withAccess(graph), graph);
-      for (const altered of [id, raw.id + "-area-" + area, door]) {
+      for (const altered of [id, hall, door]) {
         const changed = structuredClone(raw);
         if (altered === door)
           changed.doors.find((d) => d.id === door).a[0] += 0.2;
@@ -308,7 +375,7 @@ for (const [
         assert.equal(withFloor(changed), changed);
         assert.equal(plan(changed), null);
       }
-      const portalEdge = source.edges.find((e) => e.id === edge);
+      const portalEdge = previous.edges.find((e) => e.id === edge);
       for (const mutate of [
         (g) => (g.rooms[id].label = "?"),
         (g) => (g.rooms[id].nodeId = g.rooms[main].nodeId),
@@ -319,11 +386,11 @@ for (const [
         (g) =>
           (g.nodes.find(
             (n) =>
-              n.areaId === raw.id + "-area-" + area &&
+              n.areaId === hall &&
               [portalEdge.from, portalEdge.to].includes(n.id),
           ).position[0] += 0.2),
       ]) {
-        const original = structuredClone(source);
+        const original = structuredClone(previous);
         mutate(original);
         assert.ok(!withCampusAccess(original)[flag]);
       }

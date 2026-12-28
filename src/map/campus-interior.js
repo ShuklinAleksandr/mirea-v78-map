@@ -8,6 +8,9 @@ import { withLaserFloor } from "../data/v316.js";
 import { withSituationFloor } from "../data/situation-centre.js";
 import { withGeoFloor } from "../data/b217.js";
 import { withRadioFloor, withAssemblyFloor } from "../data/radio-labs.js";
+import { withGLabFloor } from "../data/g-labs.js";
+import { withObservedDoors } from "../data/observed-doors.js";
+import { gLabInterior } from "./g-labs.js";
 import { radioInterior } from "./radio-labs.js";
 import { geoInterior } from "./b217.js";
 import { situationInterior } from "./situation-centre.js";
@@ -163,6 +166,9 @@ function furnish(kit, details, p, plan) {
 }
 
 export function createCampusInterior(floor, flatGeometry, shapes) {
+  floor = withGLabFloor(
+    floor.id === "v-78-floor3" ? withObservedDoors(floor) : floor,
+  );
   floor = withAssemblyFloor(withGeoFloor(withRadioFloor(floor)));
   floor = withSituationFloor(
     withLaserFloor(withAltairFloor(withStromynkaFloor(floor))),
@@ -183,7 +189,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
   );
   const areas = new Map(floor.polygons.map((p, i) => [p.id, shapes[i]]));
   const details = classroomDetails(kit);
-  const props = ["v-78-floor1", "v-78-floor2"].includes(floor.id)
+  const props = ["v-78-floor1", "v-78-floor2", "v-78-floor3"].includes(floor.id)
     ? details.fittings()
     : kit;
   const finishes = [];
@@ -257,6 +263,7 @@ export function createCampusInterior(floor, flatGeometry, shapes) {
     ...situationInterior(props, floor, tile),
     ...geoInterior(props, floor, tile),
     ...radioInterior(props, floor, tile),
+    ...gLabInterior(props, floor, tile),
     ...cosmosInterior(kit, floor, tile),
   ];
   const auditorium = conferenceInterior(kit, floor, flatGeometry);

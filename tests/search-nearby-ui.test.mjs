@@ -16,6 +16,7 @@ import {
   placeLocation,
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
+import { suggestionSubject } from "../src/data/room-subjects.js";
 
 function harness(nextInterface = false, onShowArea) {
   class Element {
@@ -134,6 +135,7 @@ function harness(nextInterface = false, onShowArea) {
     isNextInterface: () => nextInterface,
     placeLocation,
     presentPlaceIdentity,
+    suggestionSubject,
     placeLandmarks: { hints: {} },
     URL,
     Worker,

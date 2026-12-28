@@ -2,11 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { campuses, load } from "../scripts/vr-audit/maps.mjs";
 import { presentPlaceIdentity } from "../src/data/place-location.js";
-import { withRoomSubject } from "../src/data/room-subjects.js";
+import {
+  withRoomSubject,
+  suggestionSubject,
+} from "../src/data/room-subjects.js";
 import { findPlaces } from "../src/data/place-search.js";
 
-const expected = { "v-78": 62, "v-86": 64, "s-20": 23, "mp-1": 36 };
+const expected = { "v-78": 63, "v-86": 64, "s-20": 23, "mp-1": 36 };
 const inventory = (p) => p?.placeEvidence?.inventoryRows;
+const tours = {
+  "v-78--floor-3--ct2": "mirea-066",
+  "v-78--floor-1--6e0": "mirea-202",
+  "v-78--floor-3--cux": "mirea-197",
+};
 const terms = new Set();
 const references = new Set();
 const all = {};
@@ -23,8 +31,8 @@ for (const campus of campuses) {
       const polygon = floor.polygons.find((p) => p.id === item.id);
       const display = withRoomSubject(polygon, floor);
       const actual = presentPlaceIdentity(polygon, floor);
-      if (item.id === "v-78--floor-3--ct2") {
-        assert.equal(actual.placeEvidence.scene, "mirea-066");
+      if (tours[item.id]) {
+        assert.equal(actual.placeEvidence.scene, tours[item.id]);
         assert.ok(
           item.searchAliases.every((term) =>
             actual.searchAliases.includes(term),
@@ -34,6 +42,11 @@ for (const campus of campuses) {
         assert.equal(actual.placeType, item.placeType);
         assert.equal(inventory(actual), inventory(item));
       }
+      assert.equal(suggestionSubject(actual), item.placeType);
+      assert.equal(
+        suggestionSubject(presentPlaceIdentity(actual, floor)),
+        item.placeType,
+      );
       assert.equal(display.placeType, item.placeType);
       assert.equal(inventory(display), inventory(item));
       assert.equal(item.placeEvidence.type, "university-inventory-and-plan");
@@ -100,8 +113,8 @@ for (const campus of campuses) {
 }
 
 test("Указатели по описи не присваивают конфликтным панорамам двери", () => {
-  assert.equal(terms.size, 98);
-  assert.equal(references.size, 168);
+  assert.equal(terms.size, 99);
+  assert.equal(references.size, 169);
   for (const [campus, labels] of Object.entries({
     "v-78": ["Б-413", "Г-208", "В-402", "Г-304", "Г-322-а", "Б-217"],
     "s-20": ["3", "№3", "2", "459", "385", "183"],

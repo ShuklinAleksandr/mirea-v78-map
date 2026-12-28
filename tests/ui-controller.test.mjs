@@ -51,6 +51,7 @@ import {
   placeLocation,
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
+import { suggestionSubject } from "../src/data/room-subjects.js";
 import placeLandmarks from "../src/data/place-landmarks.json" with { type: "json" };
 import {
   nextRouteReadout,
@@ -286,6 +287,7 @@ function harness(file, exports, saved = {}, options = {}) {
     placeSuggestions,
     placeLocation,
     presentPlaceIdentity,
+    suggestionSubject,
     placeLandmarks,
     nextRouteReadout,
     partialRouteInfo,

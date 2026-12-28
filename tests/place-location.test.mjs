@@ -9,6 +9,7 @@ import {
   placeLocation,
   presentPlaceIdentity,
 } from "../src/data/place-location.js";
+import { suggestionSubject } from "../src/data/room-subjects.js";
 import { derivePlaceLandmarkData } from "../scripts/build-place-landmarks.mjs";
 import { stairSearchRecords } from "../src/data/stair-search.js";
 import { areaSurvey } from "../src/ui/area-surveys.js";
@@ -364,6 +365,7 @@ test("category search rows expose facility location and a separate numbered land
     isNextInterface: () => false,
     placeLocation,
     presentPlaceIdentity,
+    suggestionSubject,
     placeLandmarks: generated,
     URL,
     document: Object.assign(new EventTarget(), { createElement: element }),

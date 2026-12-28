@@ -33,6 +33,9 @@ const catalog = [
   ["Биотехнические системы", ["Биотехника"], [
     ["s4", "Г-319", "v-78--floor-2--a44", 2, -39.0674, -52.0066],
   ]],
+  ["Испытания. Контроль. Диагностика", ["Контроль и диагностика", "Испытания и контроль"], [
+    ["s33", "Г-424-1", "v-78--floor-3--cux", 3, -31.556, -60.3976],
+  ]],
   ["Мобильная робототехника", ["Робототехника", "Лаборатория мобильной робототехники"], [
     ["s10", "Г-210", "v-78--floor-1--6e0", 1, 4.802, -25.2636],
   ]],
@@ -444,4 +447,18 @@ export function withRoomSubject(room, floor) {
       ]),
     ],
   };
+}
+
+// A panorama replaces the primary evidence in the card. Keep the
+// validated inventory topic beside its number in both suggestion lists.
+export function suggestionSubject(room) {
+  if (room?.placeEvidence?.inventoryRows) return room.placeType;
+  if (!room?.placeEvidence?.scene) return "";
+  const entry = subjects.get(room.roomId || room.id);
+  return entry &&
+    entry.label === room.label &&
+    entry.floorId === room.floorId &&
+    room.searchAliases?.includes(entry.name)
+    ? entry.name
+    : "";
 }

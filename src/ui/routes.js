@@ -1,3 +1,4 @@
+import { suggestionSubject } from "../data/room-subjects.js";
 import {
   buildingLabel,
   physicalLabel,
@@ -907,12 +908,13 @@ export function bindRoutes({
             const c = state.manifest?.campuses.find((c) => c.id === r.campusId);
             const f = c?.floors.find((f) => f.id === r.floorId);
             const level = f?.buildingLevels?.[r.building];
+            const identity = presentPlaceIdentity(r, f);
+            const subject = suggestionSubject(identity);
             if (nextInterface) {
-              const identity = presentPlaceIdentity(r, f);
               const location = placeLocation(identity, f, placeLandmarks.hints);
-              return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b>${identity.placeEvidence?.inventoryRows ? `<small>${escape(identity.placeType)}</small>` : ""}<small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
+              return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon(r.kind === "stairs" ? "stair" : "pin", 17)}</span><span><b>${escape(identity.label)}</b>${subject ? `<small>${escape(subject)}</small>` : ""}<small>${escape(location.summary)}</small>${location.landmark ? `<small>${escape(location.landmark)}</small>` : ""}</span></button>`;
             }
-            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b>${r.placeEvidence?.inventoryRows ? `<small>${escape(r.placeType)}</small>` : ""}<small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
+            return `<button role="option" data-id="${escape(r.id)}"><span class="result-icon">${icon("pin", 17)}</span><span><b>${escape(r.label)}</b>${subject ? `<small>${escape(subject)}</small>` : ""}<small>${escape(c?.title)}${r.building ? ` · ${escape(buildingLabel(r.building, "inline"))}` : ""}${level != null ? ` · ${physicalLabel(level)}` : ""}</small></span></button>`;
           })
           .join("")
       : area?.survey

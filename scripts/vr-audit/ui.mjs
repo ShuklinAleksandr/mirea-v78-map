@@ -1484,6 +1484,32 @@ const cases = {
     plan: 12.31,
     campus: "v-78",
   }),
+  "g210-full": kGo([4.804, 0.874, -25.265], [5.06, 10.1, 11.624], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g210-field": kGo([4.68, 1.15, -24.647], [3.77, 0.688, -1.37], {
+    floor: 1,
+    campus: "v-78",
+  }),
+  "g210-plan": kGo([4.806, 0.11, -25.267], null, {
+    floor: 1,
+    plan: 15.45,
+    campus: "v-78",
+  }),
+  "g424-full": kGo([-31.55, 1.016, -59.712], [5.416, 10.34, 11.147], {
+    floor: 3,
+    campus: "v-78",
+  }),
+  "g424-aisle": kGo([-32.995, 1.08, -59.68], [-1.59, 0.608, -4.21], {
+    floor: 3,
+    campus: "v-78",
+  }),
+  "g424-lab-plan": kGo([-31.55, 0.14, -59.718], null, {
+    floor: 3,
+    plan: 15.7,
+    campus: "v-78",
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,
@@ -3636,6 +3662,14 @@ const cases = {
   },
   "inventory-route": {
     campus:"v-78", floor:2, full:true, mobile:true, inventoryRoute:true,
+  },
+  "g210-card": {
+    campus:"v-78", floor:1, room:"v-78--floor-1--6e0",
+    full:true, mobile:true,expandPlace:true,
+  },
+  "g424-card": {
+    campus:"v-78", floor:3, room:"v-78--floor-3--cux",
+    full:true, mobile:true,expandPlace:true,
   },
   "assembly-412-card": {
     campus:"v-78", floor:3, room:"v-78--floor-3--ct2",

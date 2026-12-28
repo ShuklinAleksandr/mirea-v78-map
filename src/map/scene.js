@@ -43,6 +43,7 @@ import { kClassesPlan, kClassesDetail } from "./k-classes.js";
 import { t310Plan, t310Detail } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan, cosmosDetail } from "./cosmos.js";
+import { gLabPlan, gLabDetail } from "./g-labs.js";
 import { radioPlan, radioDetail } from "./radio-labs.js";
 import { geoPlan, geoDetail } from "./b217.js";
 import { situationPlan, situationDetail } from "./situation-centre.js";
@@ -3678,6 +3679,7 @@ export class AtlasScene {
         situationDetail,
         geoDetail,
         radioDetail,
+        gLabDetail,
         iitDetail,
         cosmosDetail,
         amphitheatreDetail,
@@ -3726,6 +3728,7 @@ export class AtlasScene {
         situationPlan,
         geoPlan,
         radioPlan,
+        gLabPlan,
         iitPlan,
         cosmosPlan,
         museumPlan,

@@ -1,6 +1,7 @@
 import polygonClipping from "polygon-clipping";
 import { withPirogovskayaPlan } from "../data/pirogovskaya-navigation.js";
 import { withEPathFloor } from "../data/e-path.js";
+import { withGLabFloor } from "../data/g-labs.js";
 import { withObservedDoors } from "../data/observed-doors.js";
 import { withGalleryFloor } from "../data/v78-hall-layout.js";
 import { withStromynkaFloor } from "../data/stromynka-towers.js";
@@ -71,7 +72,7 @@ export function getObservedFloorView(floor) {
         ),
       ),
     );
-  return withV78Seams(
+  const observed = withV78Seams(
     withLaserFloor(
       withCosmosFloor(
         withGalleryFloor(
@@ -108,6 +109,7 @@ export function getObservedFloorView(floor) {
       ),
     ),
   );
+  return withGLabFloor(observed);
 }
 const samePoint = (a, b) =>
   Array.isArray(a) &&

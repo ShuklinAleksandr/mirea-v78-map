@@ -1,3 +1,4 @@
+import { withGLabAccess, gLabArrival } from "./g-labs.js";
 import {
   towerTransition,
   towerInstructions,
@@ -202,7 +203,9 @@ export function withCampusAccess(graph) {
   graph = withAssemblyAccess(withRadioAccess(graph));
   return withSituationAccess(
     withCyberVestibuleAccess(
-      withVrLocations(withVrBayAccess(withObservedAccess(graph))),
+      withVrLocations(
+        withVrBayAccess(withGLabAccess(withObservedAccess(graph))),
+      ),
     ),
   );
 }
@@ -1208,6 +1211,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           forensicCue(graph, toId, endDoor) ??
           classCue(graph, toId, endDoor) ??
           vrBayCue(graph, toId, endDoor) ??
+          gLabArrival(graph, toId, endDoor) ??
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
           oUpperCue(graph, toId, endDoor) ??
