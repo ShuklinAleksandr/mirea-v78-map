@@ -2435,3 +2435,17 @@
 **Проверка.** o_computers_fit.py, vr-o-labs, room-pins computers, 2D и 3D, блокировки. В паре маршрут теперь 9,21 м в обе стороны.
 
 **Границы проверки.** Подтвердить ширину простенка и актуальность расстановки на месте.
+
+## V86-O225-FIT · v-86 · О · 2 · B
+
+`v-86--floor-4--4fe` · `v-86--floor-4--4eo` · `v-86-floor2-door-6` · `v-86-floor2-door-52` · `v-86:edge:3840` · `v-86:edge:3807`
+
+**До.** Оба проёма у общего угла. Прежняя привязка маршрута через главную аудиторию не учитывала фактическую длину ряда вытяжек и скошенный стол.
+
+**Изменение.** Перемещены оба порога и четыре кромки, отключены семь прямых, добавлено 55 контуров и два интерьера. Уточнены подсказки для обоих направлений.
+
+**Основания.** Два встречных вида через стекло, 206 направлений в восьми сферах, 19 вариантов сопоставления с 18 парами на плане. Перечень университета, строки 108 и 149. [itht-167](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_b50aa398-31d1-46ca-9338-ff52789c0785) [itht-168](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_8119c748-9972-4e3a-9699-c0461d73ee02) [itht-169](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_e288e501-9ecf-4fca-aca1-7751bc22a4ba) [itht-170](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_47cb20cc-996c-47b4-bcb2-6160397589eb) [itht-171](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_6e3ab4d5-1140-42c3-b2ef-403163bf27ff) [itht-172](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_2518633d-a143-424e-ab7a-8a2e5b4304fb) [itht-173](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_8ac2caf1-3193-4451-9b50-ff46177b0067) [itht-174](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_b0d2d39c-be1f-4c57-b431-adcfbd8fb439)
+
+**Проверка.** o_analysis_fit, vr-itht-suites, vr-o-labs, room-pins analysis, paths, furniture, 2D и 3D.
+
+**Границы проверки.** Группа не подписана номером. Требуется фотография таблички из коридора. Размеры по плану, точные отступы требуют замера.

@@ -14,6 +14,8 @@ import { rGalleryInterior } from "./r-gallery.js";
 import { withPhysicalFloor } from "../data/o-physical.js";
 import { withCatalysisFloor } from "../data/catalysis.js";
 import { catalysisInterior } from "./catalysis.js";
+import { withAnalysisFloor } from "../data/o-analysis.js";
+import { analysisInterior } from "./o-analysis.js";
 import { withComputersFloor } from "../data/o-computers.js";
 import { computersInterior } from "./o-computers.js";
 import { withTPairFloor } from "../data/t-pair.js";
@@ -139,7 +141,7 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
-  floor = withCatalysisFloor(withComputersFloor(floor));
+  floor = withCatalysisFloor(withComputersFloor(withAnalysisFloor(floor)));
   floor = withBioFloor(
     withTPairFloor(withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)))),
   );
@@ -182,6 +184,7 @@ export function createCampusInterior(
     ...bioInterior(kit, floor, tile, details),
     ...tPairInterior(kit, floor, tile, details),
     ...computersInterior(kit, floor, tile, details),
+    ...analysisInterior(kit, floor, tile, details),
     ...catalysisInterior(kit, floor, tile, details),
     ...physicalInterior(kit, floor, tile, details),
     ...museum.ids,

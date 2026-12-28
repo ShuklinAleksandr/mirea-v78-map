@@ -1,6 +1,6 @@
-// Bind independent rooms, each with a single door, to a checked ITHT plan.
+// Bind rooms to a checked ITHT plan.
 // The plan and graph adapters use the same reference frames and thresholds.
-// Suites with internal connections are handled separately.
+// Callers handling suites check internal connections before binding the graph.
 import { planOutlineKey } from "./plan-guard.js";
 import {
   registerRoomOpenings,

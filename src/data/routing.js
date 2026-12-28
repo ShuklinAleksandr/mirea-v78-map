@@ -3,6 +3,7 @@ import {
   towerInstructions,
   towerEndpoint,
 } from "./itht-towers.js";
+import { withAnalysisAccess, analysisCue } from "./o-analysis.js";
 import { withOUpperAccess, oUpperCue } from "./o-upper.js";
 import { withCatalysisAccess, catalysisCue } from "./catalysis.js";
 import { withComputersAccess, computersCue } from "./o-computers.js";
@@ -157,7 +158,7 @@ export function withCampusAccess(graph) {
   graph = withIMainAccess(graph);
   graph = withEStairAccess(graph);
   graph = withEPath(graph);
-  graph = withOUpperAccess(withInnerApproaches(graph));
+  graph = withAnalysisAccess(withOUpperAccess(withInnerApproaches(graph)));
   graph = withDClassAccess(graph);
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
   return withCyberVestibuleAccess(withVrLocations(withObservedAccess(graph)));
@@ -972,6 +973,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           ? "Начните у главного входа"
           : startDoor
             ? (oUpperCue(graph, fromId, startDoor, true) ??
+              analysisCue(graph, fromId, startDoor, true) ??
               oLabCue(graph, fromId, startDoor, true) ??
               physicalCue(graph, fromId, startDoor, true) ??
               computersCue(graph, fromId, startDoor, true) ??
@@ -1082,6 +1084,7 @@ function routeBetweenAnchors(graph, fromId, from, toId, to, options) {
           rArrival(graph, toId, endDoor) ??
           galleryArrival(graph, toId, endDoor) ??
           oUpperCue(graph, toId, endDoor) ??
+          analysisCue(graph, toId, endDoor) ??
           oLabCue(graph, toId, endDoor) ??
           physicalCue(graph, toId, endDoor) ??
           computersCue(graph, toId, endDoor) ??

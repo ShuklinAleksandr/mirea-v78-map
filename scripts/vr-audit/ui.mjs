@@ -274,6 +274,39 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "analysis-door": kGo([-62.09, 0.77, 44.18], [-3.57, 9.12, -6.99], {
+    floor: 2,
+    from: "v-86--floor-4--4fb",
+    to: "v-86--floor-4--4eo",
+  }),
+  "analysis-inside": kGo([-59.08, 0.743, 43.89], [4.9, 8.17, 4.27], {
+    floor: 2,
+  }),
+  "analysis-approach": kMobile("v-86--floor-3--2ni", "v-86--floor-4--4eo", {
+    showLast: true,
+    floor: 1,
+  }),
+  "analysis-from": kMobile("v-86--floor-4--4eo", "v-86--floor-3--2ni", {
+    showLast: false,
+    floor: 2,
+  }),
+  "analysis-plan": kGo([-63.5, 0.23, 44.74], null, {
+    floor: 2,
+    plan: 17.1,
+    from: "v-86--floor-4--4fb",
+    to: "v-86--floor-4--4eo",
+  }),
+  "analysis-hall": kGo([-64.39, 0.6, 44.025], [-1.74, 12.62, -8.13], {
+    floor: 2,
+  }),
+  "analysis-small": kGo([-59.08, 0.646, 44.07], [-2.11, 9.21, -4.51], {
+    floor: 2,
+  }),
+  "analysis-open": kGo([-62.41, 0.63, 44.357], [2.48, 11.74, 7.74], {
+    floor: 2,
+    from: "v-86--floor-4--4fb",
+    to: "v-86--floor-4--4eo",
+  }),
   "o511-view": kGo([-45, 0.7, 44], [1.096, 10.798, -6.68], { floor: 5 }),
   "o512-view": kGo([-39.91, 0.7, 44], [-1.75, 11.118, -6.6], { floor: 5 }),
   "pc-plan": kGo([-42.51, 0.22, 45], null, {

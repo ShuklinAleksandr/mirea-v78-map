@@ -11,7 +11,7 @@ import { findNavigationRoute } from "../src/data/entrance-route.js";
 import { withCheckpointCues } from "../src/data/checkpoint-cues.js";
 import { classroomKind, roomAisles } from "../src/map/classroom-layout.js";
 import { routeLandmark } from "../src/data/route-landmark.js";
-const { graph, rawFloors, places, source } = load("v-86");
+const { graph, rawFloors, places, source, floors } = load("v-86");
 const entry = "v-86--floor-3--2ni";
 const key = (i) => "v-86:edge:" + i;
 const id = (i) => "v-86--floor-4--" + i;
@@ -102,6 +102,17 @@ test("Eleven destinations use the reviewed thresholds both ways with correct han
       if (outer === id("4el")) {
         assert.equal(classroomKind(area), null);
         assert.equal(classroomKind(area, rawFloors[2]), null);
+      } else if (outer === id("4fe")) {
+        // The survey replaces the old straight aisle between the thresholds.
+        const observed = floors[2].polygons.find((p) => p.id === outer);
+        assert.ok(observed.oAnalysis);
+        assert.equal(classroomKind(observed, floors[2]), null);
+        assert.equal(roomAisles(area).length, 0);
+        assert.ok(
+          graph.nodes.some(
+            (n) => n.areaId === outer && n.walkingAdjustment === "o-analysis",
+          ),
+        );
       } else assert.ok(roomAisles(area).length, outer);
     }
     for (const reverse of [false, true]) {

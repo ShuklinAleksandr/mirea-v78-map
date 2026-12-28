@@ -61,6 +61,7 @@ export function indoorOpenings(walls, doors, floorId) {
       door.kClass ||
       door.tPair ||
       door.oComputers ||
+      door.oAnalysis ||
       door.catalysis ||
       door.oLab ||
       door.sharedOpeningIds ||

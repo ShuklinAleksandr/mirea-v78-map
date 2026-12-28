@@ -622,3 +622,16 @@
 | ![Прежний вид от входа О-511](screens/o511-back-before.png) | ![Крайний компьютер, два прохода и жалюзи](screens/o511-back-after.png) |
 | ![Прежний вид от входа О-512](screens/o512-back-before.png) | ![Сдвинутая пара рабочих мест у окна, свободный проход](screens/o512-back-after.png) |
 | ![От входа к О-512, подсказки у лестницы](screens/pc-route-before.png) | ![От входа через лестницу О на пятый этаж, затем направо](screens/pc-route-after.png) |
+
+## Вернадского, 86 · О-225 и О-225а
+
+[Привязка B, сопоставление 18 пар](o-analysis.md). Видимый через стекло стол задаёт сторону подхода к малой комнате. В исходной версии приложение доводило только до соседнего ориентира. Проверен маршрут от О-203 и оба направления от главного входа.
+
+| До | После |
+| --- | --- |
+| ![Остановка в коридоре у О-226](screens/analysis-plan-before.png) | ![Вход из коридора на другом конце стены, проход между столом и вытяжками](screens/analysis-plan-after.png) |
+| ![Столы общего класса](screens/analysis-hall-before.png) | ![Четыре вытяжных шкафа, две мойки и островной стол в О-225](screens/analysis-hall-after.png) |
+| ![Типовая расстановка в малой комнате](screens/analysis-inside-before.png) | ![Книжный шкаф, радиатор и оборудование у окна](screens/analysis-inside-after.png) |
+| ![Старая отметка внутренней двери](screens/analysis-door-before.png) | ![Путь к О-225а по ближнему проходу](screens/analysis-door-after.png) |
+| ![Прежний последний ориентир при подходе](screens/analysis-approach-before.png) | ![Через О-225 до застеклённой двери](screens/analysis-approach-after.png) |
+| ![Прежняя начальная точка](screens/analysis-from-before.png) | ![Возвращение к лестнице О из малой комнаты](screens/analysis-from-after.png) |

@@ -13,6 +13,7 @@ import { bLobbyPlan } from "./b-foyer.js";
 import { rGalleryPlan } from "./r-gallery.js";
 import { oUpperPlan } from "./o-upper.js";
 import { catalysisPlan } from "./catalysis.js";
+import { analysisPlan } from "./o-analysis.js";
 import { computersPlan } from "./o-computers.js";
 import { tPairPlan } from "./t-pair.js";
 import { bioPlan } from "./t119.js";
@@ -3576,6 +3577,7 @@ export class AtlasScene {
         oLabPlan,
         tPairPlan,
         computersPlan,
+        analysisPlan,
         catalysisPlan,
         bioPlan,
         physicalPlan,
@@ -3908,6 +3910,7 @@ export class AtlasScene {
           wall.bioSill ||
           wall.tPairSill ||
           wall.computerSill ||
+          wall.analysisSill ||
           wall.catalysisSill)
       )
         return 0.879;

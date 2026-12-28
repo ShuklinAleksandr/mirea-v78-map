@@ -1,37 +1,37 @@
 {
   "effective": {
-    "links": 319,
-    "envelopes": 698,
+    "links": 318,
+    "envelopes": 680,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 108,
+    "rooms": 107,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "effective-raw": {
-    "links": 319,
-    "envelopes": 699,
+    "links": 318,
+    "envelopes": 681,
     "crossing": 0,
     "insideMargin": 0,
-    "rooms": 108,
+    "rooms": 107,
     "roomsCrossed": 0,
     "roomsInsideMargin": 0
   },
   "original": {
-    "links": 319,
-    "envelopes": 863,
+    "links": 318,
+    "envelopes": 845,
     "crossing": 107,
     "insideMargin": 180,
-    "rooms": 108,
+    "rooms": 107,
     "roomsCrossed": 51,
     "roomsInsideMargin": 62
   },
   "original-raw": {
-    "links": 319,
-    "envelopes": 865,
+    "links": 318,
+    "envelopes": 847,
     "crossing": 113,
     "insideMargin": 188,
-    "rooms": 108,
+    "rooms": 107,
     "roomsCrossed": 52,
     "roomsInsideMargin": 63
   },
@@ -699,14 +699,6 @@
       "before": 1,
       "after": 0,
       "minimumAfter": 0.6312
-    },
-    {
-      "room": "v-86--floor-4--4fe",
-      "label": "О-225",
-      "links": 1,
-      "before": 0,
-      "after": 0,
-      "minimumAfter": 0.7224
     },
     {
       "room": "v-86--floor-4--4fi",

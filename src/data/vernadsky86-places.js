@@ -3,6 +3,46 @@
 import { ithtSuiteNotes } from "./itht-suites.js";
 const observations = {
   ...ithtSuiteNotes,
+  "v-86--floor-4--4fe": {
+    kind: "room",
+    building: "О",
+    floorId: "v-86-floor2",
+    sourceLabel: "О-225",
+    aliases: [
+      "Лаборатория физико-химических методов анализа",
+      "Физико-химические методы анализа",
+      "Наноматериалы и сенсорные методы анализа",
+    ],
+    entrance: "Справа от лестницы О, в дальнем конце стены класса",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 2,
+      scene: "itht-167",
+      confidence: "B",
+    },
+    description:
+      "От лестницы О идите прямо по коридору мимо О-203. Справа, ближе к концу следующего большого зала после О-226, вход в О-225. Внутри справа от входа вдоль стены стоят вытяжные шкафы.",
+  },
+  "v-86--floor-4--4eo": {
+    kind: "room",
+    building: "О",
+    floorId: "v-86-floor2",
+    sourceLabel: "О-225а",
+    aliases: [
+      "О-225а",
+      "Лаборатория хроматографии О-225а",
+      "Хроматография О-225а",
+    ],
+    entrance: "Через О-225",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 2,
+      scene: "itht-172",
+      confidence: "B",
+    },
+    description:
+      "Войдите в О-225 и поверните направо. Идите между вытяжными шкафами и длинным столом к белой двери со стеклом. Это О-225а. Отдельного входа из коридора на плане нет. Уточните доступ на месте.",
+  },
   "v-86--floor-7--6gv": {
     kind: "room",
     building: "О",

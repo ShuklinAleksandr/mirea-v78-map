@@ -71,6 +71,15 @@ import {
   withComputersAccess,
 } from "../src/data/o-computers.js";
 import { computersInterior, computersPlan } from "../src/map/o-computers.js";
+import {
+  o225,
+  o225a,
+  analysisRooms,
+  analysisDoors,
+  withAnalysisFloor,
+  withAnalysisAccess,
+} from "../src/data/o-analysis.js";
+import { analysisInterior, analysisPlan } from "../src/map/o-analysis.js";
 import { tPairInterior, tPairPlan } from "../src/map/t-pair.js";
 import { oLabInterior, oLabPlan } from "../src/map/o-labs.js";
 
@@ -190,6 +199,30 @@ const o601 = "v-86--floor-8--6uq",
   o602 = "v-86--floor-8--6ug",
   o603 = "v-86--floor-8--6uk";
 const labPlans = [
+  {
+    level: 2,
+    corridor: 66,
+    flag: "oAnalysis",
+    areaFlag: "oAnalysis",
+    building: "О",
+    sills: 2,
+    reason: "o-analysis",
+    ids: [o225, o225a],
+    firstDoor: [3840, 3807],
+    centres: [
+      [-67.32794, 46.50946],
+      [-60.29305, 44.91828],
+    ],
+    removed: 7,
+    fixtureCount: 55,
+    target: entry,
+    minimum: 850,
+    renderRoom: analysisInterior,
+    rooms: analysisRooms,
+    doors: analysisDoors,
+    access: withAnalysisAccess,
+    plan: withAnalysisFloor,
+  },
   {
     level: 5,
     corridor: 31,
@@ -357,6 +390,8 @@ for (const {
   test(
     building +
       level +
+      " " +
+      flag +
       " · Openings register together and reject changes to either room, the corridor or a wall stub",
     () => {
       assert.ok(f[flag] && graph[flag]);
@@ -415,6 +450,8 @@ for (const {
   test(
     building +
       level +
+      " " +
+      flag +
       " · The locations of all doorways agree across the render, tracking surface and graph",
     () => {
       assert.deepEqual(labs.map((p) => p.id).sort(), [...ids].sort());
@@ -492,6 +529,8 @@ for (const {
   test(
     building +
       level +
+      " " +
+      flag +
       " · Every aisle stays connected, including both sides of each column. No pin can start in a workstation",
     () => {
       assert.equal(obs.length, fixtureCount);
@@ -540,6 +579,8 @@ for (const {
   test(
     building +
       level +
+      " " +
+      flag +
       " · All low geometry remains inside fixture outlines. Each opening gets two jambs and one lintel",
     () => {
       const kit = withContactShadows(landmarkKit("O"));
@@ -1030,5 +1071,78 @@ test("Each ITHT computer lab has two working aisles and 27 seats. Only the orang
     assert.ok(i ? stack.v < 1 : stack.z > 4.4);
     if (i)
       assert.ok(Math.abs(get("row")[1].u - get("row")[2].u - 0.233) < 0.001);
+  }
+});
+
+test("The О-225а approach stays between the hoods and the island. Both ways and both closures use the registered thresholds", () => {
+  const hits = places.map((p) => presentPlaceIdentity(p));
+  for (const [query, id, scene] of [
+    ["физико-химические методы", o225, "itht-167"],
+    ["хроматография О225а", o225a, "itht-172"],
+  ]) {
+    const [p] = findPlaces(hits, { query });
+    assert.equal(p.id, id);
+    assert.equal(p.placeEvidence.scene, scene);
+    assert.equal(p.placeEvidence.confidence, "B");
+  }
+  const other = o203;
+  const a = path(other, o225a),
+    b = path(o225a, other);
+  assert.deepEqual(doors(a), [3837, 3840, 3807]);
+  assert.deepEqual(doors(b), [3807, 3840, 3837]);
+  assert.ok(Math.abs(a.distanceMeters - b.distanceMeters) < 0.00001);
+  assert.ok(near(a.end.point, analysisDoors[1].centre));
+  assert.match(
+    words(a),
+    /войдите в О-225.*Внутренняя дверь справа.*вытяжных шкафов.*дверь со стеклом/,
+  );
+  assert.match(words(b), /со стеклом.*вдоль вытяжных шкафов.*серой двери/);
+  for (const r of [a, b]) {
+    const [segment] = r.segments;
+    for (let i = 1; i < segment.points.length; i++)
+      for (const room of analysisRooms)
+        for (const obj of room.fixtures)
+          assert.ok(
+            !crosses(segment.points[i - 1], segment.points[i], obj.points),
+            obj.type,
+          );
+    assert.ok(r.nodes.filter((n) => n.areaId === o225).length >= 5);
+  }
+  for (const [from, to] of [
+    [o225, o225a],
+    [o225a, o225],
+  ]) {
+    assert.deepEqual(doors(path(from, to, [3840])), [3807]);
+    assert.equal(path(from, to, [3807]).reason, "only-unmapped-leg");
+  }
+  for (const [from, to] of [
+    [entry, o225a],
+    [o225a, entry],
+  ]) {
+    const q = path(from, to, [3807]);
+    assert.ok(q.ok && q.partial);
+    const p = from === entry ? q.end : q.start;
+    assert.equal(p.roomId, o225);
+    assert.ok(near(p.point, analysisDoors[0].centre));
+    assert.equal(path(from, to, [3840]).code, "no-path");
+  }
+});
+test("The small room at О-225 has its own sink, bookcase and instrument. The long bench in the main room has a cut end", () => {
+  const group = createCampusInterior(f);
+  assert.equal(analysisPlan(raw), null);
+  const lines = analysisPlan(f);
+  assert.ok(lines.length > 550 && lines.every(Number.isFinite));
+  assert.equal(f.walls.filter((w) => w.analysisSill).length, 2);
+  for (const [i, r] of analysisRooms.entries()) {
+    assert.ok(group.userData.observedRoomIds.includes(r.id));
+    assert.ok(!group.userData.roomIds.includes(r.id));
+    const count = (k) => r.fixtures.filter((o) => o.type === k).length;
+    assert.equal(count("hood"), i ? 1 : 4);
+    assert.equal(count("pier"), i ? 0 : 2);
+    assert.equal(count("basin"), 1);
+    assert.equal(count("island"), 1 - i);
+    assert.equal(count("sinkEnd"), 1 - i);
+    assert.equal(count("instrument"), i);
+    assert.equal(count("book"), i);
   }
 });
