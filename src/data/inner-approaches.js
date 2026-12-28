@@ -39,7 +39,7 @@ export function withInnerApproaches(graph) {
     )
       continue;
     if (
-      !group.links.every((link) => {
+      ![...group.links, ...(group.alternatives || [])].every((link) => {
         const edge = edges.get(link.edge);
         if (
           edge?.kind !== "door" ||
@@ -63,7 +63,9 @@ export function withInnerApproaches(graph) {
     )
       continue;
     const [outside, ...inside] = group.links;
-    exits[outside.inner] = outside;
+    exits[outside.inner] = group.alternatives
+      ? { ...outside, alternatives: group.alternatives }
+      : outside;
     for (const item of inside)
       links[item.inner] = {
         entranceVia: item.outer,
@@ -81,10 +83,22 @@ export function withInnerApproaches(graph) {
 
 // Never detour via the corridor when a blocked internal doorway is
 // the only missing part between endpoints in the same suite.
-export function innerRoomGap(graph, known, from, to) {
+export function innerRoomGap(graph, known, from, to, start, end) {
   const links = graph.innerApproaches?.links;
   if (!links || graph.campusId !== "v-86") return;
-  const [a, b] = [links[from]?.door || from, links[to]?.door || to];
+  // A part with no plotted door can still share a corridor landmark
+  // with the named suite. Avoid a "route" between two copies of that pin.
+  const entrance = (id, marker) => {
+    if (links[id]) return links[id].door;
+    if (
+      marker &&
+      graph.innerApproaches.exits[marker.via]?.edge === marker.edge &&
+      graph.rooms[id]?.label === graph.rooms[marker.via]?.label
+    )
+      return marker.via;
+    return id;
+  };
+  const [a, b] = [entrance(from, start), entrance(to, end)];
   if (a !== b || !graph.innerApproaches.exits[a]) return;
   const outer = graph.rooms[a].label.replace(/[()]/g, "");
   return {
@@ -95,6 +109,49 @@ export function innerRoomGap(graph, known, from, to) {
 }
 
 export { ithtSuiteLabel as innerRoomLabel } from "./itht-suites.js";
+
+// The standard two-metre turn window can span an entire vestibule.
+// Resolve these short approaches on either side of the door separately.
+function corner(points, i) {
+  if (i <= 0 || i + 1 >= points.length) return;
+  const [x, z] = points[i],
+    [u, v] = points[i - 1],
+    [a, b] = points[i + 1];
+  if (Math.hypot(x - u, z - v) < 0.15 || Math.hypot(a - x, b - z) < 0.15)
+    return;
+  const angle = Math.atan2(
+    (x - u) * (b - z) - (z - v) * (a - x),
+    (x - u) * (a - x) + (z - v) * (b - z),
+  );
+  if (Math.abs(angle) < Math.PI / 4 || Math.abs(angle) > Math.PI * 0.9) return;
+  return angle > 0 ? "right" : "left";
+}
+function corridorExit(steps, { floorId, points }, index) {
+  const direction = corner(points, index);
+  if (!direction) return;
+  const position = points[index];
+  // A close following junction may already carry its own turn cue.
+  if (
+    steps.some(
+      (s) =>
+        s.kind === "turn" &&
+        Math.hypot(s.position[0] - position[0], s.position[1] - position[1]) <
+          0.9,
+    )
+  )
+    return;
+  steps.push({
+    kind: "turn",
+    floorId,
+    direction,
+    environment: "indoor",
+    position,
+    text:
+      direction === "right"
+        ? "В коридоре поверните направо"
+        : "В коридоре поверните налево",
+  });
+}
 
 // Name the actual suite entrance only when crossed. Neighbouring internal
 // doors do not require a needless trip back through the outer opening.
@@ -112,10 +169,15 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
     const entrance = access.exits[link.door];
     const room = graph.rooms[link.door];
     if (room?.floorId !== floorId) continue;
-    const [a, b] = entrance.nodes;
-    const at = nodes.findIndex(
-      (n, i) =>
-        n.id === (arrive ? a : b) && nodes[i + 1]?.id === (arrive ? b : a),
+    // С-607 has two public-facing doors on the same corridor.
+    const options = entrance.alternatives
+      ? [entrance, ...entrance.alternatives]
+      : [entrance];
+    const at = nodes.findIndex((n, i) =>
+      options.some(
+        ({ nodes: [a, b] }) =>
+          n.id === (arrive ? a : b) && nodes[i + 1]?.id === (arrive ? b : a),
+      ),
     );
     if (at < 0) continue;
     // From inside, announce the outer room on entering it, not after
@@ -135,27 +197,24 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
     let text = arrive
       ? "войдите в " + room.label
       : "пройдите через " + room.label + " в общий коридор";
-    text = ithtSuiteCue(area, room.label, arrive) || text;
-    // A turn detector looks two metres ahead. A bend inside a room
-    // must not be announced as a turn into the room from the corridor.
-    // Test the actual threshold normal against the last corridor leg.
-    if (turn && arrive && graph.campusId === "v-86" && index > 0) {
-      const [x, z] = position,
-        [u, v] = points[index - 1],
-        [a, b] = points[index + 1];
-      const angle = Math.atan2(
-        (x - u) * (b - z) - (z - v) * (a - x),
-        (x - u) * (a - x) + (z - v) * (b - z),
-      );
-      turn.position = position;
-      if (Math.abs(angle) < Math.PI / 4 || Math.abs(angle) > Math.PI * 0.9) {
+    const crossing = options.find(({ nodes: pair }) =>
+      pair.includes(nodes[at].id),
+    );
+    text = ithtSuiteCue(area, room.label, arrive, crossing?.edge) || text;
+    if (turn && graph.campusId === "v-86") {
+      const pivot = arrive ? index : index + 1;
+      const direction = corner(points, pivot);
+      turn.position = points[pivot];
+      if (!direction) {
         turn.kind = "walk";
         delete turn.direction;
         turn.text = text[0].toUpperCase() + text.slice(1);
       } else {
-        turn.direction = angle > 0 ? "right" : "left";
+        turn.direction = direction;
         turn.text =
-          (angle > 0 ? "Поверните направо" : "Поверните налево") + " и " + text;
+          (direction === "right" ? "Поверните направо" : "Поверните налево") +
+          " и " +
+          text;
       }
     } else if (turn) turn.text += " и " + text;
     else
@@ -166,6 +225,8 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
         position,
         text: text[0].toUpperCase() + text.slice(1),
       });
+    if (!arrive && graph.campusId === "v-86")
+      corridorExit(steps, segment, at + 1);
   }
   return steps.sort(
     (a, b) => points.indexOf(a.position) - points.indexOf(b.position),

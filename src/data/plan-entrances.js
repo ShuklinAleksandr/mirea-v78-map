@@ -28,12 +28,21 @@ export function planEntranceAccess(graph, fromId, toId) {
   const arriving = new Set(
     to.slice(0, -1).map((id) => rule(graph, id).entranceEdge),
   );
+  function registered(id, edge) {
+    const outside =
+      graph.campusId === "v-86" && graph.innerApproaches?.exits[id];
+    return (
+      !outside ||
+      edge.id === outside.edge ||
+      outside.alternatives?.some((e) => e.edge === edge.id) === true
+    );
+  }
   return {
     parents,
     allows(a, b, edge) {
       if (a === b || (!parents.has(a) && !parents.has(b))) return true;
-      if (a === null) return b === to.at(-1);
-      if (b === null) return a === from.at(-1);
+      if (a === null) return b === to.at(-1) && registered(b, edge);
+      if (b === null) return a === from.at(-1) && registered(a, edge);
       return (
         (departing.has(edge.id) && rule(graph, a)?.entranceVia === b) ||
         (arriving.has(edge.id) && rule(graph, b)?.entranceVia === a)

@@ -559,10 +559,10 @@
         "meters": 0.8
       },
       "v-86--floor-7--6hb": {
-        "via": "v-86--floor-7--6ho",
-        "edge": "v-86:edge:5403",
-        "opening": "v-86-floor5-door-49",
-        "meters": 3.7
+        "via": "v-86--floor-7--6hj",
+        "edge": "v-86:edge:5399",
+        "opening": "v-86-floor5-door-44",
+        "meters": 1.8
       },
       "v-86--floor-7--6hg": {
         "via": "v-86--floor-7--6i7",
@@ -571,10 +571,10 @@
         "meters": 1
       },
       "v-86--floor-7--6hl": {
-        "via": "v-86--floor-7--6hm",
-        "edge": "v-86:edge:5401",
-        "opening": "v-86-floor5-door-41",
-        "meters": 1.8
+        "via": "v-86--floor-7--6hj",
+        "edge": "v-86:edge:5399",
+        "opening": "v-86-floor5-door-44",
+        "meters": 1.4
       },
       "v-86--floor-7--6hz": {
         "via": "v-86--floor-7--6hk",
@@ -601,10 +601,10 @@
         "meters": 0.9
       },
       "v-86--floor-8--6vd": {
-        "via": "v-86--floor-8--6v9",
-        "edge": "v-86:edge:5672",
-        "opening": "v-86-floor6-door-24",
-        "meters": 1.7
+        "via": "v-86--floor-8--6v1",
+        "edge": "v-86:edge:5665",
+        "opening": "v-86-floor6-door-12",
+        "meters": 4
       }
     }
   },

@@ -136,6 +136,12 @@ def suite_doors(graph, campus):
         for room_id in group["labels"]:
             if room_id != entry["inner"]:
                 preferred[room_id] = entry["inner"], entry["edge"]
+    # A separate polygon of С-506 has no door. The entrance to С-506
+    # itself is visible from the corridor, next to the turn to С-505.
+    if campus == "v-86":
+        a, b = "v-86--floor-7--6hl", "v-86--floor-7--6hj"
+        if graph["rooms"].get(a, {}).get("label") == graph["rooms"].get(b, {}).get("label") == "С-506":
+            preferred[a] = b, "v-86:edge:5399"
     return preferred
 
 

@@ -311,7 +311,7 @@ function routeWithLandmarks(graph, from, to, options) {
     toId = roomKey(to);
   const start = routeLandmark(graph, fromId),
     end = routeLandmark(graph, toId);
-  const gap = innerRoomGap(graph, known, fromId, toId);
+  const gap = innerRoomGap(graph, known, fromId, toId, start, end);
   if (gap) return gap;
   if (!start && !end) return known;
   // First preserve a known origin, then a known destination. Only fall back

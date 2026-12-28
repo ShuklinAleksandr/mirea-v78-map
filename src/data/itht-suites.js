@@ -51,9 +51,127 @@ function add213(group) {
   titles.set(main213, "О-213 · основная комната");
 }
 
+// The three subrooms of О-308 open onto the same long side. Order
+// by distance from the entrance, not by the exported polygon index.
+const order308 = new Map([
+  ["v-86--floor-5--591", "первая"],
+  ["v-86--floor-5--59b", "вторая"],
+  ["v-86--floor-5--58v", "третья"],
+]);
+function add308(group) {
+  const [entry, ...parts] = group.links;
+  describe(group, entry, {
+    aliases: ["О-308 вход", "О-308 основная комната"],
+    entrance: "Вход с тремя дверями справа",
+    description:
+      "У четырёх частей один номер. Из коридора войдите в основную комнату О-308. Три боковые двери справа, считайте от входа.",
+  });
+  titles.set(entry.inner, "О-308 · основная комната");
+  for (const link of parts) {
+    const n = order308.get(link.inner);
+    if (!n) continue;
+    describe(group, link, {
+      label:
+        "О-308 · " +
+        ([...order308.keys()].indexOf(link.inner) + 1) +
+        "-я справа",
+      aliases: [
+        "О-308 " + n + " комната",
+        "О-308 " + n + " справа",
+        "О-308 " + n + " дверь",
+      ],
+      entrance: "Через О-308, " + n + " справа",
+      description:
+        "В О-308 три боковые комнаты. Если смотреть от входа из коридора, нужна " +
+        n +
+        " дверь справа. Отдельных номеров частей на плане нет.",
+    });
+  }
+}
+const main309 = "v-86--floor-5--58y",
+  inner418 = "v-86--floor-6--5wq",
+  inner607 = "v-86--floor-8--6vd";
+function special(group, outer, inner) {
+  if (outer.inner === "v-86--floor-5--59s") {
+    add308(group);
+    return true;
+  }
+  if (inner.inner === main309) {
+    describe(group, outer, {
+      label: "О-309 · тамбур",
+      aliases: ["О-309 вход"],
+      entrance: "Небольшой тамбур",
+      description:
+        "Войдите из коридора в тамбур О-309. Дверь прямо ведёт в основную комнату.",
+    });
+    describe(group, inner, {
+      aliases: ["О-309 основная комната"],
+      entrance: "Через тамбур О-309",
+      description: "От входа в О-309 пройдите прямо через вторую дверь.",
+    });
+    titles.set(inner.inner, "О-309 · основная комната");
+    return true;
+  }
+  if (inner.inner === inner418) {
+    describe(group, outer, {
+      aliases: ["С-418", "С-419", "С-418-419 вход"],
+      entrance: "Общий вход со стороны коридора",
+      description:
+        "У четырёх частей на плане один номер. От входа поверните направо, обойдите угол слева. Дверь во внутреннюю комнату будет слева.",
+    });
+    describe(group, inner, {
+      label: "С-418-419 · за поворотом",
+      aliases: ["С-418 внутренняя", "С-419 внутренняя"],
+      entrance: "Через общий вход С-418-419",
+      description:
+        "Войдите в С-418-419 и поверните направо вдоль перегородки. За углом поверните налево. Внутренняя дверь слева.",
+    });
+    titles.set(outer.inner, "С-418-419 · общий вход");
+    return true;
+  }
+  if (inner.inner === inner607) {
+    describe(group, outer, {
+      aliases: ["С-607 основная комната", "С-607 вход"],
+      entrance: "Два входа из коридора",
+      description:
+        "В основную комнату С-607 ведут две двери. Дверь напротив С-603 ближе к боковой комнате С-607.",
+    });
+    describe(group, inner, {
+      label: "С-607 · внутренняя комната",
+      aliases: ["С-607 вторая комната"],
+      entrance: "Через основную комнату С-607",
+      description:
+        "Подойдите к входу напротив С-603. Внутренняя дверь слева в глубине комнаты. Уточните доступ на месте.",
+    });
+    titles.set(outer.inner, "С-607 · основная комната");
+    return true;
+  }
+  if (outer.inner === "v-86--floor-7--6hj") {
+    describe(group, outer, {
+      label: "С-506 · вход из коридора",
+      aliases: ["С-506", "С-506 вход"],
+      entrance: "Небольшая комната при входе",
+      description:
+        "Из коридора войдите в С-506. Слева дверь в С-505. Для соседней части С-506 на плане проём не отмечен.",
+    });
+  }
+  return false;
+}
 const inner608 = "v-86--floor-8--6uf";
 titles.set(inner608, "О-608");
 const sides = {
+  "v-86--floor-5--595": "справа, ближе к дальней стене",
+  "v-86--floor-5--5av": "справа в глубине комнаты",
+  "v-86--floor-6--5vy": "слева рядом со входом",
+  "v-86--floor-6--5w3": "справа рядом со входом",
+  "v-86--floor-6--5xl": "справа недалеко от входа",
+  "v-86--floor-7--6gr": "справа в глубине комнаты",
+  "v-86--floor-7--6gw": "слева рядом со входом",
+  "v-86--floor-7--6hb": "слева в небольшой входной комнате",
+  "v-86--floor-7--6hg": "справа рядом со входом",
+  "v-86--floor-7--6ik": "справа",
+  "v-86--floor-8--6uz": "справа в глубине комнаты",
+  "v-86--floor-8--6v0": "справа за серединой комнаты",
   "v-86--floor-8--6ug": "слева",
   "v-86--floor-4--4f8": "справа",
   "v-86--floor-4--4ek": "справа",
@@ -74,6 +192,7 @@ for (const group of entries) {
     add213(group);
     continue;
   }
+  if (special(group, outer, inner)) continue;
   if (group.links.length !== 2 || !sides[inner.inner]) continue;
   const label = plate(group.labels[outer.inner]);
   const equal = label === group.labels[inner.inner];
@@ -117,6 +236,30 @@ for (const group of entries) {
     description: `Войдите в ${label} из коридора. Внутренняя дверь ${side}. Уточните доступ на месте.`,
   });
 }
+// No aperture on these three outlines. Preserve separate searchable
+// polygons and refer to the entry only as the last confirmed landmark.
+for (const [id, level, name, part, nearby] of [
+  ["5ww", 4, "С-418-419", "у коридора", "рядом с С-417 у стены коридора"],
+  ["5wi", 4, "С-418-419", "дальняя часть", "рядом с С-417 за малой комнатой"],
+  ["6hl", 5, "С-506", "дальняя часть", "за входной комнатой С-506"],
+]) {
+  notes["v-86--floor-" + (level + 2) + "--" + id] = {
+    kind: "room",
+    building: "С",
+    sourceLabel: name,
+    floorId: "v-86-floor" + level,
+    label: name + " · " + part,
+    aliases: level === 4 ? ["С-418 " + part, "С-419 " + part] : [],
+    entrance: "Проём не отмечен на плане",
+    evidence: { type: "floor-plan", physicalLevel: level },
+    description:
+      "Эта часть " +
+      name +
+      " находится " +
+      nearby +
+      ". Маршрут заканчивается у входа со стороны коридора. Дальше уточните проход на месте.",
+  };
+}
 export const ithtSuiteNotes = notes;
 
 // A duplicated number on a vestibule or an inner part does not identify
@@ -134,7 +277,31 @@ export function ithtSuiteLabel(graph, id) {
   if (!access?.links[id] && !access?.exits[id]) return;
   return titles.get(id) || notes[id]?.label;
 }
-export function ithtSuiteCue(id, via, arrive) {
+export function ithtSuiteCue(id, via, arrive, edge) {
+  if (order308.has(id))
+    return arrive
+      ? "войдите в О-308. Вам нужна " +
+          order308.get(id) +
+          " дверь справа от входа"
+      : "пройдите через основную комнату О-308 в коридор";
+  if (id === main309)
+    return arrive
+      ? "войдите в тамбур О-309. Пройдите прямо через вторую дверь"
+      : "пройдите прямо через тамбур О-309 в коридор";
+  if (id === inner418)
+    return arrive
+      ? "войдите в С-418-419. Внутри поверните направо и обойдите угол. Дверь будет слева"
+      : "обойдите перегородку к выходу из С-418-419 в коридор";
+  if (id === inner607) {
+    const near = edge === "v-86:edge:5665";
+    if (arrive)
+      return near
+        ? "войдите в С-607 напротив С-603. Внутренняя дверь слева в глубине комнаты"
+        : "войдите в С-607 со стороны лестницы. Внутренняя дверь слева, в дальнем торце";
+    return near
+      ? "пройдите через С-607 к выходу напротив С-603"
+      : "пройдите через С-607 к дальней двери со стороны лестницы";
+  }
   if (id === inner608)
     return arrive
       ? "войдите в О-607. Внутри поверните направо и идите вдоль стены коридора"

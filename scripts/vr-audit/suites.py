@@ -33,7 +33,34 @@ ENTRIES = {
         [(187, "4ja", 3943, 128), ("4ja", "4jk", 3950, 148)],
         [(200, "4it", 3929, 167), ("4it", "4jn", 3930, 140)],
     ],
+    ("v-86", 3): [
+        [
+            (13, "59s", 4479, 9),
+            ("59s", "591", 4455, 42),
+            ("59s", "58v", 4483, 33),
+            ("59s", "59b", 4486, 40),
+        ],
+        [(13, "598", 4464, 37), ("598", "595", 4461, 31)],
+        [(13, "59l", 4477, 43), ("59l", "58y", 4485, 52)],
+        [(75, "5a3", 4503, 63), ("5a3", "5av", 4504, 14)],
+    ],
+    ("v-86", 4): [
+        [(14, "5vs", 4932, 9), ("5vs", "5vy", 4938, 1)],
+        [(14, "5vw", 4933, 6), ("5vw", "5w3", 4941, 30)],
+        [(43, "5wj", 4958, 42), ("5wj", "5wq", 4972, 58)],
+        [(82, "5xt", 5002, 77), ("5xt", "5xl", 5004, 69)],
+    ],
+    ("v-86", 5): [
+        [(31, "6gu", 5384, 16), ("6gu", "6gr", 5381, 2)],
+        [(31, "6gk", 5371, 4), ("6gk", "6gw", 5370, 15)],
+        [(56, "6hj", 5399, 44), ("6hj", "6hb", 5395, 39)],
+        [(56, "6i7", 5410, 35), ("6i7", "6hg", 5398, 38)],
+        [(71, "6ip", 5416, 57), ("6ip", "6ik", 5428, 65)],
+    ],
     ("v-86", 6): [
+        [(37, "6v8", 5671, 13), ("6v8", "6uz", 5663, 20)],
+        [(37, "6vb", 5673, 9), ("6vb", "6v0", 5664, 10)],
+        [(37, "6v1", 5665, 12), ("6v1", "6vd", 5667, 28)],
         [(3, "6uo", 5649, 5), ("6uo", "6uf", 5653, 4)],
         [(3, "6uk", 5648, 0), ("6uk", "6ug", 5654, 7)],
     ],
@@ -59,6 +86,11 @@ ENTRIES = {
         ],
     ],
 }
+
+
+# A second independently drawn entrance serves the same outer room of С-607.
+# Keep the one nearest the inner door as the public landmark.
+ALTERNATIVES = {("v-86", 6, "6v1"): [(37, "6v1", 5666, 23)]}
 
 
 def span(d):
@@ -94,9 +126,15 @@ def compile_sets():
                 links=[],
             )
             visited = {key(rows[0][0])}
-            for parent, child, num, opening in rows:
+            alternative = ALTERNATIVES.get((campus, level, rows[0][1]), [])
+            for parent, child, num, opening in rows + alternative:
                 a, b = key(parent), key(child)
-                assert a in visited and b not in visited
+                other = (parent, child, num, opening) in alternative
+                if other:
+                    assert (parent, child) == rows[0][:2] and num != rows[0][2]
+                    assert b in visited and a in visited
+                else:
+                    assert a in visited and b not in visited
                 visited.add(b)
                 if isinstance(child, str):
                     room = rooms[b]
@@ -140,7 +178,10 @@ def compile_sets():
                     assert poly.boundary.buffer(0.0005).covers(aperture)
                     polys.append(poly)
                 assert unary_union(polys).buffer(0.0005).covers(line)
-                group["links"].append(
+                links = (
+                    group.setdefault("alternatives", []) if other else group["links"]
+                )
+                links.append(
                     dict(
                         outer=a,
                         inner=b,
@@ -172,7 +213,7 @@ if __name__ == "__main__":
     print(
         len(data),
         "entrances,",
-        sum(len(g["links"]) for g in data),
+        sum(len(g["links"]) + len(g.get("alternatives", [])) for g in data),
         "registered thresholds,",
         sum(len(g["labels"]) - 1 for g in data),
         "additional endpoints",
