@@ -1,3 +1,4 @@
+import { planNeighbourHint } from "./itht-neighbours.js";
 import { industryHint } from "./g201.js";
 import { withAltairCatalog } from "./altair-rooms.js";
 import { withClassSearch } from "./stromynka-classes.js";
@@ -25,7 +26,7 @@ export function entranceHint(room, floor) {
       viaLabel: "вход в медпункт",
     };
   if (![room?.id, room?.roomId].some((id) => g424Rooms.has(id)))
-    return industryHint(room, floor);
+    return industryHint(room, floor) || planNeighbourHint(room, floor);
   return {
     label: "Вход через Г-424",
     note: floor?.observedDoors?.includes(room.id || room.roomId)

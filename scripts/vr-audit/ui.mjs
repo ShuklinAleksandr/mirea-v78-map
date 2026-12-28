@@ -3717,6 +3717,18 @@ const cases = {
   ].map(([name,campus,floor,room,toFromAisle])=>["aisle-"+name,{
     campus, floor, room, toFromAisle, full:true, mobile:true,
   }])),
+  ...Object.fromEntries([
+    ["n105",1,"3--2pn","3--2qg"],
+    ["n114",1,"3--2pr","3--2r2"],
+    ["n111",1,"3--2qb","3--2r0"],
+    ["z08",2,"4--4gk","4--4gb"],
+    ["o605",6,"8--6um","8--6ur"],
+    ["storage",6,"8--6u9","8--6u8"],
+    ["l103",1,"3--2o9","3--2nk"],
+  ].map(([name,floor,id,next])=>["near-"+name,{
+    campus:"v-86", floor, room:"v-86--floor-"+id, nearRoom:"v-86--floor-"+next,
+    full:true, mobile:true, viewport:{width:320,height:645},
+  }])),
   "g201-card": {
     campus: "v-78",
     floor: 1,
@@ -4229,6 +4241,18 @@ async function render(browser, name, c) {
         if (await page.locator("#route-panel").getAttribute("data-guiding")==="true")
           throw Error("Auto-start after switching rooms");
       }
+    }
+    if (after && c.nearRoom) {
+      const area=page.locator("#room-card .entrance-hint");
+      await area.waitFor({state:"visible",timeout:6000});
+      if (!(await area.innerText()).includes("Ориентир на плане")||
+          await area.evaluate(a=>a.scrollWidth>a.clientWidth+1))
+        throw Error("Missing or clipped neighbour hint");
+      await area.locator("button").click();
+      await page.waitForFunction(id=>window.__atlas.state.selected?.id===id,c.nearRoom,{timeout:6000});
+      if(await page.evaluate(()=>!!window.__atlas.routes.getRoute()))throw Error("Unrequested route to adjacent area");
+      await page.goto(url + "#" + hash.toString());
+      await page.waitForFunction(id=>window.__atlas?.state?.selected?.id===id,c.room,{timeout:10000});
     }
     if (after && c.toFromAisle) {
       await page.locator("#room-from").click();
