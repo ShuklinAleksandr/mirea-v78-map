@@ -144,7 +144,7 @@ export function approachGraph(g) {
   if (
     g.kApproaches ||
     g.source?.geometrySha256?.["v-86-floor2"] !==
-      "e0c7714857c34f463c737be381330fbb66f48c99d360ef5a0aadc4b93303fc7b"
+      "1b2f8fa760f57481380fb08a3adcfc003e94072bdbe2ad4f3de0fd7a7bc3a383"
   )
     return g;
   const ns = new Map(g.nodes.map((n) => [n.id, n]));

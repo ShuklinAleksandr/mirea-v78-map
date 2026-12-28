@@ -33,7 +33,7 @@ export const normalizePlaceQuery = (value) =>
       /^\s*(?:аудитори[яю]|кабинет|ауд\.?|каб\.?)\s*(?:№\s*)?(?=(?:[а-яa-z]{1,2}[\s‐‑−–—._-]*)?\d)/u,
       "",
     )
-    .replace(/[\s‐‑−–—._-]/g, "")
+    .replace(/[\s‐‑−–—·._-]/g, "")
     .replace(
       /[abceghkmoptxy]/g,
       (letter) =>

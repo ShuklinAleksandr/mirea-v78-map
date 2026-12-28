@@ -142,6 +142,10 @@ def serial_polygon(p):
 
 
 def building(label,campus):
+    # The source puts (С-217) in parentheses. Keep the original label
+    # and derive the building exactly as for adjacent С-216 and С-218.
+    if campus == "v-86" and re.fullmatch(r"\([А-ЯЁ]-\d+[а-я]?\)", label or ""):
+        label = label[1:-1]
     m=re.match(r'^([А-ЯЁA-Z]+)-',label or '')
     if m:return {'K':'К'}.get(m[1],m[1])
     return 'Основной' if campus=='s-20' else None

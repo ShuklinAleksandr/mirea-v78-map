@@ -274,6 +274,37 @@ const kMobile = (from, to, options = {}) => ({
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
 const cases = {
+  "o-213-plan": kGo([-99.18, 0.15, 51.57], null, {
+    floor: 2,
+    plan: 9.55,
+    from: "v-86--floor-4--4ek",
+    to: "v-86--floor-4--4es",
+  }),
+  "o-213-ui": kMobile("v-86--floor-4--4ek", "v-86--floor-4--4es", {
+    showLast: true,
+    floor: 2,
+  }),
+  "o-213-rooms": kGo([-99.495, 0.68, 51.735], [1.97, 7.53, -6.46], {
+    floor: 2,
+    from: "v-86--floor-4--4ek",
+    to: "v-86--floor-4--4es",
+  }),
+  "s-216-plan": kGo([-16.11, 0.15, -68.58], null, {
+    floor: 2,
+    plan: 11.77,
+    from: "v-86--floor-3--2ni",
+    to: "v-86--floor-4--4j9",
+  }),
+  "s-216-ui": kMobile("v-86--floor-3--2ni", "v-86--floor-4--4j9", {
+    showLast: true,
+    floor: 1,
+  }),
+  "t-206-plan": kGo([61.78, 0.11, 6.525], null, {
+    floor: 2,
+    plan: 10.22,
+    from: "v-86--floor-4--4hz",
+    to: "v-86--floor-4--4i2",
+  }),
   "o-scale-plan": kGo([-49.82, 0.12, 52.46], null, {
     floor: 2,
     plan: 7.74,

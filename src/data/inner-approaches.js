@@ -2,6 +2,7 @@
 // separate entry in the room catalogue. Validate the entire branch against
 // the source graph. The generator checks both sides of every mapped opening.
 import entries from "./inner-approaches.json" with { type: "json" };
+import { ithtSuiteCue } from "./itht-suites.js";
 const views = new WeakMap();
 
 export function withInnerApproaches(graph) {
@@ -78,33 +79,22 @@ export function withInnerApproaches(graph) {
   return view;
 }
 
-const annex201 = "v-86--floor-4--4f8";
-const isAnnex201 = (graph, id) =>
-  id === annex201 &&
-  graph.innerApproaches?.links[id]?.door === "v-86--floor-4--4fi";
-
-// At the shared interior door the alternative "walk" would start and end
-// at the same corridor marker. It contains no mapped part of the trip.
-export function innerRoomGap(known, from, to, start, end) {
-  const outer = "v-86--floor-4--4fi";
-  const marker =
-    from === annex201 && to === outer
-      ? start
-      : to === annex201 && from === outer
-        ? end
-        : null;
-  if (marker?.via !== outer || marker.edge !== "v-86:edge:3842") return;
+// Never detour via the corridor when a blocked internal doorway is
+// the only missing part between endpoints in the same suite.
+export function innerRoomGap(graph, known, from, to) {
+  const links = graph.innerApproaches?.links;
+  if (!links || graph.campusId !== "v-86") return;
+  const [a, b] = [links[from]?.door || from, links[to]?.door || to];
+  if (a !== b || !graph.innerApproaches.exits[a]) return;
+  const outer = graph.rooms[a].label.replace(/[()]/g, "");
   return {
     ...known,
     reason: "only-unmapped-leg",
-    message:
-      "Проход между комнатами О-201 сейчас недоступен для этого маршрута. Уточните доступ у сотрудников.",
+    message: `Проход между комнатами ${outer} сейчас недоступен для этого маршрута. Уточните доступ у сотрудников.`,
   };
 }
 
-export function innerRoomLabel(graph, id) {
-  if (isAnnex201(graph, id)) return "О-201 · внутренняя комната";
-}
+export { ithtSuiteLabel as innerRoomLabel } from "./itht-suites.js";
 
 // Name the actual suite entrance only when crossed. Neighbouring internal
 // doors do not require a needless trip back through the outer opening.
@@ -145,10 +135,7 @@ export function innerApproachDirections(graph, segment, steps, fromId, toId) {
     let text = arrive
       ? "войдите в " + room.label
       : "пройдите через " + room.label + " в общий коридор";
-    if (isAnnex201(graph, area))
-      text = arrive
-        ? "войдите в О-201. Внутренняя дверь справа"
-        : "пройдите через основную аудиторию О-201 в общий коридор";
+    text = ithtSuiteCue(area, room.label, arrive) || text;
     if (turn) turn.text += " и " + text;
     else
       steps.push({

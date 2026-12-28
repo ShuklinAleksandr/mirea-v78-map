@@ -4,7 +4,7 @@
     "geometrySha256": {
       "v-86-floor0": "e66d6474e8d059a8163c1599e5ccf0e07df43df895126a53dea8dbe249c3d8d2",
       "v-86-floor1": "f2d67e8c57a0b88f73cdcdd257b68967d65f95b8c438d01aa589e4f3dac151a3",
-      "v-86-floor2": "e0c7714857c34f463c737be381330fbb66f48c99d360ef5a0aadc4b93303fc7b",
+      "v-86-floor2": "1b2f8fa760f57481380fb08a3adcfc003e94072bdbe2ad4f3de0fd7a7bc3a383",
       "v-86-floor3": "a06a5f9cc5c52b9824164c2fe07206f7ff4ce86a47f778ddb8472761f006e89a",
       "v-86-floor4": "81fd2b9c35bbdaaf7c501b7e65c84b981193287de8dc6ae8fdc3982e791d6ef5",
       "v-86-floor5": "61cff8aadbc0356e4204bd93836eea575a48484011fccf326e6f42dce90c98c8",
@@ -355,10 +355,10 @@
         "meters": 0.9
       },
       "v-86--floor-4--4eo": {
-        "via": "v-86--floor-4--4f1",
-        "edge": "v-86:edge:3829",
-        "opening": "v-86-floor2-door-43",
-        "meters": 1.6
+        "via": "v-86--floor-4--4fe",
+        "edge": "v-86:edge:3840",
+        "opening": "v-86-floor2-door-6",
+        "meters": 1.8
       },
       "v-86--floor-4--4es": {
         "via": "v-86--floor-4--4el",
@@ -367,10 +367,10 @@
         "meters": 0.7
       },
       "v-86--floor-4--4et": {
-        "via": "v-86--floor-4--4f9",
-        "edge": "v-86:edge:3811",
-        "opening": "v-86-floor2-door-27",
-        "meters": 1.1
+        "via": "v-86--floor-4--4el",
+        "edge": "v-86:edge:3803",
+        "opening": "v-86-floor2-door-2",
+        "meters": 1.6
       },
       "v-86--floor-4--4f7": {
         "via": "v-86--floor-4--4ew",
@@ -427,10 +427,10 @@
         "meters": 1.4
       },
       "v-86--floor-4--4j9": {
-        "via": "v-86--floor-4--4jo",
-        "edge": "v-86:edge:3957",
-        "opening": "v-86-floor2-door-162",
-        "meters": 5.3
+        "via": "v-86--floor-4--4ik",
+        "edge": "v-86:edge:3920",
+        "opening": "v-86-floor2-door-168",
+        "meters": 3.7
       },
       "v-86--floor-4--4jk": {
         "via": "v-86--floor-4--4ja",

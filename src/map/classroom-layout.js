@@ -1,4 +1,5 @@
 import { pointInLocationPolygon } from "../location.js";
+import { ithtSuitePart } from "../data/itht-suites.js";
 import { sportsSupport } from "../data/sports-complex.js";
 import { presentPlaceIdentity } from "../data/place-location.js";
 import walks from "../data/room-walks.json" with { type: "json" };
@@ -26,6 +27,7 @@ export function classroomKind(p, floor) {
     p.g302 ||
     p.cosmos ||
     p.ithtMuseum ||
+    ithtSuitePart(p) ||
     p.t310 ||
     p.kClass ||
     // Office and service signs in ИТХТ 80 and 83. The tour never goes

@@ -161,16 +161,16 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
       "Вход в эту часть помещения не показан. Уточните проход у сотрудников.";
     message = (atStart ? "Начните у " : "Вы у ") + door + ". " + directions;
   } else if (
-    id === "v-86--floor-4--4f8" &&
-    landmark.via === "v-86--floor-4--4fi" &&
-    landmark.edge === "v-86:edge:3842"
+    graph.campusId === "v-86" &&
+    graph.innerApproaches?.links[id]?.door === landmark.via &&
+    graph.innerApproaches.links[id].outerEdge === landmark.edge
   ) {
-    directions =
-      "Проход через внутреннюю дверь О-201 сейчас недоступен для этого маршрута. Уточните доступ на месте.";
+    const entrance = via.label.replace(/[()]/g, "");
+    directions = `Проход через внутреннюю дверь ${entrance} сейчас недоступен для этого маршрута. Уточните доступ на месте.`;
     message =
       (atStart
-        ? "Начните у входа в О-201 со стороны коридора. "
-        : "Вы у входа в О-201 со стороны коридора. ") + directions;
+        ? `Начните у входа в ${entrance} со стороны коридора. `
+        : `Вы у входа в ${entrance} со стороны коридора. `) + directions;
   } else if (graph.innerApproaches?.links[id]?.door === landmark.via) {
     directions =
       "Внутренний проход по плану сейчас недоступен для этого маршрута. Уточните доступ на месте.";

@@ -312,7 +312,7 @@ function routeWithLandmarks(graph, from, to, options) {
   const start = routeLandmark(graph, fromId),
     end = routeLandmark(graph, toId);
   if (!start && !end) return known;
-  const gap = innerRoomGap(known, fromId, toId, start, end);
+  const gap = innerRoomGap(graph, known, fromId, toId);
   if (gap) return gap;
   // First preserve a known origin, then a known destination. Only fall back
   // at both ends when neither can connect to the other confirmed doorway.
