@@ -127,6 +127,26 @@ def approaches(places, review, level, surface):
         yield key, label, kind, xy, extra
 
 
+def paired_symbol(symbols, level, name, key):
+    """Match the printed part inside a *reviewed* shaft, never globally.
+
+    Л1/Л2 have two perpendicular rectangles printed in inconsistent order.
+    Л3..Л6 have two parallel ones. Neither indicates ascent by itself.
+    """
+    icons = symbols[f"mp-1-floor{level}"]["icons"]
+    group = [k for k, shaft in zip(icons, MARKERS[level].split()) if shaft == name]
+    require(key in group, key)
+    if name in ("Л1", "Л2"):
+        x, z, width, depth = icons[key]
+        return "long-x" if width > depth else "long-z"
+    if name in ("Б1", "Б2"):
+        require(len(group) == 1, (level, name))
+        return "landing"
+    require(len(group) == 2, (level, name))
+    group.sort(key=lambda k: icons[k][0])
+    return "smaller-x" if key == group[0] else "larger-x"
+
+
 def stairs(floor, level, symbols, places, review, osm):
     icons = symbols[floor["id"]]
     require(icons["svgSha256"] == floor["source"]["svgSha256"], "SVG has changed")
@@ -141,17 +161,23 @@ def stairs(floor, level, symbols, places, review, osm):
             via = "А-034в" if name == "А-034г" else name
             xy = review[via]
             require(Point(center).distance(Point(xy)) < 20, name)
+            note = {
+                "А-003": "На схеме к лестнице ведёт проход из А-003. Выход из общего коридора в цоколе не подтверждён.",
+                "А-034г": "Знак за А-034а в цоколе. Продолжение на первом этаже не подтверждено.",
+                "А-039": "Лестница в боковом ответвлении цоколя. Продолжение на первом этаже не подтверждено.",
+            }[name]
             yield key, f"Лестница у {name}", xy, {
                 "endpointKind": "schematic-landmark", "viaLabel": via,
-                "viaRoomId": places[via][0],
-            }, {"note": "На схеме есть значок лестницы. Связь между этажами не подтверждена."}
+                "viaRoomId": places[via][0], "stairNote": note,
+            }, {"note": note, "entranceLandmark": note, "targets": []}
             continue
         ways, stops = SHAFTS[name]
         xy = stops[level]
         require(xy and any(osm.areas[w].distance(Point(center)) < 1.5 for w in ways), key)
         landmark = LANDMARKS[name][level]
         require(places[landmark][-1].distance(Point(xy)) < 10, landmark)
-        targets, props = [], {}
+        side = paired_symbol(symbols, level, name, key)
+        targets, props = [], {"symbolSide": side}
         for j in (level - 1, level + 1):
             if restricted_exit(name, level, j):
                 props["restrictedExit"] = 5
@@ -162,8 +188,21 @@ def stairs(floor, level, symbols, places, review, osm):
                 continue
             if 0 <= j < len(stops) and stops[j]:
                 fid = f"mp-1-floor{j}"
-                dest = list(symbols[fid]["icons"])[MARKERS[j].split().index(name)]
-                targets.append({"floorId": fid, "center": symbols[fid]["icons"][dest][:2], "sourceId": dest})
+                icons_on_level = symbols[fid]["icons"]
+                options = [
+                    k for k, shaft in zip(icons_on_level, MARKERS[j].split())
+                    if shaft == name and paired_symbol(symbols, j, name, k) == side
+                ]
+                if not options and name == "Л2" and j == 0 and side == "long-x":
+                    # Way 1318518490 starts at grade. Only the perpendicular
+                    # part (way 1318224761) has a corresponding basement icon.
+                    props["entranceLandmark"] = "В цоколь ведёт соседняя часть лестницы со стороны А-139."
+                    continue
+                require(len(options) == 1, (level, j, name, side))
+                dest = options[0]
+                target = icons_on_level[dest][:2]
+                require(Point(center).distance(Point(target)) < 1, (key, dest))
+                targets.append({"floorId": fid, "center": target, "sourceId": dest})
         yield key, f"Лестница у {landmark}", xy, {
             "endpointKind": "schematic-stairs", "shaftId": name,
         }, {"shaftId": name, "targets": targets, **props}

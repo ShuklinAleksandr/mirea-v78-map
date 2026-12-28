@@ -1005,6 +1005,35 @@ function matchStairLayout(marker, floor, layouts) {
 /** Prefer the other view of this physical stair over a nearby overlapping stair. */
 export function resolveStairTarget(marker, sourceFloor, targetFloor, target) {
   const candidates = getMapStairMarkers(targetFloor);
+  // Printed parts of the same landing can have different floor ranges.
+  // Never recover a closed or stale target from a nearby icon.
+  if (sourceFloor.campusId === "mp-1" && marker.kind === "stairs") {
+    const current = getMapStairMarkers(sourceFloor).find(
+      (m) => m.id === marker.id,
+    );
+    const exact = (link, dest, plan) =>
+      link?.floorId === plan.id &&
+      link?.sourceId === dest.id &&
+      link.center?.length === 2 &&
+      link.center.every((v, i) => v === dest.center?.[i]);
+    if (
+      !current?.shaftId ||
+      !current.symbolSide ||
+      !current.targets.some(
+        (t) => t.floorId === targetFloor.id && t.sourceId === target?.sourceId,
+      )
+    )
+      return null;
+    return (
+      candidates.find(
+        (dest) =>
+          dest.shaftId === current.shaftId &&
+          dest.symbolSide === current.symbolSide &&
+          exact(target, dest, targetFloor) &&
+          dest.targets.some((t) => exact(t, current, sourceFloor)),
+      ) || null
+    );
+  }
   if (marker.geometrySource === "stromynka-main") {
     if (
       !marker.targets?.some(

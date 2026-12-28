@@ -62,6 +62,13 @@ export function stairSearchRecords(index, floors = [], campusId) {
         ...item,
         searchSummary: item.searchSummary + " · выход у Б-504 на снимке заперт",
       };
+    if (item.campusId === "mp-1" && !item.shaftId && item.entranceLandmark) {
+      return {
+        ...item,
+        searchSummary:
+          item.searchSummary + " · только ориентир, переход не подтверждён",
+      };
+    }
     if (item.towerLanding || item.localLanding)
       return {
         ...item,

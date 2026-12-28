@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
-import { cache, root } from "./maps.mjs";
+import { cache, root, load } from "./maps.mjs";
 
 const iit = {
   campus: "v-78",
@@ -273,7 +273,75 @@ const kMobile = (from, to, options = {}) => ({
 });
 const atClinic = "v-86:edge:5787@stairs:29.0205,26.8585";
 const rightStair = "photo-stair:v-78-floor1-user-stair-entrance-right";
+// Exercise each printed side from bottom to top and back via actual
+// room-card buttons. The paired sign must remain selected after each click.
+function pirogovskayaStairCases() {
+  const cases = {},
+    groups = new Map();
+  for (const [floor, f] of load("mp-1").floors.entries())
+    for (const marker of f.markers) {
+      if (marker.kind !== "stairs") continue;
+      const name = marker.shaftId
+        ? [
+            marker.shaftId,
+            marker.symbolSide,
+            ...(marker.restrictedExit === 5 && floor === 5 ? ["blocked"] : []),
+          ].join("-")
+        : marker.label.split(" ").at(-1);
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push({ floor, marker });
+    }
+  for (const [name, entries] of groups) {
+    const start = entries[0],
+      hops = [...entries.slice(1), ...entries.slice(0, -1).reverse()];
+    cases["mp-sign-" + name] = {
+      campus: "mp-1",
+      floor: start.floor,
+      room: start.marker.id,
+      full: true,
+      mobile: true,
+      signs: hops.map((q) => q.marker.id),
+    };
+  }
+  return cases;
+}
+
 const cases = {
+  "mp-passage-ab": kMobile(
+    "mp-1-main-entrance",
+    "mp-1-floor4--room--9437c6ef5daab74a",
+    { campus: "mp-1", floor: 1, focusCue: "в корпус Б по цоколю" },
+  ),
+  "mp-passage-ba": kMobile(
+    "mp-1-floor4--room--9437c6ef5daab74a",
+    "mp-1-main-entrance",
+    { campus: "mp-1", floor: 4, focusCue: "в корпус А по цоколю" },
+  ),
+  "mp-gallery-walk": kMobile(
+    "mp-1-floor2--room--d3042358c88a2408",
+    "mp-1-floor2--room--3cc62f07e92acb63",
+    { campus: "mp-1", floor: 2, showLast: true },
+  ),
+  "mp-gallery-open": kGo([-0.33, 0.24, -30.1], [12.15, 32.76, 19.86], {
+    campus: "mp-1",
+    floor: 2,
+    from: "mp-1-floor2--room--d3042358c88a2408",
+    to: "mp-1-floor2--room--3cc62f07e92acb63",
+  }),
+  "mp-passage-first": kMobile(
+    "mp-1-main-entrance",
+    "mp-1-floor4--room--9437c6ef5daab74a",
+    { campus: "mp-1", floor: 1, details: false },
+  ),
+  "mp-steps-3": kGo([-17, 0.23, -39.81], null, {
+    campus: "mp-1",
+    floor: 3,
+    plan: 25,
+    from: "mp-1-floor3--room--39e0600975d981f8",
+    to: "mp-1-floor3--room--c901c6fc8b6f8679",
+    labels: true,
+  }),
+  ...pirogovskayaStairCases(),
   "mp-private-green": kMobile(
     "mp-1-floor4--room--dc62acf8ef70cd6a",
     "mp-1-floor4--room--9c1a715178c3094b",
@@ -2931,6 +2999,46 @@ async function render(browser, name, c) {
       ).includes("И · 1")
     )
       throw Error("Wrong entrance wing");
+    if (after && c.signs) {
+      const read = () =>
+        page.evaluate(() => {
+          const { floor, selected } = window.__atlas.state;
+          return {
+            id: selected?.id,
+            side: selected?.symbolSide,
+            level: floor.id,
+            options: selected?.targets?.map((q) => q.sourceId) || [],
+          };
+        });
+      const buttons = page.locator("#room-card [data-target]");
+      let entry = await read();
+      if (
+        entry.id !== c.room ||
+        (await buttons.count()) !== entry.options.length
+      )
+        throw Error("Wrong first card " + JSON.stringify(entry));
+      for (const wanted of c.signs) {
+        const index = entry.options.indexOf(wanted);
+        if (index < 0)
+          throw Error("Missing " + wanted + " from " + JSON.stringify(entry));
+        await buttons.nth(index).click({ timeout: 4000 });
+        const next = await read();
+        if (
+          next.id !== wanted ||
+          entry.level === next.level ||
+          next.side !== entry.side ||
+          !next.options.includes(entry.id) ||
+          (await buttons.count()) !== next.options.length
+        )
+          throw Error(
+            "Wrong sign on adjacent sheet " +
+              JSON.stringify({ entry, next, wanted }),
+          );
+        entry = next;
+      }
+      if (entry.id !== c.room) throw Error("Lost landing after round trip");
+      console.log("MP-1 stair card", name, c.signs.length, "actions");
+    }
     if (after && name === "tower-section") {
       const readLanding = async () =>
         page.evaluate(() => {

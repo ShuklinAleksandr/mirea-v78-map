@@ -1,4 +1,5 @@
 import { galleryDirections } from "./pirogovskaya-directions.js";
+import { pirogovskayaTurns } from "./pirogovskaya-turns.js";
 // Distinguish opposite ends without making the room a corridor. These
 // landmarks follow the actual corridor branches in the drawing.
 const sideOf = new Map([
@@ -191,6 +192,8 @@ export function schematicDirections(route, from, to) {
     if (source.endpointKind !== "schematic-landmark") continue;
     const { viaRoomId, viaLabel, label } = source;
     const message =
+      (source.stairNote &&
+        `${first ? "Начните" : "Остановитесь"} у ${viaLabel}. ${source.stairNote}`) ||
       insideMessage(source, first) ||
       (first
         ? `Начните у ориентира «${viaLabel}». Путь от ${label} до него не нанесён`
@@ -207,6 +210,7 @@ export function schematicDirections(route, from, to) {
       label,
       viaLabel,
       viaRoomId,
+      ...(source.stairNote ? { approachNote: source.stairNote } : {}),
       ...(source.innerMarks
         ? {
             viaStroke: source.viaStroke,
@@ -291,8 +295,14 @@ export function schematicDirections(route, from, to) {
         : manual && nested
           ? (route.lastLeg || route.firstLeg).message
           : text;
-    if (nested) route.approachNote = shared;
-    route.steps = [{ ...finish, text: shared }];
+    const finalText =
+      from.stairNote || to.stairNote
+        ? [shared, from.stairNote, to.stairNote].filter(Boolean).join(" ")
+        : shared;
+    if (nested || from.stairNote || to.stairNote)
+      route.approachNote = finalText;
+    route.steps = [{ ...finish, text: finalText }];
   }
+  pirogovskayaTurns(route);
   return galleryDirections(route, from, to);
 }

@@ -66,3 +66,39 @@ test("A necessary change of stairs is explained before and during the trip, incl
     }
   }
 });
+
+test("The short and long sides of the second-floor gallery have opposite cues in reverse", () => {
+  for (const [a, b, side] of [
+    ["А-245", "А-233", "слева"],
+    ["А-233", "А-245", "справа"],
+  ]) {
+    const r = run(a, b);
+    const words = r.steps.map((s) => s.text).join(" ");
+    assert.ok(words.includes("Проём над холлом останется " + side));
+    assert.match(words, /короткой стороны галереи.*вдоль ограждения/);
+    assert.ok(!r.accessNote);
+  }
+});
+test("The two turns in the passage and its approaches change with the direction of walking", () => {
+  const a = run("Главный вход", "Б-410"),
+    b = run("Б-410", "Главный вход");
+  for (const [r, wing, next] of [
+    [a, "Б", "лестницы у Б-012"],
+    [b, "А", "корпуса А у А-010"],
+  ]) {
+    const steps = r.steps.filter((s) => s.floorId === "mp-1-floor0");
+    const index = steps.findIndex((s) => s.kind === "passage");
+    assert.match(r.accessNote, /открыт ли он/);
+    assert.ok(steps[index].text.includes("в корпус " + wing));
+    assert.ok(
+      steps[index + 1].text.includes(
+        "изгибе перехода в сторону корпуса " + wing,
+      ),
+    );
+    assert.ok(steps[index + 2].text.includes(next));
+    assert.ok(steps.some((q) => q.text.includes("А-012")));
+  }
+  const local = run("А-006", "А-010");
+  assert.ok(!local.steps.some((s) => s.text.includes("переход")));
+  assert.equal(local.passage, undefined);
+});
