@@ -38,6 +38,7 @@ import { kClassesPlan } from "./k-classes.js";
 import { t310Plan } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
+import { laserPlan } from "./v316.js";
 import { digitalPlan } from "./g302.js";
 import { g322Plan } from "./g322.js";
 import {
@@ -3605,6 +3606,7 @@ export class AtlasScene {
         dClassPlan,
         g322Plan,
         digitalPlan,
+        laserPlan,
         cosmosPlan,
         museumPlan,
         t310Plan,
@@ -4009,6 +4011,8 @@ export class AtlasScene {
           : wall.altairGlass === "interior"
             ? 0.875
             : 0.064;
+      if (!this.stackDisplay && wall.laserSide)
+        return wall.laserSide === "windows" ? 0.69 : 1.65;
       if (!this.stackDisplay && wall.wingWindow)
         return wall.wingWindow.kind.startsWith("v316") ? 0.055 : 0.49;
       if (!this.stackDisplay && wall.cosmosSide) {

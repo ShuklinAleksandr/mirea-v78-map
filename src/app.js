@@ -28,6 +28,7 @@ import { withT310Floor } from "./data/t310.js";
 import { withTCorridorFloor } from "./data/t-corridor.js";
 import { withMuseumFloor } from "./data/itht-museum.js";
 import { withCosmosFloor } from "./data/cosmos.js";
+import { withLaserFloor } from "./data/v316.js";
 import { withDigitalFloor } from "./data/g302.js";
 import { withG322Floor } from "./data/g322.js";
 import { withConferenceFloor } from "./data/conference.js";
@@ -1093,6 +1094,7 @@ async function loadCampus(
         .map(withG322Floor)
         .map(withGalleryFloor)
         .map(withDigitalFloor)
+        .map(withLaserFloor)
         .map(withCosmosFloor)
         .map(withMuseumFloor)
         .map(withTCorridorFloor)

@@ -131,6 +131,7 @@ import {
   digitalOptions,
   digitalDirections,
 } from "./g302.js";
+import { withLaserAccess } from "./v316.js";
 import { withG322Access, g322Options, g322Directions } from "./g322-routing.js";
 import { withG309Access } from "./g309.js";
 import { withFirstFloorAccess } from "./v78-first-floor-routing.js";
@@ -188,6 +189,7 @@ export function withCampusAccess(graph) {
     withClassAccess(withPrinterAccess(withSLabAccess(graph))),
   );
   graph = withCosmosAccess(withDigitalAccess(withG322Access(graph)));
+  graph = withLaserAccess(graph);
   return withCyberVestibuleAccess(
     withVrLocations(withVrBayAccess(withObservedAccess(graph))),
   );

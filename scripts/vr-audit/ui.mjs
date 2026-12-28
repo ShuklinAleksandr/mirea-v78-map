@@ -2987,6 +2987,16 @@ const cases = {
     eye: [-2.9, 30, -15],
   },
   "iit-422": { ...iit, floor: 4, center: [39.6, 0.68, -8.55], eye: [-6, 9, 7] },
+  "laser-316": {
+    campus: "v-78", floor: 2, center: [89.96,0.67,-25.29], eye: [7.6,10.4,4.2],
+  },
+  "laser-316-plan": {
+    campus: "v-78", floor: 2, center: [89.96,0.67,-25.29], eye: [0,1,1], plan: 8,
+  },
+  "laser-316-card": {
+    campus: "v-78", floor: 2, room: "v-78--floor-2--a1v",
+    full: true, mobile: true, expandPlace: true,
+  },
   "iit-423": { ...iit, floor: 4, center: [56, 0.68, -8.52], eye: [3.8, 11, 7] },
   "iit-head": { ...iit, center: [48.69, 2.4, -9.6], eye: [1.2, 6.1, 10.6] },
   "iit-upper": {

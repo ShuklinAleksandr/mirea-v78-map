@@ -31,6 +31,7 @@ export function classroomKind(p, floor) {
     p.dClass ||
     p.g322 ||
     p.g302 ||
+    p.v316 ||
     p.cosmos ||
     p.ithtMuseum ||
     ithtSuitePart(p) ||
