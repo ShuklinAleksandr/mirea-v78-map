@@ -5,14 +5,14 @@
     "distinctRooms": 236,
     "roomsAB": 108,
     "roomConfidence": {
-      "A": 52,
-      "B": 56,
+      "A": 53,
+      "B": 55,
       "C": 120,
       "D": 8
     },
     "scenesByConfidence": {
-      "A": 202,
-      "B": 218,
+      "A": 210,
+      "B": 210,
       "C": 429,
       "D": 32
     },
@@ -140,13 +140,11 @@
       "distinctRooms": 37,
       "roomsAB": 14,
       "roomConfidence": {
-        "A": 13,
-        "B": 1,
+        "A": 14,
         "C": 23
       },
       "scenesByConfidence": {
-        "A": 66,
-        "B": 8,
+        "A": 74,
         "C": 106
       },
       "withMapObject": 74

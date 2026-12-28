@@ -4,6 +4,7 @@ import {
   towerEndpoint,
 } from "./itht-towers.js";
 import { withOUpperAccess, oUpperCue } from "./o-upper.js";
+import { withBioAccess, bioEndpoint } from "./t119.js";
 import { withPhysicalAccess, physicalCue } from "./o-physical.js";
 import { withOLabAccess, oLabCue } from "./o-labs.js";
 import { withKClassesAccess } from "./k-classes.js";
@@ -133,7 +134,7 @@ export function withCampusAccess(graph) {
   graph = withT310Access(
     withTCorridorAccess(withMuseumAisles(withKVestibule(graph))),
   );
-  graph = withPhysicalAccess(graph);
+  graph = withBioAccess(withPhysicalAccess(graph));
   graph = withOLabAccess(withKClassesAccess(withRGalleryAccess(graph)));
   graph = withLectureAccess(graph);
   graph = withG309Access(graph);
@@ -464,6 +465,7 @@ function turnsForSegment(segment, graph) {
 }
 
 function endpointAnchors(graph, value, otherId) {
+  if (value?.kind === "plan-landmark-point") return bioEndpoint(graph, value);
   const id = roomKey(graph, value),
     room = graph.rooms[id];
   // Keep the map marker, spoken instructions and shared route consistent

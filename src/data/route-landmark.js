@@ -1,3 +1,4 @@
+import { bioApproach, t119 } from "./t119.js";
 import { auditorium, conferenceLanding } from "./conference.js";
 import reference from "./route-landmarks.json" with { type: "json" };
 
@@ -53,6 +54,7 @@ export function routeLandmark(graph, id) {
   if (!hash || hash !== graph.source.geometrySha256?.[room.floorId])
     return null;
   if (id === "v-86--floor-0--hz") return medicalLanding(graph, room);
+  if (id === t119) return bioApproach(graph);
   const marker = plan.rooms[id],
     via = graph.rooms[marker?.via];
   if (
@@ -72,6 +74,7 @@ export function routeLandmark(graph, id) {
 
 export function landmarkEndpoint(marker) {
   return (
+    marker.corridor ||
     marker.landing || {
       kind: "plan-landmark-door",
       roomId: marker.via,
@@ -101,11 +104,20 @@ export function landingGap(failure, id, atStart) {
 // distance is a plan-space separation, never part of walking time or length.
 export function labelLandmark(route, graph, id, landmark, atStart) {
   const room = graph.rooms[id];
-  const via = landmark.landing || graph.rooms[landmark.via];
+  const via =
+    landmark.corridor || landmark.landing || graph.rooms[landmark.via];
   const end = atStart ? route.start : route.end;
   const node = atStart ? route.nodes[0] : route.nodes.at(-1);
   if (!via || end.roomId !== landmark.via) return null;
-  if (landmark.landing) {
+  if (landmark.corridor) {
+    if (
+      id !== t119 ||
+      node.id !== via.nodeId ||
+      node.kind !== "waypoint" ||
+      end.floorId !== room.floorId
+    )
+      return null;
+  } else if (landmark.landing) {
     if (
       node.kind !== "stairs" ||
       node.id !== via.nodeId ||
@@ -135,7 +147,14 @@ export function labelLandmark(route, graph, id, landmark, atStart) {
     room.label;
   const locker = lockerPosition({ ...room, id });
   let directions, message;
-  if (landmark.landing && id === auditorium) {
+  if (landmark.corridor && id === t119) {
+    directions = atStart
+      ? "Выход из Т-119 на плане не показан. Начните в коридоре у ниши между Т-119 и Т-120."
+      : "Ищите три окна лаборатории со стороны коридора. За ними стоят микроскопы. Уточните вход на месте.";
+    message = atStart
+      ? directions
+      : "Вы у ниши между Т-120 и Т-119. Дальше путь не показан. " + directions;
+  } else if (landmark.landing && id === auditorium) {
     directions = atStart
       ? "Путь из «Черепахи» к лестнице на плане не подтверждён. Уточните выход к главному холлу на месте."
       : "Путь от лестницы до зала «Черепаха» не подтверждён. Уточните вход у организаторов.";

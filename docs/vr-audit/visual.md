@@ -560,3 +560,16 @@
 | ![Глухая стена у площадки О](screens/o101-hood-before.png) | ![Вход у белого шкафа О-101](screens/o101-hood-after.png) |
 | ![Стена у двери О-136](screens/o137-hood-before.png) | ![Дверь в О-137 и вытяжной шкаф](screens/o137-hood-after.png) |
 | ![Мобильная подсказка до изменения входов](screens/physical-room-before.png) | ![Маршрут начинается у серой двери около вытяжного шкафа](screens/physical-room-after.png) |
+
+## Вернадского, 86. Т‑119 и подход от главного входа
+
+[Восемь ракурсов](t119.md) отделяют бокс с халатами от трёх внутренних окон. Ниша в коридоре служит ориентиром с обеих сторон. За границу подтверждённого пути линия не продолжается.
+
+| До | После |
+| --- | --- |
+| ![Ряды парт](screens/t119-view-before.png) | ![Два стола и отдельная зона у перегородки](screens/t119-view-after.png) |
+| ![Торец у ниши](screens/t119-left-before.png) | ![Пять микроскопов и три установки на синей раме](screens/t119-left-after.png) |
+| ![Парты у стены](screens/t119-right-before.png) | ![Скошенные углы стола, монитор, вытяжка](screens/t119-right-after.png) |
+| ![Пустой контур](screens/t119-plan-before.png) | ![Сохранённая стена и проход у перегородки](screens/t119-plan-after.png) |
+| ![Путь недоступен](screens/t119-mobile-before.png) | ![Шаги до ниши и пояснение для поиска входа](screens/t119-mobile-after.png) |
+| ![Нет пути к выходу](screens/t119-back-before.png) | ![Начало в коридоре у ниши](screens/t119-back-after.png) |

@@ -16,6 +16,15 @@ import {
 import { availableParallelism } from "node:os";
 
 const cases = {
+  // The door to the public hallway is unconfirmed. Walk within Т-119 only.
+  t119: {
+    campus: "v-86",
+    level: 1,
+    rooms: ["2oq"],
+    target: "v-86--floor-3--2oq",
+    counts: [1690, 1276, 280],
+    step: 0.12,
+  },
   oPhysical: {
     campus: "v-86",
     level: 1,

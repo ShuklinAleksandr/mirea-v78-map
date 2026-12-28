@@ -12,6 +12,7 @@ import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
 import { rGalleryPlan } from "./r-gallery.js";
 import { oUpperPlan } from "./o-upper.js";
+import { bioPlan } from "./t119.js";
 import { physicalPlan } from "./o-physical.js";
 import { oLabPlan } from "./o-labs.js";
 import { kClassesPlan } from "./k-classes.js";
@@ -3570,6 +3571,7 @@ export class AtlasScene {
         t310Plan,
         kClassesPlan,
         oLabPlan,
+        bioPlan,
         physicalPlan,
         oUpperPlan,
         rGalleryPlan,
@@ -3894,7 +3896,7 @@ export class AtlasScene {
     const dummy = new THREE.Object3D();
     const heightOf = (wall) => {
       if (wall.kSill) return 0.09;
-      if (!this.stackDisplay && wall.labSill) return 0.879;
+      if (!this.stackDisplay && (wall.labSill || wall.bioSill)) return 0.879;
       if (wall.source === "conference-apron") return 0.902;
       if (wall.source === "cyber-vestibule-glass") return 0.075;
       if (!this.stackDisplay && wall.wingWindow)

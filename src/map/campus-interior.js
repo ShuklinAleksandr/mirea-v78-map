@@ -12,6 +12,8 @@ import {
 } from "./classroom-layout.js";
 import { rGalleryInterior } from "./r-gallery.js";
 import { withPhysicalFloor } from "../data/o-physical.js";
+import { withBioFloor } from "../data/t119.js";
+import { bioInterior } from "./t119.js";
 import { physicalInterior } from "./o-physical.js";
 import { withOUpperFloor } from "../data/o-upper.js";
 import { withOLabFloor } from "../data/o-labs.js";
@@ -131,7 +133,9 @@ export function createCampusInterior(
   flatGeometry,
   shapes = floor.polygons,
 ) {
-  floor = withPhysicalFloor(withOUpperFloor(withOLabFloor(floor)));
+  floor = withBioFloor(
+    withPhysicalFloor(withOUpperFloor(withOLabFloor(floor))),
+  );
   floor = withKClassesFloor(
     withRGalleryFloor(withT310Floor(withMuseumFloor(floor))),
   );
@@ -167,6 +171,7 @@ export function createCampusInterior(
   if (museum.glass) finishes.push(museum.glass);
   const details = classroomDetails(kit);
   const labs = [
+    ...bioInterior(kit, floor, tile, details),
     ...physicalInterior(kit, floor, tile, details),
     ...museum.ids,
     ...t310Interior(kit, floor, tile),

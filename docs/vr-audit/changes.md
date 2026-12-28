@@ -2323,3 +2323,17 @@
 **Проверка.** Поочерёдное исключение камер, обычный и обратный маршрут, блокировка, ручные старты, 2D и 3D.
 
 **Границы проверки.** Положение и ширина приближённые. Нужен замер вдоль стены коридора.
+
+## T119-01 · v-86 · Т · 1 · B
+
+`v-86--floor-3--2oq` · `v-86-floor1-area-68` · `v-86:floor-3:2oh:n4`
+
+**До.** Вместо лаборатории ряды парт, не было пути к доступному коридору перед Т‑119.
+
+**Изменение.** Два рабочих стола, внутренняя перегородка, три группы наружных окон, микроскопы, оборудование и шкафы. Доступный участок от главного входа доведён до ниши рядом с Т‑120, в обратном направлении начало там же.
+
+**Основания.** План, 269 направлений в восьми сферах, 8 повторных оценок без одного из видов. [itht-035](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_5b1f6827-e365-4f95-a480-e6e5611cb871) [itht-036](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_3034cda4-641c-41ab-a297-117897ff7811) [itht-037](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_f6ae91d1-ba83-4e59-b766-975453a2cee7) [itht-038](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_7ffbb2fc-f7ab-42d8-8ddd-11de0cf97bf3) [itht-039](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_ba619eaf-b483-4d6f-8852-a3f6e8a368a7) [itht-040](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_fe7ed083-daf3-4860-9f7e-9214fd0c6266) [itht-041](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_92b10eaf-fd17-4c6b-8717-08900980e454) [itht-042](https://virtual-excursions.mirea.ru/itht/28-07-2025/index.html#state_d7c8b0c5-3f2e-4c87-ac24-79e0594a3ff7)
+
+**Проверка.** vr-t119, 49 контуров, 3 246 проб изнутри, закрытие коридора и обратный маршрут к главному входу.
+
+**Границы проверки.** Внешняя рама имеет уровень C. От ниши до входа проход нужно уточнить.

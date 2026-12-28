@@ -3,6 +3,25 @@
 import { ithtSuiteNotes } from "./itht-suites.js";
 const observations = {
   ...ithtSuiteNotes,
+  "v-86--floor-3--2oq": {
+    kind: "room",
+    building: "Т",
+    floorId: "v-86-floor1",
+    sourceLabel: "Т-119",
+    aliases: [
+      "Лаборатория общей биотехнологии Т-119",
+      "Общая биотехнология Т-119",
+      "Биотехнология Т-119",
+    ],
+    entrance: "До ниши между Т-120 и Т-119",
+    evidence: {
+      type: "virtual-tour-and-plan",
+      physicalLevel: 1,
+      scene: "itht-035",
+    },
+    description:
+      "От площадки корпуса Т пройдите прямо по коридору первого этажа до ниши между Т-120 и Т-119. Ищите справа три окна с микроскопами за стеклом. Вход на плане не показан, уточните его на месте.",
+  },
   "v-86--floor-3--2tg": {
     kind: "room",
     building: "О",

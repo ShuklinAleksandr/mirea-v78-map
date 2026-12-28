@@ -23,7 +23,8 @@ test("missing access identifies the correct side even when the other room uses a
   const stromynka = read("routing/s-20");
   for (const [graph, entrance, marker, expected] of [
     // Eight previously isolated places in М-126 and М-127 now have a path.
-    [chemistry, entry, clinic, 116],
+    // Т-119 now has a stop in the corridor, outside the laboratory.
+    [chemistry, entry, clinic, 115],
     [stromynka, "s-20--floor-0--11j", "s-20--floor-0--102", 47],
   ]) {
     assert.equal(findNavigationRoute(graph, entrance, marker).partial, true);

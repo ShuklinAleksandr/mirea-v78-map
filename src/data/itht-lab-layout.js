@@ -19,6 +19,8 @@ export function labLayout({
   rooms,
   doors,
   windows = [],
+  areaFlag = "oLab",
+  sillFlag = "labSill",
 }) {
   const surveyed = rooms.flatMap((r) => r.fixtures);
   const clearance = aisleBarriers(rooms);
@@ -62,11 +64,11 @@ export function labLayout({
       ...f,
       ...changes,
       walls: changes.walls.map((w) =>
-        sills.has(w) ? { ...w, labSill: true } : w,
+        sills.has(w) ? { ...w, [sillFlag]: true } : w,
       ),
       [flag]: true,
       polygons: f.polygons.map((p) =>
-        rooms.some((r) => r.id === p.id) ? { ...p, oLab: true } : p,
+        rooms.some((r) => r.id === p.id) ? { ...p, [areaFlag]: true } : p,
       ),
       doors: changes.doors.map((d) =>
         doors.some((t) => t.id === d.id)
