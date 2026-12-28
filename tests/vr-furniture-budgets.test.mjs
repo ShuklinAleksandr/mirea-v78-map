@@ -157,3 +157,35 @@ test("The V86 inset and museum recover the small fittings after switching sites 
     assert.deepEqual(views(), first);
   }
 });
+
+test("Б2 и И1 · полная карта сохраняет предел и возвращает приборы после смены корпуса", () => {
+  const { floors, places } = load("v-78");
+  // These physical floors share one drawing. Include the stair and hall
+  // fittings that aren't present in a single-room cutaway.
+  const sheet = floors.find((f) => f.id === "v-78-floor1");
+  const pick = focus(assembled(sheet));
+  const points = [
+    ["Б-217", 350],
+    ["Б-202", 210],
+    ["Б-210", 180],
+    ["Б-215", 105],
+    ["ВСЦМ", 130],
+  ].map(([label, minimum]) => [
+    places.find((p) => p.floorId === sheet.id && p.label === label).center,
+    minimum,
+  ]);
+  for (const modest of [true, false]) {
+    const visit = () => {
+      const {
+        stats: [batches, triangles],
+      } = pick(51, -2, 340, modest);
+      assert.ok(batches <= 12 && triangles <= 116000);
+      return points.map(([center, minimum]) => {
+        const { fine } = pick(...center, 4, modest);
+        assert.ok(fine.length >= minimum, center.join(" "));
+        return fine.map((p) => p.join(" ")).sort();
+      });
+    };
+    assert.deepEqual(visit(), visit());
+  }
+});
