@@ -322,18 +322,16 @@ export function withG322Access(graph) {
 
   const sourceAreas = Object.keys(ref).map((k) => gIds[k]);
   const active = new Set(sourceAreas);
-  const allNodes = graph.nodes
-    .concat(add)
-    .map((n) =>
-      active.has(n.areaId)
-        ? {
-            ...n,
-            building: "Г",
-            physicalLevel: 3,
-            ...(n.id.endsWith(":door:9u6") ? { kind: "waypoint" } : {}),
-          }
-        : n,
-    );
+  const allNodes = graph.nodes.concat(add).map((n) =>
+    active.has(n.areaId)
+      ? {
+          ...n,
+          building: "Г",
+          physicalLevel: 3,
+          ...(n.id.endsWith(":door:9u6") ? { kind: "waypoint" } : {}),
+        }
+      : n,
+  );
   const existing = new Set();
   const pairKey = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
   const original = graph.edges.map((e) => {

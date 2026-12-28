@@ -3,7 +3,7 @@
 from bundle import angular_fit
 import numpy as np
 from source import ROOT, REPORT, read
-import argparse, json
+import argparse, json, subprocess
 
 priors = dict(
     half=(4.24, 0.4),
@@ -352,5 +352,20 @@ if __name__ == "__main__":
         if args.check:
             assert read(path) == doc, path
         else:
-            path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
+            data = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+            if path.parent == ROOT / "src/data":
+                data = subprocess.run(
+                    [
+                        "node",
+                        str(ROOT / "node_modules/prettier/bin/prettier.cjs"),
+                        "--stdin-filepath",
+                        str(path),
+                    ],
+                    cwd=ROOT,
+                    input=data,
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                ).stdout
+            path.write_text(data)
     print(report["rays"], report["medianDeg"], report["p90Deg"], report["registration"])
