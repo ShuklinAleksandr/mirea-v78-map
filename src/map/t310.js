@@ -1,3 +1,4 @@
+import { planFixture } from "./equipment-plan.js";
 import {
   t310,
   t310Angle,
@@ -17,6 +18,53 @@ import {
 
 const visible = (f) =>
   f.t310 && f.polygons.some((p) => p.id === t310 && p.t310);
+function t310Turn(r) {
+  return (
+    (({
+      blue: 1,
+      low: 1,
+      rack: 1,
+      hood: -1,
+      east: -1,
+      counter: -1,
+      chair: r.x < 2 ? -1 : 1,
+      south: 2,
+      sink: 2,
+      cold: 2,
+    }[r.type] || 0) *
+      Math.PI) /
+    2
+  );
+}
+export function t310Detail(floor) {
+  const lines = [];
+  if (!visible(floor)) return lines;
+  const room = { point: t310Point, angle: t310Angle };
+  for (const p of t310Fixtures) {
+    const { rect, circle, w, d, subframe } = planFixture(
+      lines,
+      room,
+      p,
+      t310Turn(p),
+    );
+    if (p.type === "pc") {
+      const pc = subframe(-0.263, 0, -Math.PI / 2),
+        laptop = subframe(0.263, 0, Math.PI / 2);
+      pc.line(-0.19, -0.105, 0.19, -0.105);
+      pc.rect(0.035, 0.128, 0.294, 0.11);
+      laptop.rect(0, 0.103, 0.269, 0.169);
+      rect(0.374, -0.214, 0.239, 0.18);
+    } else if (p.type === "island") rect(-0.314, -0.417, 0.257, 0.241);
+    else if (p.type === "scale") {
+      rect(-0.11, 0, 0.207, 0.201);
+      circle(0.151, -0.025, 0.065);
+    } else if (p.type === "sink") rect(-0.225, -0.002, 0.398, 0.315);
+    else if (p.type === "stool") circle(0, 0, 0.152);
+    else if (p.type === "chair") rect(0, 0, w - 0.058, d - 0.086);
+    else if (p.type === "counter") rect(0, -0.012, w - 0.08, d - 0.111);
+  }
+  return lines;
+}
 export const t310Plan = (f) =>
   visible(f) ? labFixturesPlan(t310Fixtures) : null;
 const steel = 0x9caab2,
@@ -242,21 +290,7 @@ export function t310Interior(kit, floor, tile) {
   windows({ box });
   for (const r of t310Fixtures) {
     if (r.type === "window") continue;
-    const turn =
-      (({
-        blue: 1,
-        low: 1,
-        rack: 1,
-        hood: -1,
-        east: -1,
-        counter: -1,
-        chair: r.x < 2 ? -1 : 1,
-        south: 2,
-        sink: 2,
-        cold: 2,
-      }[r.type] || 0) *
-        Math.PI) /
-      2;
+    const turn = t310Turn(r);
     furnish(fixtureFrame(kit, r, t310Point, angle, turn), r.type);
   }
   // Short runs of the exposed supply duct at cutaway height. Open lintel.

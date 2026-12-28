@@ -12,7 +12,7 @@ import { galleryPlan } from "./wing-gallery.js";
 import { bLobbyPlan } from "./b-foyer.js";
 import { rGalleryPlan } from "./r-gallery.js";
 import { oUpperPlan, oUpperDetail } from "./o-upper.js";
-import { catalysisPlan } from "./catalysis.js";
+import { catalysisPlan, catalysisDetail } from "./catalysis.js";
 import { analysisPlan, analysisDetail } from "./o-analysis.js";
 import { computersPlan, computersDetail } from "./o-computers.js";
 import { materialsPlan, materialsDetail } from "./stromynka-materials.js";
@@ -31,12 +31,12 @@ import { vrBayPlan, vrBayDetail } from "./stromynka-vr.js";
 import { classPlan, classDetail } from "./stromynka-classes.js";
 import { printerPlan, printerDetail } from "./stromynka-printers.js";
 import { sLabPlan, sLabDetail } from "./stromynka-labs.js";
-import { tPairPlan } from "./t-pair.js";
-import { bioPlan } from "./t119.js";
+import { tPairPlan, tPairDetail } from "./t-pair.js";
+import { bioPlan, bioDetail } from "./t119.js";
 import { physicalPlan, physicalDetail } from "./o-physical.js";
 import { oLabPlan, oLabDetail } from "./o-labs.js";
-import { kClassesPlan } from "./k-classes.js";
-import { t310Plan } from "./t310.js";
+import { kClassesPlan, kClassesDetail } from "./k-classes.js";
+import { t310Plan, t310Detail } from "./t310.js";
 import { museumPlan } from "./itht-museum.js";
 import { cosmosPlan } from "./cosmos.js";
 import { laserPlan } from "./v316.js";
@@ -3613,6 +3613,11 @@ export class AtlasScene {
     if (this.plan) {
       const strokes = [
         polymerDetail,
+        bioDetail,
+        t310Detail,
+        tPairDetail,
+        kClassesDetail,
+        catalysisDetail,
         computersDetail,
         physicalDetail,
         analysisDetail,

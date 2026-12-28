@@ -1,5 +1,6 @@
 // ITHT 191–193. Both rooms have six window lights and a white study table.
 // The service sides, islands and instruments are different.
+import { planFixture } from "./equipment-plan.js";
 import { tPairRooms, tPairDoors, t216 } from "../data/t-pair.js";
 import { localFrame, iron, ink } from "./interior-furniture.js";
 import {
@@ -22,6 +23,71 @@ const visible = (f) =>
     ? tPairRooms.filter((r) => f.polygons.some((p) => p.tPair && p.id === r.id))
     : [];
 const cut = 0.216;
+function pairTurn(a) {
+  const { type, index: i } = a;
+  return type === "chair"
+    ? i
+      ? (-i * Math.PI) / 2
+      : Math.PI
+    : type === "sink"
+      ? Math.PI
+      : [
+            "glass",
+            "case",
+            "weigh",
+            "wash",
+            "canopy",
+            "wheel",
+            "drums",
+            "stand",
+          ].includes(type)
+        ? a.x < 1
+          ? Math.PI / 2
+          : -Math.PI / 2
+        : 0;
+}
+export function tPairDetail(floor) {
+  const lines = [];
+  for (const r of visible(floor))
+    for (const p of r.fixtures) {
+      const { type } = p;
+      const { rect, line, circle, w, d, subframe } = planFixture(
+        lines,
+        r,
+        p,
+        pairTurn(p),
+      );
+      const north = r.id === t216;
+      if (type === "sink" || type === "wash") {
+        for (const s of [-1, 1]) rect(s * w * 0.234, 0, w * 0.419, d * 0.733);
+      } else if (type === "wheel") {
+        rect(0.089, 0, 0.456, d * 0.715);
+        line(-0.096, -0.096, 0.326, -0.096);
+      } else if (type === "island") {
+        rect(0.344, d / 2 - 0.183, 0.273, 0.279);
+        if (north) {
+          rect(0.363, -0.31, 0.172, 0.193);
+          for (let i = 0; i < 4; i++) circle(-0.319, 0.082 + i * 0.219, 0.093);
+          rect(0.33, -0.765, 0.343, 0.36);
+        } else {
+          for (const s of [-1, 1]) rect(s * 0.35, s * 0.624, 0.283, 0.229);
+          rect(-0.351, -0.248, 0.229, 0.333);
+        }
+      } else if (type === "desk" && !north) {
+        subframe(0, 0.162, -0.251).line(-0.2215, 0, 0.2215, 0);
+        subframe(0.01, -0.041, -0.22).rect(0, 0, 0.319, 0.113);
+      } else if (type === "weigh") rect(0, -0.055, 0.287, 0.147);
+      else if (type === "chair") rect(0, 0, w - 0.027, w - 0.044);
+      else if (type === "stand") circle(0, 0, 0.17);
+      else if (type === "furnace" || type === "balance")
+        rect(0.093, -0.034, 0.411, 0.288);
+      else if (type === "drums") {
+        circle(-0.219, 0, 0.156);
+        rect(0.261, 0, 0.307, d - 0.05);
+      }
+    }
+  return lines;
+}
 export function tPairPlan(f) {
   const rooms = visible(f);
   if (!rooms.length) return null;
@@ -447,27 +513,7 @@ export function tPairInterior(kit, f, tile, details) {
     const extra = details ? details.inRoom({ x, z }) : kit;
     for (const a of r.fixtures) {
       const { type, index: i } = a;
-      const turn =
-        type === "chair"
-          ? i
-            ? (-i * Math.PI) / 2
-            : Math.PI
-          : type === "sink"
-            ? Math.PI
-            : [
-                  "glass",
-                  "case",
-                  "weigh",
-                  "wash",
-                  "canopy",
-                  "wheel",
-                  "drums",
-                  "stand",
-                ].includes(type)
-              ? a.x < 1
-                ? Math.PI / 2
-                : -Math.PI / 2
-              : 0;
+      const turn = pairTurn(a);
       const fr = fixtureFrame(kit, a, r.point, r.angle, turn);
       const small = localFrame(
         extra,

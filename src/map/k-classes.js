@@ -1,7 +1,25 @@
+import { planFrame } from "./equipment-plan.js";
 import { kClasses } from "../data/k-classes.js";
 import { localFrame } from "./interior-furniture.js";
 const visible = (r, f) =>
   f.kClasses && f.polygons.some((p) => p.id === r.id && p.kClass);
+export function kClassesDetail(floor) {
+  const lines = [];
+  for (const r of kClasses) {
+    if (!visible(r, floor)) continue;
+    const { rect } = planFrame(lines, r.x, r.z);
+    for (const { x, z, pc } of r.desks)
+      for (const side of [-1, 1]) {
+        const v = z + side * 0.241;
+        rect(x - 0.405, v, 0.307, 0.366);
+        if (pc) rect(x - 0.084, v - 0.023, 0.126, 0.293);
+      }
+    const { x, z } = r.teacher;
+    rect(x + 0.406, z, 0.307, 0.366);
+    rect(x, z - 0.396, 0.21, 0.298);
+  }
+  return lines;
+}
 export function kClassesPlan(f) {
   const out = [];
   for (const r of kClasses) {

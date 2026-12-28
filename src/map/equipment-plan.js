@@ -57,5 +57,7 @@ export function planFrame(lines, x, z, angle = 0) {
     line(u - width / 2, v, u + width / 2, v);
     rect(u, v + offset, keys, depth);
   };
-  return { line, rect, circle, monitor };
+  const subframe = (u, v, turn) =>
+    planFrame(lines, x + u * c + v * s, z - u * s + v * c, angle + turn);
+  return { line, rect, circle, monitor, subframe };
 }

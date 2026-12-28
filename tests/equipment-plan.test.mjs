@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { load } from "../scripts/vr-audit/maps.mjs";
 import { createCampusInterior } from "../src/map/campus-interior.js";
+import { bioRoom } from "../src/data/t119.js";
+import { t310, t310Fixtures } from "../src/data/t310.js";
+import { tPairRooms } from "../src/data/t-pair.js";
+import { kClasses } from "../src/data/k-classes.js";
+import { catalysisRooms } from "../src/data/catalysis.js";
+import { bioDetail } from "../src/map/t119.js";
+import { t310Detail } from "../src/map/t310.js";
+import { tPairDetail } from "../src/map/t-pair.js";
+import { kClassesDetail } from "../src/map/k-classes.js";
+import { catalysisDetail } from "../src/map/catalysis.js";
 import { physicalRooms } from "../src/data/o-physical.js";
 import { analysisRooms } from "../src/data/o-analysis.js";
 import { oUpperRooms } from "../src/data/o-upper.js";
@@ -340,4 +350,21 @@ test("Корпус О. Десять помещений на четырёх эт�
     // Each screen and keyboard uses five lines. Stacked seats get one footprint.
     assert.equal(strokes.length / 6, 27 * 5 + seats * 4);
   }
+});
+test("Корпуса Т, К, С. Проверка рабочих мест по отдельным контурам, без смещения в галерею", () => {
+  const { floors } = load("v-86");
+  const lab310 = { id: t310, fixtures: t310Fixtures };
+  const views = [
+    [bioDetail, [bioRoom]],
+    [tPairDetail, tPairRooms],
+    [t310Detail, [lab310]],
+    [kClassesDetail, kClasses],
+    [catalysisDetail, [catalysisRooms[0]]],
+  ];
+  let total = 0;
+  for (const [get, rooms] of views) total += checkPlans(floors, get, rooms);
+  assert.ok(total >= 1014);
+  const [a, b] = kClasses;
+  assert.equal(a.desks.filter((p) => p.pc).length, 0);
+  assert.equal(b.desks.filter((p) => p.pc).length, 10);
 });

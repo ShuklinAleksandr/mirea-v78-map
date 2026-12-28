@@ -1,6 +1,7 @@
 // ITHT 145–158. The double-height lab is shown as a cutaway below the
 // next sheet. Two flights, an offset landing, a second platform and a
 // separate lower service run. No visual or routable link to С-317.
+import { planFixture } from "./equipment-plan.js";
 import {
   catalysisRooms,
   catalysisDoors,
@@ -29,6 +30,58 @@ const blue = 0x70a7c7,
 const visible = (f) =>
   f.catalysis && f.polygons.some((p) => p.catalysis && p.id === catHall);
 const hall = catalysisRooms[0];
+function catalysisTurn({ type, index: i }) {
+  const turn = Math.PI / 2;
+  return type === "meter" && !i
+    ? turn
+    : ["case", "base"].includes(type)
+      ? -turn
+      : type === "sink"
+        ? Math.PI
+        : type === "blue" || type === "island" || (type === "desk" && i === 4)
+          ? turn
+          : 0;
+}
+// The upper gallery has no separate route. Only instruments and desks
+// on the lower floor belong here.
+export function catalysisDetail(floor) {
+  const lines = [];
+  if (!visible(floor)) return lines;
+  for (const p of hall.fixtures) {
+    const { type, index } = p;
+    const { rect, monitor, w, d, line } = planFixture(
+      lines,
+      hall,
+      p,
+      catalysisTurn(p),
+    );
+    if (type === "desk" && index !== 4) {
+      if (index !== 3) monitor(0, -0.071, 0.323, 0.154, 0.275, 0.112);
+    } else if (type === "island" || type === "desk") {
+      const side = type === "island",
+        n = side ? 4 : 3;
+      for (let j = 0; j < n; j++) {
+        const x = ((j + 0.5 - n / 2) * (w - 0.113)) / n;
+        if (j === 1 || (!side && j === 2))
+          monitor(x, 0, 0.323, side ? -0.154 : 0.154, 0.275, 0.112);
+        else rect(x, 0, 0.354, d * 0.621);
+      }
+    } else if (type === "sink") {
+      for (const x of [0, w * 0.33]) rect(x, 0.018, w * 0.295, d * 0.71);
+    } else if (type === "rig" || type === "blue") {
+      const n = type === "blue" ? 4 : 3;
+      for (let i = 0; i < n; i++)
+        rect(((i + 0.5 - n / 2) * (w - 0.206)) / n, 0.087, 0.089, 0.112);
+    } else if (type === "stand") {
+      for (let i = -3; i <= 3; i++) rect(i * 0.24, 0.06, 0.147, 0.083);
+    } else if (type === "meter") {
+      const n = index ? 2 : 3;
+      for (let i = 1; i < n; i++)
+        line(w * (i / n - 0.5), -d / 2, w * (i / n - 0.5), d / 2);
+    } else if (type === "chair") rect(0, 0, 0.294, 0.272);
+  }
+  return lines;
+}
 export function catalysisPlan(f) {
   if (!visible(f)) return null;
   const lines = labFixturesPlan(
@@ -419,21 +472,9 @@ export function catalysisInterior(kit, f, tile, details) {
   const frame = localFrame(kit, ...hall.origin, hall.angle);
   const [x, z] = hall.point([4.75, 2.25]),
     extra = details ? details.inRoom({ x, z }) : kit;
-  const turn = Math.PI / 2;
   for (const a of hall.fixtures) {
     const { type, index: i } = a;
-    const yaw =
-      type === "meter" && !i
-        ? turn
-        : ["case", "base"].includes(type)
-          ? -turn
-          : type === "sink"
-            ? Math.PI
-            : type === "blue" ||
-                type === "island" ||
-                (type === "desk" && i === 4)
-              ? turn
-              : 0;
+    const yaw = catalysisTurn(a);
     const fr = fixtureFrame(kit, a, hall.point, hall.angle, yaw),
       small = fixtureFrame(extra, a, hall.point, hall.angle, yaw);
     const { box, w, d } = fr;

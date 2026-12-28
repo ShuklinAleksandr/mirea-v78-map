@@ -1144,6 +1144,34 @@ const cases = {
     floor: 6,
     plan: 11.55,
   }),
+  "k-112-close": kGo([-8.23, 0, 4.16], null, {
+    floor: 1,
+    plan: 8.87,
+  }),
+  "k-113-close": kGo([12.78, 0, 4.19], null, {
+    floor: 1,
+    plan: 8.87,
+  }),
+  "t-119-scope": kGo([73.64, 0, 12.827], null, {
+    floor: 1,
+    plan: 13.97,
+  }),
+  "t-216-sink": kGo([97.788, 0, 5.147], null, {
+    floor: 2,
+    plan: 6.5,
+  }),
+  "t-228-sink": kGo([97.791, 0, 13.417], null, {
+    floor: 2,
+    plan: 6.5,
+  }),
+  "t-310-close": kGo([88.131, 0, 4.96], null, {
+    floor: 3,
+    plan: 5.98,
+  }),
+  "c-227a-close": kGo([-14.513, 0, -11.89], null, {
+    floor: 2,
+    plan: 12.2,
+  }),
   "s20-vr-plan": kGo([51, 0.526, -14.327], null, {
     campus: "s-20",
     floor: 2,

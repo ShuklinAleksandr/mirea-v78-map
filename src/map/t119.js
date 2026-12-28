@@ -1,5 +1,6 @@
 // ITHT 35–42. Leave the external boundary intact. The double observation
 // window is on the internal partition, three single windows face the hall.
+import { planFixture } from "./equipment-plan.js";
 import { bioRoom as room, t119 } from "../data/t119.js";
 import {
   fixtureFrame,
@@ -19,6 +20,36 @@ const ice = 0xe6e9ed,
   amber = 0xe88724,
   teal = 0x278e89;
 const cut = 0.174;
+const scopePositions = [-0.881, -0.557, -0.147, 0.306, 0.85];
+export function bioDetail(floor) {
+  const lines = [];
+  if (!visible(floor)) return lines;
+  for (const p of room.fixtures) {
+    const type = p.type;
+    const { rect, line, circle, w, d } = planFixture(
+      lines,
+      room,
+      p,
+      type === "reactors" ? Math.PI : 0,
+    );
+    if (type === "micro") {
+      for (const x of scopePositions) rect(x, 0, 0.159, 0.181);
+      rect(0.568, 0, 0.221, 0.203);
+    } else if (type === "reactors") {
+      for (const x of [-0.397, 0, 0.397]) {
+        rect(x, 0, 0.319, d - 0.046);
+        circle(x, 0.101, 0.091);
+      }
+    } else if (type === "monitors") {
+      line(0.611, -0.244, 0.611, 0.244);
+      rect(0.399, 0.034, 0.092, 0.221);
+    } else if (type === "seat" || type === "chair") circle(0, 0, 0.095);
+    else if (type === "sink" || type === "counter") rect(0, 0, w * 0.71, 0.274);
+    else if (type === "machine") rect(0, 0, 0.564, 0.384);
+    else if (type === "side") rect(0, 0, 0.394, 0.183);
+  }
+  return lines;
+}
 export function bioPlan(f) {
   if (!visible(f)) return null;
   const lines = [];
@@ -126,7 +157,7 @@ function scopes(f, small) {
   table(f);
   const { box, beam } = f;
   for (let i = 0; i < 5; i++) {
-    const x = [-0.881, -0.557, -0.147, 0.306, 0.85][i];
+    const x = scopePositions[i];
     box(x, 0.802, 0, 0.159, 0.059, 0.181, ice);
     box(x, 0.901, -0.037, 0.063, 0.193, 0.06, ice);
     box(x, 0.869, 0.036, 0.145, 0.016, 0.112, ink);
