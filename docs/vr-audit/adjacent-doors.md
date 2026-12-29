@@ -24,4 +24,3 @@
 node --test tests/{adjacent-routes,route-guidance-scene,next-route,ui-controller}.test.mjs
 node scripts/vr-audit/ui.mjs door-b413-dialog door-b413-hall door-b414-link door-g105-link door-o203-link door-o204-hall door-altair-phone door-altair-hall door-altair-link door-s225-hall door-s225-link
 ```
-

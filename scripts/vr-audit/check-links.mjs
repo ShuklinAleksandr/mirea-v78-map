@@ -1,5 +1,6 @@
 // Run from the repository root. Actual player scripts in an isolated browser,
 // intercepted requests served exclusively from the research cache.
+import { reviewedRefs } from "./room-views.mjs";
 import { campusDirectory } from "../../src/data/campus-directory.js";
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -13,6 +14,7 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 const report = [];
+const mapUpdate = process.argv.includes("--map-update");
 try {
   for (const { key, url, player } of tours) {
     const rows = fs
@@ -83,6 +85,14 @@ try {
     await page.goto("about:blank");
     await load(selected.link, selected);
     const offered = campusDirectory.flatMap((entry) => entry.tours || []);
+    if (mapUpdate && key === "mirea") {
+      for (const ref of reviewedRefs) {
+        const row = rows.find((p) => p.ref === ref);
+        if (!row) throw Error("Missing scene " + ref);
+        if (!offered.some(([link]) => link === row.link))
+          offered.push([row.link]);
+      }
+    }
     for (const [href] of offered) {
       if (!href.startsWith(player + "#") || href === selected.link) continue;
       const row = rows.find((p) => p.link === href);
@@ -92,10 +102,34 @@ try {
     }
     await context.close();
   }
+  if (mapUpdate) {
+    for (const ref of reviewedRefs) {
+      if (
+        !report.some(
+          (row) =>
+            row.ref === ref &&
+            row.firstImageMatches &&
+            row.imageRequested &&
+            row.versioned,
+        )
+      )
+        throw Error("First scene did not match " + ref);
+    }
+    console.log(
+      "Checked",
+      reviewedRefs.size,
+      "map views in",
+      report.length,
+      "player links",
+    );
+  }
 } finally {
   await browser.close();
   fs.writeFileSync(
-    path.join(root, "player-check.json"),
+    path.join(
+      root,
+      mapUpdate ? "player-check-2026-12-29.json" : "player-check.json",
+    ),
     JSON.stringify(report, null, 2) + "\n",
   );
 }

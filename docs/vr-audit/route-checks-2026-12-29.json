@@ -1,0 +1,107 @@
+{
+  "v-78": {
+    "endpoints": 1854,
+    "distinctPairs": 3435462,
+    "outcomes": {
+      "exact": 969288,
+      "partial": 522772,
+      "noPath": 2,
+      "unavailable": 1943400
+    },
+    "self": {
+      "samePlace": 1222,
+      "unavailable": 632
+    },
+    "catalogueFromEntranceAndBack": 1184,
+    "stairLinksBothWays": 47,
+    "asymmetric": 0,
+    "errors": 0,
+    "independentComparisons": 1330562,
+    "independentMismatches": 0,
+    "againstBf2b04c": {
+      "existingPairs": 3420650,
+      "noPathToPartial": 0,
+      "otherChanges": 0,
+      "newEndpoints": [
+        "v-78-passage-a-b",
+        "v-78-passage-a-v",
+        "v-78-passage-a-g",
+        "v-78-passage-a-d"
+      ]
+    }
+  },
+  "v-86": {
+    "endpoints": 1181,
+    "distinctPairs": 1393580,
+    "outcomes": {
+      "exact": 246878,
+      "partial": 76832,
+      "noPath": 120512,
+      "unavailable": 949358
+    },
+    "self": {
+      "samePlace": 667,
+      "unavailable": 514
+    },
+    "catalogueFromEntranceAndBack": 599,
+    "stairLinksBothWays": 32,
+    "asymmetric": 0,
+    "errors": 0,
+    "pairsWithSections": 71500,
+    "againstBf2b04c": {
+      "existingPairs": 1393580,
+      "noPathToPartial": 19212,
+      "otherChanges": 0,
+      "newEndpoints": []
+    }
+  },
+  "s-20": {
+    "endpoints": 598,
+    "distinctPairs": 357006,
+    "outcomes": {
+      "exact": 116694,
+      "partial": 71332,
+      "noPath": 18544,
+      "unavailable": 150436
+    },
+    "self": {
+      "samePlace": 455,
+      "unavailable": 143
+    },
+    "catalogueFromEntranceAndBack": 453,
+    "stairLinksBothWays": 12,
+    "asymmetric": 0,
+    "errors": 0,
+    "pairsWithSections": 12146,
+    "againstBf2b04c": {
+      "existingPairs": 357006,
+      "noPathToPartial": 38,
+      "otherChanges": 0,
+      "newEndpoints": []
+    }
+  },
+  "mp-1": {
+    "endpoints": 1080,
+    "distinctPairs": 1165320,
+    "outcomes": {
+      "exact": 147840,
+      "partial": 98672,
+      "noPath": 0,
+      "unavailable": 918808
+    },
+    "self": {
+      "samePlace": 497,
+      "unavailable": 583
+    },
+    "catalogueFromEntranceAndBack": 496,
+    "stairLinksBothWays": 31,
+    "asymmetric": 0,
+    "errors": 0,
+    "againstBf2b04c": {
+      "existingPairs": 1165320,
+      "noPathToPartial": 0,
+      "otherChanges": 0,
+      "newEndpoints": []
+    }
+  }
+}

@@ -10,6 +10,12 @@
 - [Запустить веб-версию локально](../README.md#локальный-запуск) или [собрать Android из `main`](MOBILE.md)
 - [Скачать Android APK v0.5.39](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/download/v0.5.39/MIREA-V78.apk) · [Выпуск и контрольная сумма](https://github.com/ShuklinAleksandr/mirea-v78-map/releases/tag/v0.5.39)
 
+## 29 декабря 2026 года
+
+[Карта по корпусам и этажам](vr-audit/2026-12-29.md) · [79 изменённых подходов](vr-audit/review.html#view=entries&filter=updated) · [Где нужны дополнительные данные](vr-audit/approaches-2026-12-29.tsv)
+
+В [карточке помещения](MAP_GUIDE.md#поиск-и-маршрут) можно приблизить проём. Для соседних аудиторий с общей дверью и выходами в коридор появился выбор пути. Если подтверждена только часть маршрута, её можно посмотреть отдельно. В [указателе панорам](vr-audit/review.html#view=scenes&filter=lab) собраны 43 вида, по которым уточнили карту 11 помещений. Откройте `review.html` из скачанной папки `docs/vr-audit`, чтобы воспользоваться фильтрами.
+
 ## 28 декабря 2026 года
 
 [Ориентиры на карте и в панорамах 360°](https://shuklinaleksandr.github.io/mirea-v78-map/project/#inside)
